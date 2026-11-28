@@ -1177,17 +1177,18 @@ try {
     await ctx.close();
   }
   // パソコンの図面の画面：ボタンの帯が1段に収まり（幅1280px・1366px）、各グループに見出しがある。「ほかの操作」を開くと、整える・レイヤーが、見出しつきで出る（第21弾 項目19の3 案C）
-  for (const [w, h] of [[1366, 768], [1280, 800]] as const) {
+  // フランス語は文字が長く、ボタンの帯が2段になりやすい。文言を短くして1段に収めている（第21弾 項目20の8）
+  for (const [w, h, lang] of [[1366, 768, 'ja'], [1280, 800, 'ja'], [1366, 768, 'fr'], [1280, 800, 'fr']] as const) {
     freeLocks();
     screens++;
     const ctx = await browser.newContext({ viewport: { width: w, height: h } });
     try {
-      await ctx.addInitScript(() => {
+      await ctx.addInitScript((lg: string) => {
         try {
           localStorage.setItem('zumen.helpSeen', '1');
-          localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+          localStorage.setItem('zumen.display', JSON.stringify({ lang: lg, theme: 'light', textScale: 1, uiScale: 1, bold: false }));
         } catch {}
-      });
+      }, lang);
       const page = await ctx.newPage();
       page.setDefaultTimeout(8000);
       await page.goto(base);
@@ -1212,11 +1213,11 @@ try {
       const closed = await info();
       if (closed.rows !== 1) {
         failed++;
-        problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：閉じているとき、ボタンの帯が ${closed.rows} 段に分かれています（1段にする）`);
+        problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：閉じているとき、ボタンの帯が ${closed.rows} 段に分かれています（1段にする）`);
       }
       if (closed.caps.some((c: string) => c === '')) {
         failed++;
-        problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：見出しの無いグループがあります（${closed.caps.join('／')}）`);
+        problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：見出しの無いグループがあります（${closed.caps.join('／')}）`);
       }
       await page.locator('.more-toggle').click();
       await sleep(300);
@@ -1243,21 +1244,21 @@ try {
       });
       if (aligns.length > 0) {
         failed++;
-        problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：${aligns.join('／')}`);
+        problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：${aligns.join('／')}`);
       }
       // 見た目の倍率の「縮小」「拡大」と、記号どうしのすきまのボタンが、別の言葉になっている（第21弾 項目19の4）
       const labels: string[] = await page.evaluate(() => Array.from(document.querySelectorAll('.editor-bar .tools button')).map((b) => (b.textContent ?? '').trim()));
-      if (!labels.includes('間隔を詰める') || !labels.includes('間隔を広げる') || labels.some((l) => l.startsWith('レイアウトを'))) {
+      if (lang === 'ja' && (!labels.includes('間隔を詰める') || !labels.includes('間隔を広げる') || labels.some((l) => l.startsWith('レイアウトを')))) {
         failed++;
-        problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：すきまのボタンの名前が、「間隔を詰める」「間隔を広げる」になっていません（${labels.join('／')}）`);
+        problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：すきまのボタンの名前が、「間隔を詰める」「間隔を広げる」になっていません（${labels.join('／')}）`);
       }
-      if (!open.caps.includes('整える') || !open.caps.includes('レイヤーを変更する') || open.over > 1) {
+      if (lang === 'ja' ? !open.caps.includes('整える') || !open.caps.includes('レイヤーを変更する') || open.over > 1 : open.over > 1) {
         failed++;
-        problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：「ほかの操作」を開いても、「整える」「レイヤーを変更する」の見出しつきのグループが出ません（${open.caps.join('／')}）`);
+        problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：「ほかの操作」を開いても、「整える」「レイヤーを変更する」の見出しつきのグループが出ません（${open.caps.join('／')}）`);
       }
     } catch (e) {
       failed++;
-      problems.push(`パソコンの図面のボタンの検査（幅 ${w}px）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+      problems.push(`パソコンの図面のボタンの検査（${lang}・幅 ${w}px）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
     }
     await ctx.close();
   }
