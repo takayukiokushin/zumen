@@ -158,6 +158,8 @@ interface AreaLayout extends DrawingLayout {
 
 /** 前のエリアから分岐するときの、そのエリアの中の位置（このエリアの座標。主回路の縦線は x=0） */
 interface AreaTaps {
+  /** 電柱の上の開閉器（PAS・PGS。無ければAS）の、二次側の出口。ここから、別のエリアへ線を出せる */
+  poleOut?: number;
   dsEntry?: number;
   dsExit?: number;
   breakerEntry?: number;
@@ -1193,6 +1195,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     return p && port ? p.sym.y + port.y : undefined;
   };
   const taps: AreaTaps = {
+    poleOut: portY('pas', 'out') ?? portY('as', 'out'),
     dsEntry: portY('ds', 'in'),
     dsExit: portY('ds', 'out', 'sec'),
     breakerEntry: portY('main-breaker', 'in'),
@@ -1596,7 +1599,9 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
     const breakerBottom = t.breakerExit ?? t.dsExit;
     // 位置の指定が使えないとき（その機器が無いとき）は、近い位置に寄せる
     let y: number | undefined;
-    if (link.tap === 'ds-source' && dsTop !== undefined) y = dsTop - TAP_OFFSET;
+    // 電柱の上（区分開閉器・ASの二次側）：開閉器の出口の少し下から出す。電柱の上の開閉器が無いときは、下の「近い位置に寄せる」と同じ
+    if (link.tap === 'pole' && t.poleOut !== undefined) y = t.poleOut + TAP_OFFSET;
+    else if (link.tap === 'ds-source' && dsTop !== undefined) y = dsTop - TAP_OFFSET;
     else if (link.tap === 'ds-vcb' && breakerTop !== undefined) y = t.breakerEntry !== undefined ? t.breakerEntry - 5 : breakerTop + TAP_OFFSET;
     else if (link.tap === 'vcb-load' && breakerBottom !== undefined) {
       // VCBのすぐ下が高圧母線で、間に記号が無い（直線でつながっている）ときは、母線と同じ場所。母線の横線の途中から出す

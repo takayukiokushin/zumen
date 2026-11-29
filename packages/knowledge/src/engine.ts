@@ -1103,6 +1103,8 @@ export function areaView(answers: Answers, area: number): Answers {
   // 送り出す側のエリア（このエリアへ線を送るエリア）にZPDがあるか。送り出しのDGRが、零相電圧を、そのZPDから得るため
   const from = linkFromOf(out, area);
   out.linkSenderZpd = (from === 0 ? answers.hasZpd : areaView(answers, from).hasZpd) === 'yes' ? 'yes' : 'no';
+  // 送り出す側が1か所目で、電柱の上に開閉器（PAS・PGS・AS）があるか。あれば、「電柱の上」から分岐できる（地上キャビネットで受電するとき・UGSのときは、電柱の上の開閉器が無い）
+  out.linkPoleSwitch = from === 0 && hasPoleSwitch(answers) ? 'yes' : 'no';
   // 送り出しの、地絡継電器（GR・DGR）が付く段：段のうち、はじめに、VCB・LBS（を含む組み合わせ）がある段。DS・VCSだけの段には付かない。無ければ0
   if (area >= 1) out.linkGroundStage = linkGroundStageOf(out);
   // 送り出しの途中のCT・VTの数（継電器のつなぐ先を、2つ以上のときだけ聞くため）
@@ -1183,12 +1185,20 @@ export function linkFromOf(view: Answers, area: number): number {
   return Math.max(0, Math.min(area - 1, (Number.isFinite(n) ? n : 1) - 1));
 }
 
+/** 1か所目の電柱の上に、開閉器（区分開閉器の PAS・PGS、または AS）が付いているか */
+export function hasPoleSwitch(answers: Answers): boolean {
+  if (answers.sourceType === 'cabinet') return false;
+  const sectionalizer = answers.hasPas === 'yes' && answers.sectionalizer !== 'ugs';
+  return sectionalizer || answers.hasAs === 'yes';
+}
+
 /** 質問ではないが、表示条件から参照してよい値（エリアの番号と、受電側の開閉器・PCSの入れ方から決まる目印） */
 export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'pcsMode',
   'areaNo',
   'linkLastCable',
   'linkSenderZpd',
+  'linkPoleSwitch',
   'linkGroundStage',
   LINK_PART_CT_COUNT,
   LINK_PART_VT_COUNT,

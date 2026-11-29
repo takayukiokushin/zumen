@@ -656,7 +656,15 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
   const fromOpts = (n: number) => (from?.options ?? []).filter((o) => evaluate(o.showIf, { areaNo: n })).map((o) => o.value).join(',');
   ok(fromOpts(3) === '1,2' && fromOpts(2) === '1', `分岐元の選択肢が違います（3か所目：${fromOpts(3)}）`);
   const tap = QUESTIONS.find((q) => q.id === 'linkTap')?.options?.map((o) => o.value).join(',');
-  ok(tap === 'ds-source,ds-vcb,vcb-load,bus,tr-secondary,device', `分岐の位置の選択肢が違います（${tap}）`);
+  ok(tap === 'pole,ds-source,ds-vcb,vcb-load,bus,tr-secondary,device', `分岐の位置の選択肢が違います（${tap}）`);
+  // 「電柱の上」は、1か所目の電柱の上に、PAS・PGS・ASがあるときだけ、選べる（第21弾 項目20の2）
+  {
+    const poleOpt = QUESTIONS.find((q) => q.id === 'linkTap')?.options?.find((o) => o.value === 'pole');
+    const can = (a: Record<string, string | number>) => evaluate(poleOpt?.showIf, areaView({ areaCount: 2, ...a }, 1));
+    ok(can({ sourceType: 'pole', hasPas: 'yes', sectionalizer: 'pas' }) && can({ sourceType: 'pole', hasPas: 'yes', sectionalizer: 'pgs' }) && can({ sourceType: 'pole', hasPas: 'no', hasAs: 'yes' }), '電柱の上に PAS・PGS・AS があるのに、「電柱の上」から分岐できません');
+    ok(!can({ sourceType: 'cabinet', hasPas: 'no', hasAs: 'no' }) && !can({ sourceType: 'pole', hasPas: 'yes', sectionalizer: 'ugs' }) && !can({ sourceType: 'pole', hasPas: 'no', hasAs: 'no' }), '電柱の上に開閉器が無いのに、「電柱の上」から分岐できてしまいます');
+    ok(!evaluate(poleOpt?.showIf, areaView({ areaCount: 3, sourceType: 'pole', hasPas: 'yes', sectionalizer: 'pas', 'a3:linkFrom': '2' }, 2)), '2か所目から分岐するエリアで、「電柱の上」が選べてしまいます');
+  }
   // 「変圧器の二次側」を選んだときだけ、「何台目の変圧器か」を聞く（初期値は1台目。第13弾 項目55 修正19）
   const trQ = (a: Answers) => visibleQuestions(withDerived({ areaCount: 2, 'a2:areaIntake': 'ds-vcb', ...a } as Answers), {}).some((q) => q.id === 'linkSourceTr');
   const eff2 = (a: Answers) => areaView(withAutoValues({ areaCount: 2, ...a } as Answers), 1);

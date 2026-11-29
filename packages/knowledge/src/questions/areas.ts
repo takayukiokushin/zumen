@@ -63,6 +63,8 @@ export const AREAS_QUESTIONS: Question[] = [
     type: 'select',
     dropdown: true,
     options: [
+      // 1か所目の電柱の上に、PAS・PGS・ASがあるときだけ選べる。そこから、受電設備の箱の外で、2方向に分かれる形（第21弾 項目20の2）
+      { value: 'pole', label: '電柱の上（PAS・PGS・ASの二次側）', showIf: { key: 'linkPoleSwitch', eq: 'yes' } },
       { value: 'ds-source', label: 'DSの電源側（DSの手前）' },
       { value: 'ds-vcb', label: 'DSとVCBの間' },
       { value: 'vcb-load', label: 'VCBの負荷側（CTの下）' },
