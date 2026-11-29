@@ -102,3 +102,26 @@ console.log('  電柱の上の開閉器が無いとき（地上キャビネッ�
   else if (issues.length) fail(`電柱の上から3方向に分けたとき、問題が ${issues.length}件 出ます（${issues.slice(0, 2).map((i) => i.message).join(' / ')}）`);
   else console.log('  電柱の上から、3方向に分かれても描ける');
 }
+
+// 10か所目以降のエリアも、分岐元にできる（エリアが多い現場。第21弾 項目20の3）。12か所：2か所目から、鎖のように11か所目までつなぎ、12か所目は11か所目から、13…ではなく、4本に分かれる
+{
+  const n = 14;
+  const a: Answers = { ...base, areaCount: n, 'a2:linkTap': 'bus' };
+  for (let i = 3; i <= n; i++) {
+    // 3〜10か所目は、前のエリアから鎖。11か所目は、10か所目から。12・13・14か所目は、11か所目から（11か所目が、3本に分かれる）
+    const from = i <= 11 ? i - 1 : 11;
+    Object.assign(a, {
+      [`areaForm__${i}`]: 'cubicle', [`areaPlacement__${i}`]: 'outdoor', [`a${i}:areaIntake`]: 'lbs-pf', [`a${i}:lbsRatedVoltage`]: '7200', [`a${i}:lbsRatedCurrent`]: 200, [`a${i}:lbsFuseCount`]: 3,
+      [`a${i}:linkFrom`]: String(from), [`a${i}:linkTap`]: 'bus', [`a${i}:linkCableInstallation`]: 'buried', [`a${i}:linkCableStructure`]: 'CVT', [`a${i}:linkCableCrossSection`]: '60', [`a${i}:linkCableLength`]: 20,
+      [`a${i}:transformerCount`]: 1, [`a${i}:trConnection`]: 'tr-3p-dy', [`a${i}:trCapacity`]: 50,
+    });
+  }
+  const d = layout(buildComposition(a), a);
+  // 10か所目・11か所目から出る線（端末）が、できている。11か所目からは3本
+  const heads = (k: number) => d.symbols.filter((s) => new RegExp(`^a${k}:cable-head-send`).test(s.id)).length;
+  const sends11 = heads(11);
+  const issues = inspectDrawing(fromLayout(d), 'A3', 'landscape').filter((i) => i.kind !== 'paper');
+  if (heads(10) !== 1 || sends11 !== 3) fail(`10か所目以降が分岐元のとき、送り出しの線の数が合いません（10か所目から ${heads(10)}本・11か所目から ${sends11}本。1本・3本のはず）`);
+  else if (issues.length) fail(`10か所目以降が分岐元のとき、問題が ${issues.length}件 出ます（${issues.slice(0, 2).map((i) => i.message).join(' / ')}）`);
+  else console.log('  10か所目以降のエリアからも、分岐できる（11か所目から3本に分かれても描ける）');
+}

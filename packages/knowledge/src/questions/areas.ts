@@ -50,11 +50,14 @@ export const AREAS_QUESTIONS: Question[] = [
     label: 'どのエリアから分岐しますか？',
     type: 'select',
     // このエリアより前のエリアだけ選べる
-    options: Array.from({ length: 9 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}か所目`, showIf: { key: 'areaNo', gt: i + 1 } as Condition })),
+    // エリアの数の上限（30か所。付録A）より1つ少ない数まで。10か所目以降のエリアからも、分岐できる（第21弾 項目20の3）。
+    // 入力画面では、この質問は出さず、送り出す側のエリアの「他のエリアへの送り出し」で決める。この選択肢は、AI・音声入力の答えを確かめるのに使う
+    options: Array.from({ length: 29 }, (_, i) => ({ value: String(i + 1), label: `${i + 1}か所目`, showIf: { key: 'areaNo', gt: i + 1 } as Condition })),
+    dropdown: true,
     defaultValue: '1',
     showIf: { key: 'areaNo', gt: 2 },
     ask: 'always',
-    help: '3か所目以降は、1か所目からも、2か所目からも分岐できる',
+    help: '3か所目以降は、そのエリアより前の、どのエリアからも分岐できる（送り出す側の番号は、受ける側より小さくする）',
   },
   {
     id: 'linkTap',

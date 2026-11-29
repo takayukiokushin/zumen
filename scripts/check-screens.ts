@@ -669,6 +669,46 @@ try {
     }
     await ctx.close();
   }
+  // 入力画面：エリアに名前を入れてあると、「他のエリアへの送り出し」の見出しと、「どこから送られてくるか」に、番号のあとに名前が出る（第21弾 項目20の3）
+  {
+    const ans = dropHiddenChoices({ ...answersSpread, areaCount: '3', areaName__2: '第2キュービクル', areaName__3: '降雪機No.9', 'a3:linkFrom': '2' } as typeof answersSpread);
+    await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'エリア名の検査', answers: ans }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: 'エリア名の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
+      await sleep(1000);
+      const texts: string[] = await page.evaluate(() => Array.from(document.querySelectorAll('.send-block .repeat-head b, p.link-from, p.send-note')).map((e) => (e.textContent ?? '').trim()));
+      const has = (re: RegExp) => texts.some((x) => re.test(x));
+      if (!has(/^→ 2か所目 \(第2キュービクル\)へ$/) || !has(/^→ 3か所目 \(降雪機No\.9\)へ$/) || !has(/^2か所目 \(第2キュービクル\)から送られてきます/)) {
+        failed++;
+        problems.push(`エリア名の検査：「他のエリアへの送り出し」の見出し・「どこから送られてくるか」に、エリアの名前が出ていません（${texts.map((x) => x.slice(0, 30)).join(' / ')}）`);
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`エリア名の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // すでに、高圧ケーブルの途中に、ZCT 以外が入っている図面を開くと、赤い印と知らせが出て、閉じると消える（第18弾 D）
   {
     const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1', cableInstallation: 'overhead', mainGroundRelay: 'dgr', hasZpd: 'yes', mainZctPos: 'cable', midSwitch: 'no' } as typeof answersSpread);

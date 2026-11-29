@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { areaCountOf, areaRows, areaView, dropHiddenChoices, inputNotices, isUnanswered, linkFromOf, linkRows, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
+import { areaCountOf, areaRows, areaView, dropHiddenChoices, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
 import type { Answers, InputRow, QuestionGroup, Value } from '@zumen/knowledge';
 import { Field } from './Field.tsx';
 import { HelpToggle } from './HelpToggle.tsx';
@@ -123,6 +123,11 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
     };
   };
   type Section = NonNullable<ReturnType<typeof buildSection>>;
+  /** エリアの名前（入力してあれば）。「3か所目」だけでは、どのエリアか分かりにくいので、番号のあとに添える（第21弾 項目20の3） */
+  const nameTag = (index: number): string => {
+    const v = String(effective[indexedKey('areaName', index)] ?? '').trim();
+    return v ? ` (${v})` : '';
+  };
 
   // 通常のグループ。エリアが2か所以上のときは、エリアごとのグループは、下のエリアのブロックの中で出す。
   // 受電設備エリアのグループも、件数の質問だけここに残し、「か所目」ごとの入力はブロックの中に移す
@@ -330,7 +335,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
         {ab.areaRows.length > 0 && <div className="fields">{ab.areaRows.map(field)}</div>}
         {ab.from >= 0 && (
           <p className="link-from">
-            {t('hearing.recvFrom', { from: ab.from + 1 })}{' '}
+            {t('hearing.recvFrom', { from: ab.from + 1, fromName: nameTag(ab.from) })}{' '}
             <a href={`#send-${ab.from + 1}-${ab.index + 1}`}>{t('hearing.recvJump', { from: ab.from + 1 })}</a>
           </p>
         )}
@@ -344,7 +349,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
             {ab.dests.map((d) => (
               <div className={`repeat-block send-block${d.owned ? '' : ' off'}`} id={`send-${ab.index + 1}-${d.to + 1}`} key={d.to}>
                 <div className="repeat-head">
-                  <b>{t('hearing.sendNth', { n: d.to + 1 })}</b>
+                  <b>{t('hearing.sendNth', { n: d.to + 1, name: nameTag(d.to) })}</b>
                   {d.to === 1 ? (
                     <span className="send-fixed">{t('hearing.sendOnly', { n: 2 })}</span>
                   ) : (
@@ -363,7 +368,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
                   )}
                 </div>
                 {d.owned && d.to !== 1 && <p className="send-note">{t('hearing.sendKeep')}</p>}
-                {!d.owned && <p className="send-note">{t('hearing.sendOther', { from: d.parent + 1 })}</p>}
+                {!d.owned && <p className="send-note">{t('hearing.sendOther', { from: d.parent + 1, fromName: nameTag(d.parent) })}</p>}
                 {d.owned && d.notices.map((text) => <p className="group-warn" role="status" key={text}>{tx(text)}</p>)}
                 {d.owned && renderRows(d.rows)}
               </div>

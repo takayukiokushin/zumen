@@ -125,6 +125,15 @@ console.log('\n■ 貼り付けた文章の読み取り');
   ok(buildReview(good.result!, {}).length >= 0, '確認の一覧が作れません');
   console.log(`  正しい文章：${Object.keys(a).length}項目を読み取り、数字・選択の形に直した。2か所ぶんの構成も作れる`);
 
+  // 10か所目以降のエリアも、分岐元にできる（エリアが多い現場。第21弾 項目20の3）
+  {
+    const many = parseVoiceResult(claudeSays({ areaCount: '18', 'a14:linkFrom': '13', 'a15:linkFrom': 14, 'a18:linkFrom': '17', 'a5:linkFrom': '2' }));
+    const m = many.result?.answers ?? {};
+    ok(many.ok && many.rejected.length === 0, `10か所目以降が分岐元の答えが、読み取れません（${many.rejected.map((r) => `${r.key}：${r.reason}`).join(' / ')}）`);
+    ok(m['a14:linkFrom'] === '13' && m['a15:linkFrom'] === '14' && m['a18:linkFrom'] === '17', '10か所目以降が分岐元の答えが、文字に直って入っていません');
+    console.log('  10か所目以降が分岐元でも、読み取れる');
+  }
+
   // コードブロックが無くても、文章の前後にあっても、読み取れる
   const bare = parseVoiceResult(`はい、どうぞ。${JSON.stringify({ format: VOICE_FORMAT, version: VOICE_VERSION, answers: { sourceType: 'cabinet' } })} 以上です。`);
   ok(bare.ok && bare.result?.answers.sourceType === 'cabinet', 'コードブロックが無い文章が、読み取れません');
