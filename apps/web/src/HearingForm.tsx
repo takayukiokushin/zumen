@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { areaCountOf, areaRows, areaView, dropHiddenChoices, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
-import type { Answers, InputRow, QuestionGroup, Value } from '@zumen/knowledge';
+import type { ReactNode } from 'react';
+import { areaCountOf, areaRows, areaView, dropHiddenChoices, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, linkStageCountOf, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
+import type { Answers, InputRow, Question, QuestionGroup, Value } from '@zumen/knowledge';
 import { Field } from './Field.tsx';
 import { HelpToggle } from './HelpToggle.tsx';
 import { useT, useTx } from './i18n/useT.ts';
@@ -286,6 +287,61 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
     );
   };
 
+  /**
+   * 送り出し（送り先 to へ向かう線）の入力欄。ふつうは「開閉器 → 線」の1組だけを出す。
+   * 1組では足りないとき（途中に別の開閉器の箱を挟み、そこからまた線が出るとき）は、「さらに開閉器やケーブル（電線）はありますか？」を「はい」にすると、
+   * 次の組の入力欄が、すぐ下に出る（最大4組まで。内部では、これまでの「何段つなぐか」の答え linkStageCount を増やす・減らす）。
+   * 「いいえ」に戻しても、その組の答えは残る（もう一度「はい」にすると、元の答えが戻る）（第21弾 項目20の3）
+   */
+  const renderLinkRows = (to: number, rows: Row[]) => {
+    const count = linkStageCountOf(views[to]!);
+    const stageOf = (r: Row): number => {
+      const m = /^link([234])[A-Z]/.exec(r.question.id);
+      return m ? Number(m[1]) : 1;
+    };
+    // 1組目の入力欄の終わり：開閉器・定格・ヒューズの欄まで（このあとに、地絡継電器や途中の機器など、組に属さない欄が続く）
+    const FIRST_END = new Set(['linkSwitch', 'linkPanelName', 'linkVcbNo', 'linkDsRating', 'linkVcbRating', 'linkGsVoltage', 'linkGsCurrent', 'linkFuseCurrent']);
+    let end = -1;
+    rows.forEach((r, i) => {
+      if (stageOf(r) === 1 && FIRST_END.has(r.question.id)) end = i;
+    });
+    const head = rows.filter((r, i) => stageOf(r) === 1 && i <= end);
+    const tail = rows.filter((r, i) => stageOf(r) === 1 && i > end);
+    const toggle = (k: number) => {
+      const q: Question = {
+        id: `linkMore${k}`,
+        group: 'link',
+        label: t(k === 1 ? 'hearing.moreStage.q1' : 'hearing.moreStage.qN'),
+        help: t(k === 1 ? 'hearing.moreStage.h1' : 'hearing.moreStage.hN'),
+        type: 'select',
+        options: [
+          { value: 'no', label: t('dialog.no') },
+          { value: 'yes', label: t('dialog.yes') },
+        ],
+        bothChoices: true,
+        ask: 'always',
+      };
+      return (
+        <div className="fields" key={`more-${to}-${k}`}>
+          <Field
+            question={q}
+            fieldKey={`a${to + 1}:linkMore${k}`}
+            value={count > k ? 'yes' : 'no'}
+            onChange={(_, v) => set(`a${to + 1}:linkStageCount`, String(v === 'yes' ? Math.max(count, k + 1) : k))}
+            context={views[to]}
+          />
+        </div>
+      );
+    };
+    const out: ReactNode[] = [...renderRows(head), toggle(1)];
+    for (let k = 2; k <= Math.min(4, count); k++) {
+      out.push(...renderRows(rows.filter((r) => stageOf(r) === k)));
+      if (k < 4) out.push(toggle(k));
+    }
+    out.push(...renderRows(tail));
+    return out;
+  };
+
   /** グループ1つぶん（見出し・件数の質問・件ごとのまとまり）を描く。inner：エリアのブロックの中か */
   const renderSection = (sec: Section, id: string, inner = false) => !isOpen(id) ? null : (
     <section className={`group${inner ? ' inner' : ''}`} id={id} key={id}>
@@ -370,7 +426,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
                 {d.owned && d.to !== 1 && <p className="send-note">{t('hearing.sendKeep')}</p>}
                 {!d.owned && <p className="send-note">{t('hearing.sendOther', { from: d.parent + 1, fromName: nameTag(d.parent) })}</p>}
                 {d.owned && d.notices.map((text) => <p className="group-warn" role="status" key={text}>{tx(text)}</p>)}
-                {d.owned && renderRows(d.rows)}
+                {d.owned && renderLinkRows(d.to, d.rows)}
               </div>
             ))}
           </section>

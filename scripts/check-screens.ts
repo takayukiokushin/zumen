@@ -709,6 +709,67 @@ try {
     }
     await ctx.close();
   }
+  // 入力画面：送り出しに、「何段つなぎますか？」は出ない。「さらに開閉器やケーブル（電線）はありますか？」を「はい」にすると、追加の欄が出て、「いいえ」に戻すと消える（第21弾 項目20の3）
+  {
+    const ans = dropHiddenChoices({ ...answersSpread, areaCount: '2', 'a2:linkTap': 'bus' } as typeof answersSpread);
+    await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '追加の組の検査', answers: ans }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '追加の組の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
+      await sleep(1000);
+      const blk = page.locator('.send-block').first();
+      const stage = page.getByText('追加の開閉器・ケーブル（2段目）');
+      const more = blk.getByText('選んだ送り出しの開閉器以外に、さらに開閉器やケーブル（電線）はありますか？');
+      const oldQ = await blk.getByText('何段つなぎますか').count();
+      const before = [await more.count(), await stage.count()];
+      await more.locator('xpath=ancestor::div[contains(@class,"field")][1]').locator('button', { hasText: 'はい' }).click();
+      await sleep(400);
+      const opened = [await stage.count(), await blk.getByText('ここまでの開閉器・ケーブル（電線）のほかに').count()];
+      await more.locator('xpath=ancestor::div[contains(@class,"field")][1]').locator('button', { hasText: 'いいえ' }).click();
+      await sleep(400);
+      const closed = await stage.count();
+      if (oldQ !== 0) {
+        failed++;
+        problems.push('追加の組の検査：送り出しに、「何段つなぎますか？」が出ています（出さない）');
+      }
+      if (before[0] !== 1 || before[1] !== 0) {
+        failed++;
+        problems.push(`追加の組の検査：はじめは、「さらに開閉器やケーブル（電線）はありますか？」だけが出るはずです（質問 ${before[0]}個・追加の欄 ${before[1]}個）`);
+      }
+      if (opened[0] !== 1 || opened[1] !== 1) {
+        failed++;
+        problems.push(`追加の組の検査：「はい」にしても、追加の欄（2段目）と、次の「さらに…ありますか？」が出ません（欄 ${opened[0]}個・次の質問 ${opened[1]}個）`);
+      }
+      if (closed !== 0) {
+        failed++;
+        problems.push('追加の組の検査：「いいえ」に戻しても、追加の欄が消えません');
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`追加の組の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // すでに、高圧ケーブルの途中に、ZCT 以外が入っている図面を開くと、赤い印と知らせが出て、閉じると消える（第18弾 D）
   {
     const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1', cableInstallation: 'overhead', mainGroundRelay: 'dgr', hasZpd: 'yes', mainZctPos: 'cable', midSwitch: 'no' } as typeof answersSpread);

@@ -235,6 +235,11 @@ export const AREAS_QUESTIONS: Question[] = [
   ...relayQuestions(),
 ];
 
+/** 2段目以降の質問の小見出し。入力画面では、「さらに開閉器やケーブル（電線）はありますか？」を「はい」にすると、この見出しの欄が出る（第21弾 項目20の3） */
+export function linkStageSection(k: number): string {
+  return `追加の開閉器・ケーブル（${k}段目）`;
+}
+
 /**
  * 送り出しの DS・VCB の定格（第20弾・図面再現の診断から。受電側の「DSの定格」「VCBの定格」と同じ書き方。任意）。
  * k段目の開閉器に DS・VCB があるときだけ聞く。図面には、DS・VCB の文字の下に書く（空欄なら書かない）
@@ -242,7 +247,7 @@ export const AREAS_QUESTIONS: Question[] = [
 function ratingQuestions(k: number): Question[] {
   const p = k === 1 ? 'link' : `link${k}`;
   const when: Condition = k === 1 ? { key: 'areaNo', gt: 1 } : stageCond(k);
-  const section = k === 1 ? undefined : `${k}段目`;
+  const section = k === 1 ? undefined : linkStageSection(k);
   const base = { noTrend: true, group: 'link' as const, type: 'text' as const, ask: 'always' as const, ...(section ? { section } : {}) };
   return [
     {
@@ -274,7 +279,7 @@ function ratingQuestions(k: number): Question[] {
  * （1段目のものと同じ文言は、同じ訳を使う）
  */
 function stageQuestions(k: number): Question[] {
-  const sec = `${k}段目`;
+  const sec = linkStageSection(k);
   const when = stageCond(k);
   const p = `link${k}`;
   return [

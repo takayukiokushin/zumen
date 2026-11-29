@@ -125,7 +125,8 @@ export function areaRows(ctx: RowsContext, n: number): InputRow[] {
 /** 「エリア間の接続」（送り先 to へ向かう線）の行。送り先ごとの答えだが、入力画面では、送り出す側のエリアの欄に出す */
 export function linkRows(ctx: RowsContext, to: number): InputRow[] {
   const linkGroup = QUESTION_GROUPS.find((g) => g.id === 'link')!;
-  return (sectionRows(ctx, linkGroup, to)?.blocks.flatMap((b) => b.rows) ?? []).filter((r) => r.question.id !== 'linkFrom');
+  // 「何段つなぐか」（linkStageCount）の質問は、画面には出さない。入力画面では、「さらに開閉器やケーブル（電線）はありますか？」のボタンで、増やす・減らす（第21弾 項目20の3）
+  return (sectionRows(ctx, linkGroup, to)?.blocks.flatMap((b) => b.rows) ?? []).filter((r) => r.question.id !== 'linkFrom' && r.question.id !== 'linkStageCount');
 }
 
 /** 入力画面に出る、すべての行（エリアが2か所以上のときは、エリアごとのブロックの中の行も含む） */
