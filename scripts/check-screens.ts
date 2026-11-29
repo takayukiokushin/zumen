@@ -97,6 +97,94 @@ process.on('exit', cleanup);
 let failed = 0;
 const problems: string[] = [];
 
+/** 画面に実際に出ている文字と、その後ろの背景の、明るさの差（コントラスト比）を測る。基準に届かないものを返す（第21弾 項目20の10）
+ *  基準：ふつうの文字は 4.5 以上、大きい文字（24px以上、または太字で18.7px以上）は 3 以上。押せない状態の部品・図面の中の線や文字は、対象外 */
+type Weak = { text: string; sel: string; color: string; bg: string; ratio: number; need: number };
+async function weakContrast(page: any): Promise<Weak[]> {
+  return (await page.evaluate(() => {
+    const parse = (s: string): [number, number, number, number] | null => {
+      const m = s.match(/^(rgba?|color)\((.*)\)$/);
+      if (!m) return null;
+      const body = m[2]!.replace(/^srgb\s*/, '');
+      const isColorFn = m[1] === 'color';
+      const parts = body.split(/[\s,\/]+/).filter(Boolean).map(Number);
+      if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null;
+      const k = isColorFn ? 255 : 1;
+      return [parts[0]! * k, parts[1]! * k, parts[2]! * k, parts.length > 3 ? parts[3]! : 1];
+    };
+    const over = (top: [number, number, number, number], under: [number, number, number]): [number, number, number] => [
+      top[0] * top[3] + under[0] * (1 - top[3]),
+      top[1] * top[3] + under[1] * (1 - top[3]),
+      top[2] * top[3] + under[2] * (1 - top[3]),
+    ];
+    const lum = (c: [number, number, number]) => {
+      const f = (v: number) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+    };
+    /** 要素の後ろの背景色。途中に画像・ぼかしがあれば null（測れない） */
+    const backdrop = (el: Element): [number, number, number] | null => {
+      const layers: [number, number, number, number][] = [];
+      for (let e: Element | null = el; e; e = e.parentElement) {
+        const cs = getComputedStyle(e);
+        if (cs.backgroundImage !== 'none') return null;
+        const c = parse(cs.backgroundColor);
+        if (c && c[3] > 0) {
+          layers.push(c);
+          if (c[3] >= 1) break;
+        }
+      }
+      let base: [number, number, number] = [255, 255, 255];
+      for (let i = layers.length - 1; i >= 0; i--) base = over(layers[i]!, base);
+      return base;
+    };
+    const opacityOf = (el: Element) => {
+      let o = 1;
+      for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity);
+      return o;
+    };
+    const out: Weak[] = [];
+    const seen = new Set<string>();
+    const check = (el: Element, text: string, colorStr: string) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || cs.visibility === 'hidden' || cs.display === 'none') return;
+      if (el.closest('svg, [disabled], [aria-disabled="true"], [inert]')) return;
+      const fg = parse(colorStr);
+      const bg = backdrop(el);
+      if (!fg || !bg) return;
+      const a = fg[3] * opacityOf(el);
+      const txt = over([fg[0], fg[1], fg[2], a], bg);
+      const l1 = lum(txt);
+      const l2 = lum(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      const px = parseFloat(cs.fontSize);
+      const bold = Number(cs.fontWeight) >= 700;
+      const need = px >= 24 || (px >= 18.66 && bold) ? 3 : 4.5;
+      if (ratio >= need) return;
+      const sel = el.tagName.toLowerCase() + (typeof el.className === 'string' && el.className ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.') : '');
+      const rgb = (c: [number, number, number]) => '#' + c.map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+      const key = sel + rgb(txt) + rgb(bg);
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ text: text.trim().slice(0, 24), sel, color: rgb(txt), bg: rgb(bg), ratio: Math.round(ratio * 100) / 100, need });
+    };
+    for (const el of Array.from(document.body.querySelectorAll('*'))) {
+      const own = Array.from(el.childNodes).filter((n) => n.nodeType === 3 && (n.textContent ?? '').trim() !== '').map((n) => n.textContent).join(' ');
+      if (own) check(el, own, getComputedStyle(el).color);
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
+        if (el.type !== 'checkbox' && el.type !== 'radio' && el.type !== 'file' && el.type !== 'hidden') {
+          if (el.value) check(el, el.value, getComputedStyle(el).color);
+          else if (el.placeholder) check(el, el.placeholder, getComputedStyle(el, '::placeholder').color);
+        }
+      }
+    }
+    return out;
+  })) as Weak[];
+}
+
 try {
   if ((await runNode(['apps/server/src/cli.ts', 'add', USER, '画面検査', PASS, 'admin'], env)) !== 0) throw new Error('試験用の利用者を作れませんでした');
   if ((await runNode(['apps/server/src/cli.ts', 'add', 'screens-member', '標準利用者', PASS, 'member'], env)) !== 0) throw new Error('試験用の利用者（標準）を作れませんでした');
@@ -1434,6 +1522,85 @@ try {
       problems.push(`スマホの入力欄の検査（幅 ${w}px）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
     }
     await ctx.close();
+  }
+  // 色の読みやすさ：画面に実際に出ている文字と背景の明るさの差が、基準に届いている（ふつうの文字 4.5 以上・大きい文字 3 以上）。
+  // ライト・ダーク × パソコン・スマホ × ログイン・案件一覧・4つのタブ・使い方・設定・利用者の管理・ほかの操作を開いた状態（第21弾 項目20の10）
+  for (const [dev, w, h, touch] of [['パソコン', 1280, 800, false], ['スマホ', 390, 844, true]] as const) {
+    for (const theme of ['light', 'dark'] as const) {
+      freeLocks();
+      screens++;
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: false });
+      const tag = `${dev}・${theme === 'dark' ? '暗' : '明'}`;
+      try {
+        await ctx.addInitScript(([th, u]: [string, number]) => {
+          try {
+            localStorage.setItem('zumen.helpSeen', '1');
+            localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: th, textScale: 1, uiScale: u, bold: false }));
+          } catch {}
+        }, [theme, touch ? 0.8 : 1] as [string, number]);
+        const page = await ctx.newPage();
+        page.setDefaultTimeout(5000);
+        let measured = 0;
+        const rep = async (name: string) => {
+          measured++;
+          for (const x of await weakContrast(page)) {
+            failed++;
+            problems.push(`色の読みやすさの検査（${tag}・${name}）：「${x.text}」（${x.sel}）の文字 ${x.color} と背景 ${x.bg} の差が ${x.ratio}（${x.need} 以上にする）`);
+          }
+        };
+        await page.goto(base);
+        await sleep(500);
+        // 測る道具の確認：わざと薄い文字を置いて、見つけられること（道具が壊れて、何も測れなくなっていないか）
+        await page.evaluate(() => {
+          const e = document.createElement('p');
+          e.id = '__weak';
+          e.textContent = 'うすい文字';
+          e.style.cssText = 'position:fixed;left:0;top:0;z-index:99999;margin:0;font-size:14px;color:#c8c8c8;background:#ffffff;';
+          document.body.appendChild(e);
+        });
+        if (!(await weakContrast(page)).some((x) => x.text === 'うすい文字')) {
+          failed++;
+          problems.push(`色の読みやすさの検査（${tag}）：測る道具が、わざと置いた薄い文字を見つけられませんでした`);
+        }
+        await page.evaluate(() => document.getElementById('__weak')?.remove());
+        await rep('ログイン');
+        await page.fill('#login-id', USER);
+        await page.fill('#login-pw', PASS);
+        await page.click('button[type=submit]');
+        await sleep(1200);
+        await page.locator('button', { hasText: /閉じる|Close|Fermer/ }).first().click({ timeout: 400 }).catch(() => {});
+        await rep('案件一覧');
+        for (const label of ['使い方', '設定', '利用者の管理']) {
+          const b = page.locator('button', { hasText: label }).first();
+          if ((await b.count()) === 0) continue;
+          await b.click({ force: true, timeout: 1500 }).catch(() => {});
+          await sleep(600);
+          await rep(label);
+          await page.keyboard.press('Escape');
+          await page.locator('button', { hasText: /閉じる/ }).first().click({ timeout: 400 }).catch(() => {});
+          await sleep(300);
+        }
+        await page.locator('tr', { hasText: '画面検査の案件' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+        await sleep(900);
+        await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+        for (let i = 0; i < 4; i++) {
+          await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(i).click();
+          await sleep(1000);
+          await rep(`タブ${i + 1}`);
+        }
+        await page.locator('.more-toggle, .tools-toggle').first().click({ timeout: 800 }).catch(() => {});
+        await sleep(400);
+        await rep('図面（ほかの操作を開く）');
+        if (measured < 9) {
+          failed++;
+          problems.push(`色の読みやすさの検査（${tag}）：測った画面が ${measured} 個しかありません（9個以上）`);
+        }
+      } catch (e) {
+        failed++;
+        problems.push(`色の読みやすさの検査（${tag}）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+      }
+      await ctx.close();
+    }
   }
   // サーバーの注意の帯（管理者だけ）：スマホでは1行（件数だけ。右に「状態を見る」と「✕」）。パソコンでは、詳しい文章まで出る（第21弾 項目19の9）
   for (const [w, h, sc, touch] of [[390, 844, 0.8, true], [360, 740, 1, true], [1280, 800, 1, false]] as const) {

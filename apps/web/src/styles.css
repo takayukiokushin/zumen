@@ -10,6 +10,7 @@
   --ink: #161a18;
   --ink-2: #3b4442;
   --muted: #5f6965;
+  --placeholder: #757575; /* 入力欄の、例を示す薄い文字（ブラウザの標準の色と同じ） */
   --rule: #d3d9d5;
   --rule-soft: #e4e8e6;
   --accent: #9a7412;
@@ -59,13 +60,13 @@
    入力欄の枠（--control-border）・補助の文字（--muted）・区切り線（--rule）を、背景は変えずに、少し明るくして、見分けやすくしている（第12弾 項目8）。
    以前：枠 #6b7773／補助の文字 #98a39f／区切り線 #3a4240。明るい画面は、変えていない */
 :root[data-theme="dark"] { --tip-bg: #ffffff; --tip-fg: #111111; --paper: #151817; --panel: #1f2423; --field: #171b1a; --alt: #232827;
-  --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
+  --placeholder: #8a9490; --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
   --rule-soft: #2b3130; --accent: #d9b96c; --accent-soft: #3b331d; --accent-text: #d9b96c; --pri-bg: #d9b96c; --pri-fg: #161a18; --control-border: #8a9692; --ok: #85c7a0; --ok-soft: #1f3228;
   --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
   --area1-line: #F5A030; --area1-fill: #5A3A10; --area2-line: #4DBCF0; --area2-fill: #12445F; --area3-line: #F58AB8; --area3-fill: #5E2540; --area4-line: #9BD23A; --area4-fill: #3A4F12; --area5-line: #9A8CF5; --area5-fill: #2E2A66; }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] { --tip-bg: #ffffff; --tip-fg: #111111; --paper: #151817; --panel: #1f2423; --field: #171b1a; --alt: #232827;
-    --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
+    --placeholder: #8a9490; --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
     --rule-soft: #2b3130; --accent: #d9b96c; --accent-soft: #3b331d; --accent-text: #d9b96c; --pri-bg: #d9b96c; --pri-fg: #161a18; --control-border: #8a9692; --ok: #85c7a0; --ok-soft: #1f3228;
     --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
   --area1-line: #F5A030; --area1-fill: #5A3A10; --area2-line: #4DBCF0; --area2-fill: #12445F; --area3-line: #F58AB8; --area3-fill: #5E2540; --area4-line: #9BD23A; --area4-fill: #3A4F12; --area5-line: #9A8CF5; --area5-fill: #2E2A66; }
@@ -1675,3 +1676,6 @@ main.form .fields:has(> .field .trend) > .field:not(:has(.trend)) { padding-bott
 .ai-q-ack input { width: calc(20px * var(--text-scale)); height: calc(20px * var(--text-scale)); flex: none; accent-color: #1a7f37; cursor: pointer; }
 .ai-q-ack:has(input:checked) { border-color: #1a7f37; background: color-mix(in srgb, #1a7f37 14%, transparent); }
 @media (max-width: 560px) { .ai-q dl { grid-template-columns: 1fr; } }
+
+/* 入力欄の、例を示す薄い文字。暗い画面でも、背景との差を 4.5 以上に保つ（第21弾 項目20の10） */
+input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
