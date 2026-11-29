@@ -6,7 +6,7 @@
  *   ・分ける枚数の上限を守る（図が多いほど、1枚あたりを減らす）。1回に送る枚数の上限を超えない
  *   node --experimental-strip-types scripts/check-analyze-tiles.ts
  */
-import { AI_EDGE, MAX_SEND_IMAGES, PX_PER_PT, TILE_EDGE, TILE_OVERLAP, planSheet, tilesPerSheet } from '../apps/web/src/analyze/tiles.ts';
+import { AI_EDGE, MAX_PX_PER_PT, MAX_SEND_IMAGES, MIN_TEXT_PX, PX_PER_PT, TILE_EDGE, TILE_OVERLAP, pdfScaleFor, planSheet, tilesPerSheet, typicalTextPt } from '../apps/web/src/analyze/tiles.ts';
 
 let failed = 0;
 const fail = (m: string) => {
@@ -87,6 +87,40 @@ for (const sheets of [1, 2, 3, 5, 6, 10, 11]) {
   const strip = planSheet(8000, 400, 1, 12);
   checkCover('8000×400px', strip);
   if (strip.tiles.length > 12) fail('細長い画像の枚数が、上限を超えています');
+}
+
+// 文字の小さいPDF（A4に細かい文字がぎっしり）：読める大きさまで拡大して、分ける（第21弾 項目20の5）
+console.log('\n■ 文字が小さいPDFは、読める大きさまで拡大して描く');
+{
+  // 代表的な文字の大きさ：小さいほうから25%（文字数で数える）。表題のような大きい文字に引きずられない
+  const t1 = typicalTextPt([{ size: 3.8, chars: 600 }, { size: 9.6, chars: 12 }]);
+  if (t1 !== 3.8) fail(`文字の代表的な大きさが違います（${t1}。3.8 のはず）`);
+  if (typicalTextPt([{ size: 3.8, chars: 30 }]) !== undefined) fail('文字が少ない（40字未満）のに、大きさを測っています');
+  if (typicalTextPt([]) !== undefined) fail('文字が無いのに、大きさを測っています');
+  // 極端に小さい・大きいものは、測り間違いとして数えない
+  if (typicalTextPt([{ size: 0.5, chars: 900 }, { size: 100, chars: 900 }, { size: 10, chars: 200 }]) !== 10) fail('極端な大きさを、測り間違いとして除いていません');
+  // 倍率：細かい文字は拡大・ふつうの文字は、これまでどおり・測れなければ、これまでどおり
+  const s38 = pdfScaleFor(3.8);
+  if (Math.abs(s38 - MIN_TEXT_PX / 3.8) > 1e-9 || s38 <= PX_PER_PT) fail(`文字 3.8pt の倍率が違います（${s38}）`);
+  if (pdfScaleFor(10) !== PX_PER_PT) fail('ふつうの文字（10pt）の図面の倍率が、これまでと変わっています');
+  if (pdfScaleFor(undefined) !== PX_PER_PT) fail('文字の大きさが測れないときの倍率が、これまでと変わっています');
+  if (pdfScaleFor(2.2) !== MAX_PX_PER_PT) fail(`拡大の上限（${MAX_PX_PER_PT}）で止まっていません（${pdfScaleFor(2.2)}）`);
+  // A4：文字 3.8pt → 縦2×横2の4枚に分かれる。文字は、読める大きさ（11px）以上で描かれる
+  const small = planSheet(...SHEETS.A4!, pdfScaleFor(3.8), 12);
+  if (!small.tiled || small.tiles.length !== 4) fail(`文字が小さいA4が、4枚に分かれていません（${small.tiled ? small.tiles.length : '分けない'}枚）`);
+  else {
+    checkCover('A4（文字 3.8pt）', small);
+    if (small.scale * 3.8 < MIN_TEXT_PX - 0.1) fail(`文字が、読める大きさで描かれていません（${(small.scale * 3.8).toFixed(1)}px）`);
+  }
+  // A4：文字 10pt（ふつうの書類）→ これまでどおり、分けない
+  const normal = planSheet(...SHEETS.A4!, pdfScaleFor(10), 12);
+  if (normal.tiled) fail('ふつうの文字のA4が、分けられています');
+  // 分けてよい枚数が少ないとき（図が多い）は、その上限を守る。1枚のときは、全体を1枚に縮める
+  const few = planSheet(...SHEETS.A4!, pdfScaleFor(3.8), 3);
+  if (few.tiled && few.tiles.length > 3) fail(`枚数の上限（3）を超えています（${few.tiles.length}枚）`);
+  const solo = planSheet(...SHEETS.A4!, pdfScaleFor(3.8), 1);
+  if (solo.tiled || Math.max(solo.width, solo.height) > AI_EDGE) fail('分けない設定のとき、全体が1枚に縮められていません');
+  console.log('  文字が小さい図面は拡大して4枚に分け、ふつうの図面は分けない（上限も守る）');
 }
 
 if (failed === 0) console.log('\n✓ 大きな図面は、文字が読める大きさに、すき間なく分かれます（小さい図面は、分けません）');

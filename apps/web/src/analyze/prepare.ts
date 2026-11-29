@@ -1,5 +1,5 @@
 import { overviewCaption, sheetLabel, tileCaption } from '@zumen/ai';
-import { MAX_SEND_IMAGES, PX_PER_PT, planSheet, tilesPerSheet } from './tiles.ts';
+import { MAX_SEND_IMAGES, pdfScaleFor, planSheet, tilesPerSheet, typicalTextPt } from './tiles.ts';
 import type { SheetPlan } from './tiles.ts';
 
 /**
@@ -120,11 +120,25 @@ async function sheetsOf(src: SourceFile, fileNo: number, onlyOneFile: boolean): 
     for (let p = 1; p <= doc.numPages; p++) {
       const page = await doc.getPage(p);
       const vp = page.getViewport({ scale: 1 });
+      // 文字の情報が入っているPDF（CADから出した図面など）は、細かい文字の大きさを測る。小さければ、読める大きさまで拡大して描く（第21弾 項目20の5）
+      let target = pdfScaleFor(undefined);
+      try {
+        const tc = await page.getTextContent();
+        const runs = tc.items.flatMap((it) => {
+          if (!('str' in it) || it.str.trim() === '') return [];
+          // 文字の高さ（pt）。ページの回転があっても、文字そのものの大きさは同じ
+          const size = Math.abs(it.height) > 0 ? Math.abs(it.height) : Math.hypot(it.transform[2] ?? 0, it.transform[3] ?? 0);
+          return [{ size, chars: it.str.trim().length }];
+        });
+        target = pdfScaleFor(typicalTextPt(runs));
+      } catch {
+        // 文字の大きさが測れなくても、これまでどおり描く
+      }
       sheets.push({
         label: () => sheetLabel(fileNo, onlyOneFile, { no: p, of: doc.numPages }),
         w0: vp.width,
         h0: vp.height,
-        target: PX_PER_PT,
+        target,
         kind: 'png',
         draw: async (ctx, scale, x, y) => {
           await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale }), transform: [1, 0, 0, 1, -x, -y] }).promise;

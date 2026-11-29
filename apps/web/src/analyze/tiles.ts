@@ -17,6 +17,48 @@ const ONE_SHEET_SLACK = 1.2;
 /** PDF（線でできた図面）を描く大きさ。1pt（1/72インチ）を、何pxにするか。文字が読める大きさ */
 export const PX_PER_PT = 2;
 
+/**
+ * PDF の文字が、この大きさ（px）より小さく描かれるときは、読める大きさまで、拡大して描く（第21弾 項目20の5）。
+ * AI は、小さすぎる文字（約8px 以下）を、数字を読み違えやすい。
+ */
+export const MIN_TEXT_PX = 11;
+/** 文字が小さい図面を拡大して描くときの、1pt あたりの px の上限（拡大しすぎると、枚数・大きさが増えすぎる） */
+export const MAX_PX_PER_PT = 4.5;
+
+/** 文字の大きさ（pt）の、代表値を求めるための、1か所ぶん（size：文字の高さ pt／chars：文字数） */
+export interface TextRun {
+  size: number;
+  chars: number;
+}
+
+/**
+ * PDF に入っている文字の、代表的な大きさ（pt）。文字数で数えて、小さいほうから 25% のところの大きさ（図面の見出し・表題のような、大きな文字に引きずられず、
+ * 細かい文字の大きさを見るため）。測れないとき（文字が少ない・文字の情報が無い）は undefined。
+ * 極端に小さい（2pt 未満）・大きい（60pt 超）ものは、測り間違いとして数えない。
+ */
+export function typicalTextPt(runs: TextRun[]): number | undefined {
+  const ok = runs.filter((r) => Number.isFinite(r.size) && r.size >= 2 && r.size <= 60 && r.chars > 0);
+  const total = ok.reduce((n, r) => n + r.chars, 0);
+  // 文字が少ない（40字未満）ときは、図面か書類か判断できないので、測らない
+  if (total < 40) return undefined;
+  const sorted = [...ok].sort((a, b) => a.size - b.size);
+  let acc = 0;
+  for (const r of sorted) {
+    acc += r.chars;
+    if (acc >= total * 0.25) return r.size;
+  }
+  return sorted[sorted.length - 1]!.size;
+}
+
+/**
+ * PDF を描く倍率（1pt を何px にするか）。ふつうは PX_PER_PT。細かい文字（textPt）が、MIN_TEXT_PX より小さく描かれてしまうときだけ、それより大きくする。
+ * 小さくはしない（文字が大きい図面は、これまでどおり）。
+ */
+export function pdfScaleFor(textPt: number | undefined): number {
+  if (textPt === undefined) return PX_PER_PT;
+  return Math.min(MAX_PX_PER_PT, Math.max(PX_PER_PT, MIN_TEXT_PX / textPt));
+}
+
 export interface Tile {
   /** 全体の中の位置と大きさ（px。全体は width×height） */
   x: number;
