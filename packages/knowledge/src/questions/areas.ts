@@ -166,7 +166,7 @@ export const AREAS_QUESTIONS: Question[] = [
     type: 'text',
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkSwitch', ne: 'none' }] },
     ask: 'always',
-    help: '任意。例：高圧動力盤No.1。図面では、送り出しの開閉器（1段目の、いちばん上のもの）の文字の先頭に書く。空欄なら、書かない',
+    help: '任意。例：高圧動力盤No.1。図面では、送り出しの開閉器（いちばん上のもの）の文字の先頭に書く。空欄なら、書かない',
   },
   {
     // 送り出しのVCBの番号（「No.2」→ 図面には「VCB(No.2)」）
@@ -208,7 +208,7 @@ export const AREAS_QUESTIONS: Question[] = [
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundStage', gt: 0 }] },
     ask: 'always',
     help:
-      '送り出しの開閉器に、VCB・LBSが含まれるときだけ答える（DS・VCSだけでは遮断できない）。段が2つ以上のときは、はじめにVCB・LBSがある段の開閉器に付く。DGRは、送り出す側のエリアにZPDがあるときだけ描く。GRは、ZCTだけで動くので、ZPDは要らない。' +
+      '送り出しの開閉器に、VCB・LBSが含まれるときだけ答える（DS・VCSだけでは遮断できない）。開閉器を追加したときは、はじめにVCB・LBSがある開閉器に付く。DGRは、送り出す側のエリアにZPDがあるときだけ描く。GRは、ZCTだけで動くので、ZPDは要らない。' +
       'DGR・GRを選ぶと、送り出しの高圧ケーブルにZCTを付け、継電器をZCTの横に描き、継電器から送り出しの開閉器まで、TC（遮断の線）を描く',
   },
   {
@@ -237,7 +237,7 @@ export const AREAS_QUESTIONS: Question[] = [
 
 /** 2段目以降の質問の小見出し。入力画面では、「さらに開閉器やケーブル（電線）はありますか？」を「はい」にすると、この見出しの欄が出る（第21弾 項目20の3） */
 export function linkStageSection(k: number): string {
-  return `追加の開閉器・ケーブル（${k}段目）`;
+  return `追加の開閉器・ケーブル（${k - 1}つ目）`;
 }
 
 /**
@@ -286,7 +286,7 @@ function stageQuestions(k: number): Question[] {
     {
       id: `${p}Switch`, noTrend: true, group: 'link', section: sec,
       label: '送り出しに開閉器はありますか？', type: 'select', options: linkSwitchOptions(false), defaultValue: 'none', dropdown: true, showIf: when, ask: 'always',
-      help: `${k}段目の開閉器。VCSの入る組み合わせも選べる。低圧用の開閉器は、選べない`,
+      help: `追加の開閉器（${k - 1}つ目）。VCSの入る組み合わせも選べる。低圧用の開閉器は、選べない`,
     },
     ...ratingQuestions(k),
     {
@@ -298,7 +298,7 @@ function stageQuestions(k: number): Question[] {
     {
       id: `${p}Cable`, bothChoices: true, noTrend: true, group: 'link', section: sec,
       label: 'この送り先へは、ケーブルでつなぎますか？', type: 'select', options: YES_NO_Q, defaultValue: 'yes', showIf: when, ask: 'always',
-      help: `${k}段目の線を、ケーブル（高圧ケーブル）でつなぐかどうか。「いいえ」のときは、電線（端末のない、ふつうの線）`,
+      help: `追加の線（${k - 1}つ目）を、ケーブル（高圧ケーブル）でつなぐかどうか。「いいえ」のときは、電線（端末のない、ふつうの線）`,
     },
     ...connectionCableQuestions({ prefix: p, group: 'link', section: sec, when: { all: [when, { key: `${p}Cable`, ne: 'no' }] } }).map((q) => ({ ...q, noTrend: true })),
   ];
@@ -343,7 +343,7 @@ function partQuestions(): Question[] {
         options: linkPartPositions().map((o) => ({ value: o.value, label: o.label, ...(o.open ? { showIf: o.open } : {}) })),
         // 変圧器の二次側からの送り出しは「変圧器の出口の次」、母線から直接の送り出しは「1段目の開閉器の次」が、はじめの位置
         autoValue: [{ when: { key: 'linkTap', eq: 'bus' }, value: 'sw1' }, { value: 'tr' }], showIf: here,
-        help: '送り出しの途中の、どこに付けるか。その段の開閉器が「なし」、または線が「電線」のときは、その位置は選べない。母線から直接の送り出しでは、「変圧器の出口の次」は選べない',
+        help: '送り出しの途中の、どこに付けるか。選んだ位置の開閉器が「なし」、または線が「電線」のときは、その位置は選べない。母線から直接の送り出しでは、「変圧器の出口の次」は選べない',
       }),
       q({
         id: linkPartKey(n, 'VtCount'), label: 'VTの台数', type: 'select', options: [{ value: '1', label: '1' }, { value: '2', label: '2' }], defaultValue: '2', unit: '台',

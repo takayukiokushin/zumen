@@ -37,8 +37,9 @@ export const TR_EXIT_OPEN: Condition = { key: 'linkTap', eq: 'tr-secondary' };
 export const linkPartPositions = (): { value: string; label: string; open?: Condition }[] => [
   { value: 'tr', label: '変圧器の出口の次', open: TR_EXIT_OPEN },
   ...[1, 2, 3, 4].flatMap((k) => [
-    { value: `sw${k}`, label: `${k}段目の開閉器の次`, open: swSlotOpen(k) },
-    { value: `line${k}`, label: `${k}段目の線の次`, open: lineSlotOpen(k) },
+    // 1つ目は「送り出しの開閉器・線」、2〜4段目は「追加の開閉器・線（1〜3つ目）」と呼ぶ（入力画面に「段」という言葉は出さない。第21弾 項目20の3）
+    { value: `sw${k}`, label: k === 1 ? '送り出しの開閉器の次' : `追加の開閉器（${k - 1}つ目）の次`, open: swSlotOpen(k) },
+    { value: `line${k}`, label: k === 1 ? '送り出しの線の次' : `追加の線（${k - 1}つ目）の次`, open: lineSlotOpen(k) },
   ]),
 ];
 

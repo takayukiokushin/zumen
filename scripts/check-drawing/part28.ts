@@ -25,7 +25,7 @@ console.log('\n■ 母線から直接の送り出しに、VCBの次のCT・OCR')
   };
   // 位置は、はじめから「1段目の開閉器の次」。「変圧器の出口の次」は、母線から直接のときは選べない
   const pos = mk(rel)['a2:linkPart1Pos'];
-  if (pos !== 'sw1') bad.push(`母線からのとき、位置の初期値が「1段目の開閉器の次」ではありません（${String(pos)}）`);
+  if (pos !== 'sw1') bad.push(`母線からのとき、位置の初期値が「送り出しの開閉器の次」ではありません（${String(pos)}）`);
   const posQ = QUESTIONS.find((q) => q.id === 'linkPart1Pos');
   const tr = posQ?.options?.find((o) => o.value === 'tr');
   if (!tr?.showIf) bad.push('「変圧器の出口の次」が、母線からのときも選べる状態です');

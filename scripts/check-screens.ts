@@ -738,7 +738,7 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
       const blk = page.locator('.send-block').first();
-      const stage = page.getByText('追加の開閉器・ケーブル（2段目）');
+      const stage = page.getByText('追加の開閉器・ケーブル（1つ目）');
       const more = blk.getByText('選んだ送り出しの開閉器以外に、さらに開閉器やケーブル（電線）はありますか？');
       const oldQ = await blk.getByText('何段つなぎますか').count();
       const before = [await more.count(), await stage.count()];
@@ -758,7 +758,7 @@ try {
       }
       if (opened[0] !== 1 || opened[1] !== 1) {
         failed++;
-        problems.push(`追加の組の検査：「はい」にしても、追加の欄（2段目）と、次の「さらに…ありますか？」が出ません（欄 ${opened[0]}個・次の質問 ${opened[1]}個）`);
+        problems.push(`追加の組の検査：「はい」にしても、追加の欄（1つ目）と、次の「さらに…ありますか？」が出ません（欄 ${opened[0]}個・次の質問 ${opened[1]}個）`);
       }
       if (closed !== 0) {
         failed++;

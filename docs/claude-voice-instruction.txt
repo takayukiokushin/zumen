@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v138vi90",
+  "version": "v144a25g",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v138vi90）
+# 項目の一覧（版：v144a25g）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -335,42 +335,42 @@
 - link4CableLengthApprox：長さに「約」を付ける｜yes/no｜条件：linkStageCount=4/4 かつ link4Cable≠no かつ link4CableLength>0
 - linkPartCount：途中に付ける機器（VT・CT・ZPD・GC）は何個ですか｜数（0〜6）｜条件：linkTap=bus/tr-secondary
 - linkPart1Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0
-- linkPart1Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0
+- linkPart1Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0
 - linkPart1VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt
 - linkPart1VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt
 - linkPart1VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt かつ linkPart1VtCount>1
 - linkPart1CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=ct
 - linkPart1Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=zpd
 - linkPart2Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1
-- linkPart2Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1
+- linkPart2Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1
 - linkPart2VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt
 - linkPart2VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt
 - linkPart2VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt かつ linkPart2VtCount>1
 - linkPart2CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=ct
 - linkPart2Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=zpd
 - linkPart3Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2
-- linkPart3Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2
+- linkPart3Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2
 - linkPart3VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt
 - linkPart3VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt
 - linkPart3VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt かつ linkPart3VtCount>1
 - linkPart3CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=ct
 - linkPart3Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=zpd
 - linkPart4Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3
-- linkPart4Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3
+- linkPart4Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3
 - linkPart4VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt
 - linkPart4VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt
 - linkPart4VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt かつ linkPart4VtCount>1
 - linkPart4CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=ct
 - linkPart4Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=zpd
 - linkPart5Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4
-- linkPart5Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4
+- linkPart5Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4
 - linkPart5VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt
 - linkPart5VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt
 - linkPart5VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt かつ linkPart5VtCount>1
 - linkPart5CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=ct
 - linkPart5Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=zpd
 - linkPart6Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5
-- linkPart6Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=1段目の開閉器の次 ／ line1=1段目の線の次 ／ sw2=2段目の開閉器の次 ／ line2=2段目の線の次 ／ sw3=3段目の開閉器の次 ／ line3=3段目の線の次 ／ sw4=4段目の開閉器の次 ／ line4=4段目の線の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5
+- linkPart6Pos：付ける位置は｜tr=変圧器の出口の次 ／ sw1=送り出しの開閉器の次 ／ line1=送り出しの線の次 ／ sw2=追加の開閉器（1つ目）の次 ／ line2=追加の線（1つ目）の次 ／ sw3=追加の開閉器（2つ目）の次 ／ line3=追加の線（2つ目）の次 ／ sw4=追加の開閉器（3つ目）の次 ／ line4=追加の線（3つ目）の次｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5
 - linkPart6VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt
 - linkPart6VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt
 - linkPart6VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt かつ linkPart6VtCount>1
