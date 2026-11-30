@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { buildAnalysisSchema, buildSystemPrompt, buildUserPrompt, parseAnalysisOutput } from '@zumen/ai';
-import type { AnalysisResult } from '@zumen/ai';
+import { buildAnalysisSchema, buildSystemPrompt, buildUserPrompt, parseAnalysisOutput, pdfTextBlock } from '@zumen/ai';
+import type { AnalysisResult, PdfTextPage } from '@zumen/ai';
 import type { Answers } from '@zumen/knowledge';
 
 /**
@@ -114,6 +114,26 @@ export const ANALYZE_STAGE_NO: Record<AnalyzeStage, number> = { sending: 1, thin
 export const ANALYZE_STAGE_TOTAL = 4;
 
 /**
+ * AI に渡す内容の並び：画像（説明の文つき）→ PDF の文字の一覧（1ページずつ、説明つき）→ 利用者向けの指示。
+ * 一覧は、画像のあと・指示の前に置く（検査のために、関数にしてある）。
+ */
+export function buildAnalyzeContent(images: SketchImage[], answers: Answers, lang?: string, pdfTexts: PdfTextPage[] = []): Anthropic.ContentBlockParam[] {
+  return [
+    ...images.flatMap((img): Anthropic.ContentBlockParam[] => {
+      const block: Anthropic.ContentBlockParam =
+        img.mediaType === 'application/pdf'
+          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: img.data } }
+          : { type: 'image', source: { type: 'base64', media_type: img.mediaType as 'image/png', data: img.data } };
+      // 説明の文は、画像の前に置く（どの画像かを、AI が取り違えないように）
+      return img.caption ? [{ type: 'text', text: img.caption }, block] : [block];
+    }),
+    // PDFの文字の一覧：1ページずつ、説明つき。画像のあと・利用者向けの指示の前に置く
+    ...pdfTexts.map((p): Anthropic.ContentBlockParam => ({ type: 'text', text: pdfTextBlock(p) })),
+    { type: 'text', text: buildUserPrompt(answers, lang) },
+  ];
+}
+
+/**
  * 手書きメモを読み取って、ヒアリング項目を埋める。
  *
  * 出力はJSONスキーマで縛っているので、選択式の項目に勝手な値が入ることはない。
@@ -127,20 +147,12 @@ export async function analyze(
   onStage?: (stage: AnalyzeStage) => void,
   /** 利用者が選んでいる、画面の言葉（ja・en・fr・zh・ko）。AIが書く質問・注意書きを、この言葉にする */
   lang?: string,
+  /** PDF に文字として入っていた文字（位置つき）。画像のあとに、説明つきの文章として渡す（第21弾 項目20の6）。無ければ、画像だけ */
+  pdfTexts: PdfTextPage[] = [],
 ): Promise<AnalyzeResponse> {
   validateImages(images);
 
-  const content: Anthropic.ContentBlockParam[] = [
-    ...images.flatMap((img): Anthropic.ContentBlockParam[] => {
-      const block: Anthropic.ContentBlockParam =
-        img.mediaType === 'application/pdf'
-          ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: img.data } }
-          : { type: 'image', source: { type: 'base64', media_type: img.mediaType as 'image/png', data: img.data } };
-      // 説明の文は、画像の前に置く（どの画像かを、AI が取り違えないように）
-      return img.caption ? [{ type: 'text', text: img.caption }, block] : [block];
-    }),
-    { type: 'text', text: buildUserPrompt(answers, lang) },
-  ];
+  const content = buildAnalyzeContent(images, answers, lang, pdfTexts);
 
   // 全体の打ち切り（時間切れ）と、画面側がやめた（接続が切れた）ときの中断を、まとめて渡す
   const deadline = AbortSignal.timeout(ANALYZE_DEADLINE_MS);

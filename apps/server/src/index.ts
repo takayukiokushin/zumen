@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
+import { cleanPdfTexts } from '@zumen/ai';
 import { ANALYZE_STAGE_NO, ANALYZE_STAGE_TOTAL, MAX_IMAGES, analyze, validateImages } from './analyze.ts';
 import { cancelJob, getJob, purgeAnalyzeJobs, runningJobOf, startJob } from './analyze-jobs.ts';
 import { describeAnalyzeFailure } from './analyze-errors.ts';
@@ -119,6 +120,8 @@ app.post('/api/analyze', requireAuth, async (c) => {
     images?: { mediaType: string; data: string; caption?: string }[];
     answers?: Answers;
     lang?: string;
+    /** PDF に文字として入っていた文字（位置つき）。ページごと（第21弾 項目20の6） */
+    pdfTexts?: unknown;
   } | null;
   if (!body) return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   if (!body.images?.length) return c.json({ error: '画像が選ばれていません。画像を1枚以上選んでから、もう一度お試しください。' }, 400);
@@ -144,7 +147,9 @@ app.post('/api/analyze', requireAuth, async (c) => {
   const images = body.images.map((i) => ({ mediaType: i.mediaType, data: i.data, ...(typeof i.caption === 'string' && i.caption ? { caption: i.caption.slice(0, 400) } : {}) }));
   // 画面の言葉（決まった5つだけ受け付ける）
   const lang = ['ja', 'en', 'fr', 'zh', 'ko'].includes(String(body.lang)) ? String(body.lang) : undefined;
-  const job = startJob(who, (signal, setStage) => analyze(images, answers, signal, setStage, lang));
+  // PDFの文字の一覧は、形と大きさを確かめて、整えたものだけ渡す（形が違うものは捨てる。画像だけで読み取る）
+  const pdfTexts = cleanPdfTexts(body.pdfTexts);
+  const job = startJob(who, (signal, setStage) => analyze(images, answers, signal, setStage, lang, pdfTexts));
   return c.json({ jobId: job.id }, 202);
 });
 

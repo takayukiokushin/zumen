@@ -140,7 +140,9 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
       if (mine.ctl.signal.aborted) throw new DOMException('aborted', 'AbortError');
       const json = await api.analyze(
         {
-          images: prepared.map((i) => ({ mediaType: i.mediaType, data: i.data, ...(i.caption ? { caption: i.caption } : {}) })),
+          images: prepared.images.map((i) => ({ mediaType: i.mediaType, data: i.data, ...(i.caption ? { caption: i.caption } : {}) })),
+          // PDF に文字として入っていた文字（位置つき）。画像に描き直したPDFだけに付く（無ければ、空）
+          ...(prepared.pdfTexts.length > 0 ? { pdfTexts: prepared.pdfTexts } : {}),
           answers,
           // 画面の言葉。AIが書く質問・注意書きを、この言葉にしてもらう
           lang: settings.lang,

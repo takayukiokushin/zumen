@@ -1,4 +1,6 @@
 import { overviewCaption, sheetLabel, tileCaption } from '@zumen/ai';
+import type { PdfTextPage, PdfTextTuple } from '@zumen/ai';
+import { pdfTextItems } from './pdfText.ts';
 import { MAX_SEND_IMAGES, pdfScaleFor, planSheet, tilesPerSheet, typicalTextPt } from './tiles.ts';
 import type { SheetPlan } from './tiles.ts';
 
@@ -79,7 +81,12 @@ async function renderSheet(
     out.push({
       mediaType,
       data: fromCanvas(canvas, mediaType),
-      caption: tileCaption(label, t),
+      caption: tileCaption(label, t, {
+        x0: (t.x / plan.width) * 100,
+        y0: (t.y / plan.height) * 100,
+        x1: ((t.x + t.w) / plan.width) * 100,
+        y1: ((t.y + t.h) / plan.height) * 100,
+      }),
     });
   }
   return out;
@@ -107,6 +114,14 @@ interface Sheet {
   draw: (ctx: CanvasRenderingContext2D, scale: number, x: number, y: number, w: number, h: number) => Promise<void>;
   /** 小さくて、分ける必要がないとき、そのまま渡す元のファイル（これまでどおり） */
   asIs?: PreparedImage;
+  /** PDF に文字として入っていた文字（位置つき）。無い・多すぎるときは、無し（第21弾 項目20の6） */
+  texts?: PdfTextTuple[];
+}
+
+/** 読み取りに出すもの：画像と、PDFの文字の一覧 */
+export interface Prepared {
+  images: PreparedImage[];
+  pdfTexts: PdfTextPage[];
 }
 
 /** 元のファイルの、図（PDF のページ・画像）の一覧を作る（大きさだけ調べる。まだ描かない） */
@@ -122,8 +137,15 @@ async function sheetsOf(src: SourceFile, fileNo: number, onlyOneFile: boolean): 
       const vp = page.getViewport({ scale: 1 });
       // 文字の情報が入っているPDF（CADから出した図面など）は、細かい文字の大きさを測る。小さければ、読める大きさまで拡大して描く（第21弾 項目20の5）
       let target = pdfScaleFor(undefined);
+      let texts: PdfTextTuple[] | undefined;
       try {
         const tc = await page.getTextContent();
+        texts = pdfTextItems(
+          tc.items.filter((it): it is typeof it & { str: string; transform: number[] } => 'str' in it && Array.isArray((it as { transform?: unknown }).transform)),
+          vp.transform,
+          vp.width,
+          vp.height,
+        ) ?? undefined;
         const runs = tc.items.flatMap((it) => {
           if (!('str' in it) || it.str.trim() === '') return [];
           // 文字の高さ（pt）。ページの回転があっても、文字そのものの大きさは同じ
@@ -139,6 +161,7 @@ async function sheetsOf(src: SourceFile, fileNo: number, onlyOneFile: boolean): 
         w0: vp.width,
         h0: vp.height,
         target,
+        ...(texts ? { texts } : {}),
         kind: 'png',
         draw: async (ctx, scale, x, y) => {
           await page.render({ canvasContext: ctx, viewport: page.getViewport({ scale }), transform: [1, 0, 0, 1, -x, -y] }).promise;
@@ -171,8 +194,9 @@ async function sheetsOf(src: SourceFile, fileNo: number, onlyOneFile: boolean): 
  * 読み取りに出す画像を作る。大きな図面は、拡大して分けた画像と、全体の縮小図になる。
  * 何かあれば（準備できない・枚数や大きさが上限を超える）、これまでどおり、元のファイルを、そのまま返す。
  */
-export async function prepareImages(sources: SourceFile[]): Promise<PreparedImage[]> {
-  const original = (): PreparedImage[] => sources.map((s) => ({ mediaType: s.mediaType, data: s.data }));
+export async function prepareImages(sources: SourceFile[]): Promise<Prepared> {
+  // 準備できないときは、元のファイルをそのまま（PDFは、AIが、文字も含めて読む）。PDFの文字の一覧は、付けない
+  const original = (): Prepared => ({ images: sources.map((s) => ({ mediaType: s.mediaType, data: s.data })), pdfTexts: [] });
   try {
     const sheets: Sheet[] = [];
     for (let i = 0; i < sources.length; i++) {
@@ -182,6 +206,7 @@ export async function prepareImages(sources: SourceFile[]): Promise<PreparedImag
     }
     for (let maxTiles = tilesPerSheet(sheets.length); maxTiles >= 1; maxTiles = Math.floor(maxTiles / 2)) {
       const out: PreparedImage[] = [];
+      const pdfTexts: PdfTextPage[] = [];
       for (const sh of sheets) {
         const plan = planSheet(sh.w0, sh.h0, sh.target, maxTiles);
         // 小さい図面・普通の写真は、これまでどおり、元のファイルをそのまま
@@ -190,8 +215,10 @@ export async function prepareImages(sources: SourceFile[]): Promise<PreparedImag
           continue;
         }
         out.push(...(await renderSheet(plan, sh.label(0), sh.kind, sh.draw)));
+        // 画像に描き直したPDFのページは、文字の一覧も添える（画像にすると、文字そのものが消えるため）
+        if (sh.texts) pdfTexts.push({ label: sh.label(0), items: sh.texts });
       }
-      if (out.length <= MAX_SEND_IMAGES && sizeOf(out) <= MAX_TOTAL_BASE64) return out;
+      if (out.length <= MAX_SEND_IMAGES && sizeOf(out) <= MAX_TOTAL_BASE64) return { images: out, pdfTexts };
       if (maxTiles === 1) break;
     }
     return original();
