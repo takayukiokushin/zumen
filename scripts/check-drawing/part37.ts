@@ -11,7 +11,7 @@ import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import { buildComposition } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
-import { READABLE_SCALE, SHEET_H, SHEET_W, fitScore, planRows } from '../../packages/layout/src/rows.ts';
+import { READABLE_SCALE, SHEET_H, SHEET_W, fitScore, planLayout, planRows, routeCost } from '../../packages/layout/src/rows.ts';
 import { answersSpread, fail } from './common.ts';
 
 console.log('\n■ エリアが多い図面を、段に分けて並べる');
@@ -32,6 +32,37 @@ console.log('\n■ エリアが多い図面を、段に分けて並べる');
   if (one >= READABLE_SCALE) fail('18か所を1段に並べても読める、という見積もりになっています');
   if (SHEET_W <= 0 || SHEET_H <= 0) fail('用紙の大きさが、正しくありません');
   console.log(`  小さな図面は1段のまま。18か所は${big.rows}段に分かれ、用紙に収めたときの倍率が ${(wrapped / one).toFixed(1)} 倍`);
+}
+
+// 並べる順（つなぎ元の下に、つなぎ先が来る並べ替え。第21弾 項目20の8 段階2）：計算だけ
+{
+  const n = 18;
+  const sz = Array.from({ length: n }, () => ({ w: 600, h: 900 }));
+  // 木：1 → 2・3・4、2 → 5・6、6 → 7 …（番号の小さいほうが、つなぎ元）
+  const parentOf: (number | null)[] = Array.from({ length: n }, (_, i) => (i === 0 ? null : i <= 3 ? 0 : Math.floor((i - 4) / 2) + 1));
+  const lp = planLayout(sz, parentOf, 300);
+  const pos = new Array<number>(n).fill(0);
+  lp.order.forEach((a, i) => {
+    pos[a] = i;
+  });
+  if ([...lp.order].sort((a, b) => a - b).some((v, i) => v !== i) || lp.order.length !== n) fail('並べる順が、全部のエリアを1回ずつ含んでいません');
+  parentOf.forEach((p, a) => {
+    if (p !== null && pos[p]! >= pos[a]!) fail(`つなぎ元（${p + 1}か所目）が、つなぎ先（${a + 1}か所目）より、あとに並んでいます`);
+  });
+  // 同じ段の中で、つなぎ先が、つなぎ元の右にある（線が、右へ進む）
+  parentOf.forEach((p, a) => {
+    if (p !== null && lp.rowOf[p] === lp.rowOf[a] && pos[p]! > pos[a]!) fail(`同じ段で、つなぎ先が、つなぎ元の左にあります（${p + 1}→${a + 1}）`);
+  });
+  // 段の割り付けが、番号の順だけのときより、線の見積もり（交差・長さ）が、悪くならない
+  const numeric = Array.from({ length: n }, (_, i) => i);
+  const rp = planRows(sz, 300);
+  const cNum = routeCost(numeric, rp.rowOf, sz, parentOf);
+  const cNew = routeCost(lp.order, lp.rowOf, sz, parentOf);
+  if (cNew > cNum + 1e-9) fail(`並べ替えたほうが、線の見積もりが悪くなっています（${cNum.toFixed(1)} → ${cNew.toFixed(1)}）`);
+  // 小さな図面は、番号の順のまま
+  const small = planLayout(sz.slice(0, 4), parentOf.slice(0, 4), 300);
+  if (small.rows !== 1 || small.order.some((v, i) => v !== i)) fail('小さな図面の並べる順が、番号の順ではありません');
+  console.log(`  並べる順：つなぎ元が、必ず先。同じ段では、つなぎ先が右。線の見積もり ${cNum.toFixed(1)} → ${cNew.toFixed(1)}`);
 }
 
 const TAPS = ['ds-source', 'ds-vcb', 'vcb-load', 'bus', 'tr-secondary'];
@@ -74,6 +105,7 @@ function problems(a: Answers, name: string): void {
   const w = d.bounds.x1 - d.bounds.x0;
   const h = d.bounds.y1 - d.bounds.y0;
   if (w / h > 2.6) fail(`18か所の図面が、まだ横に細長いです（${Math.round(w)}×${Math.round(h)}）`);
+  if ((d.cableCrossings ?? 0) > 40) fail(`18か所（木）：線の交差が多すぎます（${d.cableCrossings}か所）`);
   problems(a, '18か所（木）');
   console.log(`  18か所：${ys.length}段・${Math.round(w)}×${Math.round(h)}。結線・重なり・突き抜けなし。斜めの線なし。端末の数も合う`);
 }

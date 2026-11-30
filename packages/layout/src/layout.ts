@@ -8,7 +8,7 @@ import type { DrawingGround } from './ground.ts';
 import type { DrawingLink } from './link.ts';
 import { LABEL_FONT, LABEL_LINE, labelWidth } from './text.ts';
 import { convertOnWire } from './onwire.ts';
-import { planRows } from './rows.ts';
+import { planLayout } from './rows.ts';
 
 /** ケーブルの、機器側の端末（180°回して、頂点をケーブル側＝上に向ける）：電動機・変圧器・コンデンサ・発電機 */
 const isCableSiteRole = (role: string): boolean => role === 'motor-cable-site' || /^(tr|cap|gen)-cable-site$/.test(role);
@@ -1554,6 +1554,8 @@ export const layoutChain = (allItems: PlacedItem[], answers: Answers): DrawingLa
 
 /** 段組みの指定：エリアごとの段の番号と、段ごとの枠の上端の高さ（第21弾 項目20の8） */
 interface RowsInput {
+  /** 並べる順（エリアの番号の並び）。同じ段の中では、左から右への順 */
+  order: number[];
   rowOf: number[];
   rowTops: number[];
 }
@@ -1561,6 +1563,7 @@ interface RowsInput {
 /** 段組みで並べたあとの、測定の結果（段の数・段ごとの枠の上端・段の間が足りているか） */
 interface RowsMeasure {
   rows: number;
+  order: number[];
   rowOf: number[];
   /** 実際に使った、段ごとの枠の上端の高さ */
   rowTops: number[];
@@ -1579,11 +1582,11 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
   for (let pass = 0; pass < 6; pass++) {
     const r = layoutMulti(allItems, answers, plan);
     if (r.measure.rows <= 1) return r.drawing;
-    const { needTops, rowTops, rowOf } = r.measure;
+    const { needTops, rowTops, rowOf, order } = r.measure;
     // 足りていて、余りが少し（80以下）なら、これでよい
     if (needTops.every((t, i) => t <= rowTops[i]! + 0.5 && rowTops[i]! - t <= 80)) return r.drawing;
     // はじめの数回は、測った高さに合わせる（足りないところは広げ、余っているところは詰める）。そのあとは、広げるだけ（行ったり来たりしない）
-    plan = { rowOf, rowTops: needTops.map((t, i) => (pass < 3 ? t : Math.max(t, rowTops[i]!))) };
+    plan = { order, rowOf, rowTops: needTops.map((t, i) => (pass < 3 ? t : Math.max(t, rowTops[i]!))) };
   }
   return layoutMulti(allItems, answers, plan).drawing;
 }
@@ -1622,7 +1625,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   const outCount = (a: number) => (areaNos.length > 1 ? allItems.filter((i) => i.kind === 'link' && i.link && i.link.from === a).length : 0);
   let rowOf: number[];
   let rowTops: number[];
+  let order: number[];
   if (plan) {
+    order = plan.order;
     rowOf = plan.rowOf;
     rowTops = plan.rowTops;
   } else {
@@ -1632,7 +1637,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
       const n = outCount(p.n);
       return { w: b.x1 - b.x0 + AREA_GAP + 70 * n, h: b.y1 - topOf(p.result) + (n > 0 ? 240 : 0) };
     });
-    const rp = planRows(sizes, ROW_GAP);
+    // つなぎ元（分岐元）のエリア。1か所目は無し
+    const parentOf = parts.map((p) => (p.link?.link && p.link.link.from < p.n ? p.link.link.from : null));
+    const rp = planLayout(sizes, parentOf, ROW_GAP);
+    order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
     for (let r = 1; r < rp.rows; r++) {
@@ -1643,8 +1651,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     }
   }
   const rowCount = rowTops.length;
+  /** エリアごとの、並べる順での位置 */
+  const pos = new Array<number>(parts.length).fill(0);
+  order.forEach((a, i) => {
+    pos[a] = i;
+  });
   /** 同じ段の、右どなり（いなければ undefined） */
-  const rowNext = (a: number): number | undefined => (a + 1 < parts.length && rowOf[a + 1] === rowOf[a] ? a + 1 : undefined);
+  const rowNext = (a: number): number | undefined => {
+    const b = order[pos[a]! + 1];
+    return b !== undefined && rowOf[b] === rowOf[a] ? b : undefined;
+  };
 
   /** エリアごとの、上下のずれ（枠の上端を、段ごとにそろえる） */
   const dys = parts.map((part) => rowTops[rowOf[part.n]!]! - topOf(part.result));
@@ -1847,10 +1863,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     // 上の位置から近いエリアへ、下の位置から遠いエリアへ、という組み合わせ：遠いエリアへのケーブルは、上から回すと、近いケーブルと交わる。
     // そこで、遠いケーブルは、間のエリアの下を通して、送り先のすぐ手前のすきまから上げる
     for (const p of mine) {
-      p.under = p.cable && rowOf[destOf(p)] === rowOf[p.from] && mine.some((q) => q.cable && q.sy < p.sy - 0.5 && destOf(q) < destOf(p));
+      p.under = p.cable && rowOf[destOf(p)] === rowOf[p.from] && mine.some((q) => q.cable && q.sy < p.sy - 0.5 && pos[destOf(q)]! < pos[destOf(p)]!);
     }
     // 低い所から出る線ほど左。同じ高さからは、下を通す線（遠いエリアへ）を左に、遠い順。そのあと、上から回す線を、近い順
-    const gapFirst = (a: Trunk, b: Trunk) => b.sy - a.sy || Number(b.under) - Number(a.under) || (a.under ? destOf(b) - destOf(a) : destOf(a) - destOf(b));
+    const gapFirst = (a: Trunk, b: Trunk) => b.sy - a.sy || Number(b.under) - Number(a.under) || (a.under ? pos[destOf(b)]! - pos[destOf(a)]! : pos[destOf(a)]! - pos[destOf(b)]!);
     // 変圧器の真下・開閉器の列の右に置く線は、すきまに置く線より、左（ケーブルは、深く、外側の縦線を通る。すきまの線の並びの下を通るので、線が交わらない）。
     // その中では、左の列から出る線ほど、左
     const xOf = (t: Trunk) => t.links[0]!.sx + (t.devArea ? (t.links[0]!.stackDx ?? DEV_STACK_OFFSET) : 0);
@@ -1879,11 +1895,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     return Math.max(base, need, partNeed, looseNeed);
   };
   /** エリアの手前（左）のすきまの広さ。そのエリアの左のエリアから出る線の幹と、送り出しの開閉器の並びが入る広さ */
-  const gapBefore = (p: number): number => {
-    const mine = trunks.filter((x) => x.from === p - 1);
+  const gapAfter = (a: number): number => {
+    const mine = trunks.filter((x) => x.from === a);
     if (mine.length === 0) return AREA_GAP;
-    if (stackedArea(p - 1)) {
-      const w = stackW(p - 1);
+    if (stackedArea(a)) {
+      const w = stackW(a);
       // ケーブルの縦線は、いちばん右の並びのさらに右を、1本ずつ GROUP_STEP ずつずらして上がる。本数が多いときも、次のエリアに食い込まない広さ
       const risers = STACK_LEFT + (mine.length - 1) * (w + STACK_STEP) + w + TRUNK_STEP + Math.max(0, mine.filter((x) => x.cable).length - 1) * GROUP_STEP + 24;
       return Math.max(AREA_GAP, STACK_LEFT + mine.length * (w + STACK_STEP) + TRUNK_STEP * mine.length + 40, risers);
@@ -1894,20 +1910,21 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   };
 
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
-  const moved: Moved[] = [];
+  const moved: Moved[] = new Array<Moved>(parts.length);
   let right = -Infinity;
   /** 段の左端の位置（いちばん上の段の、1か所目の左端にそろえる） */
   const rowLeft = parts[0]!.result.bounds.x0;
-  for (const part of parts) {
+  order.forEach((a, i) => {
+    const part = parts[a]!;
     const b = part.result.bounds;
-    const dy = dys[part.n]!;
+    const dy = dys[a]!;
     // 段の先頭は、段の左端から。同じ段の2番目以降は、左どなりの右に、すきまをあけて
-    const first = part.n === 0 || rowOf[part.n] !== rowOf[part.n - 1];
-    const dx = part.n === 0 ? 0 : first ? rowLeft - b.x0 : right + gapBefore(part.n) - b.x0;
+    const first = i === 0 || rowOf[a] !== rowOf[order[i - 1]!];
+    const dx = i === 0 ? 0 : first ? rowLeft - b.x0 : right + gapAfter(order[i - 1]!) - b.x0;
     if (first) right = -Infinity;
-    moved.push({ dx, dy, part });
+    moved[a] = { dx, dy, part };
     right = Math.max(right, b.x1 + dx);
-  }
+  });
 
   const symbols: PlacedSymbol[] = [];
   const wires: Wire[] = [];
@@ -1945,8 +1962,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   for (let r = 0; r < rowCount; r++) {
     const here = linkInfos.filter((l) => rowOf[l.n] === r);
     const same = here
-      .filter((l) => rowOf[l.from] === r && l.n - l.from > 1 && !trunks.some((t) => t.under && t.links.includes(l)))
-      .sort((a, b) => a.n - a.from - (b.n - b.from) || a.from - b.from);
+      .filter((l) => rowOf[l.from] === r && pos[l.n]! - pos[l.from]! > 1 && !trunks.some((t) => t.under && t.links.includes(l)))
+      .sort((a, b) => pos[a.n]! - pos[a.from]! - (pos[b.n]! - pos[b.from]!) || pos[a.from]! - pos[b.from]!);
     same.forEach((l, i) => lanes.set(l, i + 1));
     // 段をまたぐ線：横に進む距離が短いものを、枠に近い通路に（長い線が、短い線の縦線を横切らないように）
     const span = (l: LinkInfo) => Math.abs(moved[l.from]!.dx + l.sx - moved[l.n]!.dx);
@@ -1984,7 +2001,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   const legY = (l: LinkInfo) => rowTops[rowOf[l.from]! + 1]! - LINK_RISE - (legLane.get(l) ?? 0) * laneStep;
   /** 余白の線（遠い段へ行く線）の、縦線の位置：全部のエリア・縦の並びの、さらに右 */
   const marginX = (l: LinkInfo): number => {
-    const edge = Math.max(...parts.map((p) => moved[p.n]!.part.result.bounds.x1 + moved[p.n]!.dx + (outCount(p.n) > 0 ? gapBefore(p.n + 1) : 0)));
+    const edge = Math.max(...parts.map((p) => moved[p.n]!.part.result.bounds.x1 + moved[p.n]!.dx + (outCount(p.n) > 0 ? gapAfter(p.n) : 0)));
     return edge + 60 + (marginK.get(l) ?? 0) * 24;
   };
   /** 段 r の枠の上端から、上へ、通路として使う高さ（はみ出す端末・文字と、ケーブルが通る高さのうち、大きいほう） */
@@ -2000,7 +2017,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   const gapLeftOf = (from: number): number => {
     const nx = rowNext(from);
     const next = nx === undefined ? undefined : moved[nx];
-    return next ? next.part.result.bounds.x0 + next.dx - gapBefore(from + 1) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
+    return next ? next.part.result.bounds.x0 + next.dx - gapAfter(from) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
   };
   /** 送り出しの開閉器の並び（縦）の、縦線の位置 */
   const stackX = (tr: Trunk): number => gapLeftOf(tr.from) + STACK_LEFT + tr.index * (stackW(tr.from) + STACK_STEP);
@@ -2022,7 +2039,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     }
     const nx2 = rowNext(tr.from);
     const next = nx2 === undefined ? undefined : moved[nx2];
-    const base = next ? next.part.result.bounds.x0 + next.dx - gapBefore(tr.from + 1) / 2 : moved[tr.from]!.part.result.bounds.x1 + moved[tr.from]!.dx + AREA_GAP / 2;
+    const base = next ? next.part.result.bounds.x0 + next.dx - gapAfter(tr.from) / 2 : moved[tr.from]!.part.result.bounds.x1 + moved[tr.from]!.dx + AREA_GAP / 2;
     return base + TRUNK_STEP * tr.index;
   };
 
@@ -2555,5 +2572,5 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     // この段の上の通路（枠の上端より上へはみ出すもの・ケーブルが通る高さ・文字）
     needTops.push(bottom + ROW_MARGIN + bandH(r));
   }
-  return { drawing: { symbols, wires, frames, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, rowOf, rowTops, needTops } };
+  return { drawing: { symbols, wires, frames, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }
