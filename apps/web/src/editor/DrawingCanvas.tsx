@@ -5,7 +5,7 @@ import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
 import { snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
-import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, groupOf, groupRootOf, itemBounds, itemsInRange, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
+import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
 import { groundOverlapsSymbols, isHorizontalWire, markPoint, normalizeRect } from './layers.ts';
 import type { AreaRect, ArrowDir, LinkShape } from '@zumen/layout';
@@ -881,6 +881,20 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
       aria-label={tr('editor.canvasLabel')}
     >
       <g stroke="#000" fill="none" strokeLinecap="round" strokeLinejoin="round" color="#000">
+        {/* エリアの外枠（見るだけ。つかめない）。いちばん下に描く */}
+        {doc.areaFrame !== 'off' &&
+          liveAreaBoxes(view).map((a, i) => (
+            <rect
+              key={`areabox${i}`}
+              className="area-box"
+              x={a.x}
+              y={a.y}
+              width={a.w}
+              height={a.h}
+              pointerEvents="none"
+              {...(doc.areaFrame === 'gray' ? { stroke: '#9a9a9a', strokeWidth: 1.2 } : { strokeWidth: 1.4, strokeDasharray: '26 7 4 7' })}
+            />
+          ))}
         {view.items.map((it) => {
           const selected = selectedIds.includes(it.id);
           const common = {

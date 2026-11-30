@@ -557,6 +557,8 @@ export function rebuildWithOverrides(
     base: baselineOf(generated),
     overrides: kept ? ov : undefined,
     ...(current?.orientation ? { orientation: current.orientation } : {}),
+    // エリアの外枠の線の種類（選んであれば）。枠の位置は、作り直した図面のものを使う
+    ...(current?.areaFrame ? { areaFrame: current.areaFrame } : {}),
     // レイヤー（停電範囲図など）は、元の図面を作り直しても、そのまま引き継ぐ
     ...(current?.layers !== undefined ? { layers: current.layers } : {}),
   };

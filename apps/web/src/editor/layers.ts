@@ -279,7 +279,9 @@ export function carryLayers(next: Doc, from: Doc): Doc {
  */
 export function carryOver(next: Doc, from: Doc): Doc {
   const withOrientation: Doc = from.orientation && !next.orientation ? { ...next, orientation: from.orientation } : next;
-  return carryLayers(withOrientation, from);
+  // エリアの外枠の線の種類（選んであれば）も引き継ぐ
+  const withFrame: Doc = from.areaFrame && !withOrientation.areaFrame ? { ...withOrientation, areaFrame: from.areaFrame } : withOrientation;
+  return carryLayers(withFrame, from);
 }
 
 /* ---------------- レイヤーに置いた文字 ---------------- */

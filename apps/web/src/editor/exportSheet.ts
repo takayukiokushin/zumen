@@ -2,6 +2,7 @@ import { getSymbol, sizedSymbol } from '@zumen/symbols';
 import { LABEL_FONT, LABEL_LINE, clampTextSize, labelRect, labelWidth, renderSvg } from '@zumen/layout';
 import { ARROW_HEAD_HALF, DOT_RADIUS, areaLabelAt, linkApex, arrowLabelAt, arrowTail, groundBounds, groundLabelAt } from '@zumen/layout';
 import type { DrawingArea, DrawingArrow, DrawingCross, DrawingDot, DrawingLink, DrawingGround, DrawingLayout, Orientation, PaperSize, TitleBlock } from '@zumen/layout';
+import { liveAreaBoxes } from './doc.ts';
 import type { Doc } from './doc.ts';
 
 /** 編集中の図面を、図枠・表題欄つきの1枚のSVGにする */
@@ -126,6 +127,11 @@ export function buildSheetSvg(
     ext(Math.min(w.x1, w.x2), Math.min(w.y1, w.y2), Math.max(w.x1, w.x2), Math.max(w.y1, w.y2));
   }
   for (const f of drawing.frames) ext(f.x, f.y - 14, f.x + f.w, f.y + 26);
+  const areaBoxes = liveAreaBoxes(doc);
+  if (areaBoxes.length > 0) {
+    drawing.areaBoxes = areaBoxes;
+    for (const a of areaBoxes) ext(a.x, a.y, a.x + a.w, a.y + a.h);
+  }
   for (const t of drawing.texts!) {
     const k = clampTextSize(t.size);
     const w = labelWidth(t.lines, LABEL_FONT * k);
@@ -154,5 +160,5 @@ export function buildSheetSvg(
   if (links.length > 0) drawing.links = links;
   if (!Number.isFinite(b.x0)) Object.assign(b, { x0: 0, y0: 0, x1: 100, y1: 100 });
 
-  return renderSvg(drawing, title, { paper, orientation });
+  return renderSvg(drawing, title, { paper, orientation, ...(doc.areaFrame ? { areaFrame: doc.areaFrame } : {}) });
 }

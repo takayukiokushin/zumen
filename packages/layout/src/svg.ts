@@ -183,7 +183,20 @@ export function sheetSize(paper: PaperSize, orientation: Orientation): {
   return { mmW, mmH, w: Math.round(mmW * UNITS_PER_MM), h: Math.round(mmH * UNITS_PER_MM) };
 }
 
+/** エリアの外枠の線：一点鎖線／薄い灰色の実線／表示しない */
+export type AreaFrameStyle = 'chain' | 'gray' | 'off';
+export const AREA_FRAME_STYLES: AreaFrameStyle[] = ['chain', 'gray', 'off'];
+/** 標準：一点鎖線（受電設備エリアが2か所以上のとき、外枠を表示する） */
+export const DEFAULT_AREA_FRAME: AreaFrameStyle = 'chain';
+
+/** エリアの外枠の線の属性（currentColor の細い線の上に、描き分ける） */
+function areaFrameAttrs(style: AreaFrameStyle): string {
+  return style === 'gray' ? 'stroke="#9a9a9a" stroke-width="1.2"' : 'stroke-width="1.4" stroke-dasharray="26 7 4 7"';
+}
+
 export interface SheetOptions {
+  /** エリアの外枠の線の種類。無ければ一点鎖線 */
+  areaFrame?: AreaFrameStyle;
   width?: number;
   height?: number;
   /** 用紙の大きさ。width/height を直接渡さないときに使う */
@@ -224,6 +237,14 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
   const ty = areaY + (areaH - ch * scale) / 2 - y0 * scale;
 
   const body: string[] = [];
+
+  // エリアの外枠（いちばん下に描く）
+  const frameStyle = opts.areaFrame ?? DEFAULT_AREA_FRAME;
+  if (frameStyle !== 'off') {
+    for (const a of drawing.areaBoxes ?? []) {
+      body.push(`    <rect x="${round(a.x)}" y="${round(a.y)}" width="${round(a.w)}" height="${round(a.h)}" fill="none" ${areaFrameAttrs(frameStyle)} />`);
+    }
+  }
 
   for (const f of drawing.frames) {
     body.push(

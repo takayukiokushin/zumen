@@ -770,6 +770,73 @@ try {
     }
     await ctx.close();
   }
+  // 図面の編集画面：エリアが2か所以上のとき、エリアの外枠が出る（標準は一点鎖線）。「エリアの線」で、薄い灰色の実線・表示しない、に変えられる（第21弾 項目20の8 仕上げ）
+  {
+    const ans = dropHiddenChoices({ ...answersSpread, areaCount: '2', 'a2:linkTap': 'bus' } as typeof answersSpread);
+    await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'エリアの線の検査', answers: ans }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: 'エリアの線の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await page.waitForSelector('svg.canvas g.item', { timeout: 6000 }).catch(() => {});
+      const rects = () => page.locator('svg.canvas rect.area-box').count();
+      const dash = () => page.locator('svg.canvas rect.area-box').first().getAttribute('stroke-dasharray');
+      const pick = page.locator('.area-line-group select');
+      const n0 = await rects();
+      const d0 = n0 > 0 ? await dash() : null;
+      if (n0 !== 2 || !d0) {
+        failed++;
+        problems.push(`エリアの線の検査：2か所の図面で、標準の外枠（一点鎖線）が2つ出ていません（${n0}つ・線の種類 ${d0}）`);
+      }
+      if ((await pick.count()) !== 1) {
+        failed++;
+        problems.push('エリアの線の検査：「エリアの線」の選択欄が出ていません');
+      } else {
+        await pick.selectOption('gray');
+        await sleep(300);
+        const g = await page.locator('svg.canvas rect.area-box').first().getAttribute('stroke');
+        if ((await rects()) !== 2 || g !== '#9a9a9a' || (await dash())) {
+          failed++;
+          problems.push(`エリアの線の検査：薄い灰色の実線にしても、外枠が変わりません（線の色 ${g}）`);
+        }
+        await pick.selectOption('off');
+        await sleep(300);
+        if ((await rects()) !== 0) {
+          failed++;
+          problems.push('エリアの線の検査：「表示しない」にしても、外枠が消えません');
+        }
+        await pick.selectOption('chain');
+        await sleep(300);
+        if ((await rects()) !== 2 || !(await dash())) {
+          failed++;
+          problems.push('エリアの線の検査：一点鎖線に戻しても、外枠が戻りません');
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`エリアの線の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // すでに、高圧ケーブルの途中に、ZCT 以外が入っている図面を開くと、赤い印と知らせが出て、閉じると消える（第18弾 D）
   {
     const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1', cableInstallation: 'overhead', mainGroundRelay: 'dgr', hasZpd: 'yes', mainZctPos: 'cable', midSwitch: 'no' } as typeof answersSpread);

@@ -2,7 +2,7 @@ import { healBeforeRemove } from './rewire.ts';
 import { clampSize, fillLabelLines, getSymbol, initialLabelValues, sideLabelOrigin, sizedSymbol } from '@zumen/symbols';
 import type { SizeRange, SymbolDef } from '@zumen/symbols';
 import { LABEL_FONT, LABEL_LINE, clampTextSize, labelRect, labelWidth, rotatedBox, rotatedPort, snap, straighten } from '@zumen/layout';
-import type { DrawingLayout, Orientation } from '@zumen/layout';
+import type { AreaBox, AreaFrameStyle, DrawingLayout, Orientation } from '@zumen/layout';
 import type { GroundAnchor, Layer } from './layers.ts';
 
 /**
@@ -91,6 +91,12 @@ export interface FanTag {
   role: 'trunk' | 'bus' | 'drop';
   item?: string;
   port?: string;
+}
+
+/** エリアの外枠の記録：作ったときの四角（x,y,w,h）と、中に入っている要素のid、中身の外形から枠までの余白 [左,上,右,下] */
+export interface DocAreaBox extends AreaBox {
+  ids: string[];
+  pad: [number, number, number, number];
 }
 
 export interface DocFrame {
@@ -322,6 +328,14 @@ export interface Doc {
   /** 印刷する向き。利用者が選んだとき（縦・横のボタン）だけ入る。無ければ、図面の形に合わせて自動で決まる */
   orientation?: Orientation;
   /**
+   * エリアの外枠（受電設備エリアが2か所以上のとき、自動作図が作る）。枠の線の種類・表示は areaFrame。
+   * 枠は、「中に入っている要素（ids）」の、いまの位置から、そのつど求める（liveAreaBoxes）。
+   * こうしておくと、記号を動かしても、「間隔を詰める・広げる」「結線を整える」をしても、枠が中身についてくる
+   */
+  areaBoxes?: DocAreaBox[];
+  /** エリアの外枠の線：'chain'＝一点鎖線（標準）、'gray'＝薄い灰色の実線、'off'＝表示しない。利用者が選んだとき（「エリアの線」）だけ入る */
+  areaFrame?: AreaFrameStyle;
+  /**
    * レイヤー（停電範囲図など）。元の図面（items）とは別に持つ。
    * 元の図面を作り直しても、「操作を戻す」を押しても、引き継ぐ（layers.ts の carryLayers）。
    * 無ければ、レイヤーを使っていない図面
@@ -398,7 +412,8 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
   }
   // 作りたてなので edited は false。回答が変われば作り直してよい印
   const doc = tidyDoc({ items, basis, edited: false });
-  return { ...doc, base: baselineOf(doc), layoutV: LAYOUT_V };
+  const areaBoxes = recordAreaBoxes(doc.items, drawing.areaBoxes ?? []);
+  return { ...doc, base: baselineOf(doc), layoutV: LAYOUT_V, ...(areaBoxes.length > 0 ? { areaBoxes } : {}) };
 }
 
 /* ------------------------------------------------------------------ */
@@ -1980,6 +1995,106 @@ export function itemBounds(it: DocItem): { x0: number; y0: number; x1: number; y
   return { x0: it.x + rb.dx, y0: it.y + rb.dy, x1: it.x + rb.dx + rb.w, y1: it.y + rb.dy + rb.h };
 }
 
+/** 要素の外形（記号は、横の文字も含む） */
+function extentOf(it: DocItem): { x0: number; y0: number; x1: number; y1: number } {
+  const b = itemBounds(it);
+  if (it.kind === 'symbol' && it.label.length > 0) {
+    const r = labelRect({ x: it.x + it.labelDx, y: it.y + it.labelDy, anchor: it.labelAnchor }, it.label);
+    return { x0: Math.min(b.x0, r.x0), y0: Math.min(b.y0, r.y0), x1: Math.max(b.x1, r.x1), y1: Math.max(b.y1, r.y1) };
+  }
+  return b;
+}
+
+/** 自動作図が作ったエリアの外枠を、中に（すっぽり）入っている要素のidと、余白とともに、記録する */
+export function recordAreaBoxes(items: DocItem[], boxes: AreaBox[]): DocAreaBox[] {
+  const TOL = 0.5;
+  const out: DocAreaBox[] = [];
+  const exts = items.map((it) => ({ it, e: extentOf(it) }));
+  for (const bx of boxes) {
+    const mine = exts.filter(({ e }) => e.x0 >= bx.x - TOL && e.y0 >= bx.y - TOL && e.x1 <= bx.x + bx.w + TOL && e.y1 <= bx.y + bx.h + TOL);
+    if (mine.length === 0) continue;
+    const x0 = Math.min(...mine.map((m) => m.e.x0));
+    const y0 = Math.min(...mine.map((m) => m.e.y0));
+    const x1 = Math.max(...mine.map((m) => m.e.x1));
+    const y1 = Math.max(...mine.map((m) => m.e.y1));
+    out.push({ ...bx, ids: mine.map((m) => m.it.id), pad: [x0 - bx.x, y0 - bx.y, bx.x + bx.w - x1, bx.y + bx.h - y1] });
+  }
+  return out;
+}
+
+const liveBoxCache = new WeakMap<DocItem[], AreaBox[]>();
+
+/** エリアの外枠の、いまの位置：中に入っている要素の、いまの外形を、記録した余白だけ広げた四角（要素が1つも無いエリアは出さない） */
+export function liveAreaBoxes(doc: Doc): AreaBox[] {
+  const rec = doc.areaBoxes;
+  if (!rec || rec.length === 0) return [];
+  const hit = liveBoxCache.get(doc.items);
+  if (hit && cacheKey.get(doc.items) === rec) return hit;
+  const byId = new Map<string, DocItem>();
+  for (const it of doc.items) byId.set(it.id, it);
+  const out: AreaBox[] = [];
+  /** 各枠の中身の外形（枠を削るとき、ここより内側へは削らない） */
+  const cores: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  for (const bx of rec) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const id of bx.ids) {
+      const it = byId.get(id);
+      if (!it) continue;
+      const e = extentOf(it);
+      x0 = Math.min(x0, e.x0);
+      y0 = Math.min(y0, e.y0);
+      x1 = Math.max(x1, e.x1);
+      y1 = Math.max(y1, e.y1);
+    }
+    if (!Number.isFinite(x0)) continue;
+    out.push({ x: x0 - bx.pad[0], y: y0 - bx.pad[1], w: x1 - x0 + bx.pad[0] + bx.pad[2], h: y1 - y0 + bx.pad[1] + bx.pad[3] });
+    cores.push({ x0, y0, x1, y1 });
+  }
+  // 「間隔を詰める」などで、エリアどうしが近づいたとき、枠どうしが重ならないように、重なった分を、半分ずつ削る（中身の外形までは、削らない）
+  for (let pass = 0; pass < 3; pass++) {
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const a = out[i]!;
+        const b = out[j]!;
+        const ox = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+        const oy = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+        if (ox <= 0.01 || oy <= 0.01) continue;
+        const ca = cores[i]!;
+        const cb = cores[j]!;
+        // 重なった範囲の中で、中身（外形）どうしのあいだに切り目を置く（中身が重なっているときは、その真ん中）
+        const cut = (lo: number, hi: number, ca1: number, cb0: number): number => {
+          const m = ca1 <= cb0 ? Math.min(Math.max((ca1 + cb0) / 2, ca1), cb0) : (ca1 + cb0) / 2;
+          return Math.min(Math.max(m, lo), hi);
+        };
+        if (ox <= oy) {
+          const [l, r, cl, cr] = a.x <= b.x ? [a, b, ca, cb] : [b, a, cb, ca];
+          const lo = Math.max(l.x, r.x);
+          const hi = Math.min(l.x + l.w, r.x + r.w);
+          const mid = cut(lo, hi, cl.x1, cr.x0);
+          l.w = mid - l.x;
+          r.w = r.x + r.w - mid;
+          r.x = mid;
+        } else {
+          const [t, u, ct, cu] = a.y <= b.y ? [a, b, ca, cb] : [b, a, cb, ca];
+          const lo = Math.max(t.y, u.y);
+          const hi = Math.min(t.y + t.h, u.y + u.h);
+          const mid = cut(lo, hi, ct.y1, cu.y0);
+          t.h = mid - t.y;
+          u.h = u.y + u.h - mid;
+          u.y = mid;
+        }
+      }
+    }
+  }
+  liveBoxCache.set(doc.items, out);
+  cacheKey.set(doc.items, rec);
+  return out;
+}
+const cacheKey = new WeakMap<DocItem[], DocAreaBox[]>();
+
 export function docBounds(doc: Doc): { x0: number; y0: number; x1: number; y1: number } {
   let x0 = Infinity;
   let y0 = Infinity;
@@ -2000,6 +2115,8 @@ export function docBounds(doc: Doc): { x0: number; y0: number; x1: number; y1: n
       ext(r.x0, r.y0, r.x1, r.y1);
     }
   }
+  // エリアの外枠も、図面の範囲に入れる（枠が、画面や用紙で切れないように）
+  for (const a of liveAreaBoxes(doc)) ext(a.x, a.y, a.x + a.w, a.y + a.h);
   if (!Number.isFinite(x0)) return { x0: 0, y0: 0, x1: 100, y1: 100 };
   return { x0, y0, x1, y1 };
 }

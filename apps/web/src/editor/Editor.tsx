@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABEL, SYMBOLS, getSymbol, labelFields, paletteCategories, symbolToSvg } from '@zumen/symbols';
 import type { SymbolCategory } from '@zumen/symbols';
 import { COMPANY_NAME, SHEET_MARGIN, layout, layoutTitle, sheetSize } from '@zumen/layout';
-import type { Orientation, PaperSize } from '@zumen/layout';
+import type { AreaFrameStyle, Orientation, PaperSize } from '@zumen/layout';
 import { AREA_KINDS, SECTIONALIZER_SETS, SET_CONTROLS, buildComposition, MAX_CUSTOM_LAYERS, MAX_LAYER_ITEMS_PER_KIND, MAX_TEXT_LENGTH, SET_LIST_LABEL, resolveDrawingName, setDisplayName, setShortName } from '@zumen/knowledge';
 import type { Answers } from '@zumen/knowledge';
 import { DrawingCanvas } from './DrawingCanvas.tsx';
@@ -1130,6 +1130,31 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               </button>
             </div>
           </div>
+          )}
+
+          {/* エリアの外枠の線（受電設備エリアが2か所以上のときだけ）。標準は一点鎖線。薄い灰色の実線・表示しない、も選べる */}
+          {!viewOnly && (doc.areaBoxes?.length ?? 0) > 0 && (
+            <div className="tool-group sec area-line-group">
+              <span className="cap">{t('editor.areaLine')}</span>
+              <div className="tool-row">
+                <label className="tool-select" title={t('editor.areaLine.help')}>
+                  <select
+                    aria-label={t('editor.areaLine')}
+                    value={doc.areaFrame ?? 'chain'}
+                    disabled={frozen}
+                    onChange={(e) => {
+                      const v = e.target.value as AreaFrameStyle;
+                      const { areaFrame: _drop, ...rest } = doc;
+                      applyAuto(v === 'chain' ? rest : { ...rest, areaFrame: v });
+                    }}
+                  >
+                    <option value="chain">{t('editor.areaLine.chain')}</option>
+                    <option value="gray">{t('editor.areaLine.gray')}</option>
+                    <option value="off">{t('editor.areaLine.off')}</option>
+                  </select>
+                </label>
+              </div>
+            </div>
           )}
 
           {/* レイヤー（図面の種類）の切り替え。パソコンでは「ほかの操作」の中。見出しは、一覧の上の説明の文字（第13弾 項目28）。 */}

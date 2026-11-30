@@ -55,6 +55,14 @@ export interface FrameMark {
   label?: string;
 }
 
+/** エリアの外枠（受電設備エリアが2か所以上のとき、エリアごとに1つ。四角の左上と、大きさ） */
+export interface AreaBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface DrawingText {
   x: number;
   y: number;
@@ -92,6 +100,8 @@ export interface DrawingLayout {
   crosses?: DrawingCross[];
   wires: Wire[];
   frames: FrameMark[];
+  /** エリアの外枠（受電設備エリアが2か所以上のときだけ。線の種類・表示は、SheetOptions.areaFrame） */
+  areaBoxes?: AreaBox[];
   /** 手で追加した注記 */
   texts?: DrawingText[];
   /** 作図内容の外形 */
@@ -1509,13 +1519,15 @@ function clearRunY(area: AreaLayout, y: number, lowest: number): number {
 }
 
 /** エリアどうしの横の間隔（枠と枠のあいだ。エリアをつなぐケーブルを引くところ） */
-const AREA_GAP = 140;
+const AREA_GAP = 172;
+/** エリアの外枠と、エリアの中身（記号・文字）の間の余白 */
+const FRAME_PAD = 16;
 /** 分岐の位置から、主回路の端子の前後に空ける距離 */
 const TAP_OFFSET = 8;
 /** 同じエリアから出る、高さの違う線の幹どうしの間隔 */
 const TRUNK_STEP = 10;
 /** 送り出しの開閉器の縦の並び：すきまの左の端から並びの縦線まで／並びから右へ伸びる幅（文字まで）／DGR・TCがあるときの幅／並びどうしの間隔／ZCTの二次側からDGRまで */
-const STACK_LEFT = 28;
+const STACK_LEFT = 44;
 const STACK_W = 96;
 const STACK_W_GROUND = 164;
 const STACK_STEP = 40;
@@ -1533,7 +1545,7 @@ const GROUP_STEP = 24;
 /** ケーブルが、エリアの枠の上端より上を通る高さ */
 const LINK_RISE = 40;
 /** 段と段のあいだに、最低限あける広さ（上の段の下端から、通路まで） */
-const ROW_MARGIN = 60;
+const ROW_MARGIN = 76;
 
 /**
  * 構成データを、図面上の座標に落とす。
@@ -1929,6 +1941,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   const symbols: PlacedSymbol[] = [];
   const wires: Wire[] = [];
   const frames: FrameMark[] = [];
+  const areaBoxes: AreaBox[] = [];
   const texts: DrawingText[] = [];
   let x0 = Infinity;
   let y0 = Infinity;
@@ -1948,6 +1961,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     for (const w of r.wires) wires.push({ ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy });
     for (const f of r.frames) frames.push({ ...f, x: f.x + dx, y: f.y + dy });
     ext(r.bounds.x0 + dx, r.bounds.y0 + dy, r.bounds.x1 + dx, r.bounds.y1 + dy);
+    // エリアの外枠：エリアの中身（記号・文字）を、少し余白をあけて囲む。送り出しの開閉器・ケーブルの線は、枠と枠のあいだ
+    const bx0 = r.bounds.x0 + dx - FRAME_PAD;
+    const by0 = r.bounds.y0 + dy - FRAME_PAD;
+    areaBoxes.push({ x: bx0, y: by0, w: r.bounds.x1 + dx + FRAME_PAD - bx0, h: r.bounds.y1 + dy + FRAME_PAD - by0 });
+    ext(bx0, by0, bx0 + areaBoxes[areaBoxes.length - 1]!.w, by0 + areaBoxes[areaBoxes.length - 1]!.h);
   }
 
 
@@ -2007,7 +2025,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
   /** 段 r の枠の上端から、上へ、通路として使う高さ（はみ出す端末・文字と、ケーブルが通る高さのうち、大きいほう） */
   const bandH = (r: number): number => {
     let up = 0;
-    for (const part of parts) if (rowOf[part.n] === r) up = Math.max(up, topOf(part.result) - part.result.bounds.y0);
+    for (const part of parts) if (rowOf[part.n] === r) up = Math.max(up, topOf(part.result) - part.result.bounds.y0 + FRAME_PAD);
     const maxLane = Math.max(0, ...linkInfos.filter((l) => rowOf[l.n] === r).map((l) => lanes.get(l) ?? 0), ...farLinks.filter((l) => rowOf[l.from]! + 1 === r).map((l) => legLane.get(l) ?? 0));
     return Math.max(up, LINK_RISE + maxLane * laneStep + maxLines * LABEL_LINE + 24);
   };
@@ -2572,5 +2590,5 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput)
     // この段の上の通路（枠の上端より上へはみ出すもの・ケーブルが通る高さ・文字）
     needTops.push(bottom + ROW_MARGIN + bandH(r));
   }
-  return { drawing: { symbols, wires, frames, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
+  return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }
