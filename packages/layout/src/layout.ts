@@ -8,6 +8,7 @@ import type { DrawingGround } from './ground.ts';
 import type { DrawingLink } from './link.ts';
 import { LABEL_FONT, LABEL_LINE, labelWidth } from './text.ts';
 import { convertOnWire } from './onwire.ts';
+import { planRows } from './rows.ts';
 
 /** ケーブルの、機器側の端末（180°回して、頂点をケーブル側＝上に向ける）：電動機・変圧器・コンデンサ・発電機 */
 const isCableSiteRole = (role: string): boolean => role === 'motor-cable-site' || /^(tr|cap|gen)-cable-site$/.test(role);
@@ -1531,6 +1532,8 @@ const DROP_STEP = 34;
 const GROUP_STEP = 24;
 /** ケーブルが、エリアの枠の上端より上を通る高さ */
 const LINK_RISE = 40;
+/** 段と段のあいだに、最低限あける広さ（上の段の下端から、通路まで） */
+const ROW_MARGIN = 60;
 
 /**
  * 構成データを、図面上の座標に落とす。
@@ -1549,9 +1552,44 @@ export function layout(allItems: PlacedItem[], answers: Answers): DrawingLayout 
 /** 新しい形に直す前の、自動作図の結果（VCT・CT・ZCTが、以前の形の位置にある）。古い形の図面を作る、試験のためだけに使う */
 export const layoutChain = (allItems: PlacedItem[], answers: Answers): DrawingLayout => layoutAll(allItems, answers);
 
+/** 段組みの指定：エリアごとの段の番号と、段ごとの枠の上端の高さ（第21弾 項目20の8） */
+interface RowsInput {
+  rowOf: number[];
+  rowTops: number[];
+}
+
+/** 段組みで並べたあとの、測定の結果（段の数・段ごとの枠の上端・段の間が足りているか） */
+interface RowsMeasure {
+  rows: number;
+  rowOf: number[];
+  /** 実際に使った、段ごとの枠の上端の高さ */
+  rowTops: number[];
+  /** 上の段の下端・通路の広さから、必要な、段ごとの枠の上端の高さ（足りていれば、rowTops と同じか、それ以下） */
+  needTops: number[];
+}
+
+/**
+ * 受電設備エリアが2か所以上のとき：エリアが多くて、横一列では用紙に小さく収まるときは、段に分けて並べる（rows.ts）。
+ * 段の間（通路）の広さは、並べてみて、実際の高さを測り、足りなければ、広げて、並べ直す。
+ */
 function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
   const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
   if (areaNos.length <= 1) return layoutArea(allItems.filter((i) => i.kind !== 'link' && i.kind !== 'sendout'), answers);
+  let plan: RowsInput | undefined;
+  for (let pass = 0; pass < 6; pass++) {
+    const r = layoutMulti(allItems, answers, plan);
+    if (r.measure.rows <= 1) return r.drawing;
+    const { needTops, rowTops, rowOf } = r.measure;
+    // 足りていて、余りが少し（80以下）なら、これでよい
+    if (needTops.every((t, i) => t <= rowTops[i]! + 0.5 && rowTops[i]! - t <= 80)) return r.drawing;
+    // はじめの数回は、測った高さに合わせる（足りないところは広げ、余っているところは詰める）。そのあとは、広げるだけ（行ったり来たりしない）
+    plan = { rowOf, rowTops: needTops.map((t, i) => (pass < 3 ? t : Math.max(t, rowTops[i]!))) };
+  }
+  return layoutMulti(allItems, answers, plan).drawing;
+}
+
+function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput): { drawing: DrawingLayout; measure: RowsMeasure } {
+  const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
 
   // エリアごとに、主回路の縦線を x=0、いちばん上を y=0 として配置する
   const parts = areaNos.map((n) => {
@@ -1577,8 +1615,39 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
   const topOf = (r: AreaLayout): number => r.frames[0]?.y ?? Math.min(0, ...r.symbols.map((s) => s.y));
   const baseTop = topOf(parts[0]!.result);
 
-  /** エリアごとの、上下のずれ（枠の上端をそろえる） */
-  const dys = parts.map((part) => baseTop - topOf(part.result));
+  /*
+   * 段組み：どの段に置くか（rowOf）と、段ごとの枠の上端の高さ（rowTops）。
+   * 指定が無いとき（はじめの1回）は、エリアの大きさから、おおよその割り付けを決める（1段で収まる図面は、1段のまま＝これまでどおり）。
+   */
+  const outCount = (a: number) => (areaNos.length > 1 ? allItems.filter((i) => i.kind === 'link' && i.link && i.link.from === a).length : 0);
+  let rowOf: number[];
+  let rowTops: number[];
+  if (plan) {
+    rowOf = plan.rowOf;
+    rowTops = plan.rowTops;
+  } else {
+    const ROW_GAP = 320;
+    const sizes = parts.map((p) => {
+      const b = p.result.bounds;
+      const n = outCount(p.n);
+      return { w: b.x1 - b.x0 + AREA_GAP + 70 * n, h: b.y1 - topOf(p.result) + (n > 0 ? 240 : 0) };
+    });
+    const rp = planRows(sizes, ROW_GAP);
+    rowOf = rp.rowOf;
+    rowTops = [baseTop];
+    for (let r = 1; r < rp.rows; r++) {
+      const mem = parts.filter((p) => rowOf[p.n] === r - 1);
+      const below = Math.max(...mem.map((p) => p.result.bounds.y1 - topOf(p.result) + (outCount(p.n) > 0 ? 240 : 0)));
+      const up = Math.max(0, ...parts.filter((p) => rowOf[p.n] === r).map((p) => topOf(p.result) - p.result.bounds.y0));
+      rowTops.push(rowTops[r - 1]! + below + up + ROW_GAP);
+    }
+  }
+  const rowCount = rowTops.length;
+  /** 同じ段の、右どなり（いなければ undefined） */
+  const rowNext = (a: number): number | undefined => (a + 1 < parts.length && rowOf[a + 1] === rowOf[a] ? a + 1 : undefined);
+
+  /** エリアごとの、上下のずれ（枠の上端を、段ごとにそろえる） */
+  const dys = parts.map((part) => rowTops[rowOf[part.n]!]! - topOf(part.result));
 
   /*
    * エリアをつなぐケーブルの経路。
@@ -1778,7 +1847,7 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
     // 上の位置から近いエリアへ、下の位置から遠いエリアへ、という組み合わせ：遠いエリアへのケーブルは、上から回すと、近いケーブルと交わる。
     // そこで、遠いケーブルは、間のエリアの下を通して、送り先のすぐ手前のすきまから上げる
     for (const p of mine) {
-      p.under = p.cable && mine.some((q) => q.cable && q.sy < p.sy - 0.5 && destOf(q) < destOf(p));
+      p.under = p.cable && rowOf[destOf(p)] === rowOf[p.from] && mine.some((q) => q.cable && q.sy < p.sy - 0.5 && destOf(q) < destOf(p));
     }
     // 低い所から出る線ほど左。同じ高さからは、下を通す線（遠いエリアへ）を左に、遠い順。そのあと、上から回す線を、近い順
     const gapFirst = (a: Trunk, b: Trunk) => b.sy - a.sy || Number(b.under) - Number(a.under) || (a.under ? destOf(b) - destOf(a) : destOf(a) - destOf(b));
@@ -1827,10 +1896,15 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
   const moved: Moved[] = [];
   let right = -Infinity;
+  /** 段の左端の位置（いちばん上の段の、1か所目の左端にそろえる） */
+  const rowLeft = parts[0]!.result.bounds.x0;
   for (const part of parts) {
     const b = part.result.bounds;
     const dy = dys[part.n]!;
-    const dx = moved.length === 0 ? 0 : right + gapBefore(part.n) - b.x0;
+    // 段の先頭は、段の左端から。同じ段の2番目以降は、左どなりの右に、すきまをあけて
+    const first = part.n === 0 || rowOf[part.n] !== rowOf[part.n - 1];
+    const dx = part.n === 0 ? 0 : first ? rowLeft - b.x0 : right + gapBefore(part.n) - b.x0;
+    if (first) right = -Infinity;
     moved.push({ dx, dy, part });
     right = Math.max(right, b.x1 + dx);
   }
@@ -1867,15 +1941,65 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
   const laneStep = 12 + maxLines * LABEL_LINE;
   // 間にほかのエリアをはさむ線は、枠の上端から離れた高さを、1本ずつ通る（短い線ほど、低い）
   const lanes = new Map<LinkInfo, number>();
-  [...linkInfos]
-    .filter((l) => l.n - l.from > 1 && !trunks.some((t) => t.under && t.links.includes(l)))
-    .sort((a, b) => a.n - a.from - (b.n - b.from) || a.from - b.from)
-    .forEach((l, i) => lanes.set(l, i + 1));
-  const ey = baseTop;
-  const tyOf = (l: LinkInfo) => ey - LINK_RISE - (lanes.get(l) ?? 0) * laneStep;
+  // 段ごとに（行き先の段の、枠の上の通路を使うので）、数える。同じ段の中の、間にエリアをはさむ線を先に、段をまたぐ線を、そのあとに
+  for (let r = 0; r < rowCount; r++) {
+    const here = linkInfos.filter((l) => rowOf[l.n] === r);
+    const same = here
+      .filter((l) => rowOf[l.from] === r && l.n - l.from > 1 && !trunks.some((t) => t.under && t.links.includes(l)))
+      .sort((a, b) => a.n - a.from - (b.n - b.from) || a.from - b.from);
+    same.forEach((l, i) => lanes.set(l, i + 1));
+    // 段をまたぐ線：横に進む距離が短いものを、枠に近い通路に（長い線が、短い線の縦線を横切らないように）
+    const span = (l: LinkInfo) => Math.abs(moved[l.from]!.dx + l.sx - moved[l.n]!.dx);
+    here
+      .filter((l) => rowOf[l.from] !== r)
+      .sort((a, b) => span(a) - span(b) || a.from - b.from || a.n - b.n)
+      .forEach((l, i) => lanes.set(l, same.length + i + 1));
+  }
+  /**
+   * 2段以上はなれた段へ行く線：間の段のエリアを突き抜けないように、いちばん右の外側（余白）を通って下りる。
+   * 送り出す側の段のすぐ下の通路を、右の余白まで進み、余白を、行き先の段の上の通路まで下りて、行き先の真上へ戻る。
+   */
+  const farLinks = linkInfos.filter((l) => rowOf[l.n]! > rowOf[l.from]! + 1);
+  /** 通路の線の数（段ごと）。余白まで進む横の線は、送り出す側の段のすぐ下の通路を使う */
+  const legLane = new Map<LinkInfo, number>();
+  const marginK = new Map<LinkInfo, number>();
+  {
+    const count = new Array<number>(rowCount).fill(0);
+    for (const l of linkInfos) if (!farLinks.includes(l)) count[rowOf[l.n]!] = Math.max(count[rowOf[l.n]!]!, lanes.get(l) ?? 0);
+    for (const l of farLinks) count[rowOf[l.n]!] = Math.max(count[rowOf[l.n]!]!, lanes.get(l) ?? 0);
+    [...farLinks]
+      .sort((a, b) => rowOf[a.from]! - rowOf[b.from]! || rowOf[b.n]! - rowOf[a.n]! || a.from - b.from || a.n - b.n)
+      .forEach((l) => {
+        const band = rowOf[l.from]! + 1;
+        count[band] = count[band]! + 1;
+        legLane.set(l, count[band]!);
+      });
+    // 余白の線の並び：遠い段へ行く線ほど、外側（右）
+    [...farLinks].sort((a, b) => rowOf[a.n]! - rowOf[b.n]! || a.n - b.n || a.from - b.from).forEach((l, i) => marginK.set(l, i));
+  }
+  /** 行き先のエリアの枠の上端（段ごとにそろっている） */
+  const eyOf = (area: number) => rowTops[rowOf[area]!]!;
+  const tyOf = (l: LinkInfo) => eyOf(l.n) - LINK_RISE - (lanes.get(l) ?? 0) * laneStep;
+  /** 遠い段へ行く線の、余白まで進む横の線の高さ（送り出す側の段のすぐ下の通路） */
+  const legY = (l: LinkInfo) => rowTops[rowOf[l.from]! + 1]! - LINK_RISE - (legLane.get(l) ?? 0) * laneStep;
+  /** 余白の線（遠い段へ行く線）の、縦線の位置：全部のエリア・縦の並びの、さらに右 */
+  const marginX = (l: LinkInfo): number => {
+    const edge = Math.max(...parts.map((p) => moved[p.n]!.part.result.bounds.x1 + moved[p.n]!.dx + (outCount(p.n) > 0 ? gapBefore(p.n + 1) : 0)));
+    return edge + 60 + (marginK.get(l) ?? 0) * 24;
+  };
+  /** 段 r の枠の上端から、上へ、通路として使う高さ（はみ出す端末・文字と、ケーブルが通る高さのうち、大きいほう） */
+  const bandH = (r: number): number => {
+    let up = 0;
+    for (const part of parts) if (rowOf[part.n] === r) up = Math.max(up, topOf(part.result) - part.result.bounds.y0);
+    const maxLane = Math.max(0, ...linkInfos.filter((l) => rowOf[l.n] === r).map((l) => lanes.get(l) ?? 0), ...farLinks.filter((l) => rowOf[l.from]! + 1 === r).map((l) => legLane.get(l) ?? 0));
+    return Math.max(up, LINK_RISE + maxLane * laneStep + maxLines * LABEL_LINE + 24);
+  };
+  /** 段 r の縦の並びが、避ける相手として数える、いちばん下の高さ（これより下は、下の段の通路・エリアなので、数えない） */
+  const capOf = (r: number): number => (r + 1 < rowCount ? rowTops[r + 1]! - bandH(r + 1) : Infinity);
   /** すきまの左の端（元のエリアなどの右の端）。このエリアの左の端から、すきまの広さを引いた位置 */
   const gapLeftOf = (from: number): number => {
-    const next = moved[from + 1];
+    const nx = rowNext(from);
+    const next = nx === undefined ? undefined : moved[nx];
     return next ? next.part.result.bounds.x0 + next.dx - gapBefore(from + 1) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
   };
   /** 送り出しの開閉器の並び（縦）の、縦線の位置 */
@@ -1896,13 +2020,18 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
       }
       return stackX(tr) + stackW(tr.from) + TRUNK_STEP;
     }
-    const next = moved[tr.from + 1];
+    const nx2 = rowNext(tr.from);
+    const next = nx2 === undefined ? undefined : moved[nx2];
     const base = next ? next.part.result.bounds.x0 + next.dx - gapBefore(tr.from + 1) / 2 : moved[tr.from]!.part.result.bounds.x1 + moved[tr.from]!.dx + AREA_GAP / 2;
     return base + TRUNK_STEP * tr.index;
   };
 
   /** 描いた幹の並び（記号・文字・線）の、いちばん下の端。左の幹ほど深く（長く）するために使う */
   const bottomOf = new Map<Trunk, number>();
+  const stackLow = new Map<Trunk, number>();
+  /** 段をまたぐ線の、下へ下りる部分・通路の部分の線と文字。縦の並びが、これを避けて、下へ延びないように、除く */
+  const interWires = new Set<Wire>();
+  const interTexts = new Set<DrawingText>();
   const wireRanges: { from: number; to: number }[] = [];
   const DROP_MARGIN = 14;
   /** 描く順：同じエリアの中では、右の幹から（左の幹の、縦の長さを、右の幹の下端に合わせて決めるため） */
@@ -1922,8 +2051,10 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
       ext(sx, feedFrom, sx, sy0);
     }
     const gx = trunkX(tr);
-    const tops = tr.links.map(tyOf);
+    // 遠い段へ行く線の縦線（幹）は、余白まで進む横の線の高さまで。それ以外は、行き先の枠の上の通路の高さまで
+    const tops = tr.links.map((l) => (farLinks.includes(l) ? legY(l) : tyOf(l)));
     const topY = Math.min(...tops);
+    const lowY = Math.max(...tops);
 
     // 送り出しの開閉器：母線から横に出た線を、90度曲げて、下向きに、ふつうの向きで、DS・VCB・ZCT・ケーブルの端末を並べる。そのあと、横へ
     const sends = sendoutsOfDest(destOf(tr));
@@ -2170,16 +2301,20 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
           const xl = xs + 1;
           const xr = gx - 1;
           let low = -Infinity;
+          const cap = capOf(rowOf[tr.from]!);
           for (const sym of symbols.slice(0, s0)) {
             const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);
+            if (sym.y + rb.dy >= cap) continue;
             if (sym.x + rb.dx + rb.w > xl && sym.x + rb.dx < xr) {
               low = Math.max(low, sym.y + rb.dy + rb.h);
               if (sym.label.length > 0) low = Math.max(low, labelRect(sym.labelAt, sym.label).y1);
             }
           }
-          for (const w of wires.slice(0, w0)) if (Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr) low = Math.max(low, w.y1, w.y2);
+          for (const w of wires.slice(0, w0)) if (!interWires.has(w) && Math.min(w.y1, w.y2) < cap && Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr) low = Math.max(low, w.y1, w.y2);
           for (const t of texts.slice(0, t0)) {
+            if (interTexts.has(t)) continue;
             const r = labelRect({ x: t.x, y: t.y, anchor: t.anchor }, t.lines);
+            if (r.y0 >= cap) continue;
             if (r.x1 > xl && r.x0 < xr) low = Math.max(low, r.y1);
           }
           extra = Math.max(extra, low + 24 - y);
@@ -2193,8 +2328,10 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
         const xl = xs + 1;
         const xr = gx - 1;
         let low = y;
+        const cap = capOf(rowOf[tr.from]!);
         for (const sym of symbols.slice(0, s0)) {
           const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);
+          if (sym.y + rb.dy >= cap) continue;
           if (sym.x + rb.dx + rb.w > xl && sym.x + rb.dx < xr) {
             low = Math.max(low, sym.y + rb.dy + rb.h);
             if (sym.label.length > 0) {
@@ -2203,9 +2340,11 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
             }
           }
         }
-        for (const w of wires.slice(0, w0)) if (Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr) low = Math.max(low, w.y1, w.y2);
+        for (const w of wires.slice(0, w0)) if (!interWires.has(w) && Math.min(w.y1, w.y2) < cap && Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr) low = Math.max(low, w.y1, w.y2);
         for (const t of texts.slice(0, t0)) {
+          if (interTexts.has(t)) continue;
           const r = labelRect({ x: t.x, y: t.y, anchor: t.anchor }, t.lines);
+          if (r.y0 >= cap) continue;
           if (r.x1 > xl && r.x0 < xr) low = Math.max(low, r.y1);
         }
         const extra = Math.max(0, low + 24 - y);
@@ -2310,7 +2449,21 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
       }
       endY = y;
     }
+    // 縦の並び（開閉器・端末など）の、いちばん下の端。段の間（通路）の広さを決めるのに使う（下へ下りる線は、数えない）
+    {
+      let low = sy0;
+      for (const sym of symbols.slice(s0)) {
+        const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);
+        low = Math.max(low, sym.y + rb.dy + rb.h);
+        if (sym.label.length > 0) low = Math.max(low, labelRect(sym.labelAt, sym.label).y1);
+      }
+      for (const w of wires.slice(w0)) low = Math.max(low, w.y1, w.y2);
+      for (const tx of texts.slice(t0)) low = Math.max(low, labelRect({ x: tx.x, y: tx.y, anchor: tx.anchor }, tx.lines).y1);
+      stackLow.set(tr, low);
+    }
 
+    const wPost = wires.length;
+    const tPost = texts.length;
     const seg = (ax: number, ay: number, bx: number, by: number, dashed: boolean) => {
       if (Math.abs(ax - bx) < 0.5 && Math.abs(ay - by) < 0.5) return;
       wires.push({ x1: ax, y1: ay, x2: bx, y2: by, dashed });
@@ -2321,18 +2474,30 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
       // 並びの下の端から、右へ（ケーブル。ケーブルでないときは、ふつうの線）、そこから、いちばん高い横線の高さまで上へ
       seg(tr.devArea ? sx + (tr.links[0]!.stackDx ?? DEV_STACK_OFFSET) : tr.inArea ? sx : stackX(tr), endY, gx, endY, tr.cable && dashedTrunk);
       seg(gx, endY, gx, topY, tr.cable && dashedTrunk);
+      // 段をまたぐ線（下の段へ行く線）は、下へ下りる
+      if (lowY > endY) seg(gx, endY, gx, lowY, tr.cable && dashedTrunk);
     } else {
       // ふつうの線でつなぐとき（ケーブルでなく、開閉器も無いとき）は、端末も点線も無く、ふつうの線だけ
       seg(sx, sy, gx, sy, false);
       seg(gx, sy, gx, topY, dashedTrunk);
+      if (lowY > sy) seg(gx, sy, gx, lowY, dashedTrunk);
     }
     for (const l of tr.links) {
       const m = moved[l.n]!;
       const ex = m.dx; // このエリアの主回路の縦線は x=0
       const ty = tyOf(l);
       // 線ごとの横線と、つなぐ先のエリアへの縦線
-      seg(gx, ty, ex, ty, l.dashed);
-      seg(ex, ty, ex, ey, l.dashed);
+      if (farLinks.includes(l)) {
+        // 遠い段へ：幹の縦線から、余白まで横へ → 余白を行き先の段の上まで下りる → 行き先の真上まで戻る → 下りる
+        const ly = legY(l);
+        const mx = marginX(l);
+        seg(gx, ly, mx, ly, l.dashed);
+        seg(mx, ly, mx, ty, l.dashed);
+        seg(mx, ty, ex, ty, l.dashed);
+      } else {
+        seg(gx, ty, ex, ty, l.dashed);
+      }
+      seg(ex, ty, ex, eyOf(l.n), l.dashed);
       // ケーブルの文字：幹が1本の線だけで、開閉器も無いときは、横線（分岐の位置の手前）の上。それ以外は、横線の上、つなぐ先の近く
       const lines = l.label;
       if (lines.length === 0) continue;
@@ -2343,6 +2508,11 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
       const r = labelRect({ x: tx, y: tyText, anchor: 'end' }, lines);
       ext(r.x0, r.y0, r.x1, r.y1);
     }
+    // 段をまたぐ線の入った幹は、そのあとの線・文字を、「下へ延びる部分」として、覚える
+    if (tr.links.some((l) => rowOf[l.n] !== rowOf[tr.from])) {
+      for (const w of wires.slice(wPost)) interWires.add(w);
+      for (const t of texts.slice(tPost)) interTexts.add(t);
+    }
     // この組の並び（記号・文字・線）の、いちばん下の端。あとの、下の組が、この下を通るために使う
     let bottom = sy0;
     for (const sym of symbols.slice(s0)) {
@@ -2352,7 +2522,8 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
     }
     for (const w of wires.slice(w0)) bottom = Math.max(bottom, w.y1, w.y2);
     for (const tx of texts.slice(t0)) bottom = Math.max(bottom, labelRect({ x: tx.x, y: tx.y, anchor: tx.anchor }, tx.lines).y1);
-    bottomOf.set(tr, bottom);
+    // 段をまたぐ線の、下へ下りる部分は、数えない（縦の並びの下端だけ）
+    bottomOf.set(tr, rowCount > 1 ? (stackLow.get(tr) ?? bottom) : bottom);
     wireRanges.push({ from: w0, to: wires.length });
   }
 
@@ -2373,5 +2544,16 @@ function layoutAll(allItems: PlacedItem[], answers: Answers): DrawingLayout {
     }
   }
 
-  return { symbols, wires, frames, texts, bounds: { x0, y0, x1, y1 }, cableCrossings };
+  // 段組みの測定：段ごとの、いちばん下（エリア・縦の並びの下端）と、次の段の枠の上端として必要な高さ
+  const needTops = [rowTops[0]!];
+  for (let r = 1; r < rowCount; r++) {
+    let bottom = -Infinity;
+    for (const m of moved) {
+      if (rowOf[m.part.n] === r - 1) bottom = Math.max(bottom, m.part.result.bounds.y1 + m.dy);
+    }
+    for (const tr of trunks) if (rowOf[tr.from] === r - 1) bottom = Math.max(bottom, stackLow.get(tr) ?? -Infinity);
+    // この段の上の通路（枠の上端より上へはみ出すもの・ケーブルが通る高さ・文字）
+    needTops.push(bottom + ROW_MARGIN + bandH(r));
+  }
+  return { drawing: { symbols, wires, frames, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, rowOf, rowTops, needTops } };
 }
