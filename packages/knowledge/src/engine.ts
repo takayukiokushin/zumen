@@ -413,10 +413,11 @@ export function withDerived(rawAnswers: Answers): Answers {
       As: sw === 'as',
       Gs: sw === 'gs',
       Vcs: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'].includes(sw),
+      Pc: sw === 'pc',
     };
-    const first = ['Ds', 'Vcb', 'Lbs', 'As', 'Gs', 'Vcs'].find((r) => has[r]);
+    const first = ['Ds', 'Vcb', 'Lbs', 'As', 'Gs', 'Vcs', 'Pc'].find((r) => has[r]);
     const panel = String(answers.linkPanelName ?? '').trim();
-    for (const r of ['Ds', 'Vcb', 'Lbs', 'As', 'Gs', 'Vcs']) d[`linkPanel${r}`] = r === first ? panel : '';
+    for (const r of ['Ds', 'Vcb', 'Lbs', 'As', 'Gs', 'Vcs', 'Pc']) d[`linkPanel${r}`] = r === first ? panel : '';
     const no = String(answers.linkVcbNo ?? '').trim();
     d.linkVcbLine = no ? `VCB(${no})` : 'VCB';
   }

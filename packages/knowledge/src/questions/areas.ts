@@ -17,6 +17,8 @@ const linkSwitchOptions = (first: boolean): Choice[] => [
   { value: 'ds-vcb-vcs', label: 'DS＋VCB＋VCS' },
   { value: 'vcb-vcs', label: 'VCB＋VCS' },
   { value: 'lbs-vcs', label: 'LBS＋VCS' },
+  // 高圧カットアウト（ヒューズ付きの開閉器）。母線から、ケーブルを経て、変圧器などのエリアへ送るとき（第21弾 項目20の9）
+  { value: 'pc', label: 'PC（高圧カットアウト）' },
   // ケーブルのあとに付く、気中開閉器（PASなどを含む）。パターン5：母線 → DS → VCB → ケーブル → AS → 別の電気室（第18弾 F-③）
   { value: 'as', label: 'AS（気中開閉器）' },
   // ASのガス絶縁版。選び方も、ASと同じ（第20弾・図面再現の診断から）
@@ -259,6 +261,16 @@ function ratingQuestions(k: number): Question[] {
       ...base, id: `${p}VcbRating`, label: 'VCBの定格', placeholder: '7200V 400A 12.5kA',
       showIf: { all: [when, { key: `${p}Switch`, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] },
       help: '任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない',
+    },
+    {
+      ...base, id: `${p}PcRating`, label: 'PCの定格', placeholder: '7200V 30A',
+      showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
+      help: '任意。図面には、PCの文字の下に、そのまま書く。空欄なら、書かない',
+    },
+    {
+      ...base, id: `${p}PcFuse`, label: 'PCのヒューズ', placeholder: 'F×3 30A',
+      showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
+      help: '任意。ヒューズの本数と電流。図面には、PCの定格の下に、そのまま書く（例：F×3 30A）。空欄なら、書かない',
     },
     // GS（ガス開閉器）の定格：図面には「7200V 200A」の形（電圧と電流のあいだは半角スペース1つ）。電流が不明なら「7200V -A」
     {

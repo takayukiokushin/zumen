@@ -1050,6 +1050,7 @@ export const SENDOUT: Placement[] = [
       },
       { role: `sendout-as${suffix}`, symbolId: 'as', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'as' }] }, labelTemplate: k === 1 ? ['{linkPanelAs}', 'AS'] : ['AS'] },
       { role: `sendout-gs${suffix}`, symbolId: 'gs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'gs' }] }, labelTemplate: k === 1 ? ['{linkPanelGs}', 'GS', `{${p}GsRatingText}`] : ['GS', `{${p}GsRatingText}`] },
+      { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRating}`, `{${p}PcFuse}`] : ['PC', `{${p}PcRating}`, `{${p}PcFuse}`] },
       { role: `sendout-vcs${suffix}`, symbolId: 'vcs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcs}', 'VCS'] : ['VCS'] },
     ];
   }),
