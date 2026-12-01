@@ -1666,7 +1666,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const mine = allItems.filter((i) => (i.area ?? 0) === n);
     const items = mine
       .filter((i) => i.kind !== 'link' && i.kind !== 'sendout')
-      .map((i) => (n === 0 ? i : { ...i, id: strip(i.id), role: strip(i.role), parent: i.parent ? strip(i.parent) : undefined, attachTo: i.attachTo ? strip(i.attachTo) : undefined, connectFrom: i.connectFrom?.map(strip) }));
+      .map((i) => (n === 0 ? i : { ...i, id: strip(i.id), role: strip(i.role), parent: i.parent ? strip(i.parent) : undefined, attachTo: i.attachTo ? strip(i.attachTo) : undefined, connectFrom: i.connectFrom?.map(strip), ...(i.feedFrom ? { feedFrom: strip(i.feedFrom) } : {}) }));
     const result = layoutArea(items, answers);
     // 役割の名前・IDは、エリアの番号つきに戻す
     if (n > 0) {
