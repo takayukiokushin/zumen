@@ -1367,7 +1367,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
 /* ------------------------------------------------------------------ */
 
 /** 分かれる元にできる、開閉器の役割（機器の列にある、手前・あとの開閉器と、機器の手前のPC・LBS・VCS） */
-const FEED_SOURCE_ROLE = /^((tr|cap|gen)-cable-(up|dn)[123]|(tr|cap)-(pc|lbs)|cap-ds|cap-vcs|motor-(ds|vcb|lbs|lbs-plain|vcs)|motor-cable-dn[123])$/;
+const FEED_SOURCE_ROLE = /^((tr|cap|gen)-cable-(up|dn)[123]|(tr|cap)-(pc|lbs)|cap-ds|(tr|cap)-vcs|motor-(ds|vcb|lbs|lbs-plain|vcs)|motor-cable-dn[123])$/;
 const FEED_DEVICE_ROLE: Record<string, string> = { tr: 'transformer', cap: 'capacitor', gen: 'generator', motor: 'motor' };
 const FEED_SWITCH_NAME: Record<string, string> = { ds: 'DS', vcb: 'VCB', lbs: 'LBS', 'lbs-pf': 'LBS', vcs: 'VCS', as: 'AS', gs: 'GS', pc: 'PC' };
 

@@ -1141,6 +1141,17 @@ export const TRANSFORMER: Placement[] = [
     zeroOk: true,
   },
   {
+    // 変圧器の手前のVCS（図面の「VS」も、これ）。PC・LBSがあれば、その次（変圧器の側）
+    role: 'tr-vcs',
+    symbolId: 'vcs',
+    kind: 'parallel',
+    row: ROW.vcs,
+    when: { key: 'trHasVcs', eq: 'yes' },
+    labelTemplate: ['VCS', '{trVcsRating}'],
+    repeatCountKey: 'transformerCount',
+    zeroOk: true,
+  },
+  {
     // 変圧器の手前のCT（変圧器ごと）。LBSがあれば、LBSと変圧器のあいだ。線の上に乗せる記号
     role: 'tr-ct',
     symbolId: 'ct',

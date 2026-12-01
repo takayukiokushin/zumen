@@ -430,6 +430,9 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const hasVcs = inLane.some((p) => p.row === ROW.vcs);
       if (front.length === 1 && front[0]!.row === ROW.lbs && !hasVcs) switchRowOverride.set(front[0]!, ROW.pc);
       // DSだけの列も、PCの段にそろえる（DSのあとに、PC・LBSなどが続く列は、そのまま）
+      // 変圧器の手前のVCSだけの列（PC・LBS・DSが無い）も、PCの段にそろえる
+      const tv = inLane.filter((p) => p.role === 'tr-vcs');
+      if (tv.length === 1 && front.length === 0 && !inLane.some((p) => p.row === ROW.ds)) switchRowOverride.set(tv[0]!, ROW.pc);
       const ds = inLane.filter((p) => p.row === ROW.ds);
       if (ds.length === 1 && front.length === 0 && !hasVcs) switchRowOverride.set(ds[0]!, ROW.pc);
     }
