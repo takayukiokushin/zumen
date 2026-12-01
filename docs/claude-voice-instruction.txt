@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "va13gts",
+  "version": "vcpr3gi",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：va13gts）
+# 項目の一覧（版：vcpr3gi）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -536,6 +536,8 @@
 - capacitorCount：高圧コンデンサの台数｜数（1〜50）｜条件：hasCapacitor=yes
 - capacitorRatedVoltage：コンデンサの定格電圧｜文字｜条件：hasCapacitor=yes
 - capacitorCapacity：コンデンサの容量｜文字｜条件：hasCapacitor=yes
+- capHasDs：このコンデンサの手前にDS（断路器）が入りますか｜yes/no｜条件：hasCapacitor=yes
+- capDsRating：コンデンサ手前のDSの定格｜文字｜条件：hasCapacitor=yes かつ capHasDs=yes
 - capHasPc：このコンデンサの手前にPC（高圧カットアウト）が入りますか｜yes/no｜条件：hasCapacitor=yes
 - capHasLbs：このコンデンサの手前にLBSが入りますか｜yes/no｜条件：hasCapacitor=yes
 - capHasVcs：このコンデンサの手前にVCS（真空電磁接触器）が入りますか｜yes/no｜条件：hasCapacitor=yes

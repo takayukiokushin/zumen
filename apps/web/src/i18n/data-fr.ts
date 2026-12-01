@@ -213,6 +213,8 @@ const data: Record<string, string> = {
   "DSの定格": "Valeurs nominales du DS",
   "DS・VCB": "DS, VCB",
   "VCBの定格": "Valeurs nominales du VCB",
+  "このコンデンサの手前にDS（断路器）が入りますか？": "Un DS (sectionneur) précède-t-il ce condensateur ?",
+  "コンデンサ手前のDSの定格": "Valeurs nominales du DS avant le condensateur",
   "PCの定格": "Valeurs nominales du PC",
   "PCのヒューズ": "Fusibles du PC",
   "励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか？": "Y a-t-il un interrupteur de limitation du courant d’appel d’enclenchement (LBS en parallèle avec le VCB) ?",

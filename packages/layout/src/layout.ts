@@ -429,6 +429,9 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const front = inLane.filter((p) => p.row === ROW.pc || p.row === ROW.lbs);
       const hasVcs = inLane.some((p) => p.row === ROW.vcs);
       if (front.length === 1 && front[0]!.row === ROW.lbs && !hasVcs) switchRowOverride.set(front[0]!, ROW.pc);
+      // DSだけの列も、PCの段にそろえる（DSのあとに、PC・LBSなどが続く列は、そのまま）
+      const ds = inLane.filter((p) => p.row === ROW.ds);
+      if (ds.length === 1 && front.length === 0 && !hasVcs) switchRowOverride.set(ds[0]!, ROW.pc);
     }
     const rowOf = (p: PlacedItem) => switchRowOverride.get(p) ?? p.row ?? ROW_COUNT - 1;
     const rowHeight = Array.from({ length: ROW_COUNT }, () => 0);

@@ -219,6 +219,8 @@ const data: Record<string, string> = {
   "DSの定格": "DS rating",
   "DS・VCB": "DS / VCB",
   "VCBの定格": "VCB rating",
+  "このコンデンサの手前にDS（断路器）が入りますか？": "Does a DS (disconnector) come before this capacitor?",
+  "コンデンサ手前のDSの定格": "Rating of the DS before the capacitor",
   "PCの定格": "PC rating",
   "PCのヒューズ": "PC fuse",
   "励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか？": "Is there an inrush current suppression switch (LBS in parallel with the VCB)?",

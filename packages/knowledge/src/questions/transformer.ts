@@ -176,6 +176,26 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
   },
   // 手前に入る開閉器。現場によって PCのみ・LBSのみ・LBS＋VCS と分かれる
   {
+    id: 'capHasDs',
+    group: 'compensation',
+    label: 'このコンデンサの手前にDS（断路器）が入りますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: { key: 'hasCapacitor', eq: 'yes' },
+    ask: 'ai-uncertain',
+  },
+  {
+    id: 'capDsRating',
+    group: 'compensation',
+    label: 'コンデンサ手前のDSの定格',
+    type: 'text',
+    placeholder: '7200V 200A',
+    showIf: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { key: 'capHasDs', eq: 'yes' }] },
+    ask: 'always',
+    help: '任意。図面には、DSの文字の下に、そのまま書く。空欄なら、書かない',
+  },
+  {
     id: 'capHasPc',
     group: 'compensation',
     label: 'このコンデンサの手前にPC（高圧カットアウト）が入りますか？',

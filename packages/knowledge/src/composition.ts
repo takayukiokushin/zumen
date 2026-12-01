@@ -214,8 +214,8 @@ export interface Placement {
 
 /** 並列の段。読みやすさのために名前を付けておく */
 /** cable：電動機のケーブルの向かい側の端末。VCSがある列で、ケーブルの電源側の端末（reactorの段）の次に置く（誰も使わない段は、詰めて描く） */
-export const ROW = { up1: 0, up2: 1, up3: 2, cableS: 3, cableT: 4, dn1: 5, dn2: 6, dn3: 7, pc: 8, lbs: 9, vcs: 10, reactor: 11, cable: 12, mdn1: 13, mdn2: 14, mdn3: 15, main: 16 } as const;
-export const ROW_COUNT = 17;
+export const ROW = { up1: 0, up2: 1, up3: 2, cableS: 3, cableT: 4, dn1: 5, dn2: 6, dn3: 7, ds: 8, pc: 9, lbs: 10, vcs: 11, reactor: 12, cable: 13, mdn1: 14, mdn2: 15, mdn3: 16, main: 17 } as const;
+export const ROW_COUNT = 18;
 
 /**
  * 変圧器・高圧進相設備（コンデンサ）・高圧の発電機の、電源側の高圧ケーブル（第18弾 F）。
@@ -1279,6 +1279,15 @@ export const EXTRAS: Placement[] = [
   // 高圧進相設備は変圧器と並列に入る。1台ごとに「リアクトル→コンデンサ」が1本の列になる
   // コンデンサの手前に入る開閉器。PCだけ・LBSだけ・LBS＋VCS など現場によって違う
   ...deviceCablePlacements('cap', 'capacitorCount', { key: 'hasCapacitor', eq: 'yes' }, false),
+  {
+    role: 'cap-ds',
+    symbolId: 'ds',
+    kind: 'parallel',
+    row: ROW.ds,
+    when: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { key: 'capHasDs', eq: 'yes' }] },
+    labelTemplate: ['DS', '{capDsRating}'],
+    repeatCountKey: 'capacitorCount',
+  },
   {
     role: 'cap-pc',
     symbolId: 'pc',
