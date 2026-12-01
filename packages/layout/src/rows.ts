@@ -247,6 +247,40 @@ export interface LayoutPlan extends RowPlan {
  * 1段で十分読める小さな図面は、番号の順のまま（段に分けない）。
  * @param parentOf エリアごとの、分岐元のエリア（0始まり）。1か所目は null
  */
+/**
+ * 深さの段（第21弾 項目20の8 段階4）：つなぎ元の真下の段に、つなぎ先を置く（1か所目 → 段1 → 段2 …）。
+ * 1か所目が横に長く、つなぎ先がたくさんぶら下がる図面（母線から、盤が下へ並ぶ形）に向く。
+ * 段の数が1（つなぎ先が無い）か、MAX_ROWS を超えるときは null。
+ */
+export function levelPlan(parentOf: (number | null)[]): LayoutPlan | null {
+  const n = parentOf.length;
+  const numeric = Array.from({ length: n }, (_, i) => i);
+  const depth = new Array<number>(n).fill(0);
+  for (let a = 0; a < n; a++) {
+    const p = parentOf[a];
+    depth[a] = p !== null && p !== undefined && p < a ? depth[p]! + 1 : 0;
+  }
+  const levels = Math.max(...depth) + 1;
+  if (levels < 2 || levels > MAX_ROWS) return null;
+  // 同じ段の中の並び：つなぎ元の並びの順（同じつなぎ元なら、番号順）
+  const rank = new Array<number>(n).fill(0);
+  const order: number[] = [];
+  for (let d = 0; d < levels; d++) {
+    const row = numeric
+      .filter((a) => depth[a] === d)
+      .sort((a, b) => {
+        const pa = depth[a] === 0 ? -1 : rank[parentOf[a]!]!;
+        const pb = depth[b] === 0 ? -1 : rank[parentOf[b]!]!;
+        return pa - pb || a - b;
+      });
+    for (const a of row) {
+      rank[a] = order.length;
+      order.push(a);
+    }
+  }
+  return { order, rowOf: depth, rows: levels };
+}
+
 export function planLayout(sizes: AreaSize[], parentOf: (number | null)[], rowGap: number): LayoutPlan {
   const n = sizes.length;
   const numeric = Array.from({ length: n }, (_, i) => i);
