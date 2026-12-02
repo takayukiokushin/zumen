@@ -3,7 +3,7 @@
  * 「記号を追加」から手で足す記号。DTは、外箱・左右の接点・下の線に、左右の接続点と下の接続点。スコット変圧器は、通常の大きさと、小さい版（約0.77倍）。
  */
 import { getSymbol, SYMBOLS } from '../../packages/symbols/src/index.ts';
-import { addSymbol } from '../../apps/web/src/editor/doc.ts';
+import { addFan, addSymbol, fanTargetPort } from '../../apps/web/src/editor/doc.ts';
 import type { Doc } from '../../apps/web/src/editor/doc.ts';
 import { fail } from './common.ts';
 
@@ -33,6 +33,21 @@ console.log('\n■ 電源切替開閉器（DT）・スコット変圧器の大�
   const w = getSymbol('dt').box.w;
   if (!tipX('dt-r').includes(w) || tipX('dt-r').includes(0)) bad.push('dt-r：右の端に矢印の先がありません');
   if (!tipX('dt-l').includes(0) || tipX('dt-l').includes(w)) bad.push('dt-l：左の端に矢印の先がありません');
+  // 「結線」で、DTにつなぐとき：電源は、矢印のない側に入る（左に矢印のときは右、そのほかは左）
+  for (const [id, want] of [['dt', 'l'], ['dt-r', 'l'], ['dt-l', 'r']] as const) {
+    let doc = { items: [] } as unknown as Doc;
+    const src = addSymbol(doc, 'vcb', 200, 0);
+    doc = src.doc;
+    const dt = addSymbol(doc, id, 200, 200);
+    doc = dt.doc;
+    const it = doc.items.find((i) => i.id === dt.id);
+    const tp = it && it.kind === 'symbol' ? fanTargetPort(it) : null;
+    if (tp?.id !== want) bad.push(`${id}：「結線」の入口が、${want === 'r' ? '右' : '左'}（矢印のない側）になっていません（${tp?.id}）`);
+    const fanned = addFan(doc, src.id, [dt.id]);
+    const wire = fanned.doc.items.find((i) => i.kind === 'wire' && (i.at2?.item === dt.id || i.at1?.item === dt.id));
+    const at = wire && wire.kind === 'wire' ? (wire.at2?.item === dt.id ? wire.at2 : wire.at1) : undefined;
+    if (at?.port !== want) bad.push(`${id}：「結線」でつないだ線が、矢印のない側の接続点（${want}）につながっていません（${at?.port}）`);
+  }
   // スコット変圧器：通常と、小さい版。形は同じで、大きさだけ約0.77倍
   const a = getSymbol('tr-scott');
   const b = getSymbol('tr-scott-s');

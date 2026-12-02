@@ -216,9 +216,18 @@ function dtDef(id: 'dt' | 'dt-r' | 'dt-l', nameJa: string, arrow: 'none' | 'righ
       poly([DT_CX - 3.5, DT_TIP_Y - 4.5, DT_CX, DT_TIP_Y, DT_CX + 3.5, DT_TIP_Y - 4.5], { close: false, fill: 'none' }),
       ...(arrow === 'right' ? [dtArrowSide(DT_W, y, 1)] : arrow === 'left' ? [dtArrowSide(0, y, -1)] : []),
     ],
+    // 「結線」は、いちばん上の接続点（同じ高さなら、先に書いたほう）を入口にする。電源は、矢印のない側から入るので、矢印のない側を先に書く
+    // （左に矢印のときは、右を先に。右に矢印・矢印なしのときは、左を先に）
     ports: [
-      { id: 'l', x: 0, y, dir: 'left', role: 'line' },
-      { id: 'r', x: DT_W, y, dir: 'right', role: 'line' },
+      ...(arrow === 'left'
+        ? [
+            { id: 'r', x: DT_W, y, dir: 'right' as const, role: 'line' as const },
+            { id: 'l', x: 0, y, dir: 'left' as const, role: 'line' as const },
+          ]
+        : [
+            { id: 'l', x: 0, y, dir: 'left' as const, role: 'line' as const },
+            { id: 'r', x: DT_W, y, dir: 'right' as const, role: 'line' as const },
+          ]),
       { id: 'out', x: DT_CX, y: DT_TIP_Y, dir: 'down', role: 'line' },
     ],
     fields: [],
