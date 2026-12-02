@@ -43,7 +43,7 @@ say ""
 grep -q '"name": "zumen"' "$DIR/package.json" || die "ここはアプリのフォルダではないようです。"
 
 command -v curl >/dev/null 2>&1 || die "curl が見つかりません。"
-command -v unzip >/dev/null 2>&1 || die "unzip が見つかりません。"
+command -v ditto >/dev/null 2>&1 || command -v unzip >/dev/null 2>&1 || die "ZIPを開く道具（ditto・unzip）が見つかりません。"
 
 # ---- 1. いまの .env と data を控えておく ----
 STAMP="${ZUMEN_STAMP:-$(date +%Y%m%d-%H%M%S)}"
@@ -86,7 +86,13 @@ fi
     （ZIPはダウンロードフォルダに置いたままで構いません。
       古いZIPが残っていると間違えるので、先に捨てておくこと）"
 say "      $GOT を使います"
-unzip -q "$TMP/zumen.zip" -d "$TMP/out" || die "ZIPを開けませんでした。"
+# Mac の標準の ditto は、日本語のファイル名も正しく開ける（unzip は、日本語の名前で止まることがある）。無ければ unzip
+mkdir -p "$TMP/out"
+if command -v ditto >/dev/null 2>&1; then
+  ditto -x -k "$TMP/zumen.zip" "$TMP/out" || die "ZIPを開けませんでした。"
+else
+  unzip -q "$TMP/zumen.zip" -d "$TMP/out" || die "ZIPを開けませんでした。"
+fi
 
 # 展開すると zumen-なんとか/ という1段深いフォルダになる
 NEW="$(find "$TMP/out" -maxdepth 2 -name package.json -print -quit)"
