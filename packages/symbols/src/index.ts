@@ -130,7 +130,14 @@ const byId = new Map(SYMBOLS.map((s) => [s.id, s]));
  * 記号の一覧（パレット・カタログ）には出さない。読み込むと、右の記号として描かれる。
  *   relay-ocgr（地絡過電流継電器）→ relay-gr（地絡継電器）：OCGRは、GRで足りるので、記号をやめた
  */
-export const RETIRED_SYMBOLS: Readonly<Record<string, string>> = { 'relay-ocgr': 'relay-gr' };
+export const RETIRED_SYMBOLS: Readonly<Record<string, string>> = {
+  'relay-ocgr': 'relay-gr',
+  // 正相・逆相の記号の大きさを入れ替えた（第21弾 項目23）：以前の小（円の直径40）は、いまの「大」。以前の大（直径70）は、なくなったので、「大」で開く
+  'phase-pos-s': 'phase-pos-lg',
+  'phase-pos-l': 'phase-pos-lg',
+  'phase-neg-s': 'phase-neg-lg',
+  'phase-neg-l': 'phase-neg-lg',
+};
 
 export function getSymbol(id: string): SymbolDef {
   const def = byId.get(id) ?? byId.get(RETIRED_SYMBOLS[id] ?? '');
