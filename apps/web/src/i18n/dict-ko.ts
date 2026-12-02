@@ -711,8 +711,6 @@ export const ko: Dict = {
   'layer.err.empty': '이름을 입력하세요',
   'layer.err.tooLong': '이름은 100자까지입니다',
   'layer.err.taken': '같은 이름의 레이어가 이미 있습니다',
-  'layer.editing': '“{name}”을(를) 편집 중입니다',
-  'layer.locked': '원래 도면은 흐리게 표시되며 움직일 수 없습니다. 이 레이어에서는 “주기 추가”로 글자를, “× 표시”로 개폐기에 빨간 ×를, “접지”로 빨간 접지 표시를, “빨간 틀”로 범위를 둘러싸는 빨간 사각형을, “점”으로 빨간 점을, “인가점 화살표”로 점을 가리키는 빨간 화살표를 붙일 수 있고, “건넘선”으로 점과 점을 호 모양 선으로 이을 수 있습니다.',
   'layer.backToBase': '단선 결선도로 돌아가기',
   'textStyle.size': '글자 크기',
   'textStyle.standard': '표준',

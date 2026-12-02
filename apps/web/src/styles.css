@@ -1489,6 +1489,12 @@ main.form .fields:has(> .field .trend) > .field:not(:has(.trend)) { padding-bott
 /* 見出しの大きさ・字間・中身までのすきまを、ほかのグループの見出し（.tool-group > .cap）と同じにして、そろえる（第21弾 項目19の5） */
 .layer-field-cap { font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); letter-spacing: .04em; }
 .layer-menu { position: relative; display: inline-block; }
+/* 「レイヤーを変更する」の右に、「単線結線図に戻る」を並べる（レイヤー編集中だけ出る。金色の塗りつぶしは、button.primary と同じ） */
+.layer-row { display: flex; align-items: center; gap: calc(8px * var(--text-scale)); flex-wrap: wrap; }
+.layer-back { white-space: nowrap; }
+/* レイヤーの編集中は、「ほかの操作」が閉じていても、レイヤーの一覧と「単線結線図に戻る」を隠さない */
+html:not([data-uw~="700"]) .editor-bar.layer-on .tool-group.layer-group:not(#_) { display: flex; }
+html[data-uw~="700"] .editor-bar.layer-on .tool-group.layer-group:not(#_) { display: contents; }
 .layer-trigger { display: inline-flex; align-items: center; gap: calc(6px * var(--text-scale)); max-width: 100%; }
 .layer-trigger-cap { font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); }
 .layer-trigger-name { font-weight: var(--weight-strong); max-width: 16em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1630,7 +1636,7 @@ main.form .fields:has(> .field .trend) > .field:not(:has(.trend)) { padding-bott
 .canvas.view-only *, .canvas.view-only { cursor: default; }
 .canvas.view-only * { pointer-events: none; }
 .tools .edit-toggle { font-weight: var(--weight-strong); min-width: calc(120px * var(--ctl-scale, 1)); }
-/* 編集中（指で操作する端末）：図面を表示するエリアの外枠を、明るいオレンジ色の線（太さ4px）で囲む。
+/* 編集中（指で操作する端末。レイヤーの編集中は、パソコンも）：図面を表示するエリアの外枠を、明るいオレンジ色の線（太さ4px）で囲む。
    色は、濃いオレンジ→明るいオレンジ→淡い黄みのオレンジが、枠に沿って、7秒かけて、ゆっくり流れる（第21弾 項目14。動画の案2）。
    レイアウトを動かさない・図面の操作（ドラッグ・範囲選択）を邪魔しない（pointer-events: none）。印刷プレビュー中は、編集できないので、出さない。
    「動きを減らす」の設定の端末では、動かさず、明るいオレンジの静止した枠にする */

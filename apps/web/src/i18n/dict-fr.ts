@@ -713,8 +713,6 @@ export const fr: Dict = {
   'layer.err.empty': 'Saisissez un nom',
   'layer.err.tooLong': 'Le nom peut comporter 100 caractères au maximum',
   'layer.err.taken': 'Un calque du même nom existe déjà',
-  'layer.editing': 'Modification de « {name} »',
-  'layer.locked': 'Le schéma d’origine est affiché en grisé et ne peut pas être déplacé. Sur ce calque, vous pouvez placer du texte avec « Annoter », des marques × rouges sur les appareils avec « Marque × », des marques de terre rouges avec « Terre », des rectangles rouges autour d’une zone avec « Cadre rouge », des points rouges avec « Point d’application », des flèches rouges vers un point avec « Flèche du point d’application » et des lignes de jonction entre deux points avec « Ligne de jonction ».',
   'layer.backToBase': 'Retour au schéma unifilaire',
   'textStyle.size': 'Taille du texte',
   'textStyle.standard': 'Standard',

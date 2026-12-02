@@ -709,8 +709,6 @@ export const zh: Dict = {
   'layer.err.empty': '请输入名称',
   'layer.err.tooLong': '名称最多100个字符',
   'layer.err.taken': '已有同名图层',
-  'layer.editing': '正在编辑“{name}”',
-  'layer.locked': '原图纸以淡色显示，无法移动。在此图层上，可用“添加注记”放置文字，用“×标记”在开关上加红色×，用“接地”放置红色接地标记，用“红框”圈出范围，用“圆点”放置红色圆点，用“施加点箭头”添加指向圆点的红色箭头，用“跨接线”以弧线连接圆点。',
   'layer.backToBase': '返回单线图',
   'textStyle.size': '文字大小',
   'textStyle.standard': '标准',

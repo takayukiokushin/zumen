@@ -712,8 +712,6 @@ export const en: Dict = {
   'layer.err.empty': 'Enter a name',
   'layer.err.tooLong': 'The name can be up to 100 characters',
   'layer.err.taken': 'A layer with the same name already exists',
-  'layer.editing': 'Editing “{name}”',
-  'layer.locked': 'The original diagram is shown faded and cannot be moved. On this layer you can add text with “Add note”, red × marks on switches with “× mark”, red ground marks with “Ground”, red rectangles around a range with “Red frame”, red dots with “Applied point”, red arrows pointing at a dot with “Applied-point arrow”, and arc-shaped jumper lines between dots with “Jumper line”.',
   'layer.backToBase': 'Back to the single-line diagram',
   'textStyle.size': 'Text size',
   'textStyle.standard': 'Standard',

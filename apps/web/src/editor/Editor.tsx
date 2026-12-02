@@ -830,7 +830,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
   return (
     <div className="editor">
-      <div className={`editor-bar${moreOpen ? ' more-open' : ''}`}>
+      <div className={`editor-bar${moreOpen ? ' more-open' : ''}${locked ? ' layer-on' : ''}`}>
         <div className="tools">
           {/* ボタンは、用途ごとに、見出し付きのグループにまとめる。スマホでは、見出しを消し、「sec」の付いたものを「ほかの操作」の中にしまう */}
           {/* 指で操作する端末：「編集を開始」を押すまでは、見るだけ（押すと、編集のボタンが出る）。ボタンは1つで、押すと、同じ位置で「編集を終了」に変わる。編集中は、図面の外枠を、オレンジ色の線で囲む（editing-frame） */}
@@ -1164,6 +1164,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
             <div className="tool-row print-row">
               <div className="layer-field">
                 <span className="layer-field-cap">{t('editor.layerChange')}</span>
+              <div className="layer-row">
               <LayerMenu
                 infos={layerInfos(doc)}
                 review={new Set(layerInfos(doc).filter((i) => layerNeedsReview(doc, i.id)).map((i) => i.id))}
@@ -1175,6 +1176,12 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
                 onRemove={(id) => void removeLayerFlow(id)}
                 readOnly={viewOnly}
               />
+              {locked && (
+                <button type="button" className="btn primary layer-back" onClick={() => selectLayer(null)}>
+                  {t('layer.backToBase')}
+                </button>
+              )}
+              </div>
               </div>
             </div>
           </div>
@@ -1216,16 +1223,6 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
           </div>
         </div>
       </div>
-
-      {locked && (
-        <p className="layer-note" role="status">
-          <b>{t('layer.editing', { name: layerTitle(doc, activeId!) ?? '' })}</b>
-          <span className="hint">{t('layer.locked')}</span>
-          <button type="button" className="btn" onClick={() => selectLayer(null)}>
-            {t('layer.backToBase')}
-          </button>
-        </p>
-      )}
 
       {locked && !viewOnly && layerNeedsReview(doc, activeId!) && (
         <p className="layer-note review" role="alert">
@@ -1523,7 +1520,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
         />
       )}
 
-      <div className={`editor-body${touchDevice && !viewOnly && !sheetView ? ' editing-frame' : ''}${sideOpen && !viewOnly ? ' sheet-open' : ''}`} style={{ ...sideVars(sideW), '--sheet-pct': String(sheetPct) } as React.CSSProperties}>
+      <div className={`editor-body${(touchDevice || locked) && !viewOnly && !sheetView ? ' editing-frame' : ''}${sideOpen && !viewOnly ? ' sheet-open' : ''}`} style={{ ...sideVars(sideW), '--sheet-pct': String(sheetPct) } as React.CSSProperties}>
         <div className={`canvas-wrap${!sheetView && activeId === null && viewDoc.items.length === 0 ? ' is-blank' : ''}`} ref={canvasWrapRef}>
           {sheetView ? (
             <div

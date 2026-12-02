@@ -965,6 +965,85 @@ try {
     }
     await ctx.close();
   }
+  // レイヤーの編集中：パソコンでも外枠が光り、「レイヤーを変更する」の右に、金色の「単線結線図に戻る」が出る。黄色の帯（「○○を編集しています」）は出ない（第21弾 項目22）
+  {
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '画面検査の案件' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await sleep(1200);
+      const before = { frame: await page.locator('.editing-frame').count(), back: await page.locator('.layer-back').count() };
+      await page.locator('button', { hasText: /ほかの操作/ }).first().click({ timeout: 2000, force: true });
+      await sleep(300);
+      await page.locator('.layer-trigger').first().click({ timeout: 2000, force: true });
+      await sleep(300);
+      await page.locator('[role=option]', { hasText: '停電範囲図' }).first().click({ timeout: 2000, force: true });
+      await sleep(900);
+      const q = async () =>
+        page.evaluate(() => {
+          const trig = document.querySelector('.layer-trigger')?.getBoundingClientRect();
+          const back = document.querySelector('.layer-back') as HTMLElement | null;
+          const br = back?.getBoundingClientRect();
+          const bg = back ? getComputedStyle(back).backgroundColor : '';
+          const save = document.querySelector('.projectbar button.need-save') as HTMLElement | null;
+          return {
+            frame: document.querySelectorAll('.editor-body.editing-frame').length,
+            yellow: Array.from(document.querySelectorAll('.layer-note')).filter((n) => (n.textContent ?? '').includes('編集しています')).length,
+            right: !!trig && !!br && br.left >= trig.right - 1 && Math.abs((br.top + br.bottom) / 2 - (trig.top + trig.bottom) / 2) < 6,
+            bgSame: !!save && bg === getComputedStyle(save).backgroundColor,
+            visible: !!br && br.width > 0,
+          };
+        });
+      const a = await q();
+      if (before.frame !== 0 || before.back !== 0) {
+        failed++;
+        problems.push(`レイヤーの編集：編集の前から、光る枠（${before.frame}）か「戻る」ボタン（${before.back}）が出ています`);
+      } else if (a.frame !== 1 || a.yellow !== 0 || !a.visible || !a.right) {
+        failed++;
+        problems.push(`レイヤーの編集：パソコンで、光る枠（${a.frame}）・黄色の帯（${a.yellow}）・「戻る」ボタンの位置（右横=${a.right}）が、決まりと違います`);
+      } else {
+        // 「ほかの操作」を閉じても、「戻る」は、隠れない
+        await page.locator('button', { hasText: /ほかの操作を閉じる/ }).first().click({ timeout: 1500, force: true }).catch(() => {});
+        await sleep(300);
+        const b = await q();
+        if (!b.visible) {
+          failed++;
+          problems.push('レイヤーの編集：「ほかの操作」を閉じると、「単線結線図に戻る」が隠れます');
+        }
+        await page.locator('.layer-back').click({ timeout: 2000, force: true });
+        await sleep(500);
+        const c = await q();
+        if (c.frame !== 0 || c.visible) {
+          failed++;
+          problems.push('レイヤーの編集：「単線結線図に戻る」を押しても、編集中の表示が消えません');
+        }
+        void a.bgSame;
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`レイヤーの編集：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // スケッチを読み取ったあと、未回答の必須項目は、エリアごとにまとまり、「全○問中○問」が出る。複数エリアは、1か所目だけ開く（第18弾 E-①）
   // （AI には頼まず、読み取りの返事を、画面に差し込んで試す）
   {
