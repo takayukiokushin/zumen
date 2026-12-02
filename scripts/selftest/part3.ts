@@ -880,6 +880,42 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
           rm2(base, { recursive: true, force: true });
         }
       }
+      // データが、アプリのフォルダの外（~/zumen-data）にあるとき（第21弾）：更新しても・戻しても、外のデータは、そのまま。控えには、外のデータが入る。アプリのフォルダに、data/ を作り直さない
+      {
+        const base = mkdtempSync(join(tmpdir(), 'zumen-upd-'));
+        const home = join(base, 'home');
+        const app = join(base, 'app');
+        const ext = join(home, 'zumen-data');
+        put(join(app, 'package.json'), '{\n  "name": "zumen",\n  "version": "1.0.0"\n}\n');
+        put(join(app, 'app-file.txt'), 'v1');
+        put(join(ext, 'zumen.db'), 'EXT1');
+        put(join(ext, '.env'), 'ANTHROPIC_API_KEY=external');
+        for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(app, f));
+        const src = join(base, 'zip-src', 'zumen-main');
+        put(join(src, 'package.json'), '{\n  "name": "zumen",\n  "version": "2.0.0"\n}\n');
+        put(join(src, 'app-file.txt'), 'v2');
+        for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(src, f));
+        const zip = join(base, 'new.zip');
+        spawnSync('zip', ['-qr', zip, 'zumen-main'], { cwd: join(base, 'zip-src') });
+        const run = (script: string, extra: Record<string, string>) =>
+          spawnSync('bash', [join(app, script)], { env: { ...process.env, HOME: home, ZUMEN_SKIP_INSTALL: '1', ZUMEN_NO_RSYNC: '1', ZUMEN_ZIP_URL: `file://${zip}`, ...extra }, input: '\n', encoding: 'utf8', timeout: 60_000 });
+        try {
+          const up = run('update-mac.command', { ZUMEN_STAMP: '20261201-100000' });
+          const c1 = join(home, `zumen-${COPIES}`, '20261201-100000');
+          check('［データが外にあるとき］更新できる。アプリは新しい版になり、外のデータ・APIキーは、そのまま', up.status === 0 && text(join(app, 'app-file.txt')) === 'v2' && text(join(ext, 'zumen.db')) === 'EXT1' && text(join(ext, '.env')) === 'ANTHROPIC_API_KEY=external', up.status === 0 ? '' : `${up.status} ${up.stdout.split('\n').slice(-4).join(' / ')}`);
+          check('［データが外にあるとき］アプリのフォルダに、データ（data）・APIキー（.env）を、作り直さない（古い写しが、紛れない）', !ex(join(app, 'data')) && !ex(join(app, '.env')));
+          check('［データが外にあるとき］更新前の控えには、外のデータとAPIキーの写しが入る', text(join(c1, 'data/zumen.db')) === 'EXT1' && text(join(c1, '.env')) === 'ANTHROPIC_API_KEY=external');
+          put(join(ext, 'zumen.db'), 'EXT2');
+          const rb = run('rollback-mac.command', { ZUMEN_YES: 'yes', ZUMEN_RESTORE_DATA: 'no', ZUMEN_STAMP: '20261201-110000' });
+          check('［データが外にあるとき］戻しても（データは戻さない）、外のデータは、そのまま', rb.status === 0 && text(join(app, 'app-file.txt')) === 'v1' && text(join(ext, 'zumen.db')) === 'EXT2');
+          run('update-mac.command', { ZUMEN_STAMP: '20261201-120000' });
+          put(join(ext, 'zumen.db'), 'EXT3');
+          const rb2 = run('rollback-mac.command', { ZUMEN_YES: 'yes', ZUMEN_RESTORE_DATA: 'yes', ZUMEN_STAMP: '20261201-130000' });
+          check('［データが外にあるとき］データも戻すと、外のデータが、控えの時点に戻り、戻す前のデータも控えに残る', rb2.status === 0 && text(join(ext, 'zumen.db')) === 'EXT2' && text(join(home, `zumen-${COPIES}`, '20261201-130000-戻す前', 'data/zumen.db')) === 'EXT3' && !ex(join(app, 'data')));
+        } finally {
+          rm2(base, { recursive: true, force: true });
+        }
+      }
       // 戻し先が無いとき（アプリ本体を控えるようになる前の更新だけ、のとき）
       {
         const base = mkdtempSync(join(tmpdir(), 'zumen-upd-'));

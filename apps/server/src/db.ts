@@ -7,8 +7,18 @@ import { resolve } from 'node:path';
  * データはサーバー側にだけ置き、利用者の端末には残さない。
  */
 import { DATA_DIR, FILES_DIR } from './data-dir.ts';
+import { emptyStartMessage } from './data-home.ts';
 import { searchFields } from './search.ts';
 export { DATA_DIR, FILES_DIR };
+
+// 空の起動の見張り：データの置き場所が空で、ほかの場所に案件が残っているときは、空のデータベースを作らずに、止めて知らせる（第21弾）
+{
+  const stop = emptyStartMessage({});
+  if (stop) {
+    console.error(stop);
+    process.exit(1);
+  }
+}
 
 mkdirSync(FILES_DIR, { recursive: true });
 

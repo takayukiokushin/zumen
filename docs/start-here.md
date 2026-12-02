@@ -129,7 +129,7 @@ Mac mini 1台を「サーバー役」にして、社内の他のパソコンやi
    「問題が見つかりました」なら test-result.txt の中身を見てください。
 
 5. APIキーを置く:
-     cp .env.example .env && open -e .env
+     mkdir -p ~/zumen-data && ( [ -f ~/zumen-data/.env ] || cp .env.example ~/zumen-data/.env ) && open -e ~/zumen-data/.env
    テキストエディットが開くので、ANTHROPIC_API_KEY= の右側を
    私がAPIキーに書き換えて保存します。= の前後に空白を入れない、引用符も不要。
    確認: `pnpm --filter @zumen/server apikey`
@@ -200,7 +200,7 @@ Mac mini 1台を「サーバー役」にして、社内の他のパソコンやi
 ────────────────────────────────────────
 ■ 守ってほしいこと
 ────────────────────────────────────────
-・.env（APIキー）と data/（案件のデータ）は、何があっても消さない・引き継ぐ。
+・~/zumen-data（案件のデータとAPIキー）は、何があっても消さない。
   この2つさえ無事なら、他は何度でも入れ直せます。
 ・APIキーはこの Mac mini 1台だけに置く。他のパソコンやチャットに貼らない。
 ・リポジトリの非公開化は必ず最後。

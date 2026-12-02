@@ -1,13 +1,17 @@
 import { existsSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { APP_ROOT, dataHome, migrateLegacy } from './data-home.ts';
 
 /**
- * リポジトリ直下の .env を読み込む。
+ * 設定ファイル（.env）を読み込む。
  *
  * サーバーもコマンドも、まずこれを読み込んでから動かす。
- * 既に環境変数が設定されている場合は、そちらが優先される。
+ * 読む場所は、2つ：①データの置き場所（既定は ~/zumen-data/.env）②アプリのフォルダ直下の .env（以前の置き場所）。
+ * 同じ項目があれば、①が優先。既に環境変数が設定されている場合は、そちらが、さらに優先される。
+ * 以前の置き場所に、案件や .env があって、新しい置き場所に無いときは、先にコピーして引き継ぐ（元は消さない）。DATA_DIR を指定しているときは、引き継がない。
  */
-const ENV_FILE = fileURLToPath(new URL('../../../.env', import.meta.url));
+const LEGACY_ENV_FILE = join(APP_ROOT, '.env');
 
 /**
  * Node.js の版の確認。動作を確かめてあるのは 22 系（22.13 以上）。
@@ -35,11 +39,20 @@ export function checkNodeVersion(version: string = process.versions.node): 'ok' 
 }
 
 export function loadEnv(): void {
-  if (!existsSync(ENV_FILE)) return;
-  try {
-    process.loadEnvFile(ENV_FILE);
-  } catch (e) {
-    console.warn(`※ .env を読み込めませんでした（${ENV_FILE}）:`, e instanceof Error ? e.message : e);
+  if (!process.env.DATA_DIR) {
+    try {
+      migrateLegacy({ home: dataHome(), legacyData: join(APP_ROOT, 'data'), legacyEnv: LEGACY_ENV_FILE, log: (s) => console.log(`※ ${s}`) });
+    } catch (e) {
+      console.warn('※ 以前の置き場所からの引き継ぎに失敗しました（元のデータは、そのまま残っています）:', e instanceof Error ? e.message : e);
+    }
+  }
+  for (const file of [join(dataHome(process.env, homedir()), '.env'), LEGACY_ENV_FILE]) {
+    if (!existsSync(file)) continue;
+    try {
+      process.loadEnvFile(file);
+    } catch (e) {
+      console.warn(`※ .env を読み込めませんでした（${file}）:`, e instanceof Error ? e.message : e);
+    }
   }
 }
 

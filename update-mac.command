@@ -1,7 +1,7 @@
 #!/bin/bash
 # macOS：このファイルをダブルクリックすると、アプリを最新の内容に入れ替える。
 #
-#   ・APIキー（.env）と案件のデータ（data/）はそのまま残る
+#   ・APIキー（.env）と案件のデータは、そのまま残る。データは、アプリのフォルダの外（~/zumen-data）にあるので、アプリの入れ替えの影響を受けない
 #   ・入れ替えたあと、サーバーを立ち上げ直すところまでやる
 #
 # 中身を全部読んでから動き出すように、{ } でくくってある。
@@ -49,8 +49,11 @@ command -v ditto >/dev/null 2>&1 || command -v unzip >/dev/null 2>&1 || die "ZIP
 STAMP="${ZUMEN_STAMP:-$(date +%Y%m%d-%H%M%S)}"
 SAFE="$HOME/zumen-更新前の控え/$STAMP"
 mkdir -p "$SAFE/app" || die "控えの場所を作れませんでした。"
-[ -f "$DIR/.env" ] && cp "$DIR/.env" "$SAFE/" 2>/dev/null
-[ -d "$DIR/data" ] && cp -R "$DIR/data" "$SAFE/" 2>/dev/null
+# データの置き場所：アプリのフォルダの外（~/zumen-data）に、案件があれば、そちら。無ければ、以前の置き場所（アプリのフォルダの中）
+EXT_DATA="$HOME/zumen-data"
+if [ -f "$EXT_DATA/zumen.db" ]; then ACTIVE_DATA="$EXT_DATA"; ACTIVE_ENV="$EXT_DATA/.env"; else ACTIVE_DATA="$DIR/data"; ACTIVE_ENV="$DIR/.env"; fi
+[ -f "$ACTIVE_ENV" ] && cp "$ACTIVE_ENV" "$SAFE/" 2>/dev/null
+[ -d "$ACTIVE_DATA" ] && cp -R "$ACTIVE_DATA" "$SAFE/data" 2>/dev/null
 # 更新がうまくいかなかったとき、元の版に戻せるように、いまのアプリ本体も控える（rollback-mac.command が使う）
 mirror_app "$DIR" "$SAFE/app" || die "いまのアプリ本体を控えられませんでした。何も変えていません。"
 say "[1/6] いまの設定・データ・アプリ本体を控えました"
@@ -109,9 +112,15 @@ chmod +x "$DIR"/*.command 2>/dev/null
 xattr -dr com.apple.quarantine "$DIR" 2>/dev/null
 
 # ---- 4. .env と data が残っているか確かめる ----
-if [ -f "$SAFE/.env" ] && [ ! -f "$DIR/.env" ]; then cp "$SAFE/.env" "$DIR/.env"; fi
-if [ -d "$SAFE/data" ] && [ ! -d "$DIR/data" ]; then cp -R "$SAFE/data" "$DIR/data"; fi
-say "[4/6] APIキーと案件のデータは、そのまま残っています"
+if [ "$ACTIVE_DATA" = "$EXT_DATA" ]; then
+  # データは、アプリのフォルダの外にある：入れ替えの影響を受けない（ここでは、何も写さない）
+  say "[4/6] APIキーと案件のデータは、アプリの外（$EXT_DATA）にあるので、そのまま残っています"
+else
+  # 以前の置き場所（アプリのフォルダの中）のとき。次に、サーバーを起動すると、アプリの外（~/zumen-data）へ、自動でコピーされる
+  if [ -f "$SAFE/.env" ] && [ ! -f "$DIR/.env" ]; then cp "$SAFE/.env" "$DIR/.env"; fi
+  if [ -d "$SAFE/data" ] && [ ! -d "$DIR/data" ]; then cp -R "$SAFE/data" "$DIR/data"; fi
+  say "[4/6] APIキーと案件のデータは、そのまま残っています"
+fi
 
 # ---- 古い控えを片づける（新しい3回分だけ残す） ----
 # 更新のたびに、データ全体の写しが増える。1万件なら、1回で約300MB。溜めすぎると、ディスクがいっぱいになるため。
@@ -163,7 +172,7 @@ if [ -f "$HOME/Library/LaunchAgents/$LABEL.plist" ]; then
     open "http://127.0.0.1:8787"
   else
     say ""
-    say "サーバーがまだ立ち上がりません。data/server.log を見てください。"
+    say "サーバーがまだ立ち上がりません。~/zumen-data/server.log（以前の置き場所のときは data/server.log）を見てください。"
     say ""
     say "新しい版がうまく動かないときは、元の版に戻せます："
     say "  rollback-mac.command をダブルクリックしてください。"

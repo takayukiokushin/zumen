@@ -19,6 +19,7 @@ import { trends } from './trends.ts';
 import { admin } from './admin.ts';
 import { companySettings } from './company.ts';
 import { listUsers } from './auth.ts';
+import { DATA_DIR } from './data-dir.ts';
 import type { Answers } from '@zumen/knowledge';
 import { SERVER_VERSION } from './version.ts';
 import { bodyLimits, securityHeaders } from './security.ts';
@@ -238,6 +239,7 @@ const listenHost = process.env.LISTEN_HOST?.trim() || undefined;
 const closedToLan = listenHost === '127.0.0.1' || listenHost === 'localhost' || listenHost === '::1';
 serve({ fetch: app.fetch, port, ...(listenHost ? { hostname: listenHost } : {}) }, (info) => {
   console.log(`サーバーを起動しました: http://127.0.0.1:${info.port}`);
+  console.log(`  案件・利用者のデータの置き場所: ${DATA_DIR}（アプリのフォルダの外。アプリを入れ替えても、消えません）`);
   if (closedToLan) {
     console.log('  社内の他のパソコンからは、この住所では開けません（https の住所を使ってください）。');
   } else {

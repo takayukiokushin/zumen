@@ -17,7 +17,7 @@ export async function checkApiKey(): Promise<void> {
   if (!key) {
     throw new Error(
       '利用券（ANTHROPIC_API_KEY）が設定されていません。\n' +
-        '  .env ファイルに ANTHROPIC_API_KEY=sk-ant-... の行を書いてください。',
+        '  ホームフォルダの zumen-data の中の .env ファイル（~/zumen-data/.env）に、ANTHROPIC_API_KEY=sk-ant-... の行を書いてください。',
     );
   }
   if (!key.startsWith('sk-ant-')) {

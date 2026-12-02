@@ -2,7 +2,7 @@
 # macOS：このファイルをダブルクリックすると、アプリを「更新する前の版」に戻す。
 #
 #   ・update-mac.command で更新したあと、新しい版がうまく動かないときに使う
-#   ・戻るのは、アプリ本体だけ。APIキー（.env）と案件のデータ（data/）は、そのまま残る
+#   ・戻るのは、アプリ本体だけ。APIキー（.env）と案件のデータは、そのまま残る（データは、アプリのフォルダの外（~/zumen-data）にある）
 #     （案件のデータも、更新前の状態に戻したいときは、途中で聞かれる）
 #   ・戻す前の状態（本体・設定・データ）も、あらためて控える。「やっぱり新しい版のほうがよかった」ときに使える
 #
@@ -76,8 +76,10 @@ fi
 STAMP="${ZUMEN_STAMP:-$(date +%Y%m%d-%H%M%S)}"
 BEFORE="$COPIES_DIR/$STAMP-戻す前"
 mkdir -p "$BEFORE/app" || die "控えの場所を作れませんでした。何も変えていません。"
-[ -f "$DIR/.env" ] && cp "$DIR/.env" "$BEFORE/" 2>/dev/null
-[ -d "$DIR/data" ] && cp -R "$DIR/data" "$BEFORE/" 2>/dev/null
+EXT_DATA="$HOME/zumen-data"
+if [ -f "$EXT_DATA/zumen.db" ]; then ACTIVE_DATA="$EXT_DATA"; ACTIVE_ENV="$EXT_DATA/.env"; else ACTIVE_DATA="$DIR/data"; ACTIVE_ENV="$DIR/.env"; fi
+[ -f "$ACTIVE_ENV" ] && cp "$ACTIVE_ENV" "$BEFORE/" 2>/dev/null
+[ -d "$ACTIVE_DATA" ] && cp -R "$ACTIVE_DATA" "$BEFORE/data" 2>/dev/null
 mirror_app "$DIR" "$BEFORE/app" || die "戻す前の状態を控えられませんでした。何も変えていません。"
 say "[2/5] 戻す前の状態を控えました"
 say "      $BEFORE"
@@ -99,8 +101,8 @@ mirror_app "$SRC/app" "$DIR" || die "入れ替えに失敗しました。
 chmod +x "$DIR"/*.command 2>/dev/null
 xattr -dr com.apple.quarantine "$DIR" 2>/dev/null
 if [ -n "$RESTORE_DATA" ]; then
-  rm -rf "$DIR/data" || die "いまのデータを片づけられませんでした。戻す前の状態は $BEFORE にあります。"
-  cp -R "$SRC/data" "$DIR/data" || die "データを戻せませんでした。戻す前の状態は $BEFORE にあります。"
+  rm -rf "$ACTIVE_DATA" || die "いまのデータを片づけられませんでした。戻す前の状態は $BEFORE にあります。"
+  cp -R "$SRC/data" "$ACTIVE_DATA" || die "データを戻せませんでした。戻す前の状態は $BEFORE にあります。"
   say "[4/5] アプリ本体とデータを、更新前に戻しました"
 else
   say "[4/5] アプリ本体を、更新前に戻しました（案件のデータ・APIキーは、そのままです）"

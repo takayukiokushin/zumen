@@ -33,7 +33,7 @@ if ! command -v pnpm >/dev/null 2>&1; then
 fi
 PNPM_DIR="$(dirname "$(command -v pnpm)")"
 
-mkdir -p "$HOME/Library/LaunchAgents" "$DIR/data"
+mkdir -p "$HOME/Library/LaunchAgents" "$HOME/zumen-data"
 
 cat > "$PLIST" <<PLISTEOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -49,8 +49,8 @@ cat > "$PLIST" <<PLISTEOF
   </array>
   <key>RunAtLoad</key><true/>
   <key>KeepAlive</key><true/>
-  <key>StandardOutPath</key><string>$DIR/data/server.log</string>
-  <key>StandardErrorPath</key><string>$DIR/data/server.log</string>
+  <key>StandardOutPath</key><string>$HOME/zumen-data/server.log</string>
+  <key>StandardErrorPath</key><string>$HOME/zumen-data/server.log</string>
 </dict>
 </plist>
 PLISTEOF
@@ -61,7 +61,7 @@ launchctl load -w "$PLIST"
 echo "設定しました。"
 echo "  ・このパソコンにログインすると、サーバーが自動で立ち上がります"
 echo "  ・止まっても自動でやり直します"
-echo "  ・記録は $DIR/data/server.log に残ります"
+echo "  ・記録は $HOME/zumen-data/server.log に残ります"
 echo
 echo "いま起動しているか確認します（10秒ほどかかります）…"
 sleep 10
