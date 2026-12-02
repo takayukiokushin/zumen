@@ -24,7 +24,7 @@ if (errors.length) {
 
 const ORDER: SymbolCategory[] = [
   'incoming', 'boundary', 'switchgear', 'instrument', 'protection',
-  'transformer', 'compensation', 'source', 'wiring', 'enclosure',
+  'transformer', 'compensation', 'source', 'wiring', 'enclosure', 'other',
 ];
 
 const grouped = ORDER.map((c) => ({

@@ -808,7 +808,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   };
 
   const onPaletteClick = (symbolId: string) => {
-    if (selectedSymbol) {
+    // 「その他図記号」（正相・逆相）は、印として置くもの：選んでいる記号の差し替えにはしない（機器を、印に差し替えてしまわないように）
+    const isMark = (id: string) => getSymbol(id).category === 'other';
+    if (selectedSymbol && !isMark(symbolId) && !isMark(selectedSymbol.symbolId)) {
       // 線の上に乗せる記号（VCT・CT・ZCT）と、ほかの記号（接続点で線をつなぐ記号）は、差し替えられない（形のつなぎ方が違う）
       if (!!getSymbol(selectedSymbol.symbolId).onWire !== !!getSymbol(symbolId).onWire) {
         setCableNote(t('editor.onWireRefused'));

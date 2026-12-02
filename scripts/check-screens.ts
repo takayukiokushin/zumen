@@ -837,6 +837,76 @@ try {
     }
     await ctx.close();
   }
+  // 記号を追加：「その他図記号」（いちばん最後のグループ）に、正相・逆相（小・大）がある。何個でも置ける。元に戻せる（第21弾 項目21）
+  {
+    const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1' } as typeof answersSpread);
+    await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'その他図記号の検査', answers: ans }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(8000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: 'その他図記号の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await page.waitForSelector('svg.canvas g.item', { timeout: 6000 }).catch(() => {});
+      const pick = page.locator('.palette').locator('xpath=preceding-sibling::select').first();
+      const options = await pick.locator('option').allInnerTexts();
+      if (options.at(-1) !== 'その他図記号') {
+        failed++;
+        problems.push(`その他図記号の検査：記号の追加の一覧の、いちばん最後が「その他図記号」ではありません（${options.at(-1)}）`);
+      } else {
+        await pick.selectOption({ label: 'その他図記号' });
+        await sleep(300);
+        const names = await page.locator('.palette button').evaluateAll((els: Element[]) => els.map((e: Element) => (e as HTMLElement).title));
+        if (names.join(',') !== '正相（小）,正相（大）,逆相（小）,逆相（大）') {
+          failed++;
+          problems.push(`その他図記号の検査：記号の名前が違います（${names.join(',')}）`);
+        } else {
+          const count = () => page.locator('svg.canvas g.item').count();
+          const before = await count();
+          await page.locator('.palette button[title="正相（小）"]').click();
+          await sleep(300);
+          await page.locator('.palette button[title="逆相（大）"]').click();
+          await sleep(300);
+          // 続けて、もう1つ（置いた記号を選んだままでも、差し替えにならず、追加される）
+          await page.locator('.palette button[title="正相（小）"]').click();
+          await sleep(300);
+          const after = await count();
+          const marks = await page.locator('svg.canvas g.item [stroke="#2E9E4F"], svg.canvas g.item [stroke="#D32F2F"]').count();
+          if (after - before !== 3 || marks === 0) {
+            failed++;
+            problems.push(`その他図記号の検査：3個、置けません（${before} → ${after}・色つきの図形 ${marks}）`);
+          }
+          await page.getByRole('button', { name: '操作を戻す' }).first().click();
+          await sleep(300);
+          if ((await count()) !== after - 1) {
+            failed++;
+            problems.push('その他図記号の検査：「操作を戻す」で、1つ減りません');
+          }
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`その他図記号の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // すでに、高圧ケーブルの途中に、ZCT 以外が入っている図面を開くと、赤い印と知らせが出て、閉じると消える（第18弾 D）
   {
     const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1', cableInstallation: 'overhead', mainGroundRelay: 'dgr', hasZpd: 'yes', mainZctPos: 'cable', midSwitch: 'no' } as typeof answersSpread);

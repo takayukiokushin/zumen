@@ -9,6 +9,7 @@ import { instrumentSymbols } from './defs/instrument.ts';
 import { protectionSymbols } from './defs/protection.ts';
 import { transformerSymbols } from './defs/transformer.ts';
 import { DASH_DOT, miscSymbols } from './defs/misc.ts';
+import { otherSymbols } from './defs/other.ts';
 
 export * from './shape.ts';
 export * from './types.ts';
@@ -28,6 +29,7 @@ const BASE_SYMBOLS: readonly SymbolDef[] = [
   ...protectionSymbols,
   ...transformerSymbols,
   ...miscSymbols,
+  ...otherSymbols,
 ];
 
 /**

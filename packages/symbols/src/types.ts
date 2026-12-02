@@ -11,7 +11,8 @@ export type SymbolCategory =
   | 'compensation'  // 高圧進相設備（コンデンサ・リアクトル）
   | 'source'        // 発電機・太陽光・蓄電池・電動機
   | 'enclosure'     // キュービクル・電気室などの外枠
-  | 'wiring';       // 母線・接続点など結線要素
+  | 'wiring'        // 母線・接続点など結線要素
+  | 'other';        // その他図記号（図面とは関係の薄い、まれに使う記号）
 
 /** 接地の種別の記号（EA〜ED）の色（緑） */
 export const EARTH_GREEN = '#0a8a2a';
@@ -27,6 +28,7 @@ export const CATEGORY_LABEL: Record<SymbolCategory, string> = {
   source: '発電機・太陽光・蓄電池・電動機',
   enclosure: '外枠（キュービクル・電気室）',
   wiring: '結線要素',
+  other: 'その他図記号',
 };
 
 /**
