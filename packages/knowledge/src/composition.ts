@@ -1100,7 +1100,7 @@ export const SENDOUT: Placement[] = [
       { role: `sendout-part-${n}-ct`, symbolId: 'ct', kind: 'sendout', posFrom, when: kind('ct'), labelTemplate: ['CT', `{linkPart${n}CtRatioText}`], props: { ratio: `linkPart${n}CtRatioText` } },
       { role: `sendout-part-${n}-zpd`, symbolId: 'zpd', kind: 'sendout', posFrom, when: kind('zpd'), labelTemplate: ['ZPD'] },
       { role: `sendout-part-${n}-ovgr`, symbolId: 'relay-ovgr', kind: 'sendout', posFrom, when: { all: [kind('zpd'), { key: linkPartKey(n, 'Ovgr'), eq: 'yes' }] } },
-      { role: `sendout-part-${n}-gc`, symbolId: 'gc', kind: 'sendout', posFrom, when: kind('gc'), labelTemplate: ['GC'] },
+      { role: `sendout-part-${n}-gc`, symbolId: 'gc', kind: 'sendout', posFrom, when: kind('gc'), labelTemplate: [`{linkPart${n}GcLabel}`, `{linkPart${n}GcLabel2}`] },
       // 途中の機器（CT・VT）につなぐ継電器の試験端子（機器ごとに1つ）
       { role: `sendout-relay-tt-${n}`, symbolId: 'test-terminal', kind: 'sendout', when: { all: [open, { key: linkRelayTtKey(n), eq: 'yes' }] } },
     ];

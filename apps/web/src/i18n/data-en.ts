@@ -219,6 +219,8 @@ const data: Record<string, string> = {
   "DSの定格": "DS rating",
   "DS・VCB": "DS / VCB",
   "VCBの定格": "VCB rating",
+  "GCの文字": "GC text",
+  "任意。図面には、GCの文字として、そのまま書く（例：GSC 0.3μF×3。「GSC」の次に空白を入れると、次の行に書く）。空欄なら「GC」と書く": "Optional. Written as is as the GC text on the drawing (e.g. GSC 0.3μF×3; a space after ‘GSC’ puts the rest on the next line). If blank, ‘GC’ is written",
   "変圧器の手前にVCS（真空電磁接触器）が入りますか？": "Does a VCS (vacuum contactor) come before the transformer?",
   "変圧器手前のVCSの定格": "Rating of the VCS before the transformer",
   "PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、コンデンサの「どこから接続しますか？」で選ぶ": "Goes after the PC/LBS (on the transformer side) if there are any. A vacuum switch written as ‘VS’ on a drawing is also drawn with this. To branch a capacitor or other device from the output of this switch, choose it in that device's ‘Where does it connect from?’",

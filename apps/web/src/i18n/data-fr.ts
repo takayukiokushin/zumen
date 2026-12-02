@@ -213,6 +213,8 @@ const data: Record<string, string> = {
   "DSの定格": "Valeurs nominales du DS",
   "DS・VCB": "DS, VCB",
   "VCBの定格": "Valeurs nominales du VCB",
+  "GCの文字": "Texte du GC",
+  "任意。図面には、GCの文字として、そのまま書く（例：GSC 0.3μF×3。「GSC」の次に空白を入れると、次の行に書く）。空欄なら「GC」と書く": "Facultatif. Écrit tel quel comme texte du GC sur le plan (ex. GSC 0,3μF×3 ; une espace après « GSC » renvoie la suite à la ligne). Si vide, « GC » est écrit",
   "変圧器の手前にVCS（真空電磁接触器）が入りますか？": "Un VCS (contacteur à vide) précède-t-il le transformateur ?",
   "変圧器手前のVCSの定格": "Valeurs nominales du VCS avant le transformateur",
   "PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、コンデンサの「どこから接続しますか？」で選ぶ": "Se place après le PC/LBS (côté transformateur) s’il y en a. Un interrupteur à vide noté « VS » sur un plan se dessine aussi avec ceci. Pour dériver un condensateur ou un autre appareil de la sortie de cet interrupteur, choisissez-le dans « D’où se raccorde-t-il ? » de cet appareil",

@@ -378,6 +378,10 @@ function partQuestions(): Question[] {
         help: '数字だけ（100）なら、「100/5A」と書く',
       }),
       q({
+        id: linkPartKey(n, 'GcText'), label: 'GCの文字', type: 'text', placeholder: 'GSC 0.3μF×3', showIf: kind('gc'),
+        help: '任意。図面には、GCの文字として、そのまま書く（例：GSC 0.3μF×3。「GSC」の次に空白を入れると、次の行に書く）。空欄なら「GC」と書く',
+      }),
+      q({
         id: linkPartKey(n, 'Ovgr'), label: 'OVGR（地絡過電圧継電器）も描きますか？', type: 'select', options: YES_NO_Q, defaultValue: 'no', showIf: kind('zpd'),
         help: 'ZPDにつなぐOVGRを、ZPDの横に描く',
       }),

@@ -12,7 +12,7 @@ export const LINK_PART_KINDS = ['vt', 'ct', 'zpd', 'gc'] as const;
 export type LinkPartKind = (typeof LINK_PART_KINDS)[number];
 
 /** 質問IDの作り方（n：1始まり） */
-export const linkPartKey = (n: number, name: 'Kind' | 'Pos' | 'VtCount' | 'VtRatio' | 'VtConn' | 'CtRatio' | 'Ovgr'): string => `linkPart${n}${name}`;
+export const linkPartKey = (n: number, name: 'Kind' | 'Pos' | 'VtCount' | 'VtRatio' | 'VtConn' | 'CtRatio' | 'Ovgr' | 'GcText'): string => `linkPart${n}${name}`;
 
 const stageCountIn = (k: number): Condition => ({
   key: 'linkStageCount',

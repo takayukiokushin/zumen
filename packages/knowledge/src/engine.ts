@@ -617,6 +617,11 @@ export function withDerived(rawAnswers: Answers): Answers {
     d[`linkPart${n}VtConnText`] = answers[linkPartKey(n, 'VtConn')] === 'v' && vtCount >= 2 ? 'V結線' : '';
     const pct = String(answers[linkPartKey(n, 'CtRatio')] ?? '').trim();
     d[`linkPart${n}CtRatioText`] = /^\d+(\.\d+)?$/.test(pct) ? `${pct}/5A` : pct;
+    // GCの文字：最初の空白までを1行目、残りを2行目に（空欄は「GC」）
+    const gcText = String(answers[linkPartKey(n, 'GcText')] ?? '').trim() || 'GC';
+    const gcSp = gcText.search(/\s/);
+    d[`linkPart${n}GcLabel`] = gcSp < 0 ? gcText : gcText.slice(0, gcSp);
+    d[`linkPart${n}GcLabel2`] = gcSp < 0 ? '' : gcText.slice(gcSp).trim();
   }
 
   // 送り出しの途中の継電器（段階3-2）：つなぐ先（途中の機器n個目＝part-n／名前だけ＝none）と、試験端子を入れる機器
