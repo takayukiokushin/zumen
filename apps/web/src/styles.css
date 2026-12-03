@@ -327,11 +327,10 @@ button.trend-chip:hover { text-decoration: underline; }
 .voice-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--gap, 10px); }
 .voice-actions { display: flex; flex-wrap: wrap; gap: var(--gap, 10px); margin-bottom: 10px; }
 .ok-note-inline { margin: 0 0 10px; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); color: var(--ok); }
-/* 「Claudeのプロジェクトを用意する」：見出しの左に矢印（閉じているときは▶、開いているときは▼） */
+/* 「Claudeのプロジェクトを用意する」：見出しの左に三角（閉じているときは右向き、開いているときは下向き。形は、画面の三角と共通） */
 .voice-setup > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; list-style: none; margin: 0; padding: 2px 0; color: var(--ink); font-size: inherit; }
 .voice-setup > summary::-webkit-details-marker { display: none; }
-.voice-setup > summary::before { content: "▶"; flex: none; font-size: calc(15px * var(--text-scale)); color: var(--accent-text); transition: transform .12s; }
-.voice-setup[open] > summary::before { transform: rotate(90deg); }
+.voice-setup > summary::before { color: var(--accent-text); }
 .voice-setup > summary h2 { margin: 0; }
 .voice-setup[open] > summary { margin-bottom: 8px; }
 .voice-setup > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1021,8 +1020,8 @@ button.with-icon svg { flex: 0 0 auto; }
 /* パソコン・広い画面：「整える」と「レイヤー」は、「ほかの操作」の中に入れて、ボタンの帯を1段に収める（第21弾 項目19の3 案C）。
    閉じているときも、「ほかの操作」の上の見出しに、中身（整える・レイヤー）を書く。開くと、それぞれの見出しつきで出る。並びは、やり直し・編集・印刷・ほかの操作・（開いたとき：整える・レイヤー）・表示 */
 html:not([data-uw~="700"]) .more-toggle { display: inline-flex; align-items: center; justify-content: center; }
-html:not([data-uw~="700"]) .more-toggle::after { content: "▾"; margin-left: .45em; font-size: .85em; }
-html:not([data-uw~="700"]) .more-toggle[aria-expanded="true"]::after { content: "▴"; }
+html:not([data-uw~="700"]) .more-toggle::after { content: ""; display: inline-block; width: .8em; height: .55em; margin-left: .45em; background: currentColor; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+html:not([data-uw~="700"]) .more-toggle[aria-expanded="true"]::after { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 html:not([data-uw~="700"]) .tools > .print-group { order: 1; }
 html:not([data-uw~="700"]) .tools > .more-group { order: 2; }
 html:not([data-uw~="700"]) .tools > .more-only { order: 3; }
@@ -1160,7 +1159,7 @@ html:not([data-uw~="700"]) .editor-bar .tools:not(#_) { column-gap: calc(14px * 
 .wire-window { position: fixed; z-index: 60; background: var(--panel); color: var(--ink); border: 1px solid var(--control-border); border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28); min-width: calc(150px * var(--text-scale)); touch-action: none; }
 .wire-window-bar { display: flex; align-items: center; gap: calc(6px * var(--text-scale)); padding: calc(3px * var(--text-scale)) calc(6px * var(--text-scale)); background: var(--accent-soft); border-bottom: 1px solid var(--control-border); border-radius: 4px 4px 0 0; cursor: move; user-select: none; }
 .wire-window-title { font-size: max(calc(12px * var(--text-scale)), var(--min-font)); color: var(--ink-2); }
-.wire-window-close:not(#_) { padding: 0 calc(10px * var(--text-scale)); min-width: calc(40px * var(--text-scale)); min-height: 0; line-height: 1.2; font-size: calc(22px * var(--text-scale)); font-weight: 700; cursor: pointer; } /* 金色の塗りつぶし（button.primary）。×を大きくして、これで閉じられると分かるように（第21弾 項目25） */
+.wire-window-close:not(#_) { padding: 0 calc(12px * var(--text-scale)); min-width: 0; min-height: 0; line-height: 1.6; font-size: max(calc(13px * var(--text-scale)), var(--min-font)); cursor: pointer; white-space: nowrap; } /* 金色の塗りつぶし（button.primary）。「×」ではなく、「閉じる」の文字（第21弾 項目25） */
 .wire-window-body { display: flex; flex-direction: column; gap: calc(4px * var(--text-scale)); padding: calc(8px * var(--text-scale)); }
 .wire-window-body .line-kind { display: flex; align-items: center; justify-content: flex-start; gap: calc(8px * var(--text-scale)); padding: calc(5px * var(--text-scale)) calc(8px * var(--text-scale)); text-align: left; }
 .wire-window.text-window { min-width: calc(260px * var(--text-scale)); max-width: min(360px, 90vw); }
@@ -1363,7 +1362,7 @@ main.form .fields:has(> .field .trend) > .field:not(:has(.trend)) { padding-bott
 .lang-select { position: relative; display: block; flex: 1 1 100%; min-width: 0; }
 .settings-row .lang-select { max-width: calc(260px * var(--ctl-scale)); }
 .lang-select-btn { display: flex; align-items: center; justify-content: space-between; gap: calc(10px * var(--ctl-scale)); width: 100%; margin-top: 0; text-align: left; }
-.lang-caret { color: var(--muted); font-size: 0.85em; }
+.lang-caret { color: inherit; font-size: 0.85em; }
 .lang-pop { position: absolute; z-index: 40; left: 0; top: calc(100% + 4px); width: max(100%, min(calc(340px * var(--text-scale)), 90vw)); box-sizing: border-box;
   background: var(--panel); border: 1px solid var(--control-border); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); padding: calc(6px * var(--text-scale)); }
 .lang-pop { max-height: 75vh; overflow-y: auto; }
@@ -1579,16 +1578,14 @@ html[data-uw~="700"] .editor-bar.layer-on .tool-group.layer-group:not(#_) { disp
 
 /* サーバーの状態（管理者） */
 .status-banner { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
-/* スマホ（実効幅700以下）：サーバーの注意の帯を、1行にする。長い文章の代わりに、件数だけを出し、右に「状態を見る」と「✕」を並べる（第21弾 項目19の9） */
-.status-banner .status-short, .status-banner .lbl-short { display: none; }
+/* スマホ（実効幅700以下）：サーバーの注意の帯を、1行にする。長い文章の代わりに、件数だけを出し、右に「状態を見る」と「閉じる」を並べる（第21弾 項目19の9） */
+.status-banner .status-short { display: none; }
 @media all {
   :where(html[data-uw~="700"]) .status-banner { flex-wrap: nowrap; gap: 8px; padding-top: 4px; padding-bottom: 4px; }
   :where(html[data-uw~="700"]) .status-banner > b, :where(html[data-uw~="700"]) .status-banner > .status-warns { display: none; }
   :where(html[data-uw~="700"]) .status-banner > .status-short { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :where(html[data-uw~="700"]) .status-banner > button { flex: 0 0 auto; min-width: 0; white-space: nowrap; }
   :where(html[data-uw~="700"]) .status-banner .status-close { min-width: 44px; }
-  :where(html[data-uw~="700"]) .status-banner .lbl-long { display: none; }
-  :where(html[data-uw~="700"]) .status-banner .lbl-short { display: inline; }
 }
 /* 画面の高さが低いとき（スマホを横向きにしたときなど）：サーバーの状態の知らせが、高さの大半を取って、下の一覧・図面を隠さないよう、高さの上限を決め、はみ出す分は、知らせの中でなぞって読む */
 @media (max-height: 500px) { .status-banner { max-height: 34vh; overflow-y: auto; } }
@@ -1604,7 +1601,7 @@ html[data-uw~="700"] .editor-bar.layer-on .tool-group.layer-group:not(#_) { disp
 .nav a.locked { color: var(--muted); border-left-color: transparent; cursor: pointer; }
 .nav a.locked .count { font-size: max(calc(10px * var(--text-scale)), var(--min-font)); }
 .step-hint { margin: 0 0 calc(10px * var(--text-scale)); padding: calc(7px * var(--text-scale)) calc(12px * var(--text-scale)); background: var(--need-soft); border-left: 3px solid var(--need); color: var(--need); font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
-.step-hint .link-btn:not(#_) { min-width: 0; padding: 0 .55em; margin-left: .6em; font-size: 1.1em; line-height: 1.3; cursor: pointer; } /* 金色の塗りつぶし（button.primary） */
+.step-hint .link-btn:not(#_) { min-width: 0; padding: 0 .8em; margin-left: .8em; font-size: 1em; line-height: 1.5; cursor: pointer; white-space: nowrap; } /* 金色の塗りつぶし（button.primary） */
 .step-later { margin: calc(10px * var(--text-scale)) 0 calc(24px * var(--text-scale)); padding: calc(8px * var(--text-scale)) calc(12px * var(--text-scale)); border: 1px dashed var(--line); color: var(--muted); font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); }
 .step-done { margin: calc(14px * var(--text-scale)) 0; padding: calc(10px * var(--text-scale)) calc(14px * var(--text-scale)); background: var(--ok-soft, var(--accent-soft)); border-left: 4px solid var(--ok); font-size: max(calc(13.5px * var(--text-scale)), var(--min-font)); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
@@ -1685,3 +1682,27 @@ html[data-uw~="700"] .editor-bar.layer-on .tool-group.layer-group:not(#_) { disp
 
 /* 入力欄の、例を示す薄い文字。暗い画面でも、背景との差を 4.5 以上に保つ（第21弾 項目20の10） */
 input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+
+/* ------------------------------------------------------------------ */
+/* 開く・閉じる（出す・隠す）の三角マーク：画面のどこでも、同じ形・同じ大きさ（第21弾 項目26・案1）  */
+/*   塗りつぶしの三角。幅 .8em × 高さ .55em（まわりの文字に合わせて大きさが変わる）。向きだけ、場所に合わせる。   */
+/*   ・部品 <Tri>（icons.tsx）  ・「ほかの操作」（下の .more-toggle）  ・説明を開く行（details > summary）  ・選択欄の▼（select）  */
+/* ------------------------------------------------------------------ */
+.tri { display: inline-block; flex: none; background: currentColor; vertical-align: middle; margin: 0 .3em; }
+.tri-down, .tri-up { width: .8em; height: .55em; }
+.tri-left, .tri-right { width: .55em; height: .8em; }
+.tri-down { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+.tri-up { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.tri-right { clip-path: polygon(0 0, 100% 50%, 0 100%); }
+.tri-left { clip-path: polygon(100% 0, 100% 100%, 0 50%); }
+.layer-trigger .tri, .lang-caret .tri { margin: 0; }
+details > summary { list-style: none; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::before { content: ""; display: inline-block; flex: none; width: .55em; height: .8em; margin-right: .6em; vertical-align: middle; background: currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); transition: transform .12s; }
+details[open] > summary::before { transform: rotate(90deg); }
+.sketch-group > summary > b { margin-right: auto; }
+/* 選択欄（プルダウン）の▼：ブラウザ標準の「∨」をやめて、同じ三角にする */
+:root { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M0 0H10L5 7Z' fill='%23222'/%3E%3C/svg%3E"); }
+:root[data-theme="dark"] { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M0 0H10L5 7Z' fill='%23e8ecea'/%3E%3C/svg%3E"); }
+@media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M0 0H10L5 7Z' fill='%23e8ecea'/%3E%3C/svg%3E"); } }
+select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none; padding-right: 2em; background-image: var(--select-arrow) !important; background-repeat: no-repeat !important; background-position: right .7em center !important; background-size: .8em .55em !important; }

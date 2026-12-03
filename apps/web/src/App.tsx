@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Tri } from './icons.tsx';
 import { api, ConnectionError, LockedError, NotFoundError, releaseLockOnClose, setReauthHandler, StaleError } from './session/api.ts';
 import { lockIsMine } from './session/place.ts';
 import { saveRetry } from './session/messages.ts';
@@ -131,11 +132,13 @@ export function App() {
   const panelToggles = (
     <>
       <button type="button" className="panel-toggle" aria-pressed={!showNav} onClick={() => setShowNav((v) => !v)}>
-        {showNav ? `◀ ${t('hearing.hideNav')}` : `▶ ${t('hearing.showNav')}`}
+        <Tri dir={showNav ? 'left' : 'right'} />
+        {showNav ? t('hearing.hideNav') : t('hearing.showNav')}
       </button>
       <HelpToggle />
       <button type="button" className="panel-toggle" aria-pressed={!showPreview} onClick={() => setShowPreview((v) => !v)}>
-        {showPreview ? `${t('hearing.hidePreview')} ▶` : `◀ ${t('hearing.showPreview')}`}
+        {showPreview ? t('hearing.hidePreview') : t('hearing.showPreview')}
+        <Tri dir={showPreview ? 'right' : 'left'} />
       </button>
     </>
   );
@@ -828,8 +831,7 @@ export function App() {
             {t('status.banner.open')}
           </button>
           <button type="button" className="btn primary status-close" aria-label={t('status.banner.close')} onClick={() => setStatusBannerClosed(true)}>
-            <span className="lbl-long">{t('status.banner.close')}</span>
-            <span className="lbl-short" aria-hidden="true">✕</span>
+            {t('status.banner.close')}
           </button>
         </p>
       )}

@@ -992,6 +992,16 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
       await sleep(1200);
       const before = { frame: await page.locator('.editing-frame').count(), back: await page.locator('.layer-back').count() };
+      // 開く・閉じるの三角は、文字（▾▴▲▼◀▶）を使わない。選択欄は、標準の「∨」をやめて、同じ三角にする（第21弾 項目26）
+      const tri = await page.evaluate(() => ({
+        glyph: Array.from(document.querySelectorAll('button, summary, select option, .lang-caret')).filter((e) => /[▾▴▲▼◀▶]/.test(e.textContent ?? '')).length,
+        selects: Array.from(document.querySelectorAll('select:not([multiple]):not([size])')).filter((e) => getComputedStyle(e).appearance !== 'none' || getComputedStyle(e).backgroundImage === 'none').length,
+        count: document.querySelectorAll('select').length,
+      }));
+      if (tri.glyph > 0 || tri.selects > 0) {
+        failed++;
+        problems.push(`三角マーク：三角の文字が残っています（${tri.glyph}か所）か、選択欄が標準の見た目のままです（${tri.selects}/${tri.count}）`);
+      }
       // 「閉じる」「×」「終わる」のボタンは、保存ボタンと同じ金色の塗りつぶし（第21弾 項目25）
       const goldOf = (sel: string) =>
         page.evaluate((q: string) => {
@@ -1005,7 +1015,7 @@ try {
       await page.locator('button', { hasText: /^メモを追加$/ }).first().click({ timeout: 2000, force: true });
       await sleep(500);
       const g1 = await goldOf('.wire-window-close');
-      if (!g1.found || !g1.same) goldProblems.push('メモの小窓の「×」');
+      if (!g1.found || !g1.same) goldProblems.push('メモの小窓の「閉じる」');
       await page.locator('.wire-window-close').first().click({ timeout: 1500, force: true }).catch(() => {});
       await sleep(300);
       await page.locator('button', { hasText: /^結線$/ }).first().click({ timeout: 2000, force: true });
@@ -1983,7 +1993,7 @@ try {
       else if (touch) {
         if (r.warns || !r.short) bad.push('スマホで、帯が、件数だけの1行になっていません');
         if (r.h > 60) bad.push(`スマホで、帯の高さが ${r.h}px あります（60px以下にする）`);
-        if (r.closeW / sc < 43.5 || r.closeH / sc < 43.5) bad.push(`「✕」の押す大きさが ${Math.round(r.closeW / sc)}×${Math.round(r.closeH / sc)}px です（画面全体の倍率を除いて、44px以上にする）`);
+        if (r.closeW / sc < 43.5 || r.closeH / sc < 43.5) bad.push(`「閉じる」の押す大きさが ${Math.round(r.closeW / sc)}×${Math.round(r.closeH / sc)}px です（画面全体の倍率を除いて、44px以上にする）`);
         if (r.over > 1) bad.push('帯が、画面の横にはみ出しています');
       } else if (!r.warns || r.short) bad.push('パソコンで、詳しい文章まで出る帯になっていません');
       if (bad.length > 0) {

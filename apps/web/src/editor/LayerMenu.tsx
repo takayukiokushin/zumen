@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MAX_CUSTOM_LAYERS } from '@zumen/knowledge';
 import { useT } from '../i18n/useT.ts';
+import { Tri } from '../icons.tsx';
 import { useEscapeToClose } from '../useEscapeToClose.ts';
 import type { Key } from '../i18n/index.ts';
 import type { LayerInfo } from './layers.ts';
@@ -60,7 +61,7 @@ export function LayerMenu({ infos, review, activeId, full, onSelect, onAdd, onRe
       >
         <span className="layer-trigger-cap">{t('layer.label')}</span>
         <span className="layer-trigger-name">{active ? layerLabel(t, active) : t('layer.base')}</span>
-        <span aria-hidden="true">▾</span>
+        <Tri dir="down" />
       </button>
       {open && (
         <LayerPanel triggerRef={triggerRef} onClose={close}>

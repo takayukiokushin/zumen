@@ -3,6 +3,7 @@ import { LANGS, LANG_LABEL } from '../i18n/index.ts';
 import type { Lang } from '../i18n/index.ts';
 import { Rich } from '../i18n/Rich.tsx';
 import { useT } from '../i18n/useT.ts';
+import { Tri } from '../icons.tsx';
 import { useSettings } from './settings.tsx';
 
 /**
@@ -63,7 +64,7 @@ export function LangSelect() {
       >
         <span lang={settings.lang}>{LANG_LABEL[settings.lang]}</span>
         <span className="lang-caret" aria-hidden="true">
-          {open ? '▴' : '▾'}
+          <Tri dir={open ? 'up' : 'down'} />
         </span>
       </button>
       {open && (

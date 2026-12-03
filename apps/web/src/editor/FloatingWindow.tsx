@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useT } from '../i18n/useT.ts';
 
 /** 窓の位置（画面の左上からの距離） */
 export interface Pos {
@@ -10,7 +11,7 @@ export interface Pos {
  * 図面の上に重ねて出す、動かせる小さな窓（線の種類の窓・文字の設定の窓で共通）。
  *
  * - 上の帯をつかんで、ドラッグすると、窓を、好きな所へ動かせる。位置は、呼び出す側が覚えておく（pos・onPos）。
- * - 左上の「×」を押すと、onClose が呼ばれる。
+ * - 左上の「閉じる」を押すと、onClose が呼ばれる（金色の塗りつぶし）。
  * - 初めて出すときは、anchor（図面を置く場所）の左上に、少し内側へ入れて出す。画面の外には出さない。
  */
 export function FloatingWindow({
@@ -36,6 +37,7 @@ export function FloatingWindow({
   anchor: React.RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; dx: number; dy: number } | null>(null);
 
@@ -77,7 +79,7 @@ export function FloatingWindow({
         className="wire-window-bar"
         title={dragHint}
         onPointerDown={(e) => {
-          // 「×」の上では、つかまない
+          // 「閉じる」の上では、つかまない
           if ((e.target as Element).closest('button')) return;
           if (!pos) return;
           (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
@@ -96,7 +98,7 @@ export function FloatingWindow({
         }}
       >
         <button type="button" className="btn primary wire-window-close" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
-          ×
+          {t('common.close')}
         </button>
         <span className="wire-window-title">{title}</span>
       </div>

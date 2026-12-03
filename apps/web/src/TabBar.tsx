@@ -3,7 +3,7 @@ import type { User } from './session/api.ts';
 import { useDialogs } from './Dialogs.tsx';
 import { useT } from './i18n/useT.ts';
 import type { Key } from './i18n/index.ts';
-import { GearIcon, InfoIcon } from './icons.tsx';
+import { GearIcon, InfoIcon, Tri } from './icons.tsx';
 import { useShortScreen } from './settings/settings.tsx';
 
 /**
@@ -125,6 +125,7 @@ export function TabBar({ user, tab, onTab, enabled, onSettings, onHelp, onUsers,
 
       {/* スマホだけ：「使い方〜ログアウト」の行を、隠す・出す（めったに押さないので、操作する場所を広げられる） */}
       <button type="button" className="tabbar-toggle" aria-expanded={open} onClick={toggleRight}>
+        <Tri dir={open ? 'up' : 'down'} />
         {open ? t('nav.menuHide') : t('nav.menuShow')}
       </button>
 

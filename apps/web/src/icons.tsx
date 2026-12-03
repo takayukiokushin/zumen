@@ -148,3 +148,12 @@ export function UndoIcon({ redo = false, size = 1.3 }: IconProps & { redo?: bool
   );
 }
 
+
+/**
+ * 開く・閉じる（出す・隠す）の三角マーク。画面のどこでも、これと同じ形・同じ大きさにそろえる（第21弾 項目26）。
+ * 塗りつぶしの三角。大きさは、まわりの文字の大きさに合わせる（幅 .8em × 高さ .55em）。向きだけ、場所に合わせて変える。
+ * CSS の疑似要素で出すもの（「ほかの操作」・説明を開く行）と、選択欄の▼も、同じ形（styles.css の「開く・閉じるの三角」）。
+ */
+export function Tri({ dir }: { dir: 'up' | 'down' | 'left' | 'right' }) {
+  return <span className={`tri tri-${dir}`} aria-hidden="true" />;
+}
