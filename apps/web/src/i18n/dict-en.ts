@@ -695,6 +695,8 @@ export const en: Dict = {
   'editor.sheetTitle': 'Check it as it will look when printed, with the drawing frame',
   'editor.sheetOpen': 'Print preview',
   'layer.label': 'Drawing type',
+  'warn.unconnected': 'Not connected',
+  'warn.unconnectedTip': 'Not connected to anything. Please place it.',
   'layer.help': 'Switch the layer (drawing type). It always starts from the single-line diagram. Layers such as the outage range diagram overlay red marks on the single-line diagram.',
   'layer.base': 'Single-line diagram',
   'layer.outage': 'Outage range diagram',

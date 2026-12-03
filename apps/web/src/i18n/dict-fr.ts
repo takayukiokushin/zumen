@@ -696,6 +696,8 @@ export const fr: Dict = {
   'editor.sheetTitle': 'Vérifiez l’aspect à l’impression, cadre du dessin compris',
   'editor.sheetOpen': 'Aperçu',
   'layer.label': 'Type de schéma',
+  'warn.unconnected': 'Non raccordé',
+  'warn.unconnectedTip': 'Raccordé à rien. Veuillez le placer.',
   'layer.help': 'Change de calque (type de schéma). On repart toujours du schéma unifilaire. Les calques comme la zone hors tension superposent des marques rouges au schéma unifilaire.',
   'layer.base': 'Schéma unifilaire',
   'layer.outage': 'Zone hors tension',

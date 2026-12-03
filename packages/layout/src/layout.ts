@@ -38,6 +38,8 @@ export interface PlacedSymbol {
   h?: number;
   label: string[];
   labelAt: { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
+  /** 「図面に任意で配置」で、線をつながず、浮かせて置いた記号（図面の画面に「未接続」の注意を出す）。印刷には出さない */
+  free?: boolean;
 }
 
 export interface Wire {
@@ -1148,6 +1150,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const def = getSymbol(item.symbolId);
       const sym = add(item, def, fx - def.box.w / 2, fy, 0, 'right');
       freeIds.add(sym.id);
+      sym.free = true;
       fx += FREE_SPACING;
     }
   }

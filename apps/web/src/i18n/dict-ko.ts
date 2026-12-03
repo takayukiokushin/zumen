@@ -694,6 +694,8 @@ export const ko: Dict = {
   'editor.sheetTitle': '도면 테두리를 포함해 인쇄했을 때의 모습으로 확인합니다',
   'editor.sheetOpen': '인쇄 미리보기',
   'layer.label': '도면 종류',
+  'warn.unconnected': '미연결',
+  'warn.unconnectedTip': '어디에도 연결되어 있지 않습니다. 배치해 주세요.',
   'layer.help': '레이어(도면 종류)를 바꿉니다. 항상 “단선 결선도”에서 시작합니다. 정전 범위도 등은 단선 결선도 위에 빨간 표시를 겹치는 것입니다.',
   'layer.base': '단선 결선도',
   'layer.outage': '정전 범위도',

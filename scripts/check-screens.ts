@@ -1080,6 +1080,65 @@ try {
     }
     await ctx.close();
   }
+  // 「図面に任意で配置」で浮かせた記号（線がつながっていない）：赤い点線の枠・黄色い三角の「！」・赤い「未接続」の文字（画面だけ。印刷プレビューには出ない）（第21弾 項目29）
+  {
+    const ansU = dropHiddenChoices({
+      ...answersSpread, areaCount: '1', transformerCount: 1, hasCapacitor: 'no', hasPv: 'no', hasLa: 'no',
+      ctSetCount: '2', ctPosition: 'secondary', ctPosition__2: 'free', relayCount: '2', relayType: 'OCR', relayAt: 'ct-1', relayType__2: '2E', relayAt__2: 'ct-2', relayTest__2: 'no',
+    } as typeof answersSpread);
+    const effU = effectiveAnswers(ansU);
+    const compU = buildComposition(effU);
+    const basisU = digest(JSON.stringify(compU.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])));
+    const drawingU = { ...fromLayout(layout(compU, effU), basisU), edited: true };
+    const createdU = (await (await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '未接続の検査', answers: ansU }) })).json()) as { id: string; updatedAt: string };
+    await fetch(`${base}/api/projects/${createdU.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '未接続の検査', answers: ansU, drawing: drawingU, baseUpdatedAt: createdU.updatedAt, force: true }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '未接続の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await sleep(1500);
+      const marks = await page.locator('.unconn-mark').count();
+      const text = (await page.locator('.unconn-text').first().textContent().catch(() => '')) ?? '';
+      const tip = (await page.locator('.unconn-badge title').first().textContent().catch(() => '')) ?? '';
+      const frames = await page.locator('.unconn-frame').count();
+      if (marks < 2 || frames !== marks || !text.includes('未接続') || !tip.includes('つながっていません')) {
+        failed++;
+        problems.push(`未接続の注意：画面に、枠・「！」・「未接続」が出ません（${marks}か所・枠${frames}・文字「${text}」・説明「${tip}」）`);
+      } else {
+        await page.locator('button', { hasText: /^印刷プレビュー$/ }).first().click({ timeout: 2000, force: true });
+        await sleep(900);
+        const inSheet = await page.locator('.sheet-view', { hasText: '未接続' }).count();
+        const marksInSheet = await page.locator('.unconn-mark').count();
+        if (inSheet > 0 || marksInSheet > 0) {
+          failed++;
+          problems.push('未接続の注意：印刷プレビューにも、注意の表示が出ています（印刷には出さない決まり）');
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`未接続の注意：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // スケッチを読み取ったあと、未回答の必須項目は、エリアごとにまとまり、「全○問中○問」が出る。複数エリアは、1か所目だけ開く（第18弾 E-①）
   // （AI には頼まず、読み取りの返事を、画面に差し込んで試す）
   {

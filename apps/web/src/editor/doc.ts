@@ -29,6 +29,8 @@ export interface DocSymbol {
   y: number;
   rotate: number;
   label: string[];
+  /** 線をつながず、浮かせて置いた記号（「図面に任意で配置」など）。線がつながるまで、画面に「未接続」の注意を出す */
+  free?: boolean;
   /**
    * 図面の上で決めた幅・高さ（外箱・エリアの区分枠のように、大きさを変えられる記号だけ）。
    * 無ければ、記号定義の大きさ
@@ -400,6 +402,7 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
       rotate: s.rotate,
       ...(s.w !== undefined ? { w: s.w } : {}),
       ...(s.h !== undefined ? { h: s.h } : {}),
+      ...(s.free ? { free: true } : {}),
       label: s.label,
       labelDx: s.labelAt.x - s.x,
       labelDy: s.labelAt.y - s.y,
@@ -422,6 +425,24 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
 
 /** 線の端がこの距離より近ければ「その接続点につないだ」とみなす */
 const ATTACH_RADIUS = 6;
+
+/**
+ * 「図面に任意で配置」で浮かせて置いた記号（free）のうち、まだ、どの線もつながっていないもの（第21弾 項目28）。
+ * 画面に「未接続」の注意を出す相手。線の端が、つないであるか、その記号の接続点のすぐそばにあれば、つながっているとみなす
+ */
+export function unconnectedFree(doc: Doc): string[] {
+  const wires = doc.items.filter((w): w is DocWire => w.kind === 'wire');
+  const out: string[] = [];
+  for (const it of doc.items) {
+    if (it.kind !== 'symbol' || !it.free) continue;
+    if (wires.some((w) => w.at1?.item === it.id || w.at2?.item === it.id)) continue;
+    const ports = portsOf(it);
+    const near = (x: number, y: number) => ports.some((p) => Math.hypot(p.x - x, p.y - y) <= ATTACH_RADIUS);
+    if (wires.some((w) => near(w.x1, w.y1) || near(w.x2, w.y2))) continue;
+    out.push(it.id);
+  }
+  return out;
+}
 
 /** 線が、接続点の出ていく向きと逆へ、これ以上伸びていたら「折り返し」とみなす距離 */
 const FOLD_TOLERANCE = 1.5;

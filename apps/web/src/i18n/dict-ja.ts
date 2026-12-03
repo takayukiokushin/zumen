@@ -696,6 +696,8 @@ export const ja = {
   'editor.sheetTitle': '図枠つきの、印刷したときの見た目で確かめます',
   'editor.sheetOpen': '印刷プレビュー',
   'layer.label': '図面の種類',
+  'warn.unconnected': '未接続',
+  'warn.unconnectedTip': 'どこともつながっていません。配置してください',
   'layer.help': 'レイヤー（図面の種類）を切り替えます。いつも「単線結線図」から始まります。停電範囲図などは、単線結線図に赤い印を重ねるものです。',
   'layer.base': '単線結線図',
   'layer.outage': '停電範囲図',

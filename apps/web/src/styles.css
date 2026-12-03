@@ -909,6 +909,11 @@ button.with-icon svg { flex: 0 0 auto; }
 .canvas .issue-mark line { stroke: #d2334a; stroke-width: 1.8; }
 .canvas .issue-mark .dot { fill: #d2334a; stroke: none; }
 .canvas .rebuilt-overlap { fill: none; stroke: #d2334a; stroke-width: 1.8; stroke-dasharray: 5 3; }
+/* 未接続の注意（浮かせて置いた記号）：赤い点線の枠・黄色い三角の「！」・赤い「未接続」の文字（第21弾 項目29） */
+.canvas .unconn-frame { fill: none; stroke: #d2334a; stroke-width: 1.8; stroke-dasharray: 5 3; }
+.canvas .unconn-tri { fill: #ffd54f; stroke: #d2334a; stroke-width: 1.6; stroke-linejoin: round; cursor: help; }
+.canvas .unconn-bang:not(#_) { fill: #d2334a; stroke: none; font-size: 12px; font-weight: 700; pointer-events: none; }
+.canvas .unconn-text:not(#_) { fill: #d2334a; stroke: none; font-size: 11px; font-weight: 700; }
 
 /* ---- 版の表示 ---- */
 .login-version { margin: 6px 0 0; text-align: center; font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); }

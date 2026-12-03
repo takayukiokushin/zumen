@@ -5,7 +5,7 @@ import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
 import { snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
-import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
+import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
 import { groundOverlapsSymbols, isHorizontalWire, markPoint, normalizeRect } from './layers.ts';
 import type { AreaRect, ArrowDir, LinkShape } from '@zumen/layout';
@@ -1502,6 +1502,29 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
           const b = itemBounds(it);
           return <rect key={`ov-${oid}`} className="rebuilt-overlap" x={b.x0 - 3} y={b.y0 - 3} width={b.x1 - b.x0 + 6} height={b.y1 - b.y0 + 6} rx={3} pointerEvents="none" />;
         })}
+
+        {/* 「図面に任意で配置」で浮かせた記号で、まだ線がつながっていないものに、「未接続」の注意を出す（画面だけ。印刷・PDFには出さない）。
+            赤い点線の枠（停電範囲などの赤い実線の枠と区別する）・黄色い三角の「！」（印加点の赤い丸と区別する）・赤い「未接続」の文字 */}
+        {!locked &&
+          unconnectedFree(view).map((uid) => {
+            const it = view.items.find((i) => i.id === uid && i.kind === 'symbol');
+            if (!it) return null;
+            const b = itemBounds(it);
+            // 「！」は、枠の左上の角。右上は、記号の横の文字（CT×2など）に重なりやすい
+            const cx = b.x0 - 14;
+            const cy = b.y0 - 2;
+            return (
+              <g key={`unconn-${uid}`} className="unconn-mark">
+                <rect className="unconn-frame" x={b.x0 - 5} y={b.y0 - 5} width={b.x1 - b.x0 + 10} height={b.y1 - b.y0 + 10} rx={3} pointerEvents="none" />
+                <g className="unconn-badge">
+                  <title>{tr('warn.unconnectedTip')}</title>
+                  <path className="unconn-tri" d={`M ${cx} ${cy - 10} L ${cx + 10} ${cy + 8} L ${cx - 10} ${cy + 8} Z`} />
+                  <text className="unconn-bang" x={cx} y={cy + 6} textAnchor="middle">!</text>
+                </g>
+                <text className="unconn-text" x={b.x0 - 5} y={b.y1 + 17} pointerEvents="none">{tr('warn.unconnected')}</text>
+              </g>
+            );
+          })}
 
         {/* 直しきれなかったところに、赤い印を出す */}
         {issues.map((is, i) => (

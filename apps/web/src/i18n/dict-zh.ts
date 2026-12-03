@@ -692,6 +692,8 @@ export const zh: Dict = {
   'editor.sheetTitle': '带图框，按打印时的外观进行确认',
   'editor.sheetOpen': '打印预览',
   'layer.label': '图纸类型',
+  'warn.unconnected': '未连接',
+  'warn.unconnectedTip': '未与任何部件连接，请放置到位。',
   'layer.help': '切换图层（图纸类型）。每次都从“单线图”开始。停电范围图等是在单线图上叠加红色标记。',
   'layer.base': '单线图',
   'layer.outage': '停电范围图',
