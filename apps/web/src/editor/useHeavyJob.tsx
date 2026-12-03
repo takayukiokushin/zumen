@@ -126,7 +126,7 @@ export function useHeavyJob({ getVersion, applyAway }: Options): { api: HeavyApi
               <div className="heavy-text">
                 <b>{toast.text}</b>
               </div>
-              <button type="button" className="btn" onClick={() => setToast(null)}>
+              <button type="button" className="btn primary" onClick={() => setToast(null)}>
                 {t('common.close')}
               </button>
             </>

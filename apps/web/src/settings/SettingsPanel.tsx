@@ -106,7 +106,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 620 }}>
         <header>
           <h2>{t('settings.title')}</h2>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn primary" onClick={onClose}>
             {t('common.close')}
           </button>
         </header>

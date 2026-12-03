@@ -95,7 +95,7 @@ export function FloatingWindow({
           drag.current = null;
         }}
       >
-        <button type="button" className="wire-window-close" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
+        <button type="button" className="btn primary wire-window-close" aria-label={closeLabel} title={closeLabel} onClick={onClose}>
           ×
         </button>
         <span className="wire-window-title">{title}</span>

@@ -528,7 +528,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
         {stepwise && lockedHint && (
           <p className="step-hint" role="status">
             {t('hearing.stepLocked', { name: lockedHint })}
-            <button type="button" className="link-btn" onClick={() => setLockedHint(null)} aria-label={t('common.close')}>
+            <button type="button" className="btn primary link-btn" onClick={() => setLockedHint(null)} aria-label={t('common.close')}>
               ×
             </button>
           </p>

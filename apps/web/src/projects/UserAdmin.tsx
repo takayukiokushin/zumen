@@ -146,7 +146,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
       <div className="modal useradmin" onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('users.title')}</h2>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn primary" onClick={onClose}>
             {t('common.close')}
           </button>
         </header>

@@ -839,7 +839,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               <div className="tool-row">
                 <button
                   type="button"
-                  className={`btn edit-toggle${viewOnly ? ' primary' : ''}`}
+                  className="btn edit-toggle primary"
                   title={viewOnly ? t('editor.editStartHelp') : undefined}
                   onClick={() => {
                     if (viewOnly) {
@@ -1237,7 +1237,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {layerNote && (
         <p className="layer-note" role="status">
           <b>{layerNote}</b>
-          <button type="button" className="btn" onClick={() => setLayerNote(null)}>
+          <button type="button" className="btn primary" onClick={() => setLayerNote(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1246,7 +1246,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {setNote && (
         <p className="layer-note" role="status">
           <b>{setNote}</b>
-          <button type="button" className="btn" onClick={() => setSetNote(null)}>
+          <button type="button" className="btn primary" onClick={() => setSetNote(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1255,7 +1255,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {cableNote && (
         <p className="layer-note" role="status">
           <b>{cableNote}</b>
-          <button type="button" className="btn" onClick={() => setCableNote(null)}>
+          <button type="button" className="btn primary" onClick={() => setCableNote(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1264,7 +1264,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {cableAlert && (
         <p className="layer-note" role="status">
           <b>{t('editor.cableFound', { n: cableAlert.length })}</b>
-          <button type="button" className="btn" onClick={() => setCableAlert(null)}>
+          <button type="button" className="btn primary" onClick={() => setCableAlert(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1286,7 +1286,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
           ) : (
             <span className="hint">{t('editor.rebuiltUndo2')}</span>
           )}
-          <button type="button" className="btn" onClick={() => setRebuiltNote(null)}>
+          <button type="button" className="btn primary" onClick={() => setRebuiltNote(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1295,7 +1295,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {layoutNote && (
         <p className="tidy-note" role="status">
           <b>{layoutNote}</b>
-          <button type="button" className="btn" onClick={() => setLayoutNote(null)}>
+          <button type="button" className="btn primary" onClick={() => setLayoutNote(null)}>
             {t('common.close')}
           </button>
         </p>
@@ -1322,7 +1322,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
           )}
           <button
             type="button"
-            className="btn"
+            className="btn primary"
             onClick={() => {
               setTidyNote(null);
               setIssues(null);
@@ -1346,7 +1346,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
           <button type="button" className="btn" disabled={fanPicks.length === 0} onClick={() => setFanPicks([])}>
             {t('fan.clear')}
           </button>
-          <button type="button" className="btn" onClick={() => commitFan(true)}>
+          <button type="button" className="btn primary" onClick={() => commitFan(true)}>
             {t('fan.done')}
           </button>
         </p>
@@ -1365,7 +1365,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               ))}
             </span>
           </span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('area.done')}
           </button>
         </p>
@@ -1374,7 +1374,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {mode === 'dot' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
           <span>{t('dot.hint')}</span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('dot.done')}
           </button>
         </p>
@@ -1393,7 +1393,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               ))}
             </span>
           </span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('link.done')}
           </button>
         </p>
@@ -1402,7 +1402,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       {mode === 'arrow' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
           <span>{t('arrow.hint')}</span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('arrow.done')}
           </button>
         </p>
@@ -1421,7 +1421,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               ))}
             </span>
           </span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('ground.done')}
           </button>
         </p>
@@ -1440,7 +1440,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               ))}
             </span>
           </span>
-          <button type="button" className="btn" onClick={() => setMode('select')}>
+          <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('cross.done')}
           </button>
         </p>
@@ -1463,7 +1463,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               </button>
             ))}
           </span>
-          <button type="button" className="btn" onClick={() => setSheetView(false)}>
+          <button type="button" className="btn primary" onClick={() => setSheetView(false)}>
             {t('editor.sheetClose')}
           </button>
         </p>
@@ -2083,7 +2083,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
             </section>
           )}
           {/* スマホ：「閉じる」は、枠の下端に固定する（スクロールしても、いつも押せる。広い画面では出さない） */}
-          <button type="button" className="btn side-close" onClick={() => setSideOpen(false)}>
+          <button type="button" className="btn side-close primary" onClick={() => setSideOpen(false)}>
             {t('common.close')}
           </button>
         </aside>

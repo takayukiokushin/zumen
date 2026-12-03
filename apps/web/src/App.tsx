@@ -784,6 +784,7 @@ export function App() {
           </button>
           <button
             type="button"
+            className="btn primary"
             onClick={() => {
               markHelpSeen();
               setFirstHint(false);
@@ -826,7 +827,7 @@ export function App() {
           <button type="button" className="btn" onClick={() => setUsersOpen(true)}>
             {t('status.banner.open')}
           </button>
-          <button type="button" className="btn status-close" aria-label={t('status.banner.close')} onClick={() => setStatusBannerClosed(true)}>
+          <button type="button" className="btn primary status-close" aria-label={t('status.banner.close')} onClick={() => setStatusBannerClosed(true)}>
             <span className="lbl-long">{t('status.banner.close')}</span>
             <span className="lbl-short" aria-hidden="true">✕</span>
           </button>

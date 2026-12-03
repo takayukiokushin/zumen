@@ -992,6 +992,32 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
       await sleep(1200);
       const before = { frame: await page.locator('.editing-frame').count(), back: await page.locator('.layer-back').count() };
+      // 「閉じる」「×」「終わる」のボタンは、保存ボタンと同じ金色の塗りつぶし（第21弾 項目25）
+      const goldOf = (sel: string) =>
+        page.evaluate((q: string) => {
+          const el = document.querySelector(q) as HTMLElement | null;
+          const save = document.querySelector('.projectbar button.need-save') as HTMLElement | null;
+          const lone = document.querySelector('.projectbar button.primary') as HTMLElement | null;
+          const ref = getComputedStyle((save ?? lone) as Element).backgroundColor;
+          return { found: !!el, same: !!el && getComputedStyle(el).backgroundColor === ref };
+        }, sel);
+      const goldProblems: string[] = [];
+      await page.locator('button', { hasText: /^メモを追加$/ }).first().click({ timeout: 2000, force: true });
+      await sleep(500);
+      const g1 = await goldOf('.wire-window-close');
+      if (!g1.found || !g1.same) goldProblems.push('メモの小窓の「×」');
+      await page.locator('.wire-window-close').first().click({ timeout: 1500, force: true }).catch(() => {});
+      await sleep(300);
+      await page.locator('button', { hasText: /^結線$/ }).first().click({ timeout: 2000, force: true });
+      await sleep(500);
+      const g2 = await goldOf('.mode-hint.cross-hint > button:last-of-type');
+      if (!g2.found || !g2.same) goldProblems.push('「結線を終わる」');
+      await page.locator('.mode-hint.cross-hint > button:last-of-type').first().click({ timeout: 1500, force: true }).catch(() => {});
+      await sleep(300);
+      if (goldProblems.length > 0) {
+        failed++;
+        problems.push(`閉じる・終わるボタン：金色の塗りつぶしになっていません（${goldProblems.join('・')}）`);
+      }
       await page.locator('button', { hasText: /ほかの操作/ }).first().click({ timeout: 2000, force: true });
       await sleep(300);
       await page.locator('.layer-trigger').first().click({ timeout: 2000, force: true });

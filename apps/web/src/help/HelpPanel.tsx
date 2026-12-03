@@ -47,7 +47,7 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 720 }} role="dialog" aria-label={t('help.title')}>
         <header>
           <h2>{t('help.title')}</h2>
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn primary" onClick={onClose}>
             {t('common.close')}
           </button>
         </header>

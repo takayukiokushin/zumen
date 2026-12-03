@@ -45,7 +45,7 @@ export function WritebackBanner({
               {openApplied ? t('wb.left.hide') : t('wb.left.show')}
             </button>
           )}
-          <button type="button" className="btn" onClick={onClose}>
+          <button type="button" className="btn primary" onClick={onClose}>
             {t('wb.close')}
           </button>
           <ul className="wb-list">
@@ -75,7 +75,7 @@ export function WritebackBanner({
             {open ? t('wb.left.hide') : t('wb.left.show')}
           </button>
           {applied.length === 0 && (
-            <button type="button" className="btn" onClick={onClose}>
+            <button type="button" className="btn primary" onClick={onClose}>
               {t('wb.close')}
             </button>
           )}
