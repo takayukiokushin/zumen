@@ -280,6 +280,7 @@ const data: Record<string, string> = {
   "VT 4組目（UVR・OVRなど）": "VT, 4e jeu (UVR, OVR, etc.)",
   "VT 5組目（UVR・OVRなど）": "VT, 5e jeu (UVR, OVR, etc.)",
   "VT 6組目（UVR・OVRなど）": "VT, 6e jeu (UVR, OVR, etc.)",
+  "図面に任意で配置": "Placer librement dans le schéma",
   "置き場所は決まっていない（名前だけ書く）": "Emplacement non défini (seul le nom est inscrit)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Y a-t-il des bornes d’essai (bornier d’essai) en amont du relais ?",
   "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Il peut y avoir des cas avec et sans. Sans réponse, il est dessiné comme « Oui ». Pour les relais sur VT (UVR, OVR), il n’y a qu’un seul bornier d’essai par VT (VT → bornier d’essai → UVR, OVR). Si un seul est sur « Oui », ce bornier est ajouté.",

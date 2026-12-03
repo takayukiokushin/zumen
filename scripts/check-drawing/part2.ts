@@ -819,19 +819,17 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
     console.log(`  ${name}：トリップコイル ${coils.length}個、OCRへの線はすべてまっすぐ`);
   }
 
-  // 名前だけの継電器：OCRの真上に、隙間を空けて置く。線はつながない
+  // 「図面に任意で配置」の継電器：線をつながず、図面の下に、浮かせて置く（OCRの真上の名前だけ、をやめた。第21弾 項目28）
   {
     const d = layout(buildComposition(multi), multi);
     const note = d.symbols.find((s) => s.role === 'relay-note');
     const ocr = d.symbols.find((s) => s.id === 'relay-1');
-    if (!note || !ocr) fail('名前だけの継電器・OCRが描かれていません');
+    if (!note || !ocr) fail('「図面に任意で配置」の継電器・OCRが描かれていません');
     else {
       const h = getSymbolDef(note.symbolId).box.h;
-      const gap = ocr.y - (note.y + h);
       const touched = d.wires.filter((w) => [[w.x1, w.y1], [w.x2, w.y2]].some(([x, y]) => x! >= note.x - 1 && x! <= note.x + getSymbolDef(note.symbolId).box.w + 1 && y! >= note.y - 1 && y! <= note.y + h + 1));
-      if (gap < 10) fail(`名前だけの継電器が、OCRに近すぎます（隙間 ${Math.round(gap)}）`);
-      else if (touched.length) fail('名前だけの継電器に、線がつながっています');
-      else console.log(`  名前だけの継電器：OCRの上、隙間 ${Math.round(gap)}、線はつながない`);
+      if (touched.length) fail('「図面に任意で配置」の継電器に、線がつながっています');
+      else console.log('  「図面に任意で配置」の継電器：線はつながず、浮かせて置く');
     }
   }
 

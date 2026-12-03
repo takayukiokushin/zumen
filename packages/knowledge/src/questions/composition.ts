@@ -298,6 +298,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       { value: 'secondary', label: '主遮断装置（VCB・LBS）の二次側（すぐ下）' },
       { value: 'primary', label: '主遮断装置の一次側（手前）' },
       { value: 'after-vt', label: 'VTのあと（VTより下）' },
+      // 主回路には入れず、CTだけを、図面の下に浮かせて置く。あとで、手で、置きたい所へ動かす（線はつながない）。モーターにつくCTなど
+      { value: 'free', label: '図面に任意で配置' },
     ],
     autoValue: [{ value: 'secondary' }],
     ask: 'always',
@@ -373,9 +375,11 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       ...[1, 2, 3, 4, 5, 6].map((n) => ({
         value: `vt-${n}`,
         label: `VT ${n}組目（UVR・OVRなど）`,
-        showIf: n === 1 ? VT_SHOWN : ({ all: [VT_SHOWN, { key: 'vtSetCount', gt: n - 1 }] } as Condition),
+        // 2E・3Eは、CTにしかつながらない（VTは選べない）
+        showIf: { all: [n === 1 ? VT_SHOWN : ({ all: [VT_SHOWN, { key: 'vtSetCount', gt: n - 1 }] } as Condition), { not: { key: 'relayType', in: ['2E', '3E'] } }] } as Condition,
       })),
-      { value: 'none', label: '置き場所は決まっていない（名前だけ書く）' },
+      // 線はつながず、図面の下に、浮かせて置く。あとで、手で、置きたい所へ動かす（以前の「置き場所は決まっていない（名前だけ書く）」の代わり）
+      { value: 'none', label: '図面に任意で配置' },
     ],
     // 種類で決める（第13弾 項目55 修正10／B-4）：
     //   OCR・2E・3E は、CTの二次側（CT）／UVR・OVR・RPR・UPR・DSR・UFR・OFR は、VTの二次側（VT）。

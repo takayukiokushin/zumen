@@ -789,7 +789,7 @@ console.log('\n■ VT・CTの組／保護継電器／トリップコイル／補
   // UVRが「なし」で、OVRだけ「あり」でも、試験端子は1つで、UVRもその先につながる
   const onlyOvr = buildComposition({ ...multi, relayTest__2: 'no', relayTest__3: 'yes' });
   ok(onlyOvr.find((i) => i.id === 'relay-2')?.connectFrom?.[0] === 'relay-tt-3' && onlyOvr.find((i) => i.id === 'relay-3')?.connectFrom?.[0] === 'relay-tt-3', 'OVRだけ試験端子「あり」のとき、UVRとOVRが同じ試験端子の先につながっていません');
-  ok(rel('relay-note-4')?.kind === 'note-above' && rel('relay-note-4')?.attachTo === 'relay-1', '置き場所が決まっていない継電器が、OCRの真上の名前だけになっていません');
+  ok(rel('relay-note-4')?.kind === 'free' && !rel('relay-note-4')?.attachTo && !rel('relay-note-4')?.connectFrom, '「図面に任意で配置」の継電器が、線をつながず、浮かせて置く形になっていません');
   ok(rel('site-vt-pf-2')?.label.join('|') === 'VT＋PF×2|V結線|6600/110V', `V結線のVTの文字が違います（${rel('site-vt-pf-2')?.label.join('|')}）`);
   // VTの2組目（二次側）は、CTのあと。継電器は、つながる先のすぐあと
   const seq = m.map((i) => i.id).filter((i) => ['main-breaker', 'ct', 'relay-tt-1', 'relay-1', 'site-vt-2', 'relay-tt-2', 'relay-2', 'relay-3'].includes(i)).join('>');
@@ -805,6 +805,19 @@ console.log('\n■ VT・CTの組／保護継電器／トリップコイル／補
   const optsAt = (a: Answers) => (QUESTIONS.find((q) => q.id === 'relayAt')?.options ?? []).filter((o) => evaluate(o.showIf, normalizeAnswers(a))).map((o) => o.value).join(',');
   ok(optsAt(base) === 'ct-1,vt-1,none', `既定の「どこについているか」の選択肢が違います（${optsAt(base)}）`);
   ok(optsAt({ ...base, ctSetCount: '2', vtSetCount: '3' }) === 'ct-1,ct-2,vt-1,vt-2,vt-3,none', `組を増やしたときの選択肢が違います（${optsAt({ ...base, ctSetCount: '2', vtSetCount: '3' })}）`);
+  // 2E・3Eは、CTにしかつながらないので、「どこについているか」の選択肢にVTが出ない。それ以外（UVR・OCRなど）は、いままでどおり
+  ok(optsAt({ ...base, relayType: '2E' }) === 'ct-1,none', `2Eの「どこについているか」の選択肢が違います（${optsAt({ ...base, relayType: '2E' })}）`);
+  ok(optsAt({ ...base, relayType: '3E', ctSetCount: '2', vtSetCount: '2' }) === 'ct-1,ct-2,none', '3Eの選択肢に、VTが出ています');
+  ok(optsAt({ ...base, relayType: 'UVR' }) === 'ct-1,vt-1,none', 'UVRの選択肢が、いままでと違います');
+  ok(QUESTIONS.find((q) => q.id === 'relayAt')?.options?.find((o) => o.value === 'none')?.label === '図面に任意で配置', '継電器の選択肢の名前が「図面に任意で配置」ではありません');
+  // CTの位置に「図面に任意で配置」：主回路には入れず、線をつながず、浮かせて置く。その組につく継電器（2Eなど）も、浮かせて置く
+  const ctFree = buildComposition({ ...base, ctSetCount: '2', ctPosition__2: 'free', relayCount: '2', relayType__2: '2E', relayAt__2: 'ct-2', relayTest__2: 'no' });
+  const ct2 = ctFree.find((i) => i.id === 'ct-2');
+  ok(ct2?.kind === 'free' && !ct2.connectFrom && !ct2.attachTo, '「図面に任意で配置」のCTが、浮かせて置く形になっていません');
+  ok(ctFree.find((i) => i.id === 'ct-1')?.kind === 'series', '「図面に任意で配置」でないCTが、主回路から外れました');
+  const relFree = ctFree.find((i) => i.symbolId === 'relay-2e' || (i.role.startsWith('relay') && i.id.endsWith('-2')));
+  ok(relFree?.kind === 'free' && !relFree.connectFrom, '「図面に任意で配置」のCTにつく継電器が、浮かせて置く形になっていません');
+  ok(QUESTIONS.find((q) => q.id === 'ctPosition')?.options?.some((o) => o.value === 'free' && o.label === '図面に任意で配置'), 'CTの位置に「図面に任意で配置」がありません');
   // 初期値：1個目はOCR（CT）、2個目はUVR（VT）。試験端子は、いつも「あり」から
   const auto = withAutoValues(normalizeAnswers({ ...base, relayCount: '3' }));
   ok(auto.relayType === 'OCR' && auto.relayType__2 === 'UVR' && auto.relayType__3 === 'OVR', '継電器の種類の初期値（OCR・UVR・OVR）が違います');

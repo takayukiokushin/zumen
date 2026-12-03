@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v56xnsp",
+  "version": "vgibfbx",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v56xnsp）
+# 項目の一覧（版：vgibfbx）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -477,7 +477,7 @@
 （組ごとに繰り返す。件数は ctSetCount。2組目以降は、項目IDの後ろに __2、__3 …（例：ctPosition__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:ctSetCount））
 - ctSetCount：CTの組数｜数（0〜6）
-- ctPosition：CTの位置｜secondary=主遮断装置（VCB・LBS）の二次側（すぐ下） ／ primary=主遮断装置の一次側（手前） ／ after-vt=VTのあと（VTより下）
+- ctPosition：CTの位置｜secondary=主遮断装置（VCB・LBS）の二次側（すぐ下） ／ primary=主遮断装置の一次側（手前） ／ after-vt=VTのあと（VTより下） ／ free=図面に任意で配置
 - ctCount：CTの台数｜数（1〜6）
 - ctRatio：CTの変流比｜文字
 
@@ -486,7 +486,7 @@
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:relayCount））
 - relayCount：継電器の個数｜数（0〜8）
 - relayType：継電器の種類｜OCR=OCR（過電流継電器） ／ UVR=UVR（不足電圧継電器） ／ OVR=OVR（過電圧継電器） ／ UFR=UFR（不足周波数継電器） ／ OFR=OFR（過周波数継電器） ／ RPR=RPR（逆電力継電器） ／ UPR=UPR（不足電力継電器） ／ DSR=DSR（短絡方向継電器） ／ 2E=2E（電動機保護継電器（2要素）） ／ 3E=3E（電動機保護継電器（3要素）） ／ ほかの値も可
-- relayAt：この継電器は、どこについていますか｜ct-1=CT1組目（OCRなど） ／ ct-2=CT2組目（OCRなど） ／ ct-3=CT3組目（OCRなど） ／ ct-4=CT4組目（OCRなど） ／ ct-5=CT5組目（OCRなど） ／ ct-6=CT6組目（OCRなど） ／ vt-1=VT1組目（UVR・OVRなど） ／ vt-2=VT2組目（UVR・OVRなど） ／ vt-3=VT3組目（UVR・OVRなど） ／ vt-4=VT4組目（UVR・OVRなど） ／ vt-5=VT5組目（UVR・OVRなど） ／ vt-6=VT6組目（UVR・OVRなど） ／ none=置き場所は決まっていない（名前だけ書く）
+- relayAt：この継電器は、どこについていますか｜ct-1=CT1組目（OCRなど） ／ ct-2=CT2組目（OCRなど） ／ ct-3=CT3組目（OCRなど） ／ ct-4=CT4組目（OCRなど） ／ ct-5=CT5組目（OCRなど） ／ ct-6=CT6組目（OCRなど） ／ vt-1=VT1組目（UVR・OVRなど） ／ vt-2=VT2組目（UVR・OVRなど） ／ vt-3=VT3組目（UVR・OVRなど） ／ vt-4=VT4組目（UVR・OVRなど） ／ vt-5=VT5組目（UVR・OVRなど） ／ vt-6=VT6組目（UVR・OVRなど） ／ none=図面に任意で配置
 - relayTest：継電器の手前に、試験端子（テストターミナル）はありますか｜yes/no｜条件：relayAt=ct-1/ct-2/ct-3/ct-4/ct-5/ct-6/vt-1/vt-2/vt-3/vt-4/vt-5/vt-6
 
 【変圧器】

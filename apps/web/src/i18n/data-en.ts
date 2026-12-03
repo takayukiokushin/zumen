@@ -286,6 +286,7 @@ const data: Record<string, string> = {
   "VT 4組目（UVR・OVRなど）": "VT set 4 (UVR, OVR, etc.)",
   "VT 5組目（UVR・OVRなど）": "VT set 5 (UVR, OVR, etc.)",
   "VT 6組目（UVR・OVRなど）": "VT set 6 (UVR, OVR, etc.)",
+  "図面に任意で配置": "Place freely in the drawing",
   "置き場所は決まっていない（名前だけ書く）": "Position not decided (write the name only)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Is there a test terminal (test terminal block) in front of the relay?",
   "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Both with and without exist. If not answered, it is drawn as “Yes”. For relays on a VT (UVR, OVR), there is only one test terminal per VT (VT → test terminal → UVR / OVR). If even one is “Yes”, that one is included",

@@ -1733,7 +1733,11 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
       put(i, busZct.pos === 'bus-primary' ? 3 : 4, busZct.pos === 'bus-primary' ? 99 : -1, i === busZct ? 0 : 1);
       continue;
     }
-    if (i.role === 'ct') put(i, ctStage(i), unitOf(i), 0);
+    if (i.role === 'ct' && i.pos === 'free') {
+      // 「図面に任意で配置」のCT：主回路には入れず、線をつながず、図面の下に、浮かせて置く（あとで、手で、動かす）
+      keyOf.set(i, [8, unitOf(i), 0, seq.get(i) ?? 0]);
+      out.push({ ...i, kind: 'free', attachTo: undefined });
+    } else if (i.role === 'ct') put(i, ctStage(i), unitOf(i), 0);
     else if (i.role === 'ds-vt-pf' || i.role === 'ds-vt' || i.role === 'site-vt-pf' || i.role === 'site-vt') {
       put(i, i.role.startsWith('ds') ? 1 : 5, unitOf(i), i.role.endsWith('-pf') ? 0 : 1);
     }
@@ -1767,7 +1771,8 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
     const m = /^(ct|vt)-(\d+)$/.exec(head.ref ?? '');
     const ownerUnit = m ? Number(m[2]) - 1 : -1;
     const owner = m ? (m[1] === 'ct' ? ctOf.get(ownerUnit) : vtOf.get(ownerUnit)) : undefined;
-    if (!m || !owner || !r.relay) {
+    // つながる先のCTが「図面に任意で配置」のときは、継電器も、線をつながず、浮かせて置く
+    if (!m || !owner || !r.relay || (m[1] === 'ct' && owner.pos === 'free')) {
       // 置き場所が決まっていない（または、つながる先のCT・VTが無い）継電器は、名前だけを書く
       const note = r.note ?? (r.relay ? { ...r.relay, role: 'relay-note', id: r.relay.id.replace(/^relay/, 'relay-note'), kind: 'note-above' as const, connectFrom: undefined, separate: undefined } : undefined);
       if (note) {
@@ -1806,11 +1811,10 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
     }
   }
 
-  // 名前だけの継電器を書く先：OCR（なければOVGR）。どちらも無ければ、図面の下に置く
   const ocr = out.find((i) => i.role === 'relay' && i.symbolId === 'relay-ocr');
-  const target = ocr ?? rest.find((i) => i.role === 'ovgr');
   for (const n of noted) {
-    out.push(target ? { ...n, attachTo: target.id } : { ...n, kind: 'free', attachTo: undefined });
+    // 置き場所が決まっていない継電器は、線をつながず、図面の下に、浮かせて置く（あとで、手で、動かす）
+    out.push({ ...n, kind: 'free', attachTo: undefined });
   }
 
   // トリップコイル：主遮断装置（VCB・LBS）ごとに1つ。OCR・主遮断装置のDGR・GRのうち、付いているものを、すべて、このコイルにつなぐ
