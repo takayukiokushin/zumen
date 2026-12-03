@@ -1213,7 +1213,35 @@ export function controlNet(doc: Doc, members: Set<string>, allowRelays: boolean)
   return { wires: own, relays };
 }
 
+/**
+ * PF（パワーヒューズ）を消すとき：そのPFの先につながっているVTの文字「VT＋PF」を、「VT」に直す（第21弾 項目27）。
+ * 「VT＋PF×2」は「VT×2」。台数・変成比・V結線などの行は、そのまま。手で書き換えた文字（上の形でないもの）は、直さない。
+ * 元に戻すとき（操作を戻す）は、PFと文字が、一緒に戻る（図面が、まるごと入れ替わるため）。
+ */
+const VT_PF_TEXT = /^VT＋PF(×\d+)?$/;
+function relabelVtAfterPfRemoval(doc: Doc, id: string): Doc {
+  const pf = doc.items.find((it): it is DocSymbol => it.kind === 'symbol' && it.id === id);
+  if (!pf || pf.symbolId !== 'pf') return doc;
+  const vts = new Set<string>();
+  for (const w of doc.items) {
+    if (w.kind !== 'wire') continue;
+    const other = w.at1?.item === id ? w.at2?.item : w.at2?.item === id ? w.at1?.item : undefined;
+    if (other && doc.items.some((it) => it.kind === 'symbol' && it.id === other && it.symbolId === 'vt')) vts.add(other);
+  }
+  if (vts.size === 0) return doc;
+  let changed = false;
+  const items = doc.items.map((it) => {
+    if (it.kind !== 'symbol' || !vts.has(it.id)) return it;
+    const m = VT_PF_TEXT.exec(it.label[0] ?? '');
+    if (!m) return it;
+    changed = true;
+    return { ...it, label: [`VT${m[1] ?? ''}`, ...it.label.slice(1)] };
+  });
+  return changed ? { ...doc, items } : doc;
+}
+
 export const removeItem = (doc: Doc, id: string, opts: { noHeal?: boolean } = {}): Doc => {
+  doc = relabelVtAfterPfRemoval(doc, id);
   // 「結線」の下の機器を消すとき：その機器の下に、つながる記号が1つだけあれば、母線から、その記号へ付け替える。
   // 下に何も無い（または、枝分かれしている）ときは、母線からの縦線ごと消す（上下のつなぎ直しはしない）
   const dropW = doc.items.find((w): w is DocWire => w.kind === 'wire' && w.fan?.role === 'drop' && w.at2?.item === id);
