@@ -36,7 +36,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       { value: 'none', label: 'なし（ケーブルが母線に直接つながる）' },
     ],
     defaultValue: 'ds-vcb',
-    showIf: { key: 'areaNo', gt: 1 },
+    // 2回線受電のB系（自分の引込を持つ）では、前のエリアから分岐してくる形ではないので、聞かない（第22弾 段階2）
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { not: { key: 'dualRoot', eq: 'yes' } }] },
     ask: 'always',
     required: true,
   },
@@ -51,7 +52,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       { value: 'no', label: 'ない' },
     ],
     defaultValue: 'no',
-    showIf: { key: 'areaNo', gt: 1 },
+    // 2回線受電のB系（自分の引込を持つ）では、前のエリアから分岐してくる形ではないので、聞かない（第22弾 段階2）
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { not: { key: 'dualRoot', eq: 'yes' } }] },
     ask: 'always',
   },
   {
@@ -65,7 +67,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       { value: 'no', label: 'ない' },
     ],
     defaultValue: 'no',
-    showIf: { key: 'areaNo', gt: 1 },
+    // 2回線受電のB系（自分の引込を持つ）では、前のエリアから分岐してくる形ではないので、聞かない（第22弾 段階2）
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { not: { key: 'dualRoot', eq: 'yes' } }] },
     ask: 'always',
   },
   {

@@ -422,6 +422,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
     dropdown: true,
     unit: 'か所',
     defaultValue: 1,
+    // 2回線受電のときは、A系・B系で、最低2か所
+    autoValue: [{ when: { key: 'dualFeed', eq: 'yes' }, value: '2' }],
     ask: 'ai-uncertain',
     required: true,
   },

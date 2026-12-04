@@ -25,7 +25,7 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
   { id: 'cable', label: '引込ケーブル' },
   { id: 'area', label: '受電設備エリア', repeatCountKey: 'areaCount', repeatUnit: 'か所' },
   // ここから下の perArea のグループは、エリアが2か所以上のとき、エリアごとに入力する
-  { id: 'link', label: 'エリア間の接続（送り出し）', description: 'このエリアから、後ろのエリアへ送り出す線ごとに、分岐する位置・ケーブル・開閉器を入力する', perArea: true },
+  { id: 'link', label: 'エリア間の接続（送り出し）', description: 'このエリアから、後ろのエリアへ送り出す線ごとに、分岐する位置・ケーブル・開閉器を入力する', perArea: true , showIf: { not: { key: 'dualRoot', eq: 'yes' } } },
   {
     // 「行き止まりの分岐（図面にない設備へ）」のエリアだけ。ケーブルの先の、開閉器の箱（AS・PAS・PGS・GS）と、行き先の名前
     id: 'deadend',

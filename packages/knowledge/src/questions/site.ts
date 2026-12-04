@@ -30,6 +30,33 @@ export const SITE_QUESTIONS: Question[] = [
 
   /* ---------------- 引込元 ---------------- */
   {
+    // 本線予備線（2回線受電）：引込が2本（A系・B系）。1か所目がA系（常用）、2か所目がB系（予備）になる（第22弾 段階2）
+    id: 'dualFeed',
+    bothChoices: true,
+    group: 'source',
+    label: '2回線受電ですか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: 'はい（本線・予備線の2回線受電）' },
+      { value: 'no', label: 'いいえ（1回線受電）' },
+    ],
+    defaultValue: 'no',
+    ask: 'ai-uncertain',
+    help: '引込が、本線（A系・常用）と予備線（B系）の2本あるとき「はい」。1か所目の設備がA系、2か所目の設備がB系になる（電気設備の箇所数を2か所以上にする）。引込元などの入力は、A系の答えが、B系にも入る',
+  },
+  {
+    // 2回線受電の結線の形。いまは A（VCT 2台・回線ごとに受電VCB）だけ。B・Cは、あとで足す
+    id: 'dualForm',
+    group: 'source',
+    label: '2回線受電の結線の形は？',
+    type: 'select',
+    options: [{ value: 'a', label: 'A：VCT 2台（回線ごとに受電VCB）' }],
+    defaultValue: 'a',
+    showIf: { key: 'dualFeed', eq: 'yes' },
+    ask: 'ai-uncertain',
+    help: '各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。A系とB系を左右に並べて描く',
+  },
+  {
     id: 'sourceType',
     group: 'source',
     label: '引込元は何ですか？',

@@ -1108,6 +1108,11 @@ export function areaView(answers: Answers, area: number): Answers {
     if (key.startsWith(prefix)) out[key.slice(prefix.length)] = value;
   }
   out.areaNo = area + 1;
+  // 2回線受電のB系（2か所目）：前のエリアから分岐せず、自分の引込を持つ。主遮断装置の形式は、A系と同じ（第22弾 段階2）
+  if (area === 1 && isDualFeed(answers)) {
+    out.dualRoot = 'yes';
+    out.mainBreakerForm = answers.mainBreakerForm;
+  }
   // 送り出す側のエリア（このエリアへ線を送るエリア）にZPDがあるか。送り出しのDGRが、零相電圧を、そのZPDから得るため
   const from = linkFromOf(out, area);
   out.linkSenderZpd = (from === 0 ? answers.hasZpd : areaView(answers, from).hasZpd) === 'yes' ? 'yes' : 'no';
@@ -1204,6 +1209,7 @@ export function hasPoleSwitch(answers: Answers): boolean {
 export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'pcsMode',
   'areaNo',
+  'dualRoot',
   'linkLastCable',
   'linkSenderZpd',
   'linkPoleSwitch',
@@ -1235,7 +1241,7 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
  */
 function intakeFlags(answers: Answers): Record<string, string> {
   const yn = (v: boolean) => (v ? 'yes' : 'no');
-  if (Number(answers.areaNo) > 1) {
+  if (Number(answers.areaNo) > 1 && answers.dualRoot !== 'yes') {
     const kind = String(answers.areaIntake ?? 'ds-vcb');
     const ds = kind === 'ds-vcb' || kind === 'ds';
     const vcb = kind === 'ds-vcb' || kind === 'vcb';
@@ -1281,6 +1287,9 @@ function dropOrphans(items: PlacedItem[]): PlacedItem[] {
   }
 }
 
+/** 2回線受電か（引込が、A系・B系の2本ある）。2か所目のエリアが、B系になる（第22弾 段階2） */
+export const isDualFeed = (a: Answers): boolean => String(a.dualFeed ?? 'no') === 'yes' && areaCountOf(a) >= 2;
+
 export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   // 状況に応じた初期値（継電器の個数など）を、画面と同じように足してから組み立てる。答えた値はそのまま優先される
   const rawAnswers = withAutoValues(normalizeAnswers(givenAnswers));
@@ -1297,9 +1306,14 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   ]);
   const out = [...first];
   for (let n = 1; n < areaCountOf(rawAnswers); n++) {
-    const view = areaView(rawAnswers, n);
     const prefix = `a${n + 1}:`;
-    const items = composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);
+    // 2回線受電のとき、2か所目は、前のエリアから分岐するのではなく、自分の引込を持つ「B系」（第22弾 段階2）。
+    // 引込から主遮断装置までの並びは、1か所目（A系）と同じ（引込元の入力は、A系と共通）。VT・CT・継電器・変圧器などは、2か所目の答えを使う
+    const dualRoot = n === 1 && isDualFeed(rawAnswers);
+    const view = areaView(rawAnswers, n);
+    const items = dualRoot
+      ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
+      : composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);
     const asPlaced = (r: string) => `${prefix}${r}`;
     // 送り出しの段（1〜4段）ごとの、線（ケーブル／電線）の様子。最後の段のケーブルが、送り先のエリアにつながる
     const viewD = withDerived(view);
@@ -1344,7 +1358,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
       });
     }
     // 送り出す側の開閉器は、送り先（このエリア）ごとに答える。持ち主は、送り出す側のエリア（area）。役割・IDは、送り先の番号つき
-    const sends = composeChain(view, SENDOUT);
+    const sends = dualRoot ? [] : composeChain(view, SENDOUT);
     const groundStage = Math.max(1, Number(withDerived(view).linkGroundStage ?? 1) || 1);
     for (const item of sends) {
       out.push({
@@ -1968,6 +1982,10 @@ function secondaryVolts(view: Answers, t: number): number {
 
 export function inputNotices(view: Answers, all?: Answers): InputNotice[] {
   const out: InputNotice[] = [];
+  // 2回線受電なのに、電気設備が1か所のとき：A系（1か所目）・B系（2か所目）が揃わないので、知らせる（第22弾 段階2）
+  if (String(view.dualFeed ?? 'no') === 'yes' && areaCountOf(view) < 2) {
+    out.push({ group: 'source', text: '2回線受電ですが、電気設備（受電設備）が1か所です。「電気設備（受電設備）は何箇所に分かれていますか？」を2か所以上にしてください（1か所目がA系、2か所目がB系になります）。' });
+  }
   const ctSets = countOf(view.ctSetCount, 0, maxCountOf('ctSetCount'));
   const hasCt = evaluate(CT_SHOWN, view) && ctSets > 0;
   const relays = countOf(view.relayCount, 0, maxCountOf('relayCount'));

@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1bv7ftg",
+  "version": "vw5yjgz",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,11 +192,13 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1bv7ftg）
+# 項目の一覧（版：vw5yjgz）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
 【引込元】
+- dualFeed：2回線受電ですか｜yes/no
+- dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB）｜条件：dualFeed=yes
 - sourceType：引込元は何ですか｜pole=電柱 ／ cabinet=地上キャビネット
 - poleName：引込元の名称｜文字｜条件：sourceType≠cabinet
 - hasAs：AS（気中開閉器）はありますか｜yes/no｜条件：sourceType≠cabinet
