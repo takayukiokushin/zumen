@@ -293,10 +293,10 @@ console.log('\n■ 変圧器の用途で、結線方式の選択肢を絞る／�
   ok(!missingRequired({ trUsage: '動力', trConnection: 'tr-3w-yyd' }).some((q) => q.id.startsWith('trCapacity')), '三巻線変圧器の容量は、任意のはず（入力しなくても、足りない項目に出ない）');
   const lbl3 = (a: Answers) => buildComposition({ ...answers, transformerCount: 1, trUsage: '動力', trConnection: 'tr-3w-yyd', trCapacity: undefined, ...a }).find((i) => i.role === 'transformer');
   ok(lbl3({})?.symbolId === 'tr-3w-yyd', '三巻線変圧器の記号になっていません');
-  ok(lbl3({ trCapacityW1: 300, trCapacityW2: 300, trCapacityW3: 100, trVoltage: '6600/210/3300V' })?.label.join('|') === '動力|Tr|3φ300/300/100kVA|6600/210/3300V', `三巻線変圧器の文字（3つとも）が違います（${lbl3({ trCapacityW1: 300, trCapacityW2: 300, trCapacityW3: 100, trVoltage: '6600/210/3300V' })?.label.join('|')}）`);
+  ok(lbl3({ trCapacityW1: 300, trCapacityW2: 300, trCapacityW3: 100, trVoltage: '6600/210/3300V' })?.label.join('|') === '動力|TR|3φ300/300/100kVA|6600/210/3300V', `三巻線変圧器の文字（3つとも）が違います（${lbl3({ trCapacityW1: 300, trCapacityW2: 300, trCapacityW3: 100, trVoltage: '6600/210/3300V' })?.label.join('|')}）`);
   ok(lbl3({ trCapacityW1: 300 })?.label.join('|').includes('3φ300kVA') === true, '三巻線変圧器の文字（一次だけ）が違います');
   ok(lbl3({ trCapacityW2: 200, trCapacityW3: 100 })?.label.join('|').includes('二次200kVA / 三次100kVA') === true, '三巻線変圧器の文字（二次・三次だけ）が違います');
-  ok(lbl3({ trVoltage: '6600/' })?.label.join('|') === '動力|Tr', '三巻線変圧器：電圧が「6600/」だけのとき、書かないはず');
+  ok(lbl3({ trVoltage: '6600/' })?.label.join('|') === '動力|TR', '三巻線変圧器：電圧が「6600/」だけのとき、書かないはず');
   // 容量の聞き方
   const shown = (a: Answers) => new Set(visibleQuestions(a, {}).map((q) => q.id));
   const mixedV = shown({ trUsage: '電灯・動力', trConnection: 'tr-vv' });
@@ -314,13 +314,13 @@ console.log('\n■ 変圧器の用途で、結線方式の選択肢を絞る／�
   // 図面の文字
   const lbl = (a: Answers) => buildComposition({ ...answers, transformerCount: 1, ...a }).find((i) => i.role === 'transformer')?.label ?? [];
   const m = lbl({ trUsage: '電灯・動力', trConnection: 'tr-vv', trCapacityLight: 30, trCapacityPower: 50, trVoltage: '6600/210-105V', trComposition: '' });
-  const wantM = ['Tr', '電灯 30kVA', '動力 50kVA', '6600/210-105V'];
+  const wantM = ['TR', '電灯 30kVA', '動力 50kVA', '6600/210-105V'];
   if (JSON.stringify(m) !== JSON.stringify(wantM)) fail(`電灯および動力のV結線の文字が違います（${m.join(' / ')}）`);
   else console.log(`  図面の文字（電灯および動力・V結線）：${m.join(' / ')}`);
   const only = lbl({ trUsage: '電灯・動力', trConnection: 'tr-vv', trCapacityLight: 30, trVoltage: '', trComposition: '' });
-  if (JSON.stringify(only) !== JSON.stringify(['Tr', '電灯 30kVA'])) fail(`動力が未入力のとき：${only.join(' / ')}`);
+  if (JSON.stringify(only) !== JSON.stringify(['TR', '電灯 30kVA'])) fail(`動力が未入力のとき：${only.join(' / ')}`);
   const lightV = lbl({ trUsage: '電灯', trConnection: 'tr-vv', trCapacity: 30, trCapacity2: 30, trVoltage: '', trComposition: '' });
-  if (JSON.stringify(lightV) !== JSON.stringify(['電灯', 'Tr', '1φ30kVA / 1φ30kVA'])) fail(`電灯のV結線の文字が、これまでと違います（${lightV.join(' / ')}）`);
+  if (JSON.stringify(lightV) !== JSON.stringify(['電灯', 'TR', '1φ30kVA / 1φ30kVA'])) fail(`電灯のV結線の文字が、これまでと違います（${lightV.join(' / ')}）`);
   else console.log(`  電灯のみのV結線の文字は、これまでどおり：${lightV.join(' / ')}`);
   const mixed3p = lbl({ trUsage: '電灯・動力', trConnection: 'tr-3p-dy', trCapacity: 300, trVoltage: '', trComposition: '' });
   console.log(`  電灯および動力の三相の文字：${mixed3p.join(' / ')}`);
@@ -545,7 +545,7 @@ console.log('\n■ 編集画面で記号を足したときの文字（定格電�
     ['PC（数字を入れたあと）', at('pc', { ratedCurrent: '100', fuseCurrent: '50' }), ['PC', '7200V', '100A', 'F:50A']],
     ['DS（足した直後）', at('ds', {}), ['DS', '7200V', 'A']],
     ['LBS（PF付）', at('lbs-pf', { ratedCurrent: '200', fuseSpec: '7200V G50A T40A' }), ['LBS', '7200V', '200A', 'PF×3', '7200V G50A T40A']],
-    ['変圧器（用途を選ぶと、日本語で書く）', at('tr-3p-dy', { usage: 'light', capacity: '100' }), ['電灯', 'Tr', '3φ100kVA']],
+    ['変圧器（用途を選ぶと、日本語で書く）', at('tr-3p-dy', { usage: 'light', capacity: '100' }), ['電灯', 'TR', '3φ100kVA']],
     ['CT（変流比が空なら、記号名だけ）', at('ct', {}), ['CT']],
     ['VT（変圧比は 6600/110V が最初から）', at('vt', {}), ['VT', '6600/110V']],
   ];

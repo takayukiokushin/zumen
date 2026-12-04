@@ -165,7 +165,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     autoValue: [{ value: '動力' }],
     allowFreeInput: true,
     ask: 'always',
-    help: '図面には「動力用 Tr」のように書く',
+    help: '図面には「動力用 TR」のように書く',
   },
   {
     id: 'auxTrConnection',

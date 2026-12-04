@@ -6,7 +6,7 @@ import { scaleSymbol } from '../scale.ts';
 
 /**
  * 変圧器の共通の形（縦に重なった2つの円）。
- * 見本図面（電灯Tr・V結線）に合わせ、上下の円を大きめに重ねている。
+ * 見本図面（電灯TR・V結線）に合わせ、上下の円を大きめに重ねている。
  */
 // 枠は主回路の記号と共通（CELL）。絵は枠の中で上下中央に置く。
 /**
@@ -89,8 +89,8 @@ const COMPOSITION: FieldDef = {
   help: '単相変圧器を組み合わせて構成する場合に記載する。例: 単相変圧器×3',
 };
 
-const TR_1P_LINES = ['{usage}', 'Tr', '1φ{capacity}kVA', '{voltage}'];
-const TR_3P_LINES = ['{usage}', 'Tr', '3φ{capacity}kVA', '{voltage}', '{composition}'];
+const TR_1P_LINES = ['{usage}', 'TR', '1φ{capacity}kVA', '{voltage}'];
+const TR_3P_LINES = ['{usage}', 'TR', '3φ{capacity}kVA', '{voltage}', '{composition}'];
 
 type Conn = 'y' | 'd';
 /**
@@ -106,7 +106,7 @@ const connMark = (conn: Conn, cy: number, dy: number): Shape[] =>
 /** 三相変圧器（結線方式違い）を1つの定義から生成する */
 const threePhase = (id: string, primary: Conn, secondary: Conn, label: string): SymbolDef => ({
   id,
-  abbr: 'Tr',
+  abbr: 'TR',
   labelLines: TR_3P_LINES,
   nameJa: `三相変圧器（${label}）`,
   category: 'transformer',
@@ -116,7 +116,7 @@ const threePhase = (id: string, primary: Conn, secondary: Conn, label: string): 
   ports: PORTS,
   fields: [USAGE, CAPACITY, VOLTAGE, COMPOSITION],
   status: 'confirmed',
-  statusNote: '三相変圧器の図記号はこの形でOK。円の大きさは見本図面（電灯Tr）に合わせました。',
+  statusNote: '三相変圧器の図記号はこの形でOK。円の大きさは見本図面（電灯TR）に合わせました。',
   note:
     label === 'Δ-Δ結線'
       ? '単相変圧器3台で構成するΔ-Δ結線も、専用の図記号を作らずこの記号を使い、構成欄に「単相変圧器×3」と記載する。'
@@ -181,7 +181,7 @@ const PORTS3 = [
 /** 三巻線変圧器（結線方式違い）を1つの定義から生成する。conns は一次・二次・三次の順 */
 const threeWinding = (id: string, conns: [Conn, Conn, Conn], label: string): SymbolDef => ({
   id,
-  abbr: 'Tr',
+  abbr: 'TR',
   nameJa: `三巻線変圧器（${label}）`,
   category: 'transformer',
   tags: ['変圧器', '三巻線', '3巻線', '三次巻線', label],
@@ -203,8 +203,8 @@ const threeWinding = (id: string, conns: [Conn, Conn, Conn], label: string): Sym
 
 const TR_SCOTT: SymbolDef = {
   id: 'tr-scott',
-  labelLines: ['Tr', '3φ{capacity}kVA', '{voltage}'],
-  abbr: 'Tr',
+  labelLines: ['TR', '3φ{capacity}kVA', '{voltage}'],
+  abbr: 'TR',
   nameJa: 'スコット変圧器',
   category: 'transformer',
   tags: ['変圧器', 'スコット', '単相三線', '低圧', '高圧'],
@@ -251,7 +251,7 @@ export const transformerSymbols: SymbolDef[] = [
      */
     id: 'tr-blank',
     labelLines: TR_3P_LINES,
-    abbr: 'Tr',
+    abbr: 'TR',
     nameJa: '変圧器（結線方式はこれから）',
     category: 'transformer',
     altOf: 'tr-3p-dy',
@@ -268,7 +268,7 @@ export const transformerSymbols: SymbolDef[] = [
   {
     id: 'tr-1p',
     labelLines: TR_1P_LINES,
-    abbr: 'Tr',
+    abbr: 'TR',
     nameJa: '単相変圧器（単相三線式）',
     category: 'transformer',
     tags: ['変圧器', '単相', '電灯', '単相三線'],
@@ -278,12 +278,12 @@ export const transformerSymbols: SymbolDef[] = [
     fields: [USAGE, CAPACITY, VOLTAGE],
     status: 'confirmed',
     statusNote: '見本図面のとおり。上の円は常に横線1本、下の円は二次側が三線式なので3本。',
-    note: '記載例「電灯 / Tr / 1φ200kVA / 6600/210-105V」。',
+    note: '記載例「電灯 / TR / 1φ200kVA / 6600/210-105V」。',
   },
   {
     id: 'tr-1p-2w',
     labelLines: TR_1P_LINES,
-    abbr: 'Tr',
+    abbr: 'TR',
     nameJa: '単相変圧器（単相2線式）',
     category: 'transformer',
     altOf: 'tr-1p',
@@ -302,8 +302,8 @@ export const transformerSymbols: SymbolDef[] = [
   threePhase('tr-3p-dy', 'd', 'y', 'Δ-Y結線'),
   {
     id: 'tr-vv',
-    labelLines: ['{usage}', 'Tr', '1φ{capacity1}kVA', '1φ{capacity2}kVA', '{voltage}', '{composition}'],
-    abbr: 'Tr',
+    labelLines: ['{usage}', 'TR', '1φ{capacity1}kVA', '1φ{capacity2}kVA', '{voltage}', '{composition}'],
+    abbr: 'TR',
     nameJa: '三相変圧器（V結線）',
     category: 'transformer',
     tags: ['変圧器', 'V結線', '単相2台'],
@@ -324,7 +324,7 @@ export const transformerSymbols: SymbolDef[] = [
   {
     id: 'tr-1p-parallel',
     labelLines: TR_1P_LINES,
-    abbr: 'Tr',
+    abbr: 'TR',
     nameJa: '単相変圧器 並行運転（倍容量）',
     category: 'transformer',
     tags: ['変圧器', '単相', '並行運転'],
@@ -357,7 +357,7 @@ export const transformerSymbols: SymbolDef[] = [
   TR_SCOTT_SMALL,
   {
     id: 'tr-3w',
-    abbr: 'Tr',
+    abbr: 'TR',
     nameJa: '三巻線変圧器',
     category: 'transformer',
     tags: ['変圧器', '三巻線', '3巻線', '三次巻線'],

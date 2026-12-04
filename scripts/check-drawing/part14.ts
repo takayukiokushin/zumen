@@ -88,9 +88,9 @@ console.log('\n■ 図面で直した内容を、入力に書き戻す');
   {
     const d0 = fresh();
     const t1 = sym(d0, 'transformer')!;
-    const r = writeBack(raw, edited(setLabel(d0, t1.id, ['動力', 'Tr', '約300kVA（仮）'])), toEff);
+    const r = writeBack(raw, edited(setLabel(d0, t1.id, ['動力', 'TR', '約300kVA（仮）'])), toEff);
     ok(r !== null && r.applied.length === 0 && r.answers.trCapacity === 300, '決まりに合わない文字を、入力に書き戻しています');
-    ok(sym(r!.doc, 'transformer')?.label.join('|') === '動力|Tr|約300kVA（仮）', '書き戻さなかった文字が、図面から消えています');
+    ok(sym(r!.doc, 'transformer')?.label.join('|') === '動力|TR|約300kVA（仮）', '書き戻さなかった文字が、図面から消えています');
     ok(r!.leftovers.some((l) => l.kind === 'relabel'), '書き戻さなかった文字が、「図面にだけ残るもの」に出ていません');
   }
 

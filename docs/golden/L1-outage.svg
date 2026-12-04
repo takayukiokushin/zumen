@@ -229,7 +229,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="-126" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="-126" dy="0">動力</tspan><tspan x="-126" dy="12.5">Tr</tspan><tspan x="-126" dy="12.5">3φ300kVA</tspan><tspan x="-126" dy="12.5">6600/440-254V</tspan></text>
+    <text x="-126" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="-126" dy="0">動力</tspan><tspan x="-126" dy="12.5">TR</tspan><tspan x="-126" dy="12.5">3φ300kVA</tspan><tspan x="-126" dy="12.5">6600/440-254V</tspan></text>
     <g transform="translate(-24 955)">
       <line x1="24" y1="0" x2="24" y2="4.5" stroke-width="1" />
       <circle cx="24" cy="22.5" r="18" fill="none" stroke-width="1" />
@@ -239,7 +239,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="34" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">動力</tspan><tspan x="34" dy="12.5">Tr</tspan><tspan x="34" dy="12.5">3φ300kVA</tspan><tspan x="34" dy="12.5">6600/440-254V</tspan></text>
+    <text x="34" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">動力</tspan><tspan x="34" dy="12.5">TR</tspan><tspan x="34" dy="12.5">3φ300kVA</tspan><tspan x="34" dy="12.5">6600/440-254V</tspan></text>
     <g transform="translate(136 955)">
       <line x1="24" y1="0" x2="24" y2="4.5" stroke-width="1" />
       <circle cx="24" cy="22.5" r="18" fill="none" stroke-width="1" />
@@ -249,7 +249,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="194" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="194" dy="0">動力</tspan><tspan x="194" dy="12.5">Tr</tspan><tspan x="194" dy="12.5">3φ300kVA</tspan><tspan x="194" dy="12.5">6600/440-254V</tspan></text>
+    <text x="194" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="194" dy="0">動力</tspan><tspan x="194" dy="12.5">TR</tspan><tspan x="194" dy="12.5">3φ300kVA</tspan><tspan x="194" dy="12.5">6600/440-254V</tspan></text>
     <rect x="-84" y="638" width="220" height="200" fill="none" stroke="#d40000" stroke-width="2" stroke-linejoin="miter" />
     <polygon points="-30,694 -21.51,694 0,715.51 21.51,694 30,694 30,702.49 8.49,724 30,745.51 30,754 21.51,754 0,732.49 -21.51,754 -30,754 -30,745.51 -8.49,724 -30,702.49" fill="#d40000" stroke="none" />
     <g transform="translate(0 688)" stroke="#d40000" fill="none" stroke-linecap="butt">

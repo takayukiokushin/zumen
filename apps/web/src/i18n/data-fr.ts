@@ -393,7 +393,7 @@ const data: Record<string, string> = {
   "補助変圧器の台数": "Nombre de transformateurs auxiliaires",
   "どの変圧器の低圧側につなぎますか？": "Du côté basse tension de quel transformateur est-il raccordé ?",
   "補助変圧器盤のMCCBを通して、その変圧器の低圧側からつなぐ": "Il est raccordé au côté basse tension de ce transformateur, par le MCCB du tableau du transformateur auxiliaire.",
-  "図面には「動力用 Tr」のように書く": "Le schéma indique par exemple 「動力用 Tr」.",
+  "図面には「動力用 TR」のように書く": "Le schéma indique par exemple 「動力用 TR」.",
   "決まっていなければ空のままでよい（円の中が空の記号で描く。勝手にΔやYは描かない）": "Si ce n’est pas défini, laissez vide (le symbole est dessiné avec un cercle vide ; ni Δ ni Y n’est ajouté de façon arbitraire).",
   "定格電圧（一次/二次）": "Tension nominale (primaire/secondaire)",
   "図面の記載例：550/220V": "Exemple sur le schéma : 550/220V",

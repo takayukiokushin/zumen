@@ -877,8 +877,8 @@ console.log('\n■ VT・CTの組／保護継電器／トリップコイル／補
   const tr1 = ax.find((i) => i.id === 'aux-tr-1');
   const tr2 = ax.find((i) => i.id === 'aux-tr-2');
   ok(mc1?.label.join('|') === '補助変圧器盤|MCCB400A', `補助変圧器盤のMCCBの文字が違います（${mc1?.label.join('|')}）`);
-  ok(tr1?.label.join('|') === '動力用 Tr|3φ150kVA|550/220V' && tr1.symbolId === 'tr-3p-dy', `補助変圧器の文字・記号が違います（${tr1?.label.join('|')}／${tr1?.symbolId}）`);
-  ok(tr2?.label.join('|') === '電灯用 Tr|1φ50kVA|210/105V' && tr2.symbolId === 'tr-1p', `2台目の補助変圧器が、その台の答えになっていません（${tr2?.label.join('|')}）`);
+  ok(tr1?.label.join('|') === '動力用 TR|3φ150kVA|550/220V' && tr1.symbolId === 'tr-3p-dy', `補助変圧器の文字・記号が違います（${tr1?.label.join('|')}／${tr1?.symbolId}）`);
+  ok(tr2?.label.join('|') === '電灯用 TR|1φ50kVA|210/105V' && tr2.symbolId === 'tr-1p', `2台目の補助変圧器が、その台の答えになっていません（${tr2?.label.join('|')}）`);
   ok(mc1?.props.transformer === '1' && ax.find((i) => i.id === 'aux-mccb-2')?.props.transformer === '2', '補助変圧器のつなぎ先（どの変圧器か）が違います');
   ok(mc1?.lane === 400 && tr1?.lane === 400 && tr2?.lane === 401, '補助変圧器の列（MCCBと補助変圧器が同じ列）が違います');
   ok(!buildComposition({ ...aux, auxTrCount: '0' }).some((i) => i.role.startsWith('aux-')), '補助変圧器0台なのに、描かれています');

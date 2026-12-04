@@ -399,7 +399,7 @@ const data: Record<string, string> = {
   "補助変圧器の台数": "Number of auxiliary transformers",
   "どの変圧器の低圧側につなぎますか？": "Which transformer's low-voltage side is it connected to?",
   "補助変圧器盤のMCCBを通して、その変圧器の低圧側からつなぐ": "It is connected from that transformer's low-voltage side through the MCCB of the auxiliary transformer panel",
-  "図面には「動力用 Tr」のように書く": "The drawing shows something like 「動力用 Tr」 (= Tr for power)",
+  "図面には「動力用 TR」のように書く": "The drawing shows something like 「動力用 TR」 (= TR for power)",
   "決まっていなければ空のままでよい（円の中が空の記号で描く。勝手にΔやYは描かない）": "If not decided, leave it blank (it is drawn as a symbol with an empty circle; Δ or Y is never drawn on its own)",
   "定格電圧（一次/二次）": "Rated voltage (primary / secondary)",
   "図面の記載例：550/220V": "Example on the drawing: 550/220V",

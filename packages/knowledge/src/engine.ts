@@ -645,7 +645,7 @@ export function withDerived(rawAnswers: Answers): Answers {
 
   // 補助変圧器。結線方式がまだ無いときは、円の中が空の記号を使う
   d.auxTrSymbol = answers.auxTrConnection ? String(answers.auxTrConnection) : 'tr-blank';
-  d.auxTrUsageLine = answers.auxTrUsage ? `${answers.auxTrUsage}用 Tr` : '補助変圧器';
+  d.auxTrUsageLine = answers.auxTrUsage ? `${answers.auxTrUsage}用 TR` : '補助変圧器';
   const auxPhase = String(answers.auxTrConnection ?? '').startsWith('tr-1p') || answers.auxTrConnection === 'tr-vv' ? '1φ' : '3φ';
   d.auxTrCapacityLine = answers.auxTrCapacity ? `${auxPhase}${answers.auxTrCapacity}kVA` : '';
 

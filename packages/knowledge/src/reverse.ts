@@ -12,10 +12,11 @@ const NUM = String.raw`\d+(?:\.\d+)?`;
 const COMPACT = new RegExp(String.raw`^(?:[13]φ)?(${NUM})(?:/(${NUM}))?(?:/(${NUM}))?kVA$`);
 const PART = new RegExp(String.raw`^(一次|二次|三次)(${NUM})kVA$`);
 
-/** 変圧器の文字（用途・Tr・容量・電圧・構成）を、答えに読み替える。読み取れない書き方のときは、null */
+/** 変圧器の文字（用途・TR・容量・電圧・構成）を、答えに読み替える。読み取れない書き方のときは、null */
 export function parseTransformerLabel(lines: string[], conn: string, unit: number): Answers | null {
   if (conn === 'tr-vv' || conn === 'tr-1p-parallel') return null;
-  const at = lines.indexOf('Tr');
+  // 以前の書き方（Tr）も、読み取れるようにしておく（手書き・古い文字）
+  const at = lines.indexOf('TR') >= 0 ? lines.indexOf('TR') : lines.indexOf('Tr');
   if (at < 0 || at > 1) return null;
   const k = (id: string) => indexedKey(id, unit);
   const out: Answers = { [k('trUsage')]: at === 1 ? lines[0] : undefined };

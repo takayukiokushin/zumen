@@ -230,7 +230,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="-126" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="-126" dy="0">動力</tspan><tspan x="-126" dy="12.5">Tr</tspan><tspan x="-126" dy="12.5">3φ300kVA</tspan><tspan x="-126" dy="12.5">6600/440-254V</tspan></text>
+    <text x="-126" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="-126" dy="0">動力</tspan><tspan x="-126" dy="12.5">TR</tspan><tspan x="-126" dy="12.5">3φ300kVA</tspan><tspan x="-126" dy="12.5">6600/440-254V</tspan></text>
     <g transform="translate(-24 955)">
       <line x1="24" y1="0" x2="24" y2="4.5" stroke-width="1" />
       <circle cx="24" cy="22.5" r="18" fill="none" stroke-width="1" />
@@ -240,7 +240,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="34" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">動力</tspan><tspan x="34" dy="12.5">Tr</tspan><tspan x="34" dy="12.5">3φ300kVA</tspan><tspan x="34" dy="12.5">6600/440-254V</tspan></text>
+    <text x="34" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">動力</tspan><tspan x="34" dy="12.5">TR</tspan><tspan x="34" dy="12.5">3φ300kVA</tspan><tspan x="34" dy="12.5">6600/440-254V</tspan></text>
     <g transform="translate(136 955)">
       <line x1="24" y1="0" x2="24" y2="4.5" stroke-width="1" />
       <circle cx="24" cy="22.5" r="18" fill="none" stroke-width="1" />
@@ -250,7 +250,7 @@
       <line x1="24" y1="54" x2="31.794" y2="58.5" stroke-width="1" />
       <line x1="24" y1="54" x2="16.206" y2="58.5" stroke-width="1" />
     </g>
-    <text x="194" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="194" dy="0">動力</tspan><tspan x="194" dy="12.5">Tr</tspan><tspan x="194" dy="12.5">3φ300kVA</tspan><tspan x="194" dy="12.5">6600/440-254V</tspan></text>
+    <text x="194" y="965" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="194" dy="0">動力</tspan><tspan x="194" dy="12.5">TR</tspan><tspan x="194" dy="12.5">3φ300kVA</tspan><tspan x="194" dy="12.5">6600/440-254V</tspan></text>
     <rect x="-84" y="708" width="100" height="90" fill="none" stroke="#d40000" stroke-width="2" stroke-linejoin="miter" />
     <rect x="56" y="708" width="100" height="90" fill="none" stroke="#d40000" stroke-width="2" stroke-linejoin="miter" />
     <path d="M 56 716.16 L 64.16 708 M 56 724.65 L 72.65 708 M 56 733.13 L 81.13 708 M 56 741.62 L 89.62 708 M 56 750.1 L 98.1 708 M 56 758.59 L 106.59 708 M 56 767.07 L 115.07 708 M 56 775.56 L 123.56 708 M 56 784.04 L 132.04 708 M 56 792.53 L 140.53 708 M 59.01 798 L 149.01 708 M 67.5 798 L 156 709.5 M 75.98 798 L 156 717.98 M 84.47 798 L 156 726.47 M 92.95 798 L 156 734.95 M 101.44 798 L 156 743.44 M 109.93 798 L 156 751.93 M 118.41 798 L 156 760.41 M 126.9 798 L 156 768.9 M 135.38 798 L 156 777.38 M 143.87 798 L 156 785.87 M 152.35 798 L 156 794.35" fill="none" stroke="#d40000" stroke-width="0.8" stroke-linecap="butt" />
