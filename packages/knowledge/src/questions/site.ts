@@ -1,5 +1,5 @@
 import type { Question } from './types.ts';
-import { NO_SECTIONALIZER_SPLIT, SPLIT_BOUNDARY } from './common.ts';
+import { NO_SECTIONALIZER_SPLIT, POLE_TOP, SPLIT_BOUNDARY } from './common.ts';
 
 /** 質問の定義：お客様・現場、引込元、責任分界点 */
 export const SITE_QUESTIONS: Question[] = [
@@ -105,6 +105,38 @@ export const SITE_QUESTIONS: Question[] = [
     help: '引込点・財産分界点・責任分界点が同じ地点なら「3点一致」',
   },
   {
+    // 3点不一致のとき：責任分界点が、主遮断装置の位置か。以前は、自動で主遮断装置の位置に引いていた（初期値「はい」＝以前と同じ）（第22弾）
+    id: 'boundarySafetyAtMain',
+    bothChoices: true,
+    group: 'boundary',
+    label: '責任分界点は主遮断装置ですか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: 'はい（主遮断装置の位置）' },
+      { value: 'no', label: 'いいえ（主遮断装置とは別の位置）' },
+    ],
+    defaultValue: 'yes',
+    showIf: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }] },
+    ask: 'ai-uncertain',
+    help: '責任分界点は、電力会社との協議で決まる。主遮断装置（LBS・VCB）の位置とは限らない。「いいえ」のときは、次の質問で位置を決める',
+  },
+  {
+    // 「いいえ」のとき：VCTの一次側・二次側・図面で任意に配置
+    id: 'boundarySafetyPos',
+    group: 'boundary',
+    label: '責任分界点は、どこですか？',
+    type: 'select',
+    options: [
+      { value: 'vct-primary', label: 'VCTの一次側（電源側）' },
+      { value: 'vct-secondary', label: 'VCTの二次側（負荷側）' },
+      { value: 'free', label: '図面に任意で配置' },
+    ],
+    showIf: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }, { key: 'boundarySafetyAtMain', eq: 'no' }] },
+    ask: 'always',
+    required: true,
+    help: 'VCTが2台のときは、「一次側」はいちばん上のVCTの電源側、「二次側」はいちばん下のVCTの負荷側。「図面に任意で配置」は、責任分界点の線を、どこにもつながない状態で図面に置くので、あとで、ドラッグで位置を決める',
+  },
+  {
     id: 'boundarySafetyDevice',
     group: 'boundary',
     label: '責任分界点は、LBSですか、VCBですか？',
@@ -117,7 +149,7 @@ export const SITE_QUESTIONS: Question[] = [
     // 未入力のときだけ聞く
     showIf: {
       // 電柱上の構成（主遮断装置が無い）では、LBSもVCBも無いので聞かない
-      all: [SPLIT_BOUNDARY, { not: { key: 'mainBreakerForm', in: ['cb', 'pfs', 'pole-top'] } }],
+      all: [SPLIT_BOUNDARY, { not: { key: 'mainBreakerForm', in: ['cb', 'pfs', 'pole-top'] } }, { not: { key: 'boundarySafetyAtMain', eq: 'no' } }],
     },
     ask: 'always',
     help: '3点不一致のときは、主遮断装置の図記号の中央に横線を引いて記載する。主遮断装置の形式を入力すれば、この質問は不要（CB形はVCB、PFS形はLBSに自動で決まる）',

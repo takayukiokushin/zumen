@@ -212,7 +212,12 @@ export function rebuildWithOverrides(
     if (!g || !w) continue;
     const dx = g.x + e.dx - w.x;
     const dy = g.y + e.dy - w.y;
-    if (dx !== 0 || dy !== 0) work = moveItem(work, id, dx, dy);
+    if (dx !== 0 || dy !== 0) work = moveItem(work, id, dx, dy, { noFollow: true });
+    // 責任分界点（VCTの一次側・二次側）：手で、VCTとは別の量だけ動かしてあったら、VCTについていくのをやめる（手で置いた位置を守る）
+    if (w.follow) {
+      const lead = ov.moved[sameName(w.follow)];
+      if (e.dx !== (lead?.dx ?? 0) || e.dy !== (lead?.dy ?? 0)) work = { ...work, items: work.items.map((it) => (it.kind === 'symbol' && it.id === id ? { ...it, follow: undefined } : it)) };
+    }
   }
   // 新しく増えた機器（入力で足した機器）：手で直した内容の記録が無いので、作り直した、元の位置に置かれる。
   // 縮小・拡大や手の移動で、まわりの機器が動いていると、そこだけ取り残されて、重なる・離れすぎる。

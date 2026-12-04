@@ -890,6 +890,8 @@ export interface PlacedItem {
   separate?: boolean;
   /** 位置の答え（CT：primary／secondary／after-vt）。並びに使う */
   pos?: string;
+  /** 図面で、この記号の動きについていく相手の記号のID（責任分界点が、VCTの一次側・二次側のとき。VCTを動かすと、一緒に動く） */
+  followId?: string;
   /** つながる先の答え（継電器：ct-1・vt-2・none）。並びとつなぎ方に使う */
   ref?: string;
   /** つなぎ元の記号の文字を、つなぐ線の下へ動かす（VTの右の端に、継電器をつなぐとき） */
@@ -1673,7 +1675,7 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
   // 区分開閉器なし＋電力会社のケーブルのときは、VCTを主遮断装置より下には置けない（古い案件に、その位置が残っていても、「ケーブルの次」として描く）
   const vctTap = String(answers.vctTap ?? 'cable');
   const vctAt = evaluate(PROPERTY_AT_DS, answers) && (VCT_BELOW_BREAKER as readonly string[]).includes(vctTap) ? 'cable' : vctTap;
-  return placeVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), vctAt);
+  return placeBoundaryAtVct(placeVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), vctAt));
 }
 
 
@@ -2085,6 +2087,23 @@ export function inputNotices(view: Answers, all?: Answers): InputNotice[] {
     }
   }
   return out;
+}
+
+/**
+ * 責任分界点（主遮断装置の位置でないとき）を、VCTの前後に置く（第22弾）。
+ *   一次側：いちばん上のVCTの上。二次側：いちばん下のVCTの下。VCTを動かしたら、ついていく（followId）。
+ *   VCTが見つからないとき（まだ答えていないなど）は、図面に任意で配置として、浮かせて置く。
+ */
+function placeBoundaryAtVct(items: PlacedItem[]): PlacedItem[] {
+  const b = items.find((i) => i.role === 'boundary-safety-vct');
+  if (!b) return items;
+  const isVct = (i: PlacedItem) => i.role === 'vct-pole' || i.role === 'vct-indoor';
+  const rest = items.filter((i) => i !== b);
+  const first = rest.findIndex(isVct);
+  const last = rest.reduce((m, i, k) => (isVct(i) ? k : m), -1);
+  if (first < 0) return [...rest, { ...b, kind: 'free', pos: undefined }];
+  if (b.pos === 'vct-secondary') return [...rest.slice(0, last + 1), { ...b, followId: rest[last]!.id }, ...rest.slice(last + 1)];
+  return [...rest.slice(0, first), { ...b, followId: rest[first]!.id }, ...rest.slice(first)];
 }
 
 /**

@@ -31,6 +31,8 @@ export interface DocSymbol {
   label: string[];
   /** 線をつながず、浮かせて置いた記号（「図面に任意で配置」など）。線がつながるまで、画面に「未接続」の注意を出す */
   free?: boolean;
+  /** この記号の動きについていく相手の記号のID（責任分界点が、VCTの一次側・二次側のとき。相手を動かすと、一緒に動く。手で動かすと、外れる） */
+  follow?: string;
   /**
    * 図面の上で決めた幅・高さ（外箱・エリアの区分枠のように、大きさを変えられる記号だけ）。
    * 無ければ、記号定義の大きさ
@@ -403,6 +405,7 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
       ...(s.w !== undefined ? { w: s.w } : {}),
       ...(s.h !== undefined ? { h: s.h } : {}),
       ...(s.free ? { free: true } : {}),
+      ...(s.follow ? { follow: s.follow } : {}),
       label: s.label,
       labelDx: s.labelAt.x - s.x,
       labelDy: s.labelAt.y - s.y,
@@ -425,6 +428,12 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
 
 /** 線の端がこの距離より近ければ「その接続点につないだ」とみなす */
 const ATTACH_RADIUS = 6;
+
+/** 「図面に任意で配置」の責任分界点（free）のうち、まだ、主回路の線の上に置いていない（どの線もつながっていない）ものの id（第22弾） */
+export const BOUNDARY_FREE_ID = 'boundary-safety-free';
+export function unsetBoundary(doc: Doc): string[] {
+  return unconnectedFree(doc).filter((id) => id === BOUNDARY_FREE_ID);
+}
 
 /**
  * 「図面に任意で配置」で浮かせて置いた記号（free）のうち、まだ、どの線もつながっていないもの（第21弾 項目28）。
@@ -1007,12 +1016,18 @@ function shiftItem(doc: Doc, id: string, dx: number, dy: number): { doc: Doc; wi
   return { doc: moved, wire: target.kind === 'wire', covered: moving, wires: follow.wires };
 }
 
-export const moveItem = (doc: Doc, id: string, dx: number, dy: number): Doc => {
+export const moveItem = (doc: Doc, id: string, dx: number, dy: number, opts: { noFollow?: boolean } = {}): Doc => {
   if (dx === 0 && dy === 0) return doc;
   const r = shiftItem(doc, id, dx, dy);
   if (r.doc === doc) return doc;
+  let cur = r.doc;
+  if (!opts.noFollow) {
+    // 責任分界点（VCTの一次側・二次側）は、相手のVCTについていく。手で動かしたものは、ついていくのをやめる（第22弾）
+    cur = { ...cur, items: cur.items.map((i) => (i.kind === 'symbol' && i.id === id && i.follow ? { ...i, follow: undefined } : i)) };
+    for (const f of cur.items) if (f.kind === 'symbol' && f.follow === id) cur = shiftItem(cur, f.id, dx, dy).doc;
+  }
   // 線を動かしたときだけ、行き先の接続点に結び直す
-  return r.wire ? tidyDoc(r.doc) : applyAnchors(r.doc);
+  return r.wire ? tidyDoc(cur) : applyAnchors(cur);
 };
 
 /**
@@ -1048,6 +1063,13 @@ export const moveItems = (doc: Doc, ids: string[], dx: number, dy: number): Doc 
       it.kind === 'wire' && picked.has(it.id) && !doneWires.has(it.id) ? { ...it, x1: it.x1 + dx, y1: it.y1 + dy, x2: it.x2 + dx, y2: it.y2 + dy } : it,
     ),
   };
+  // 責任分界点（VCTの一次側・二次側）：相手のVCTだけを動かしたときは、ついていく。自分だけを動かしたときは、ついていくのをやめる
+  for (const f of [...cur.items]) {
+    if (f.kind !== 'symbol' || !f.follow) continue;
+    const leaderMoved = picked.has(f.follow);
+    if (picked.has(f.id) && !leaderMoved) cur = { ...cur, items: cur.items.map((i) => (i.id === f.id && i.kind === 'symbol' ? { ...i, follow: undefined } : i)) };
+    else if (!picked.has(f.id) && leaderMoved) cur = shiftItem(cur, f.id, dx, dy).doc;
+  }
   return applyAnchors(cur);
 };
 

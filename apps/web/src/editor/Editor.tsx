@@ -34,7 +34,7 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -340,6 +340,11 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   /** レイヤーを切り替える。選んでいた要素や、線を引くモードは、いったんやめる */
   /** 「元の図面が変わっています」を、もう知らせたレイヤー（開くたびに出さないため） */
   const reviewShown = useRef(new Set<string>());
+  /** 印刷する。責任分界点を「図面に任意で配置」にしていて、まだ位置を決めていないときは、先に確認する（第22弾） */
+  const printNow = async () => {
+    if (unsetBoundary(doc).length > 0 && !(await ask({ title: t('boundary.printConfirm.title'), message: [t('boundary.printConfirm.msg')], confirmLabel: t('boundary.printConfirm.go') }))) return;
+    window.print();
+  };
   const selectLayer = (id: string | null) => {
     // 元の図面が変わっていて、まだ確認していないレイヤーを開くとき：一度だけ、知らせる（帯は、「確認した」を押すまで残る）
     if (id !== null && !viewOnly && layerNeedsReview(docRef.current, id)) {
@@ -1201,7 +1206,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               >
                 {t('editor.sheetOpen')}
               </button>
-              <button type="button" onClick={() => window.print()}>
+              <button type="button" onClick={() => void printNow()}>
                 {t('editor.print')}
               </button>
             </div>

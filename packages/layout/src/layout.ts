@@ -40,6 +40,8 @@ export interface PlacedSymbol {
   labelAt: { x: number; y: number; anchor: 'start' | 'middle' | 'end' };
   /** 「図面に任意で配置」で、線をつながず、浮かせて置いた記号（図面の画面に「未接続」の注意を出す）。印刷には出さない */
   free?: boolean;
+  /** 図面で、この記号の動きについていく相手の記号のID（責任分界点が、VCTの一次側・二次側のとき） */
+  follow?: string;
 }
 
 export interface Wire {
@@ -236,6 +238,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       y: yy,
       rotate,
       label: item.label,
+      ...(item.followId ? { follow: item.followId } : {}),
       labelAt: (() => {
         // 回していない記号は、本体の枠（labelBody）の真横に、枠の上の辺へ文字の上端をそろえる
         const o = rotate === 0 ? sideLabelOrigin(def, labelSide, LABEL_GAP, LABEL_ASCENT) : null;

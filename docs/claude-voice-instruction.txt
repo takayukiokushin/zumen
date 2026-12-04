@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vgibfbx",
+  "version": "v1bv7ftg",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vgibfbx）
+# 項目の一覧（版：v1bv7ftg）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -204,6 +204,8 @@
 
 【責任分界点】
 - boundaryPattern：3点一致ですか｜coincident=はい（3点一致） ／ split=いいえ（3点不一致）
+- boundarySafetyAtMain：責任分界点は主遮断装置ですか｜yes/no｜条件：(boundaryPattern=split または sectionalizer=none)
+- boundarySafetyPos：責任分界点は、どこですか｜vct-primary=VCTの一次側（電源側） ／ vct-secondary=VCTの二次側（負荷側） ／ free=図面に任意で配置｜条件：(boundaryPattern=split または sectionalizer=none) かつ boundarySafetyAtMain=no
 - boundarySafetyDevice：責任分界点は、LBSですか、VCBですか｜lbs=LBS ／ vcb=VCB｜条件：(boundaryPattern=split または sectionalizer=none)
 
 【区分開閉器】

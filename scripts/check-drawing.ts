@@ -55,6 +55,7 @@ import './check-drawing/part45.ts';
 import './check-drawing/part46.ts';
 import './check-drawing/part47.ts';
 import './check-drawing/part48.ts';
+import './check-drawing/part49.ts';
 
 console.log(state.failed === 0 ? '\n✓ すべて確認できました' : `\n✗ ${state.failed}件の問題があります`);
 process.exit(state.failed === 0 ? 0 : 1);

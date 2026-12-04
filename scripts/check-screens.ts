@@ -1139,6 +1139,80 @@ try {
     }
     await ctx.close();
   }
+  // 責任分界点を「図面に任意で配置」にして、まだ置いていないとき：画面に「責任分界点の位置が未設定です」。印刷の前に確認が出る（第22弾 段階1）
+  {
+    const ansB = dropHiddenChoices({
+      ...answersSpread, areaCount: '1', transformerCount: 1, hasCapacitor: 'no', hasPv: 'no', boundaryPattern: 'split', mainBreakerForm: 'cb',
+      boundarySafetyAtMain: 'no', boundarySafetyPos: 'free', vctLocation: 'indoor', vctCount: '1', vctTap: 'cable',
+    } as typeof answersSpread);
+    const effB = effectiveAnswers(ansB);
+    const compB = buildComposition(effB);
+    const basisB = digest(JSON.stringify(compB.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])));
+    const drawingB = { ...fromLayout(layout(compB, effB), basisB), edited: true };
+    const createdB = (await (await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '分界点の検査', answers: ansB }) })).json()) as { id: string; updatedAt: string };
+    await fetch(`${base}/api/projects/${createdB.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '分界点の検査', answers: ansB, drawing: drawingB, baseUpdatedAt: createdB.updatedAt, force: true }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '分界点の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await sleep(1500);
+      const texts = await page.locator('.unconn-text').allTextContents();
+      if (!texts.some((t: string) => t.includes('責任分界点の位置が未設定です'))) {
+        failed++;
+        problems.push(`責任分界点（任意配置）：画面に「責任分界点の位置が未設定です」が出ません（${texts.join('／')}）`);
+      } else {
+        await page.evaluate(() => {
+          (window as unknown as { __printed: number }).__printed = 0;
+          window.print = () => {
+            (window as unknown as { __printed: number }).__printed++;
+          };
+        });
+        const printed = () => page.evaluate(() => (window as unknown as { __printed: number }).__printed);
+        await page.locator('button', { hasText: /印刷実行/ }).first().click({ timeout: 2000, force: true });
+        await sleep(500);
+        const dlg = (await page.locator('.modal').first().textContent().catch(() => '')) ?? '';
+        if (!dlg.includes('責任分界点の位置が未設定です') || (await printed()) !== 0) {
+          failed++;
+          problems.push('責任分界点（任意配置）：印刷の前に、確認が出ません');
+        } else {
+          await page.locator('.modal button', { hasText: /キャンセル|Cancel/ }).first().click({ timeout: 2000, force: true });
+          await sleep(300);
+          const afterCancel = await printed();
+          await page.locator('button', { hasText: /印刷実行/ }).first().click({ timeout: 2000, force: true });
+          await sleep(400);
+          await page.locator('.modal button', { hasText: /このまま印刷する/ }).first().click({ timeout: 2000, force: true });
+          await sleep(300);
+          if (afterCancel !== 0 || (await printed()) !== 1) {
+            failed++;
+            problems.push(`責任分界点（任意配置）：確認の「キャンセル」で止まらない、または「このまま印刷する」で印刷されません（${afterCancel}・${await printed()}）`);
+          }
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`責任分界点（任意配置）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
   // スケッチを読み取ったあと、未回答の必須項目は、エリアごとにまとまり、「全○問中○問」が出る。複数エリアは、1か所目だけ開く（第18弾 E-①）
   // （AI には頼まず、読み取りの返事を、画面に差し込んで試す）
   {

@@ -632,6 +632,30 @@ export const UPSTREAM: Placement[] = [
     props: { location: 'vctLocation' },
     note: 'PFS形ならケーブルとLBSの間、CB形ならケーブルとDSの間に入る',
   },
+  /*
+   * 責任分界点が、主遮断装置の位置でないとき（「責任分界点は主遮断装置ですか？」が「いいえ」。第22弾）。
+   *   VCTの一次側・二次側：責任分界点の線を、VCTの真上（いちばん上のVCTの上）・真下（いちばん下のVCTの下）に引く。VCTを動かしたら、ついていく
+   *   図面に任意で配置：線をつながず、図面の下に置く。あとで、ドラッグで位置を決める（決めるまでは、画面に「未設定」の注意）
+   */
+  {
+    role: 'boundary-safety-vct',
+    labelSide: 'left',
+    symbolId: 'boundary-both',
+    kind: 'series',
+    posFrom: 'boundarySafetyPos',
+    when: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }, { key: 'boundarySafetyAtMain', eq: 'no' }, { key: 'boundarySafetyPos', in: ['vct-primary', 'vct-secondary'] }] },
+    labelTemplate: ['責任分界点'],
+    note: '責任分界点（主遮断装置の位置でないとき）。VCTの一次側・二次側。位置は、engine が、VCTの前後に置く',
+  },
+  {
+    role: 'boundary-safety-free',
+    labelSide: 'left',
+    symbolId: 'boundary-both',
+    kind: 'free',
+    when: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }, { key: 'boundarySafetyAtMain', eq: 'no' }, { key: 'boundarySafetyPos', eq: 'free' }] },
+    labelTemplate: ['責任分界点'],
+    note: '責任分界点（図面に任意で配置）。どこにもつながず、図面の下に置く。ドラッグで、主回路の線の上に置く',
+  },
 ];
 
 /**
@@ -827,6 +851,8 @@ export const DOWNSTREAM: Placement[] = [
     when: {
       all: [
         SPLIT_BOUNDARY,
+        // 責任分界点が、主遮断装置の位置でないとき（「責任分界点は主遮断装置ですか？」が「いいえ」）は、ここには引かない（第22弾）
+        { not: { key: 'boundarySafetyAtMain', eq: 'no' } },
         {
           any: [
             { key: 'mainBreakerForm', eq: 'cb' },

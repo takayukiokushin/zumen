@@ -5,7 +5,7 @@ import { LABEL_FONT, LABEL_LINE, SHEET_MARGIN, clampTextSize, SHEET_PAD, layoutT
 import type { Orientation, PaperSize, TitleBlock } from '@zumen/layout';
 import type { Doc, DocItem, DocSymbol, DocText, DocWire } from './doc.ts';
 import { cableViolations } from './hvCable.ts';
-import { applyAnchors, isHorizontal, isVertical, defOf, descendantsOf, docBounds, groupOf, groupRootOf, linkWires, makeWire, moveItem, nearestPort, outwardOf, portsOf, refreshFans, standardLabelOffset } from './doc.ts';
+import { BOUNDARY_FREE_ID, applyAnchors, isHorizontal, isVertical, defOf, descendantsOf, docBounds, groupOf, groupRootOf, linkWires, makeWire, moveItem, nearestPort, outwardOf, portsOf, refreshFans, standardLabelOffset } from './doc.ts';
 
 /**
  * 図面全体を見まわして、おかしなところを直す。
@@ -561,7 +561,8 @@ function shiftBelow(doc: Doc, lo: number, hi: number, shift: number): Doc {
     ...doc,
     items: doc.items.map((it): DocItem => {
       if (it.kind === 'wire') return { ...it, y1: up(it.y1), y2: up(it.y2) };
-      if (it.kind === 'symbol') return drawnBox(it).y0 >= hi - 0.5 ? { ...it, y: it.y - shift } : it;
+      // 「図面に任意で配置」の責任分界点は、手で置く位置を、勝手に動かさない（第22弾）
+      if (it.kind === 'symbol') return it.id !== BOUNDARY_FREE_ID && drawnBox(it).y0 >= hi - 0.5 ? { ...it, y: it.y - shift } : it;
       if (it.kind === 'text') return textBox(it.x, it.y, it.lines, it.anchor, clampTextSize(it.size)).y0 >= hi - 0.5 ? { ...it, y: it.y - shift } : it;
       return it.y >= hi - 0.5 ? { ...it, y: it.y - shift } : it;
     }),
@@ -598,6 +599,8 @@ function balanceBands(doc: Doc): { doc: Doc; fixed: number } {
 function contentBoxes(doc: Doc, joinLabels = false, skipCables = false): Box[] {
   const boxes: Box[] = [];
   for (const it of doc.items) {
+    // 「図面に任意で配置」の責任分界点は、図面の中身として数えない（手で置く位置なので、まわりの間隔の計算に使わない）
+    if (it.kind === 'symbol' && it.id === BOUNDARY_FREE_ID) continue;
     if (it.kind === 'symbol') {
       const body = drawnBox(it);
       if (it.label.length === 0) {
