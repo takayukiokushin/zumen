@@ -1561,6 +1561,98 @@ const AREA_GAP = 172;
 const FRAME_PAD = 16;
 /** 分岐の位置から、主回路の端子の前後に空ける距離 */
 const TAP_OFFSET = 8;
+/**
+ * 母線連絡の遮断器を、A系の母線の右はし（xa）と、B系の母線の左はし（xb）のあいだ（高さ y）に、横向きに置いて、線でつなぐ（第23弾）。
+ *   ・2個：A系側の遮断器（×印が左＝A系の母線の側）と、B系側の遮断器（×印が右＝B系の母線の側）。2台のあいだは、電線か、ケーブル（端末が向かい合う）
+ *   ・1個だけ（single）：遮断器を1台。×印は、常用系統（A系）の側
+ * 置く位置は、2つの母線の真ん中。遮断器の文字は、遮断器の下に書く
+ */
+/** 母線連絡（遮断器・つなぎ）が、横に並んだときの、全体の長さ。2つのエリアのあいだの広さを決めるのに使う */
+function busTieSpan(allItems: PlacedItem[], single: boolean): number {
+  const tieA = allItems.find((i) => i.kind === 'tie' && i.role === 'bus-tie');
+  const defA = tieA ? findSymbol(tieA.symbolId) : undefined;
+  if (!tieA || !defA) return 0;
+  if (single) return defA.box.h;
+  const tieB = allItems.find((i) => i.kind === 'tie' && i.role === 'a2:bus-tie');
+  const defB = tieB ? findSymbol(tieB.symbolId) : undefined;
+  const hasHeads = allItems.some((i) => i.kind === 'tie' && i.role === 'bus-tie-cable') && allItems.some((i) => i.kind === 'tie' && i.role === 'a2:bus-tie-cable');
+  const headLen = hasHeads ? getSymbol('cable-head').box.h : 0;
+  return defA.box.h + (hasHeads ? headLen * 2 + 16 : 24) + (defB?.box.h ?? 0);
+}
+
+function placeBusTie(
+  allItems: PlacedItem[],
+  symbols: PlacedSymbol[],
+  wires: Wire[],
+  at: { xa: number; xb: number; y: number },
+  single: boolean,
+): void {
+  const tieA = allItems.find((i) => i.kind === 'tie' && i.role === 'bus-tie');
+  const tieB = allItems.find((i) => i.kind === 'tie' && i.role === 'a2:bus-tie');
+  const defA = tieA ? findSymbol(tieA.symbolId) : undefined;
+  if (!tieA || !defA) return;
+  const defB = tieB ? findSymbol(tieB.symbolId) : undefined;
+  const headA = allItems.find((i) => i.kind === 'tie' && i.role === 'bus-tie-cable');
+  const headB = allItems.find((i) => i.kind === 'tie' && i.role === 'a2:bus-tie-cable');
+  const defH = headA ? findSymbol(headA.symbolId) : undefined;
+  const cable = !single && !!headA && !!headB && !!defH;
+  const { xa, xb, y } = at;
+  /** 遮断器・端末の長さ（横向きに置くので、記号の高さ） */
+  const lenA = defA.box.h;
+  const lenB = !single && defB ? defB.box.h : 0;
+  const headLen = cable && defH ? defH.box.h : 0;
+  const CABLE_RUN = 16;
+  const joint = single ? 0 : cable ? headLen * 2 + CABLE_RUN : 24;
+  const total = lenA + joint + lenB;
+  let x = (xa + xb) / 2 - total / 2;
+  /** 回した記号を、中心（cx, y）に置く。接続点（左右の端の位置）を返す */
+  const put = (item: PlacedItem, def: SymbolDef, rot: number, cx: number, label: boolean) => {
+    const rb = rotatedBox(def.box, rot);
+    const sx = cx - rb.dx - rb.w / 2;
+    const sy = y - rb.dy - rb.h / 2;
+    symbols.push({
+      id: item.id,
+      role: item.role,
+      symbolId: item.symbolId,
+      x: sx,
+      y: sy,
+      rotate: rot,
+      label: label ? item.label : [],
+      labelAt: { x: cx, y: y + rb.h / 2 + 12, anchor: 'middle' },
+    });
+    const pt = (id: string): number => {
+      const p = def.ports.find((q) => q.id === id) ?? def.ports[0]!;
+      return sx + rotatedPort(def.box, p.x, p.y, rot)[0];
+    };
+    return { inX: pt('in'), outX: pt('out') };
+  };
+  const wire = (x1: number, x2: number) => {
+    if (Math.abs(x2 - x1) > 0.01) wires.push({ x1, y1: y, x2, y2: y });
+  };
+  // A系側の遮断器：×印（上の端＝入口）が、左（A系の母線の側）。270°回すと、上が左になる
+  const a = put(tieA, defA, 270, x + lenA / 2, true);
+  wire(xa, a.inX);
+  x += lenA;
+  if (single || !tieB || !defB) {
+    wire(a.outX, xb);
+    return;
+  }
+  // 2個：あいだを、電線かケーブルでつなぐ。B系側の遮断器は、×印（入口）が右（B系の母線の側）。90°回すと、上が右になる
+  if (cable && defH && headA && headB) {
+    const h1 = put(headA, defH, 270, x + headLen / 2, false);
+    wire(a.outX, h1.inX);
+    const h2 = put(headB, defH, 90, x + joint - headLen / 2, false);
+    wire(h1.outX, h2.outX);
+    const b = put(tieB, defB, 90, x + joint + lenB / 2, true);
+    wire(h2.inX, b.outX);
+    wire(b.inX, xb);
+  } else {
+    const b = put(tieB, defB, 90, x + joint + lenB / 2, true);
+    wire(a.outX, b.outX);
+    wire(b.inX, xb);
+  }
+}
+
 /** 2回線受電（形B）：切替用LBSの出口から、2本が合流する高さまでの距離 */
 const MERGE_DROP = 10;
 /** 2回線受電（形C）：直前の機器の出口から、合流点までの距離 */
@@ -1636,7 +1728,7 @@ interface RowsMeasure {
  */
 function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'levels'): DrawingLayout {
   const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
-  if (areaNos.length <= 1) return layoutArea(allItems.filter((i) => i.kind !== 'link' && i.kind !== 'sendout'), answers);
+  if (areaNos.length <= 1) return layoutArea(allItems.filter((i) => i.kind !== 'link' && i.kind !== 'sendout' && i.kind !== 'tie'), answers);
   /** 並べ方（auto：番号順・折り返し。levels：つなぎ元の真下の段に、つなぎ先を置く）ごとに、段の間の広さを、測って合わせる */
   const run = (mode: 'auto' | 'levels'): { drawing: DrawingLayout; rows: number; rowOf: number[] } | null => {
     let plan: RowsInput | undefined;
@@ -1710,7 +1802,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const strip = (r: string) => (n > 0 && r.startsWith(prefix) ? r.slice(prefix.length) : r);
     const mine = allItems.filter((i) => (i.area ?? 0) === n);
     const items = mine
-      .filter((i) => i.kind !== 'link' && i.kind !== 'sendout')
+      .filter((i) => i.kind !== 'link' && i.kind !== 'sendout' && i.kind !== 'tie')
       .map((i) => (n === 0 ? i : { ...i, id: strip(i.id), role: strip(i.role), parent: i.parent ? strip(i.parent) : undefined, attachTo: i.attachTo ? strip(i.attachTo) : undefined, connectFrom: i.connectFrom?.map(strip), ...(i.feedFrom ? { feedFrom: strip(i.feedFrom) } : {}) }));
     const result = layoutArea(items, answers);
     // 役割の名前・IDは、エリアの番号つきに戻す
@@ -2009,6 +2101,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   };
   /** エリアの手前（左）のすきまの広さ。そのエリアの左のエリアから出る線の幹と、送り出しの開閉器の並びが入る広さ */
   const gapAfter = (a: number): number => {
+    // 2回線受電で、母線連絡の遮断器を、A系とB系のあいだに横向きに置くとき：遮断器が、エリアの枠に、かからない広さ
+    if (a === 0 && dualJoin && !dualB && !dualC && String(answers.dualBus ?? 'split') !== 'common') {
+      return Math.max(AREA_GAP, busTieSpan(allItems, String(answers.busTieCount ?? '2') === '1') + 2 * (FRAME_PAD + 40));
+    }
     const mine = trunks.filter((x) => x.from === a);
     if (mine.length === 0) return AREA_GAP;
     if (stackedArea(a)) {
@@ -2088,13 +2184,6 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   if (dualJoin) {
     const A = moved[0]!;
     const B = moved[1]!;
-    const tie = (m: Moved) => {
-      const o = m.part.result.taps.devOut;
-      const e = o?.['bus-tie-cable:0'] ?? o?.['bus-tie:0'];
-      return e ? { x: e.x + m.dx, y: e.y + m.dy } : undefined;
-    };
-    const ta = tie(A);
-    const tb = tie(B);
     if (dualC) {
       // 形C：A系・B系の線は、合流点の高さで、横にそろう。B系の縦線の下端（合流点）から、A系の縦線まで、横の線で合流する
       const ja = A.part.result.taps.junction!;
@@ -2110,13 +2199,15 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const ym = la.y + A.dy + MERGE_DROP;
       wires.push({ x1: xb, y1: y0, x2: xb, y2: ym });
       wires.push({ x1: xb, y1: ym, x2: xa, y2: ym });
-    } else if (ta && tb) {
-      wires.push({ x1: ta.x, y1: ta.y, x2: tb.x, y2: ta.y });
-      if (Math.abs(tb.y - ta.y) > 0.5) wires.push({ x1: tb.x, y1: ta.y, x2: tb.x, y2: tb.y });
-    } else if (!ta && !tb && String(answers.dualBus ?? 'split') === 'common') {
+    } else if (String(answers.dualBus ?? 'split') === 'common') {
       const ba = A.part.result.taps.bus!;
       const bb = B.part.result.taps.bus!;
       wires.push({ x1: ba.x + A.dx, y1: ba.y + A.dy, x2: bb.xl + B.dx, y2: ba.y + A.dy });
+    } else {
+      // 母線連絡：A系の母線の右はしと、B系の母線の左はしのあいだに、遮断器を、横向きに置く（×印は、母線の側）
+      const ba = A.part.result.taps.bus!;
+      const bb = B.part.result.taps.bus!;
+      placeBusTie(allItems, symbols, wires, { xa: ba.x + A.dx, xb: bb.xl + B.dx, y: ba.y + A.dy }, String(answers.busTieCount ?? '2') === '1');
     }
   }
 

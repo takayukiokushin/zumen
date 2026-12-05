@@ -151,7 +151,12 @@ export type PlacementKind =
    * 記号の無い、線の合流点。主回路の縦線の、この高さで、ほかの系の線が横から合流する（2回線受電の形C）。
    * 主回路の縦線を、少し下へのばして、その高さを覚える。symbolId は、使わない（何でもよい）
    */
-  | 'junction';
+  | 'junction'
+  /**
+   * 母線連絡の遮断器・ケーブル端末（2回線受電で、母線を分けるとき）。エリアの中には置かず、A系・B系の母線のあいだに、
+   * 横向きに置く（layout が、2つのエリアを並べたあとで、置く）。縦の列には、入らない
+   */
+  | 'tie';
 
 export interface Placement {
   role: string;
@@ -1175,28 +1180,25 @@ export const SENDOUT: Placement[] = [
 ];
 
 /**
- * 母線連絡（2回線受電で、母線をA系・B系に分けるとき。第22弾 段階3）。
- * 各系の母線から、下へ並列にぶら下がる VCB（A系は52AB1・B系は52AB2を想定）。2台の下を、線（ケーブルのときは、端末を付けて）でつなぐ。
- * A系は、母線のいちばん右の列、B系は、いちばん左の列に置く（2つが向かい合う）。つなぐ線は、layout が引く
+ * 母線連絡（2回線受電で、母線をA系・B系に分けるとき）。A系の母線とB系の母線のあいだに、遮断器を**横向き**に置く（第23弾）。
+ *   ・2個（既定）：A系側の遮断器（×印が左＝A系の母線の側）とB系側の遮断器（×印が右＝B系の母線の側）。2台のあいだを、電線かケーブルでつなぐ
+ *   ・1個だけ：遮断器を1台。×印は、常用系統（A系）の側
+ * 置く位置・向きは、layout が決める（kind が tie の機器は、エリアの縦の列には入らない）
  */
 export const BUS_TIE: Placement[] = [
   {
     role: 'bus-tie',
     symbolId: '{busTieSymbol}',
-    kind: 'parallel',
-    row: ROW.up1,
-    repeatCountKey: 'busTieCount',
+    kind: 'tie',
     labelTemplate: ['VCB', '{vcbRating}'],
-    note: '母線連絡のVCB。2回線受電で、母線を分けるとき、各系の母線から下へぶら下げる',
+    note: '母線連絡の遮断器。A系の母線とB系の母線のあいだに、横向きに置く',
   },
   {
     role: 'bus-tie-cable',
     symbolId: 'cable-head',
-    kind: 'parallel',
-    row: ROW.cableS,
-    repeatCountKey: 'busTieCount',
+    kind: 'tie',
     when: { key: 'busTieLink', eq: 'cable' },
-    note: '母線連絡を、ケーブルでつなぐときの、端末',
+    note: '母線連絡の2台の遮断器を、ケーブルでつなぐときの、端末',
   },
 ];
 

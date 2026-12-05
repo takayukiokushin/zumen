@@ -1,7 +1,7 @@
 /**
  * 図面の検証（check-drawing）の51個目：2回線受電の母線・母線連絡・インターロック線（第22弾 段階3）。
  *   ・質問「高圧母線は？」（A系・B系で分けて母線連絡／共通の1本）と「何でつなぐか」（通常の電線／ケーブル）の出し分け・初期値
- *   ・分けるとき：各系の母線の横に母線連絡のVCBが1台ずつ（A系は列のいちばん右、B系は左）。ケーブルのときは、端末も。2台の下を線でつなぐ
+ *   ・分けるとき：A系の母線とB系の母線のあいだに、母線連絡の遮断器を横向きに置く。2個（A系側は×印が左・B系側は×印が右。あいだは電線かケーブル）／1個だけ（×印は常用系統〔A系〕の側）
  *   ・共通のとき：母線連絡のVCBは出ず、A系・B系の母線を、1本の線でつなぐ
  *   ・インターロック線：A系・B系の受電VCBのあいだに、自動で引く。回路の線ではない。機器を動かすと、ついていく
  *   ・手で消した線・足した線は、入力を変えて作り直しても、守る。結線を整えても、動かさない・つなげない
@@ -10,7 +10,7 @@
 import { buildComposition, QUESTIONS, visibleQuestions } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
-import { addInterlock, canInterlock, fromLayout, interlockBetween, interlockPoints, liveInterlocks, moveItem, removeInterlock, tidyDoc } from '../../apps/web/src/editor/doc.ts';
+import { addInterlock, canInterlock, fromLayout, itemBounds, liveAreaBoxes, interlockBetween, interlockPoints, liveInterlocks, moveItem, removeInterlock, tidyDoc } from '../../apps/web/src/editor/doc.ts';
 import type { Doc, DocSymbol } from '../../apps/web/src/editor/doc.ts';
 import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
 import { tidyDrawing } from '../../apps/web/src/editor/inspect.ts';
@@ -36,34 +36,55 @@ console.log('\n■ 2回線受電の母線・母線連絡・インターロック
   if (!shown(mk({ dualBus: 'split' }), 'busTieLink')) bad.push('母線を分けるのに、つなぎ方の質問を出していません');
   if (shown(mk({ dualBus: 'common' }), 'busTieLink')) bad.push('共通の母線なのに、つなぎ方の質問を出しています');
 
-  // 分ける（電線）
+  // 母連の遮断器の数（初期値は2個）。質問の出し分け
+  const qc = QUESTIONS.find((q) => q.id === 'busTieCount');
+  if (qc?.defaultValue !== '2') bad.push(`busTieCount の初期値が「2個」ではありません（${qc?.defaultValue}）`);
+  if (!shown(mk({}), 'busTieCount')) bad.push('母線を分けるのに、母連の遮断器の数の質問を出していません');
+  if (shown(mk({ dualBus: 'common' }), 'busTieCount') || shown(mk({ dualForm: 'b' }), 'busTieCount') || shown(mk({ dualFeed: 'no' }), 'busTieCount')) bad.push('母連の遮断器の数の質問が、出てはいけないときに出ています');
+  if (shown(mk({ busTieCount: '1' }), 'busTieLink')) bad.push('母連が1個だけなのに、つなぎ方（電線・ケーブル）の質問を出しています');
+
+  // 分ける（電線・2個）：遮断器は、エリアの縦の列には入らない（kind が tie）。A系の母線とB系の母線のあいだに、横向きに置く
   const wire = mk({ dualBus: 'split', busTieLink: 'wire' });
   const cw = buildComposition(wire);
   const tieA = cw.find((i) => i.id === 'bus-tie');
   const tieB = cw.find((i) => i.id === 'a2:bus-tie');
   if (!tieA || !tieB) bad.push('母線連絡のVCBが、A系・B系に出ません');
-  else {
-    const lanesA = cw.filter((i) => i.kind === 'parallel' && !i.id.startsWith('a2:')).map((i) => i.lane ?? 0);
-    const lanesB = cw.filter((i) => i.kind === 'parallel' && i.id.startsWith('a2:')).map((i) => i.lane ?? 0);
-    if ((tieA.lane ?? 0) !== Math.max(...lanesA)) bad.push('A系の母線連絡が、列のいちばん右ではありません');
-    if ((tieB.lane ?? 0) !== Math.min(...lanesB)) bad.push('B系の母線連絡が、列のいちばん左ではありません');
-  }
+  else if (tieA.kind !== 'tie' || tieB.kind !== 'tie') bad.push('母線連絡のVCBが、エリアのあいだに置く種類（tie）ではありません');
   if (cw.some((i) => /bus-tie-cable/.test(i.id))) bad.push('電線でつなぐのに、ケーブルの端末が出ています');
   const dw = docOf(wire);
   const ids = syms(dw).map((s) => s.id);
   if (!ids.includes('bus-tie') || !ids.includes('a2:bus-tie')) bad.push('図面に、母線連絡のVCBが出ません');
-  // 2台の下をつなぐ線：A系の母線連絡VCBの真下から、B系の真下へ、横一直線
   const ta = syms(dw).find((s) => s.id === 'bus-tie')!;
   const tb = syms(dw).find((s) => s.id === 'a2:bus-tie')!;
-  const sameRow = ta && tb && Math.abs(ta.y - tb.y) < 0.5;
-  if (!sameRow) bad.push('2台の母線連絡のVCBの高さがそろっていません');
-  const joined = dw.items.some((w) => w.kind === 'wire' && Math.abs(w.y1 - w.y2) < 0.5 && Math.min(w.x1, w.x2) <= ta.x + 40 && Math.max(w.x1, w.x2) >= tb.x - 40 && w.y1 > ta.y);
-  if (!joined) bad.push('2台の母線連絡のVCBの下を、つなぐ線がありません');
+  // 向き：A系側は、×印（入口）が左＝270°。B系側は、×印が右＝90°。2台とも、同じ高さ
+  if (ta?.rotate !== 270 || tb?.rotate !== 90) bad.push(`母連の向きが違います（A系側${ta?.rotate}°・B系側${tb?.rotate}°。270°と90°のはず）`);
+  if (!ta || !tb || Math.abs(ta.y - tb.y) > 0.5) bad.push('2台の母線連絡のVCBの高さがそろっていません');
+  if (ta && tb && !(ta.x < tb.x)) bad.push('母連のA系側の遮断器が、B系側の左にありません');
+  // 遮断器は、線でつながっている（入口と出口）。エリアの枠にかからない
+  const wiresOf = (d: Doc, id: string) => d.items.filter((w) => w.kind === 'wire' && (w.at1?.item === id || w.at2?.item === id)).length;
+  if (wiresOf(dw, 'bus-tie') < 2 || wiresOf(dw, 'a2:bus-tie') < 2) bad.push('母連の遮断器に、入口・出口の線がつながっていません');
+  const boxes = liveAreaBoxes(dw);
+  const rb = (id: string) => itemBounds(syms(dw).find((s) => s.id === id)!);
+  if (boxes.length >= 2) {
+    const [boxA, boxB] = [...boxes].sort((p, q) => p.x - q.x);
+    if (!(rb('bus-tie').x0 > boxA!.x + boxA!.w && rb('a2:bus-tie').x1 < boxB!.x)) bad.push('母連の遮断器が、エリアの枠にかかっています');
+  }
 
-  // 分ける（ケーブル）
+  // 分ける（ケーブル）：2台のあいだに、ケーブルの端末が、向かい合って付く
   const cab = mk({ dualBus: 'split', busTieLink: 'cable' });
   const cc = buildComposition(cab);
   if (!cc.some((i) => i.id === 'bus-tie-cable') || !cc.some((i) => i.id === 'a2:bus-tie-cable')) bad.push('ケーブルでつなぐのに、端末が両方に出ません');
+  const dcab = docOf(cab);
+  const h1 = syms(dcab).find((s) => s.id === 'bus-tie-cable');
+  const h2 = syms(dcab).find((s) => s.id === 'a2:bus-tie-cable');
+  if (h1?.rotate !== 270 || h2?.rotate !== 90 || !(h1.x < h2.x)) bad.push('ケーブルの端末が、向かい合って付いていません');
+
+  // 1個だけ：遮断器は1台。×印は、常用系統（A系）の側＝270°
+  const oneTie = mk({ dualBus: 'split', busTieCount: '1' });
+  const done = docOf(oneTie);
+  const ones = syms(done).filter((s) => /bus-tie/.test(s.id));
+  if (ones.length !== 1 || ones[0]!.id !== 'bus-tie' || ones[0]!.rotate !== 270) bad.push(`母連が1個だけのとき、A系側の向き（270°）の遮断器が1台になっていません（${ones.map((s) => `${s.id}:${s.rotate}`).join(',')}）`);
+  if (wiresOf(done, 'bus-tie') < 2) bad.push('母連が1個だけのとき、遮断器の入口・出口の線がつながっていません');
 
   // 共通
   const com = mk({ dualBus: 'common' });

@@ -850,6 +850,7 @@ export const ko: Dict = {
   'comp.kind.note-below': '아래에 문자',
   'comp.kind.parallel': '모선 분기',
   'comp.kind.beside-left': '왼쪽에 배치',
+  'comp.kind.tie': '모선 연락 차단기(A계통과 B계통 사이)',
   'comp.kind.junction': '합류점(기호 없음)',
   'editor.layoutShrink': '간격 좁히기',
   'editor.layoutExpand': '간격 넓히기',

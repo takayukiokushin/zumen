@@ -851,6 +851,7 @@ export const en: Dict = {
   'comp.kind.note-below': 'Text below',
   'comp.kind.parallel': 'Branch from bus',
   'comp.kind.beside-left': 'Beside (left)',
+  'comp.kind.tie': 'Bus-tie breaker (between systems A and B)',
   'comp.kind.junction': 'Junction (no symbol)',
   'editor.layoutShrink': 'Tighten spacing',
   'editor.layoutExpand': 'Widen spacing',

@@ -852,6 +852,7 @@ export const fr: Dict = {
   'comp.kind.note-below': 'Texte en dessous',
   'comp.kind.parallel': 'Dérivation du jeu de barres',
   'comp.kind.beside-left': 'À gauche',
+  'comp.kind.tie': 'Disjoncteur de couplage (entre les systèmes A et B)',
   'comp.kind.junction': 'Point de confluence (sans symbole)',
   'editor.layoutShrink': 'Resserrer les espaces',
   'editor.layoutExpand': 'Élargir les espaces',

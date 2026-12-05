@@ -1417,7 +1417,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
       : dualRoot && dualC
       ? composeChain(view, [...UPSTREAM_FRONT, ...(pickOwn(CHAIN_BY_FORM, 'cb') ?? []), ...DOWNSTREAM, ...DUAL_JUNCTION])
       : dualRoot
-      ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...(dualTie ? BUS_TIE : []), ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
+      ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...(dualTie && String(rawAnswers.busTieCount ?? '2') !== '1' ? BUS_TIE : []), ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
       : composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);
     const asPlaced = (r: string) => `${prefix}${r}`;
     // 送り出しの段（1〜4段）ごとの、線（ケーブル／電線）の様子。最後の段のケーブルが、送り先のエリアにつながる

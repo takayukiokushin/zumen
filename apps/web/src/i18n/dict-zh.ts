@@ -848,6 +848,7 @@ export const zh: Dict = {
   'comp.kind.note-below': '下方文字',
   'comp.kind.parallel': '母线分支',
   'comp.kind.beside-left': '放在左侧',
+  'comp.kind.tie': '母线联络断路器（A系统与B系统之间）',
   'comp.kind.junction': '合流点（无符号）',
   'editor.layoutShrink': '收紧间隔',
   'editor.layoutExpand': '拉开间隔',

@@ -134,7 +134,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   { id: 'vcbRating', group: 'receiving', section: 'DS・VCB', label: 'VCBの定格', type: 'text', placeholder: '7200V 600A 12.5kA', showIf: { key: 'intakeVcb', eq: 'yes' }, ask: 'always' },
   // 引き出し型（引出形）：VCBの図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
   { id: 'vcbDrawout', group: 'receiving', section: 'DS・VCB', label: 'VCBは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { key: 'intakeVcb', eq: 'yes' }, ask: 'always' },
-  { id: 'busTieDrawout', group: 'receiving', section: 'DS・VCB', label: '母線連絡のVCBは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }] }, ask: 'always' },
+  { id: 'busTieDrawout', group: 'receiving', section: 'DS・VCB', label: '母線連絡のVCBは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }, { not: { all: [{ key: 'busTieCount', eq: '1' }, { key: 'areaNo', gt: 1 }] } }] }, ask: 'always' },
   {
     id: 'hasInrush',
     group: 'receiving', section: 'DS・VCB',

@@ -852,6 +852,7 @@ export const ja = {
   'comp.kind.note-below': '真下に文字',
   'comp.kind.parallel': '母線から分岐',
   'comp.kind.beside-left': '左に添える',
+  'comp.kind.tie': '母線連絡の遮断器（A系・B系のあいだ）',
   'comp.kind.junction': '合流点（記号なし）',
   'editor.layoutShrink': '間隔を詰める',
   'editor.layoutExpand': '間隔を広げる',

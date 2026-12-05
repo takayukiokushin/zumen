@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1i7mu66",
+  "version": "vb1g0wj",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1i7mu66）
+# 項目の一覧（版：vb1g0wj）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -201,7 +201,8 @@
 - dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台（合流して、VCT・DS・VCBは1組） ／ c=C：回線ごとにDS・VCB、合流してVCT1台（高圧では通常は使わない形）｜条件：dualFeed=yes
 - dualSystem：2つの引込は、同じ系統ですか｜same=同系統（B系の引込は、A系と同じ内容） ／ diff=異系統（B系の引込を、別に入力する）｜条件：dualFeed=yes
 - dualBus：高圧母線は、どうなっていますか｜split=A系・B系で分けて、母線連絡でつなぐ ／ common=共通の1本｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c
-- busTieLink：母線連絡の2台のVCBは、何でつなぎますか｜wire=通常の電線 ／ cable=ケーブル｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
+- busTieCount：母線連絡の遮断器は、いくつありますか｜2=2個（A系側・B系側に1個ずつ） ／ 1=1個だけ（×印は、常用系統〔A系〕の側）｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
+- busTieLink：母線連絡の2台の遮断器は、何でつなぎますか｜wire=通常の電線 ／ cable=ケーブル｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common かつ busTieCount≠1
 - sourceType：引込元は何ですか｜pole=電柱 ／ cabinet=地上キャビネット
 - poleName：引込元の名称｜文字｜条件：sourceType≠cabinet
 - hasAs：AS（気中開閉器）はありますか｜yes/no｜条件：sourceType≠cabinet
