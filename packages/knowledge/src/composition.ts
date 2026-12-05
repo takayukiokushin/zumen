@@ -1141,6 +1141,32 @@ export const SENDOUT: Placement[] = [
   })),
 ];
 
+/**
+ * 母線連絡（2回線受電で、母線をA系・B系に分けるとき。第22弾 段階3）。
+ * 各系の母線から、下へ並列にぶら下がる VCB（A系は52AB1・B系は52AB2を想定）。2台の下を、線（ケーブルのときは、端末を付けて）でつなぐ。
+ * A系は、母線のいちばん右の列、B系は、いちばん左の列に置く（2つが向かい合う）。つなぐ線は、layout が引く
+ */
+export const BUS_TIE: Placement[] = [
+  {
+    role: 'bus-tie',
+    symbolId: 'vcb',
+    kind: 'parallel',
+    row: ROW.up1,
+    repeatCountKey: 'busTieCount',
+    labelTemplate: ['VCB', '{vcbRating}'],
+    note: '母線連絡のVCB。2回線受電で、母線を分けるとき、各系の母線から下へぶら下げる',
+  },
+  {
+    role: 'bus-tie-cable',
+    symbolId: 'cable-head',
+    kind: 'parallel',
+    row: ROW.cableS,
+    repeatCountKey: 'busTieCount',
+    when: { key: 'busTieLink', eq: 'cable' },
+    note: '母線連絡を、ケーブルでつなぐときの、端末',
+  },
+];
+
 /** 変圧器（台数分くり返す） */
 export const TRANSFORMER: Placement[] = [
   ...deviceCablePlacements('tr', 'transformerCount', { all: [] }, true),

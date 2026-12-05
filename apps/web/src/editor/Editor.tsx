@@ -34,7 +34,7 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, addInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -908,6 +908,24 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
                 {t('editor.delete')}
               </button>
               {selection.length > 1 && <span className="multi-note">{selection.length}{t('editor.multiSelected')}</span>}
+              {(() => {
+                // インターロック線（回路ではない点線）：機器を2つ選ぶと、そのあいだに引ける。すでに引いてあれば、消せる
+                if (sheetView || viewOnly || locked || selection.length !== 2) return null;
+                const [ia, ib] = selection as [string, string];
+                const bothSymbols = [ia, ib].every((id) => doc.items.some((x) => x.id === id && x.kind === 'symbol'));
+                if (!bothSymbols) return null;
+                const has = interlockBetween(doc, ia, ib);
+                return (
+                  <button
+                    type="button"
+                    className="sec"
+                    title={t('editor.interlockHint')}
+                    onClick={() => apply(has ? removeInterlock(doc, ia, ib) : addInterlock(doc, ia, ib))}
+                  >
+                    {has ? t('editor.interlockRemove') : t('editor.interlockAdd')}
+                  </button>
+                );
+              })()}
               <button
                 type="button"
                 className="sec"

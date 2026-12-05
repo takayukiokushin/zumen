@@ -6,7 +6,7 @@ import { evaluate, fillTemplate } from './condition.ts';
 import { PROPERTY_AT_DS, VCT_BELOW_BREAKER } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
-import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, CHAIN_BY_FORM, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
+import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
 import type { Placement } from './composition.ts';
 
 /* ------------------------------------------------------------------ */
@@ -1296,12 +1296,15 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   const form = String(withDerived(rawAnswers).mainBreakerForm ?? 'pfs');
   // 白紙で始めた案件は、まだ答えていない段を描かない（図面は、答えた分だけ出る）
   const blank = isBlankStart(givenAnswers);
+  // 2回線受電で、母線を分けるとき：各系の母線に、母線連絡のVCBを置く（A系は、列のいちばん右）
+  const dualTie = isDualFeed(rawAnswers) && String(rawAnswers.dualBus ?? 'split') !== 'common';
   const first = composeChain(rawAnswers, [
     ...(blank ? gateBlank(UPSTREAM, rawAnswers, BLANK_GATES) : UPSTREAM),
     ...(blank && !isAnswered(rawAnswers[BLANK_CHAIN_GATE]) ? [] : (pickOwn(CHAIN_BY_FORM, form) ?? [])),
     ...DOWNSTREAM,
     ...TRANSFORMER,
     ...EXTRAS,
+    ...(dualTie ? BUS_TIE : []),
     ...FEEDERS,
   ]);
   const out = [...first];
@@ -1312,7 +1315,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
     const dualRoot = n === 1 && isDualFeed(rawAnswers);
     const view = areaView(rawAnswers, n);
     const items = dualRoot
-      ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
+      ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...(dualTie ? BUS_TIE : []), ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
       : composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);
     const asPlaced = (r: string) => `${prefix}${r}`;
     // 送り出しの段（1〜4段）ごとの、線（ケーブル／電線）の様子。最後の段のケーブルが、送り先のエリアにつながる

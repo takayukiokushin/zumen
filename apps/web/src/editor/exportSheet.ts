@@ -2,7 +2,7 @@ import { getSymbol, sizedSymbol } from '@zumen/symbols';
 import { LABEL_FONT, LABEL_LINE, clampTextSize, labelRect, labelWidth, renderSvg } from '@zumen/layout';
 import { ARROW_HEAD_HALF, DOT_RADIUS, areaLabelAt, linkApex, arrowLabelAt, arrowTail, groundBounds, groundLabelAt } from '@zumen/layout';
 import type { DrawingArea, DrawingArrow, DrawingCross, DrawingDot, DrawingLink, DrawingGround, DrawingLayout, Orientation, PaperSize, TitleBlock } from '@zumen/layout';
-import { liveAreaBoxes } from './doc.ts';
+import { INTERLOCK_TEXT, interlockShapes, liveAreaBoxes } from './doc.ts';
 import type { Doc } from './doc.ts';
 
 /** 編集中の図面を、図枠・表題欄つきの1枚のSVGにする */
@@ -30,6 +30,12 @@ export function buildSheetSvg(
     texts: [],
     bounds: { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity },
   };
+
+  // インターロック線（回路ではない点線）
+  for (const sh of interlockShapes(doc)) {
+    for (const s of sh.segs) drawing.wires.push({ ...s, interlock: true });
+    drawing.texts!.push({ x: sh.label.x, y: sh.label.y, lines: [INTERLOCK_TEXT], anchor: 'middle' });
+  }
 
   for (const it of doc.items) {
     if (it.kind === 'wire') {

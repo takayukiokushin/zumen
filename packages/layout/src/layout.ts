@@ -50,6 +50,8 @@ export interface Wire {
   x2: number;
   y2: number;
   dashed?: boolean;
+  /** インターロック線（長い点線で描く。回路ではない） */
+  interlock?: boolean;
 }
 
 export interface FrameMark {
@@ -98,6 +100,8 @@ export interface DrawingLayout {
   /** 赤い丸い点・印加点の矢印。記号・文字のあとに描く */
   /** 赤い渡り線（点と点を結ぶ弧の線）。点より下に描く */
   links?: DrawingLink[];
+  /** インターロック線（回路ではない点線）。つなぐ2つの機器の id。線の道すじは、機器の位置から、そのつど求める（第22弾 段階3） */
+  interlocks?: { a: string; b: string }[];
   dots?: DrawingDot[];
   arrows?: DrawingArrow[];
   /** 赤い×印。記号・文字のあとに、いちばん上に描く */
@@ -179,7 +183,7 @@ interface AreaTaps {
   dsExit?: number;
   breakerEntry?: number;
   breakerExit?: number;
-  bus?: { x: number; y: number };
+  bus?: { x: number; y: number; /** 母線の、左の端（列が1つのときは、x と同じ） */ xl: number };
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
   trOut?: ({ x: number; y: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
@@ -264,7 +268,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   const parallels = items.filter((i) => i.kind === 'parallel' && findSymbol(i.symbolId));
   let parallelDrawn = false;
   /** 高圧母線の位置（右の端と、高さ）。2か所目以降のエリアをつなぐときに使う */
-  let busInfo: { x: number; y: number } | undefined;
+  let busInfo: { x: number; y: number; xl: number } | undefined;
   /** 低圧の回線をぶら下げる位置（最初の変圧器の下）。無ければ主回路の末端 */
   let feederAnchorX = SPINE;
   let feederAnchorY: number | null = null;
@@ -411,7 +415,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       nth.set(after, i + (outNum.get(key) ?? 1));
       stackXOf.set(key, laneX(after) + devOffsetOf(after) + i * DEV_STACK_WIDTH);
     }
-    busInfo = { x: rootLanes.length > 1 ? laneX(rootLanes.at(-1)!) : SPINE, y: busY };
+    busInfo = { x: rootLanes.length > 1 ? laneX(rootLanes.at(-1)!) : SPINE, y: busY, xl: rootLanes.length > 1 ? laneX(rootLanes[0]!) : SPINE };
     wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: busY, dashed: pendingDashed });
     if (rootLanes.length > 1) {
       wires.push({ x1: laneX(rootLanes[0]!), y1: busY, x2: laneX(rootLanes.at(-1)!), y2: busY });
@@ -1665,6 +1669,11 @@ function betterOf(a: DrawingLayout, b: DrawingLayout): DrawingLayout {
   return a;
 }
 
+/** 2回線受電（本線予備線）か（A系・B系が、横に並ぶ） */
+function isDualPair(answers: Answers): boolean {
+  return String(answers.dualFeed ?? 'no') === 'yes';
+}
+
 function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
   const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
 
@@ -1713,7 +1722,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     });
     // つなぎ元（分岐元）のエリア。1か所目は無し
     const parentOf = parts.map((p) => (p.link?.link && p.link.link.from < p.n ? p.link.link.from : null));
-    const rp = (mode === 'levels' ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP);
+    // 2回線受電で、エリアが2か所（A系・B系）だけのときは、横に並べる（母線連絡・インターロックの線を、横に引くため）
+    const dualPair = isDualPair(answers) && parts.length === 2;
+    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : ((mode === 'levels' ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
     order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
@@ -1984,6 +1995,15 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     return Math.max(AREA_GAP, 2 * run, 2 * (TRUNK_STEP * mine.length + 20));
   };
 
+  // 2回線受電：A系・B系の母線の高さをそろえる（低いほうに合わせて、高いほうの系を下げる）。母線連絡・共通の母線を、横の線で引くため
+  const dualJoin = isDualPair(answers) && parts.length >= 2 && rowOf[0] === rowOf[1] && parts[0]!.result.taps.bus !== undefined && parts[1]!.result.taps.bus !== undefined;
+  if (dualJoin) {
+    const ya = parts[0]!.result.taps.bus!.y + dys[0]!;
+    const yb = parts[1]!.result.taps.bus!.y + dys[1]!;
+    if (ya < yb) dys[0]! += yb - ya;
+    else if (yb < ya) dys[1]! += ya - yb;
+  }
+
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
   const moved: Moved[] = new Array<Moved>(parts.length);
   let right = -Infinity;
@@ -2032,6 +2052,27 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   }
 
 
+
+  // 2回線受電：母線連絡（2台のVCBの下を、線でつなぐ）／共通の母線（A系の母線の右端と、B系の母線の左端を、線でつなぐ）
+  if (dualJoin) {
+    const A = moved[0]!;
+    const B = moved[1]!;
+    const tie = (m: Moved) => {
+      const o = m.part.result.taps.devOut;
+      const e = o?.['bus-tie-cable:0'] ?? o?.['bus-tie:0'];
+      return e ? { x: e.x + m.dx, y: e.y + m.dy } : undefined;
+    };
+    const ta = tie(A);
+    const tb = tie(B);
+    if (ta && tb) {
+      wires.push({ x1: ta.x, y1: ta.y, x2: tb.x, y2: ta.y });
+      if (Math.abs(tb.y - ta.y) > 0.5) wires.push({ x1: tb.x, y1: ta.y, x2: tb.x, y2: tb.y });
+    } else if (!ta && !tb && String(answers.dualBus ?? 'split') === 'common') {
+      const ba = A.part.result.taps.bus!;
+      const bb = B.part.result.taps.bus!;
+      wires.push({ x1: ba.x + A.dx, y1: ba.y + A.dy, x2: bb.xl + B.dx, y2: ba.y + A.dy });
+    }
+  }
 
   // 前のエリアの指定の位置から、このエリアの上へ、ケーブルの線を引く
   const maxLines = Math.max(1, ...linkInfos.map((l) => l.label.length));
@@ -2654,5 +2695,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // この段の上の通路（枠の上端より上へはみ出すもの・ケーブルが通る高さ・文字）
     needTops.push(bottom + ROW_MARGIN + bandH(r));
   }
-  return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
+  // インターロック線（2回線受電で、A系・B系の受電VCBのあいだ）
+  const interlocks: { a: string; b: string }[] = [];
+  if (dualJoin) {
+    const ids = new Set(symbols.map((s) => s.id));
+    if (ids.has('main-breaker') && ids.has('a2:main-breaker')) interlocks.push({ a: 'main-breaker', b: 'a2:main-breaker' });
+  }
+  return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings, ...(interlocks.length > 0 ? { interlocks } : {}) }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }

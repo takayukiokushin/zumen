@@ -2,7 +2,7 @@ import { rotatedBox } from '@zumen/layout';
 import { freeEnds, nudgeSymbolLabel, throughPairs } from './inspect.ts';
 import { alignSkewedColumns, skewKeys } from './alignSkew.ts';
 import { followAutoWires } from './wireFollow.ts';
-import { applyAnchors, seatOnWire, baselineOf, defOf, freshId, moveItem, moveItems, removeItem, replaceSymbol, sameName, wireKey } from './doc.ts';
+import { applyAnchors, seatOnWire, baselineOf, defOf, freshId, mergeInterlocks, moveItem, moveItems, removeItem, replaceSymbol, sameName, wireKey } from './doc.ts';
 import type { AddedItem, Doc, DocFrame, DocItem, DocSymbol, DocText, DocWire, FrameEdit, Overrides, Placement, SymbolEdit } from './doc.ts';
 
 /**
@@ -554,9 +554,12 @@ export function rebuildWithOverrides(
     };
   }
 
-  const kept = hasOverrides(ov);
+  // インターロック線（回路ではない点線）：自動で作る線に、手で消した・足した内容を重ねる
+  const il = mergeInterlocks(generated, work, current);
+  const kept = hasOverrides(ov) || il.edited;
   const doc: Doc = {
     ...work,
+    ...(il.interlocks.length > 0 ? { interlocks: il.interlocks } : { interlocks: undefined }),
     basis: generated.basis,
     edited: kept,
     base: baselineOf(generated),

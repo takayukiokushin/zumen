@@ -57,6 +57,35 @@ export const SITE_QUESTIONS: Question[] = [
     help: '各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。A系とB系を左右に並べて描く',
   },
   {
+    // 2回線受電の母線：共通の1本か、A系・B系で分けて「母線連絡」（VCB×2）でつなぐか（第22弾 段階3）
+    id: 'dualBus',
+    group: 'source',
+    label: '高圧母線は、どうなっていますか？',
+    type: 'select',
+    options: [
+      { value: 'split', label: 'A系・B系で分けて、母線連絡でつなぐ' },
+      { value: 'common', label: '共通の1本' },
+    ],
+    defaultValue: 'split',
+    showIf: { key: 'dualFeed', eq: 'yes' },
+    ask: 'ai-uncertain',
+    help: '「A系・B系で分けて」：各系の母線の横に、母線連絡のVCB（52AB1・52AB2）を1台ずつ置き、2台を線でつなぐ。「共通の1本」：A系・B系の母線を、1本の線でつなぐ',
+  },
+  {
+    id: 'busTieLink',
+    group: 'source',
+    label: '母線連絡の2台のVCBは、何でつなぎますか？',
+    type: 'select',
+    options: [
+      { value: 'wire', label: '通常の電線' },
+      { value: 'cable', label: 'ケーブル' },
+    ],
+    defaultValue: 'wire',
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualBus', ne: 'common' }] },
+    ask: 'ai-uncertain',
+    help: '「ケーブル」にすると、2台のVCBの下に、ケーブルの端末（▽）を描いて、つなぐ',
+  },
+  {
     id: 'sourceType',
     group: 'source',
     label: '引込元は何ですか？',

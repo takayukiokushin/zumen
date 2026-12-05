@@ -5,7 +5,7 @@ import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
 import { snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
-import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
+import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
 import { groundOverlapsSymbols, isHorizontalWire, markPoint, normalizeRect } from './layers.ts';
 import type { AreaRect, ArrowDir, LinkShape } from '@zumen/layout';
@@ -1039,6 +1039,16 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
             </g>
           );
         })}
+
+        {/* インターロック線（回路ではない点線。見るだけで、つかめない。機器を動かすとついていく） */}
+        {interlockShapes(view).map((sh, i) => (
+          <g key={`interlock${i}`} className="interlock-line" pointerEvents="none">
+            {sh.segs.map((s, k) => (
+              <line key={k} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} strokeWidth={1} strokeDasharray="12 5" />
+            ))}
+            <text x={sh.label.x} y={sh.label.y} textAnchor="middle" fontSize={LABEL_FONT} fill="currentColor" stroke="none" fontFamily="inherit">{INTERLOCK_TEXT}</text>
+          </g>
+        ))}
 
         {/* 離すと、この線を割って、動かしている記号が入る（Alt を押している間は出ない） */}
         {insertWireItem && insertWireItem.kind === 'wire' && (

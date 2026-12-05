@@ -1139,6 +1139,63 @@ try {
     }
     await ctx.close();
   }
+  // 2回線受電（母線を分ける）：画面に、インターロック線（点線と「インターロック」の文字）が出る。印刷プレビューにも出る（第22弾 段階3）
+  {
+    const ansI = dropHiddenChoices({
+      ...answersSpread, areaCount: '2', transformerCount: 1, hasCapacitor: 'no', hasPv: 'no', hasLa: 'no',
+      mainBreakerForm: 'cb', dualFeed: 'yes', dualForm: 'a', dualBus: 'split', busTieLink: 'cable',
+    } as typeof answersSpread);
+    const effI = effectiveAnswers(ansI);
+    const compI = buildComposition(effI);
+    const basisI = digest(JSON.stringify(compI.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])));
+    const drawingI = { ...fromLayout(layout(compI, effI), basisI), edited: true };
+    const createdI = (await (await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'インターロックの検査', answers: ansI }) })).json()) as { id: string; updatedAt: string };
+    await fetch(`${base}/api/projects/${createdI.id}`, { method: 'PUT', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: 'インターロックの検査', answers: ansI, drawing: drawingI, baseUpdatedAt: createdI.updatedAt, force: true }) });
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: 'インターロックの検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
+      await sleep(1500);
+      const lines = await page.locator('.interlock-line').count();
+      const text = (await page.locator('.interlock-line text').first().textContent().catch(() => '')) ?? '';
+      if (lines < 1 || !text.includes('インターロック')) {
+        failed++;
+        problems.push(`インターロック線：画面に、点線と文字が出ません（${lines}本・文字「${text}」）`);
+      } else {
+        await page.locator('button', { hasText: /^印刷プレビュー$/ }).first().click({ timeout: 2000, force: true });
+        await sleep(900);
+        const inSheet = await page.locator('.sheet-view', { hasText: 'インターロック' }).count();
+        if (inSheet < 1) {
+          failed++;
+          problems.push('インターロック線：印刷プレビューに、線の文字が出ません');
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`インターロック線：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
+
   // 責任分界点を「図面に任意で配置」にして、まだ置いていないとき：画面に「責任分界点の位置が未設定です」。印刷の前に確認が出る（第22弾 段階1）
   {
     const ansB = dropHiddenChoices({

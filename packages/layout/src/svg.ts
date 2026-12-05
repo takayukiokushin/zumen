@@ -260,7 +260,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
   for (const w of drawing.wires) {
     body.push(
       `    <line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke-width="1"${
-        w.dashed ? ' stroke-dasharray="5 4"' : ''
+        w.interlock ? ' stroke-dasharray="12 5"' : w.dashed ? ' stroke-dasharray="5 4"' : ''
       } />`,
     );
   }

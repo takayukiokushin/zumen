@@ -144,6 +144,8 @@ export interface Baseline {
   textIds: string[];
   /** 自動で作った枠（キュービクルなどの外枠）の、位置と幅。並び順で、同じ枠を見分ける */
   frames?: { x: number; y: number; w: number }[];
+  /** 自動で作ったインターロック線（interlockKey）。これに無いものは手で足した線、これにあって図面に無いものは手で消した線 */
+  interlocks?: string[];
 }
 
 /** 手で直した記号の、自動の位置・状態からの違い */
@@ -234,7 +236,125 @@ export function baselineOf(doc: Doc): Baseline {
     }
   }
   const frames = doc.items.filter((i): i is DocFrame => i.kind === 'frame').map((f) => ({ x: f.x, y: f.y, w: f.w }));
-  return { symbols, wires, wireIds, textIds, frames };
+  return { symbols, wires, wireIds, textIds, frames, interlocks: (doc.interlocks ?? []).map((l) => interlockKey(l.a, l.b)) };
+}
+
+/* ------------------------------------------------------------------ */
+/* インターロック線                                                     */
+/* ------------------------------------------------------------------ */
+
+/** インターロック線の「同じ線」の見分け（機器の名前の組。向きと、末尾の -1 は問わない） */
+export const interlockKey = (a: string, b: string): string => [sameName(a), sameName(b)].sort().join('|');
+
+const symbolById = (doc: Doc, id: string): DocSymbol | undefined => doc.items.find((i): i is DocSymbol => i.kind === 'symbol' && i.id === id);
+
+/** いまの図面にある（両端の機器が、ある）インターロック線 */
+export const liveInterlocks = (doc: Doc): DocInterlock[] => (doc.interlocks ?? []).filter((l) => symbolById(doc, l.a) && symbolById(doc, l.b));
+
+/** 2つの機器が、インターロック線でつながっているか */
+export const interlockBetween = (doc: Doc, a: string, b: string): boolean => liveInterlocks(doc).some((l) => interlockKey(l.a, l.b) === interlockKey(a, b));
+
+/** インターロック線を足す（同じ2つの機器には、1本だけ） */
+export function addInterlock(doc: Doc, a: string, b: string): Doc {
+  if (a === b || !symbolById(doc, a) || !symbolById(doc, b) || interlockBetween(doc, a, b)) return doc;
+  return { ...doc, interlocks: [...liveInterlocks(doc), { a, b }], edited: true };
+}
+
+/** インターロック線を消す */
+export function removeInterlock(doc: Doc, a: string, b: string): Doc {
+  const key = interlockKey(a, b);
+  const next = liveInterlocks(doc).filter((l) => interlockKey(l.a, l.b) !== key);
+  return { ...doc, interlocks: next, edited: true };
+}
+
+/**
+ * 図面を作り直すとき、インターロック線を引き継ぐ。自動で作る線（generated）を土台に、前の図面（current）で、
+ * 手で消した線は消し、手で足した線は足す（手で直した内容を、消さない）。機器が、いまの図面に無い線は、外す。
+ * 戻り値の edited：手で直した線があるか
+ */
+export function mergeInterlocks(generated: Doc, work: Doc, current: Doc | null): { interlocks: DocInterlock[]; edited: boolean } {
+  const auto = generated.interlocks ?? [];
+  const idOf = (name: string): string | undefined => work.items.find((i) => i.kind === 'symbol' && sameName(i.id) === sameName(name))?.id;
+  const out: DocInterlock[] = [];
+  const have = new Set<string>();
+  const push = (a: string, b: string) => {
+    const ia = idOf(a);
+    const ib = idOf(b);
+    if (!ia || !ib || ia === ib || have.has(interlockKey(ia, ib))) return;
+    have.add(interlockKey(ia, ib));
+    out.push({ a: ia, b: ib });
+  };
+  if (!current?.base) {
+    for (const l of auto) push(l.a, l.b);
+    return { interlocks: out, edited: false };
+  }
+  const baseKeys = new Set(current.base.interlocks ?? []);
+  const curLive = liveInterlocks(current);
+  const curKeys = new Set(curLive.map((l) => interlockKey(l.a, l.b)));
+  const removed = [...baseKeys].filter((k) => !curKeys.has(k));
+  const autoKeys = new Set(auto.map((l) => interlockKey(l.a, l.b)));
+  for (const l of auto) if (!removed.includes(interlockKey(l.a, l.b))) push(l.a, l.b);
+  let edited = removed.some((k) => autoKeys.has(k));
+  for (const l of curLive) {
+    if (baseKeys.has(interlockKey(l.a, l.b))) continue;
+    push(l.a, l.b);
+    edited = true;
+  }
+  return { interlocks: out, edited };
+}
+
+/** インターロック線の文字（線の上に添える） */
+export const INTERLOCK_TEXT = 'インターロック';
+
+/** 印刷・画面に描く、インターロック線の部品（線分と、文字の位置）。線の道すじは、機器の位置から、そのつど求める */
+export function interlockShapes(doc: Doc): { segs: { x1: number; y1: number; x2: number; y2: number }[]; label: { x: number; y: number } }[] {
+  const out: ReturnType<typeof interlockShapes> = [];
+  for (const l of liveInterlocks(doc)) {
+    const pts = interlockPoints(doc, l);
+    if (!pts || pts.length < 2) continue;
+    const segs = pts.slice(1).map((p, i) => ({ x1: pts[i]!.x, y1: pts[i]!.y, x2: p.x, y2: p.y }));
+    // 文字は、いちばん長い、横の線の上の真ん中。横の線が無ければ、いちばん長い線の脇
+    const horiz = segs.filter((s) => Math.abs(s.y1 - s.y2) < 0.5).sort((a, b) => Math.abs(b.x2 - b.x1) - Math.abs(a.x2 - a.x1))[0];
+    const long = horiz ?? [...segs].sort((a, b) => Math.hypot(b.x2 - b.x1, b.y2 - b.y1) - Math.hypot(a.x2 - a.x1, a.y2 - a.y1))[0]!;
+    out.push({ segs, label: { x: (long.x1 + long.x2) / 2, y: horiz ? long.y1 - 5 : (long.y1 + long.y2) / 2 } });
+  }
+  return out;
+}
+
+/** インターロック線の、道すじ（折れ線の点）。両端の機器の、向かい合う辺から、直角に折れて引く。機器が無ければ null */
+export function interlockPoints(doc: Doc, l: DocInterlock): { x: number; y: number }[] | null {
+  const a = symbolById(doc, l.a);
+  const b = symbolById(doc, l.b);
+  if (!a || !b) return null;
+  const rect = (s: DocSymbol) => {
+    const rb = rotatedBox(defOf(s).box, s.rotate);
+    return { x0: s.x + rb.dx, y0: s.y + rb.dy, x1: s.x + rb.dx + rb.w, y1: s.y + rb.dy + rb.h };
+  };
+  const ra = rect(a);
+  const rb = rect(b);
+  const cax = (ra.x0 + ra.x1) / 2;
+  const cay = (ra.y0 + ra.y1) / 2;
+  const cbx = (rb.x0 + rb.x1) / 2;
+  const cby = (rb.y0 + rb.y1) / 2;
+  // 線は、機器の真ん中より少し下を通す（開閉器の横から出る制御線の点線と、重ならないように）
+  const low = (r: { y0: number; y1: number }) => r.y1 - (r.y1 - r.y0) * 0.2;
+  const lowOf = (r: { x0: number; x1: number }) => r.x1 - (r.x1 - r.x0) * 0.2;
+  if (Math.abs(cbx - cax) >= Math.abs(cby - cay)) {
+    const ya = low(ra);
+    const yb = low(rb);
+    const xa = cbx >= cax ? ra.x1 : ra.x0;
+    const xb = cbx >= cax ? rb.x0 : rb.x1;
+    if (Math.abs(ya - yb) < 0.5) return [{ x: xa, y: ya }, { x: xb, y: ya }];
+    const mx = (xa + xb) / 2;
+    return [{ x: xa, y: ya }, { x: mx, y: ya }, { x: mx, y: yb }, { x: xb, y: yb }];
+  }
+  const xa = lowOf(ra);
+  const xb = lowOf(rb);
+  const ya = cby >= cay ? ra.y1 : ra.y0;
+  const yb = cby >= cay ? rb.y0 : rb.y1;
+  if (Math.abs(xa - xb) < 0.5) return [{ x: xa, y: ya }, { x: xa, y: yb }];
+  const my = (ya + yb) / 2;
+  return [{ x: xa, y: ya }, { x: xa, y: my }, { x: xb, y: my }, { x: xb, y: yb }];
 }
 
 /** 新しい要素の id（保存してある id とぶつからないように、読み込んだ図面の分は避ける） */
@@ -306,6 +426,12 @@ export function dedupeIds(doc: Doc): Doc {
   };
 }
 
+/** インターロック線：つなぐ2つの機器（記号）の id */
+export interface DocInterlock {
+  a: string;
+  b: string;
+}
+
 export interface Doc {
   items: DocItem[];
   /**
@@ -339,6 +465,11 @@ export interface Doc {
   areaBoxes?: DocAreaBox[];
   /** エリアの外枠の線：'chain'＝一点鎖線（標準）、'gray'＝薄い灰色の実線、'off'＝表示しない。利用者が選んだとき（「エリアの線」）だけ入る */
   areaFrame?: AreaFrameStyle;
+  /**
+   * インターロック線（回路ではない点線）。つなぐ2つの機器だけを覚え、線の道すじは、機器の位置から、そのつど求める。
+   * 線ではないので、機器を動かすとついていき、「結線を整える」でも、動かさない・つなげない（第22弾 段階3）
+   */
+  interlocks?: DocInterlock[];
   /**
    * レイヤー（停電範囲図など）。元の図面（items）とは別に持つ。
    * 元の図面を作り直しても、「操作を戻す」を押しても、引き継ぐ（layers.ts の carryLayers）。
@@ -417,7 +548,9 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
     items.push({ kind: 'text', id: nextId('text'), x: t.x, y: t.y, lines: t.lines, anchor: t.anchor });
   }
   // 作りたてなので edited は false。回答が変われば作り直してよい印
-  const doc = tidyDoc({ items, basis, edited: false });
+  const ids = new Set(items.filter((i) => i.kind === 'symbol').map((i) => i.id));
+  const interlocks = (drawing.interlocks ?? []).filter((l) => ids.has(l.a) && ids.has(l.b)).map((l) => ({ a: l.a, b: l.b }));
+  const doc: Doc = { ...tidyDoc({ items, basis, edited: false }), ...(interlocks.length > 0 ? { interlocks } : {}) };
   const areaBoxes = recordAreaBoxes(doc.items, drawing.areaBoxes ?? []);
   return { ...doc, base: baselineOf(doc), layoutV: LAYOUT_V, ...(areaBoxes.length > 0 ? { areaBoxes } : {}) };
 }
