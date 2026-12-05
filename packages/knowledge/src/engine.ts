@@ -6,7 +6,7 @@ import { evaluate, fillTemplate } from './condition.ts';
 import { PROPERTY_AT_DS, VCT_BELOW_BREAKER } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
-import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
+import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
 import type { Placement } from './composition.ts';
 
 /* ------------------------------------------------------------------ */
@@ -1112,6 +1112,11 @@ export function areaView(answers: Answers, area: number): Answers {
   if (area === 1 && isDualFeed(answers)) {
     out.dualRoot = 'yes';
     out.mainBreakerForm = answers.mainBreakerForm;
+    // 形B（切替用LBS 2台）：B系は、引込と切替用LBSだけ。合流したあとの設備（VCT以降）は、A系のもの。ほかの設備の入力は、聞かない・描かない
+    if (String(answers.dualForm ?? 'a') === 'b') {
+      out.dualMerged = 'yes';
+      Object.assign(out, DUAL_MERGED_VIEW);
+    }
   }
   // 送り出す側のエリア（このエリアへ線を送るエリア）にZPDがあるか。送り出しのDGRが、零相電圧を、そのZPDから得るため
   const from = linkFromOf(out, area);
@@ -1131,6 +1136,21 @@ export function areaView(answers: Answers, area: number): Answers {
   if (out.areaForm === 'dead-end' && area >= 1) Object.assign(out, DEAD_END_AREA_VIEW);
   return normalizeAnswers(out);
 }
+
+/** 2回線受電の形Bの、B系で、無いものとして見る答え（変圧器・コンデンサ・特殊設備・VT・CT・継電器。引込側の入力は、A系と同じものを使う） */
+const DUAL_MERGED_VIEW: Answers = {
+  transformerCount: 0,
+  hasCapacitor: 'no',
+  capacitorCount: 0,
+  hasPv: 'no',
+  hasGenerator: 'no',
+  hasBattery: 'no',
+  hasAuxTr: 'no',
+  hasMotor: 'no',
+  vtSetCount: 0,
+  ctSetCount: 0,
+  relayCount: 0,
+};
 
 /** 行き止まりの分岐のエリアで、無いものとして見る答え（変圧器・コンデンサ・特殊設備・受電側の開閉器・VT・CT・継電器など） */
 const DEAD_END_AREA_VIEW: Answers = {
@@ -1210,6 +1230,7 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'pcsMode',
   'areaNo',
   'dualRoot',
+  'dualMerged',
   'linkLastCable',
   'linkSenderZpd',
   'linkPoleSwitch',
@@ -1297,9 +1318,13 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   // 白紙で始めた案件は、まだ答えていない段を描かない（図面は、答えた分だけ出る）
   const blank = isBlankStart(givenAnswers);
   // 2回線受電で、母線を分けるとき：各系の母線に、母線連絡のVCBを置く（A系は、列のいちばん右）
-  const dualTie = isDualFeed(rawAnswers) && String(rawAnswers.dualBus ?? 'split') !== 'common';
+  const dualB = isDualFeed(rawAnswers) && String(rawAnswers.dualForm ?? 'a') === 'b';
+  const dualTie = isDualFeed(rawAnswers) && !dualB && String(rawAnswers.dualBus ?? 'split') !== 'common';
   const first = composeChain(rawAnswers, [
-    ...(blank ? gateBlank(UPSTREAM, rawAnswers, BLANK_GATES) : UPSTREAM),
+    ...(() => {
+      const up = dualB ? [...UPSTREAM_FRONT, ...DUAL_LBS, ...UPSTREAM_BACK] : UPSTREAM;
+      return blank ? gateBlank(up, rawAnswers, BLANK_GATES) : up;
+    })(),
     ...(blank && !isAnswered(rawAnswers[BLANK_CHAIN_GATE]) ? [] : (pickOwn(CHAIN_BY_FORM, form) ?? [])),
     ...DOWNSTREAM,
     ...TRANSFORMER,
@@ -1314,7 +1339,9 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
     // 引込から主遮断装置までの並びは、1か所目（A系）と同じ（引込元の入力は、A系と共通）。VT・CT・継電器・変圧器などは、2か所目の答えを使う
     const dualRoot = n === 1 && isDualFeed(rawAnswers);
     const view = areaView(rawAnswers, n);
-    const items = dualRoot
+    const items = dualRoot && dualB
+      ? composeChain(view, [...UPSTREAM_FRONT, ...DUAL_LBS])
+      : dualRoot
       ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...(dualTie ? BUS_TIE : []), ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
       : composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);
     const asPlaced = (r: string) => `${prefix}${r}`;

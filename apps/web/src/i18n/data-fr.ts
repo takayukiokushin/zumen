@@ -305,6 +305,8 @@ const data: Record<string, string> = {
   "通常の電線": "Fil ordinaire",
   "ケーブル": "Câble",
   "「ケーブル」にすると、2台のVCBの下に、ケーブルの端末（▽）を描いて、つなぐ": "Avec « Câble », des extrémités de câble (▽) sont dessinées sous les deux VCB et reliées.",
+  "B：切替用LBS 2台（合流して、VCT・DS・VCBは1組）": "B : deux LBS de permutation (confluence, puis un seul ensemble VCT, DS et VCB)",
+  "A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS（2台はインターロック）が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く": "A : chaque circuit comporte arrivée → VCT → DS → VCB d’arrivée → jeu de barres. B : chaque circuit comporte arrivée → LBS de permutation (les deux sont interverrouillés), puis les circuits confluent vers un seul ensemble VCT → DS → VCB → jeu de barres. Les systèmes A et B sont dessinés côte à côte.",
   "置き場所は決まっていない（名前だけ書く）": "Emplacement non défini (seul le nom est inscrit)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Y a-t-il des bornes d’essai (bornier d’essai) en amont du relais ?",
   "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Il peut y avoir des cas avec et sans. Sans réponse, il est dessiné comme « Oui ». Pour les relais sur VT (UVR, OVR), il n’y a qu’un seul bornier d’essai par VT (VT → bornier d’essai → UVR, OVR). Si un seul est sur « Oui », ce bornier est ajouté.",

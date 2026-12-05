@@ -61,7 +61,7 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     repeatUnit: '個',
     perArea: true,
     // PFS形（LBS）は、CT・VTが無くても、保護継電器があるかどうかを聞く（CT・VTの有無が決まっていないときは、置き場所を聞き返す）
-    showIf: { any: [VT_SHOWN, CT_SHOWN, { key: 'intakeLbs', eq: 'yes' }] },
+    showIf: { all: [{ not: { key: 'dualMerged', eq: 'yes' } }, { any: [VT_SHOWN, CT_SHOWN, { key: 'intakeLbs', eq: 'yes' }] }] },
   },
   { id: 'transformer', label: '変圧器', repeatCountKey: 'transformerCount', repeatUnit: '台', perArea: true, showIf: notDeadEnd() },
   {

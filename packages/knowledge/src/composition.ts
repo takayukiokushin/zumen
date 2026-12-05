@@ -659,6 +659,24 @@ export const UPSTREAM: Placement[] = [
 ];
 
 /**
+ * 2回線受電の結線の形 B（切替用LBS 2台。第22弾 段階4）：引込側（FRONT）と、そのあと（BACK。VCT・責任分界点）の境目。
+ * A系・B系は、それぞれ、引込から切替用LBSまで（FRONT＋DUAL_LBS）を持つ。A系は、LBSのあと、BACKから先（VCT→DS→VCB→母線）を、1組だけ持つ
+ */
+const UPSTREAM_SPLIT = UPSTREAM.findIndex((p) => p.role === 'vct-indoor');
+export const UPSTREAM_FRONT: Placement[] = UPSTREAM.slice(0, UPSTREAM_SPLIT);
+export const UPSTREAM_BACK: Placement[] = UPSTREAM.slice(UPSTREAM_SPLIT);
+/** 切替用のLBS（2回線受電の形 B）。A系・B系に1台ずつ。2台のあいだは、インターロック線でつなぎ、LBSのあと、線が合流する */
+export const DUAL_LBS: Placement[] = [
+  {
+    role: 'dual-lbs',
+    symbolId: 'lbs',
+    kind: 'series',
+    labelTemplate: ['LBS', '切替用'],
+    note: '2回線受電（形B）の、切替用のLBS。2台は、同時には入れない（インターロック）',
+  },
+];
+
+/**
  * 区分開閉器が「なし」で、引込ケーブルが電力会社のものなら、財産分界点は、ケーブルの負荷側にある。
  * VCT（電力会社の持ち物）がケーブルの負荷側にあるので、DSの一次側（DSが無ければ、LBSの一次側）。
  * 財産分界点の横線（「財産分界点」）を、DS（LBS）の真上に引く。責任分界点は、主遮断装置（LBS・VCB）の本体に、別の線で引く（boundary-safety）

@@ -1039,3 +1039,11 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - インターロック線：回路の線（wire）ではなく、Doc の `interlocks`（つなぐ2つの機器の id の組）。道すじは、機器の位置から、そのつど求める（`interlockPoints`）ので、機器を動かすとついていく。「結線を整える」の対象は、wire だけなので、動かさない・つなげない。自動で付くのは、A系・B系の受電VCB（`main-breaker` と `a2:main-breaker`）のあいだ。機器を2つ選ぶと、「インターロック線を引く／消す」が出る。
 - 作り直しでは、自動で作った線（`base.interlocks`）と、いまの線の差（手で消した・足した）を、新しい図面に重ねる（`mergeInterlocks`）。機器が無くなった線は外す。
 - 検証：`scripts/check-drawing/part51.ts`。
+
+### 2回線受電の結線の形 B：切替用LBS 2台（第22弾 段階4）
+
+- `dualForm` の選択肢に `b` を追加（A＝回線ごとに VCT→DS→受電VCB→母線／B＝回線ごとに引込→切替用LBS、合流して VCT→DS→VCB→母線が1組）。母線の質問（`dualBus`・`busTieLink`）は、形Aのときだけ出す。
+- 構成：引込側を、`UPSTREAM_FRONT`（VCTより上）と `UPSTREAM_BACK`（VCT・責任分界点）に分け、A系は `FRONT → DUAL_LBS → BACK → 主遮断装置以降`、B系は `FRONT → DUAL_LBS` だけ。役割は `dual-lbs`（B系は `a2:dual-lbs`）。
+- B系の見え方：`dualMerged`＝yes（`areaView`）。変圧器・コンデンサ・特殊設備・VT・CT・継電器の台数などを「無し」として見る（`DUAL_MERGED_VIEW`）。入力画面では、`notDeadEnd()` が、B系のこれらのグループを出さない。
+- layout：形Bのときは、切替用LBSの出口の高さで、A系・B系をそろえ、B系のLBSの出口から、A系の縦線の少し下（`MERGE_DROP`）へ、合流する線を引く。インターロック線は、`dual-lbs` と `a2:dual-lbs` のあいだ。
+- 検証：`scripts/check-drawing/part52.ts`。

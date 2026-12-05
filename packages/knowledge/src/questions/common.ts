@@ -299,7 +299,11 @@ export const RELAY_CHOICES: Choice[] = [
  */
 export const DEAD_END: Condition = { key: 'areaForm', eq: 'dead-end' };
 /** 行き止まりの分岐のエリアでは、聞かない・描かない（ほかの条件があれば、それも満たすとき） */
-export const notDeadEnd = (c?: Condition): Condition => (c ? { all: [{ not: DEAD_END }, c] } : { not: DEAD_END });
+export const notDeadEnd = (c?: Condition): Condition => {
+  // 2回線受電の形Bの、B系（引込と切替用LBSだけ）も、同じように、聞かない
+  const none: Condition = { not: { any: [DEAD_END, { key: 'dualMerged', eq: 'yes' }] } };
+  return c ? { all: [none, c] } : none;
+};
 
 export const MID_ASK: Condition = { all: [{ key: 'midSwitch', eq: 'yes' }, { key: 'sectionalizer', in: ['pas', 'ugs', 'pgs'] }] };
 export const MID_DRAW: Condition = { all: [MID_ASK, { key: 'midKind', answered: true }, { key: 'midPlace', answered: true }] };
