@@ -842,6 +842,7 @@ export const fr: Dict = {
   'comp.kind.note-below': 'Texte en dessous',
   'comp.kind.parallel': 'Dérivation du jeu de barres',
   'comp.kind.beside-left': 'À gauche',
+  'comp.kind.junction': 'Point de confluence (sans symbole)',
   'editor.layoutShrink': 'Resserrer les espaces',
   'editor.layoutExpand': 'Élargir les espaces',
   'editor.layoutShrinkHelp': 'Réduit légèrement les espaces entre les symboles ainsi que la largeur et la hauteur totales (la taille des symboles et du texte ne change pas). La disposition se réduit davantage à chaque clic. Vous pouvez annuler avec « Annuler ».',

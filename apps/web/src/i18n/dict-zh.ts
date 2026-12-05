@@ -838,6 +838,7 @@ export const zh: Dict = {
   'comp.kind.note-below': '下方文字',
   'comp.kind.parallel': '母线分支',
   'comp.kind.beside-left': '放在左侧',
+  'comp.kind.junction': '合流点（无符号）',
   'editor.layoutShrink': '收紧间隔',
   'editor.layoutExpand': '拉开间隔',
   'editor.layoutShrinkHelp': '略微缩小符号之间的间隔以及图纸整体的宽度和高度（符号和文字的大小不变）。每按一次就再缩小一点。可用“撤销操作”还原。',

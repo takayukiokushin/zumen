@@ -1047,3 +1047,11 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - B系の見え方：`dualMerged`＝yes（`areaView`）。変圧器・コンデンサ・特殊設備・VT・CT・継電器の台数などを「無し」として見る（`DUAL_MERGED_VIEW`）。入力画面では、`notDeadEnd()` が、B系のこれらのグループを出さない。
 - layout：形Bのときは、切替用LBSの出口の高さで、A系・B系をそろえ、B系のLBSの出口から、A系の縦線の少し下（`MERGE_DROP`）へ、合流する線を引く。切替用LBSには、インターロック線は引かない（インターロックは、必ずVCBが関わる）。
 - 検証：`scripts/check-drawing/part52.ts`。
+
+### 2回線受電の結線の形 C：回線ごとにDS・VCB、合流してVCT 1台（第22弾 段階4の続き）
+
+- `dualForm` の選択肢に `c` を追加（高圧受電では通常は使わない形。選択肢の文言に、その旨を書く）。母線の質問（`dualBus`・`busTieLink`）は、形Aのときだけ出す。
+- 構成：A系は `UPSTREAM_FRONT → CB形の並び（DS・VCB）→ DOWNSTREAM（VT・CT・継電器・TC）→ DUAL_JUNCTION → UPSTREAM_BACK（VCT）→ 変圧器…`、B系は `UPSTREAM_FRONT → CB形の並び → DOWNSTREAM → DUAL_JUNCTION`。`DUAL_JUNCTION` は、記号の無い合流点（`kind: 'junction'`。layout が、主回路の縦線を少しのばして、高さを `taps.junction` に覚える）。主遮断装置の形式が VCB でない案件でも、形Cは、VCBで描く（`mainBreakerForm` を cb として見る）。
+- B系の見え方：`dualNoLoad`＝yes。変圧器・コンデンサ・特殊設備は聞かない・描かない（`DUAL_NO_LOAD_VIEW`・`NOT_NO_LOAD`）。VT・CT・継電器は、回線ごとに入力する。
+- layout：合流点の高さで、A系・B系をそろえ、B系の合流点から、A系の縦線まで、横の線を引く。インターロック線は、A系・B系の受電VCBのあいだだけ。
+- 検証：`scripts/check-drawing/part53.ts`。

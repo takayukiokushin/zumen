@@ -53,11 +53,12 @@ export const SITE_QUESTIONS: Question[] = [
     options: [
       { value: 'a', label: 'A：VCT 2台（回線ごとに受電VCB）' },
       { value: 'b', label: 'B：切替用LBS 2台（合流して、VCT・DS・VCBは1組）' },
+      { value: 'c', label: 'C：回線ごとにDS・VCB、合流して VCT 1台（高圧では通常は使わない形）' },
     ],
     defaultValue: 'a',
     showIf: { key: 'dualFeed', eq: 'yes' },
     ask: 'ai-uncertain',
-    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く',
+    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。C：各回線に、引込 → DS → VT → VCB → CT・継電器 が付き（A系・B系のVCBはインターロック）、そのあと合流して、VCT → 母線 が1組だけ（高圧受電では、通常は使わない形。主遮断装置は、VCBで描く）。A系とB系を左右に並べて描く',
   },
   {
     // 2回線受電の母線：共通の1本か、A系・B系で分けて「母線連絡」（VCB×2）でつなぐか（第22弾 段階3）
@@ -70,7 +71,7 @@ export const SITE_QUESTIONS: Question[] = [
       { value: 'common', label: '共通の1本' },
     ],
     defaultValue: 'split',
-    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }] },
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }] },
     ask: 'ai-uncertain',
     help: '「A系・B系で分けて」：各系の母線の横に、母線連絡のVCB（52AB1・52AB2）を1台ずつ置き、2台を線でつなぐ。「共通の1本」：A系・B系の母線を、1本の線でつなぐ',
   },
@@ -84,7 +85,7 @@ export const SITE_QUESTIONS: Question[] = [
       { value: 'cable', label: 'ケーブル' },
     ],
     defaultValue: 'wire',
-    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualBus', ne: 'common' }] },
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }] },
     ask: 'ai-uncertain',
     help: '「ケーブル」にすると、2台のVCBの下に、ケーブルの端末（▽）を描いて、つなぐ',
   },

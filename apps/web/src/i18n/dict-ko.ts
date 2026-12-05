@@ -840,6 +840,7 @@ export const ko: Dict = {
   'comp.kind.note-below': '아래에 문자',
   'comp.kind.parallel': '모선 분기',
   'comp.kind.beside-left': '왼쪽에 배치',
+  'comp.kind.junction': '합류점(기호 없음)',
   'editor.layoutShrink': '간격 좁히기',
   'editor.layoutExpand': '간격 넓히기',
   'editor.layoutShrinkHelp': '기호 사이의 간격과 도면 전체의 가로·세로 크기를 조금 줄입니다(기호와 글자 크기는 바뀌지 않습니다). 누를 때마다 더 줄어듭니다. “작업 되돌리기”로 되돌릴 수 있습니다.',

@@ -841,6 +841,7 @@ export const en: Dict = {
   'comp.kind.note-below': 'Text below',
   'comp.kind.parallel': 'Branch from bus',
   'comp.kind.beside-left': 'Beside (left)',
+  'comp.kind.junction': 'Junction (no symbol)',
   'editor.layoutShrink': 'Tighten spacing',
   'editor.layoutExpand': 'Widen spacing',
   'editor.layoutShrinkHelp': 'Slightly shrinks the gaps between symbols and the overall width and height (symbol and text sizes do not change). It shrinks further each time you press it. You can undo it with “Undo”.',

@@ -842,6 +842,7 @@ export const ja = {
   'comp.kind.note-below': '真下に文字',
   'comp.kind.parallel': '母線から分岐',
   'comp.kind.beside-left': '左に添える',
+  'comp.kind.junction': '合流点（記号なし）',
   'editor.layoutShrink': '間隔を詰める',
   'editor.layoutExpand': '間隔を広げる',
   'editor.layoutShrinkHelp': '記号どうしのすきまと、図面全体の横幅・縦幅を、少し縮めます（記号や文字の大きさは変わりません）。押すたびに、さらに縮みます。「操作を戻す」で戻せます',

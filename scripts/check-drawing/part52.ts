@@ -22,7 +22,7 @@ console.log('\n■ 2回線受電の結線の形 B（切替用LBS 2台・合流�
   const shown = (a: Answers, id: string) => visibleQuestions(a).some((x) => x.id === id);
 
   const df = QUESTIONS.find((q) => q.id === 'dualForm');
-  if (!df || df.options?.map((o) => o.value).join() !== 'a,b') bad.push(`結線の形の選択肢が、A・Bではありません（${df?.options?.map((o) => o.value).join()}）`);
+  if (!df || df.options?.map((o) => o.value).join() !== 'a,b,c') bad.push(`結線の形の選択肢が、A・B・Cではありません（${df?.options?.map((o) => o.value).join()}）`);
   if (!shown(mk({ dualForm: 'a' }), 'dualBus')) bad.push('形Aなのに、母線の質問を出していません');
   if (shown(mk({ dualForm: 'b' }), 'dualBus') || shown(mk({ dualForm: 'b' }), 'busTieLink')) bad.push('形Bなのに、母線の質問を出しています');
 

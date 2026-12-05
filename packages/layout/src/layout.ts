@@ -186,6 +186,8 @@ interface AreaTaps {
   bus?: { x: number; y: number; /** 母線の、左の端（列が1つのときは、x と同じ） */ xl: number };
   /** 2回線受電（形B）の、切替用LBSの出口（二次側） */
   dualLbsOut?: { x: number; y: number };
+  /** 2回線受電（形C）の、線の合流点（主回路の縦線の上） */
+  junction?: { x: number; y: number };
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
   trOut?: ({ x: number; y: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
@@ -271,6 +273,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let parallelDrawn = false;
   /** 高圧母線の位置（右の端と、高さ）。2か所目以降のエリアをつなぐときに使う */
   let busInfo: { x: number; y: number; xl: number } | undefined;
+  /** 線の合流点（kind が junction の機器の位置。主回路の縦線の上） */
+  let junctionInfo: { x: number; y: number } | undefined;
   /** 低圧の回線をぶら下げる位置（最初の変圧器の下）。無ければ主回路の末端 */
   let feederAnchorX = SPINE;
   let feederAnchorY: number | null = null;
@@ -577,6 +581,19 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   for (const item of items) {
     const def = findSymbol(item.symbolId);
     if (!def) continue;
+
+    // 線の合流点（記号は無い）：主回路の縦線を、少しのばして、その高さを覚える。ほかの系の線が、ここへ横から合流する
+    if (item.kind === 'junction') {
+      const jy = started ? spineY + Math.max(pendingGap, JUNCTION_DROP) : spineY;
+      if (started) wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: jy, dashed: pendingDashed });
+      spineY = jy;
+      junctionInfo = { x: SPINE, y: jy };
+      started = true;
+      pendingDashed = false;
+      pendingGap = GAP;
+      lastBranch = null;
+      continue;
+    }
 
     if (item.kind === 'feeder') {
       feeders.push(item);
@@ -1230,6 +1247,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     breakerEntry: portY('main-breaker', 'in'),
     breakerExit: portY('main-breaker', 'out', 'sec'),
     bus: busInfo,
+    ...(junctionInfo ? { junction: junctionInfo } : {}),
     ...(portY('dual-lbs', 'out', 'sec') !== undefined ? { dualLbsOut: { x: SPINE, y: portY('dual-lbs', 'out', 'sec')! } } : {}),
     devOut: Object.fromEntries([...placedByUnit].map(([k, v]) => [k, { x: v.x, y: v.exitY, stackX: stackXOf.get(k) ?? v.x + DEV_STACK_OFFSET }])),
     trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, lv: trWithLv.has(t) } : null)),
@@ -1545,6 +1563,8 @@ const FRAME_PAD = 16;
 const TAP_OFFSET = 8;
 /** 2回線受電（形B）：切替用LBSの出口から、2本が合流する高さまでの距離 */
 const MERGE_DROP = 10;
+/** 2回線受電（形C）：直前の機器の出口から、合流点までの距離 */
+const JUNCTION_DROP = 24;
 /** 同じエリアから出る、高さの違う線の幹どうしの間隔 */
 const TRUNK_STEP = 10;
 /** 送り出しの開閉器の縦の並び：すきまの左の端から並びの縦線まで／並びから右へ伸びる幅（文字まで）／DGR・TCがあるときの幅／並びどうしの間隔／ZCTの二次側からDGRまで */
@@ -1678,7 +1698,7 @@ function betterOf(a: DrawingLayout, b: DrawingLayout): DrawingLayout {
 function isDualPair(answers: Answers): boolean {
   return String(answers.dualFeed ?? 'no') === 'yes';
 }
-/** 2回線受電の結線の形（a：VCT 2台・回線ごとに受電VCB／b：切替用LBS 2台で合流） */
+/** 2回線受電の結線の形（a：VCT 2台・回線ごとに受電VCB／b：切替用LBS 2台で合流／c：回線ごとにDS・VCB、合流してVCT 1台） */
 const dualFormOf = (answers: Answers): string => String(answers.dualForm ?? 'a');
 
 function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
@@ -2004,8 +2024,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
 
   // 2回線受電：A系・B系の母線の高さをそろえる（低いほうに合わせて、高いほうの系を下げる）。母線連絡・共通の母線を、横の線で引くため
   const dualB = dualFormOf(answers) === 'b';
-  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ */
-  const anchorY = (n: number): number | undefined => (dualB ? parts[n]!.result.taps.dualLbsOut?.y : parts[n]!.result.taps.bus?.y);
+  const dualC = dualFormOf(answers) === 'c';
+  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ／形C＝合流点の高さ */
+  const anchorY = (n: number): number | undefined => (dualB ? parts[n]!.result.taps.dualLbsOut?.y : dualC ? parts[n]!.result.taps.junction?.y : parts[n]!.result.taps.bus?.y);
   const dualJoin = isDualPair(answers) && parts.length >= 2 && rowOf[0] === rowOf[1] && anchorY(0) !== undefined && anchorY(1) !== undefined;
   if (dualJoin) {
     const ya = anchorY(0)! + dys[0]!;
@@ -2074,7 +2095,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     };
     const ta = tie(A);
     const tb = tie(B);
-    if (dualB) {
+    if (dualC) {
+      // 形C：A系・B系の線は、合流点の高さで、横にそろう。B系の縦線の下端（合流点）から、A系の縦線まで、横の線で合流する
+      const ja = A.part.result.taps.junction!;
+      const jb = B.part.result.taps.junction!;
+      wires.push({ x1: jb.x + B.dx, y1: jb.y + B.dy, x2: ja.x + A.dx, y2: jb.y + B.dy });
+    } else if (dualB) {
       // 形B：B系の切替用LBSの出口から下へ、A系の主回路の縦線（LBSの出口の少し下）まで、合流する線を引く
       const la = A.part.result.taps.dualLbsOut!;
       const lb = B.part.result.taps.dualLbsOut!;

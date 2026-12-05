@@ -1,6 +1,10 @@
 import type { QuestionGroup } from './types.ts';
 import { CT_ASKED, CT_SHOWN, VT_ASKED, VT_SHOWN } from '../composition.ts';
 import { DEAD_END, MID_ASK, notDeadEnd } from './common.ts';
+import type { Condition } from '../condition.ts';
+
+/** 2回線受電の形Cの、B系は、変圧器・コンデンサ・特殊設備を持たない（合流のあとの設備は、A系のもの） */
+const NOT_NO_LOAD: Condition = { not: { key: 'dualNoLoad', eq: 'yes' } };
 
 export const QUESTION_GROUPS: QuestionGroup[] = [
   { id: 'customer', label: 'お客様・現場', description: '表題欄と図面の基本情報' },
@@ -63,7 +67,7 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     // PFS形（LBS）は、CT・VTが無くても、保護継電器があるかどうかを聞く（CT・VTの有無が決まっていないときは、置き場所を聞き返す）
     showIf: { all: [{ not: { key: 'dualMerged', eq: 'yes' } }, { any: [VT_SHOWN, CT_SHOWN, { key: 'intakeLbs', eq: 'yes' }] }] },
   },
-  { id: 'transformer', label: '変圧器', repeatCountKey: 'transformerCount', repeatUnit: '台', perArea: true, showIf: notDeadEnd() },
+  { id: 'transformer', label: '変圧器', repeatCountKey: 'transformerCount', repeatUnit: '台', perArea: true, showIf: notDeadEnd(NOT_NO_LOAD) },
   {
     id: 'compensation',
     label: '高圧進相設備',
@@ -71,9 +75,9 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     repeatCountKey: 'capacitorCount',
     repeatUnit: '台',
     perArea: true,
-    showIf: notDeadEnd(),
+    showIf: notDeadEnd(NOT_NO_LOAD),
   },
-  { id: 'special', label: '特殊設備', perArea: true, showIf: notDeadEnd() },
+  { id: 'special', label: '特殊設備', perArea: true, showIf: notDeadEnd(NOT_NO_LOAD) },
   // 特殊設備の、細かい入力の枠（あり／なしの並びと同じ順：発電機・太陽光・蓄電池・補助変圧器・電動機）。
   // 順番に1つずつ開く表示では、特殊設備の段と一緒に開く（「あり」を押した直後に出る。stepWith）
   { id: 'generator', stepWith: 'special', label: '発電機', repeatCountKey: 'generatorCount', repeatUnit: '台', showIf: { key: 'hasGenerator', eq: 'yes' }, perArea: true },

@@ -146,7 +146,12 @@ export type PlacementKind =
    * 別の記号（attachTo）の左側に、線をつながずに、隙間を空けて置く印。主回路の長さや並びは変えない。
    * 高さは、その記号の本体（枠）の真ん中にそろえる。PAS・PGSの左に置く客柱がこれ。
    */
-  | 'beside-left';
+  | 'beside-left'
+  /**
+   * 記号の無い、線の合流点。主回路の縦線の、この高さで、ほかの系の線が横から合流する（2回線受電の形C）。
+   * 主回路の縦線を、少し下へのばして、その高さを覚える。symbolId は、使わない（何でもよい）
+   */
+  | 'junction';
 
 export interface Placement {
   role: string;
@@ -665,6 +670,16 @@ export const UPSTREAM: Placement[] = [
 const UPSTREAM_SPLIT = UPSTREAM.findIndex((p) => p.role === 'vct-indoor');
 export const UPSTREAM_FRONT: Placement[] = UPSTREAM.slice(0, UPSTREAM_SPLIT);
 export const UPSTREAM_BACK: Placement[] = UPSTREAM.slice(UPSTREAM_SPLIT);
+/** 合流点（2回線受電の形C）。A系・B系の回線ごとの設備（DS・VT・VCB・CT・継電器）の、すぐ下 */
+export const DUAL_JUNCTION: Placement[] = [
+  {
+    role: 'dual-junction',
+    symbolId: 'cable-head',
+    kind: 'junction',
+    note: '2回線受電（形C）の、2本の線が合流する点。A系の縦線へ、B系の線が横から合流する',
+  },
+];
+
 /** 切替用のLBS（2回線受電の形 B）。A系・B系に1台ずつ。LBSのあと、線が合流する（インターロック線は引かない） */
 export const DUAL_LBS: Placement[] = [
   {
