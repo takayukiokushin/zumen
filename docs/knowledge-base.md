@@ -1071,3 +1071,11 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - 質問（初期値＝`no`＝固定式。対象は VCB・VCS・VMC だけ）：`vcbDrawout`（受電のVCB）・`busTieDrawout`（母線連絡のVCB）・`trDrawout`（変圧器の手前のVCS・ケーブル前後のVCB/VCS。台ごと）・`capDrawout`・`genDrawout`・`motorDrawout`・`linkDrawout`／`link2Drawout`〜（エリア間の段ごと）。ケーブル前後の開閉器の欄（`slotHasBreaker`）にも効く。
 - 図記号は、`engine.ts` の `withDerived` が、答えから `vcbSymbol`・`busTieSymbol`・`{p}VcbSymbol`・`{p}VcsSymbol`（p＝tr・cap・gen・motor・link・link2…）を作り、`composition.ts` の記号IDの `{…}` で使う。`vcb-draw` は、VCBとして扱う箇所（トリップコイル・インターロック・ZCTの位置・書き戻し）にも通る。
 - 検証：`scripts/check-drawing/part56.ts`。
+
+
+### 保護継電器の図記号（第23弾）
+
+- `packages/symbols/src/defs/protection.ts` の `RELAY_MARKS`：OCR＝I >、GR＝I ⏚ >、OVR＝U >、OVGR＝U ⏚ >、UVR＝U <、RPR＝P ←、DGR＝I ⏚ > と下に方向の線（矢印）。箱（38×24）の中に描く。これ以外の継電器（UFR・OFR・UPR・DSR・2E・3E）は、箱の中に、種類の文字を書く。
+- 名前の文字（OCRなど）は、箱の横に添えない。接地の記号は、一番上の横棒が少し長い。
+- 新しい継電器の記号を足すときは、`RELAY_TYPES` に1行足し、図記号を描くなら `RELAY_MARKS` に足す（足さなければ、文字）。
+- 検証：`scripts/check-drawing/part57.ts`。図面の見本（`docs/golden`）は、新しい記号に更新した。

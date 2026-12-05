@@ -1,6 +1,7 @@
 import type { SymbolDef } from '../types.ts';
 import { EARTH_GREEN } from '../types.ts';
-import { CONTACT_R, arrowDown, circle, earth, hline, rect, text, vline } from '../shape.ts';
+import { CONTACT_R, arrowDown, circle, earth, hline, poly, rect, text, vline } from '../shape.ts';
+import type { Shape } from '../shape.ts';
 
 
 /**
@@ -35,7 +36,40 @@ export const RELAY_TYPES: RelayType[] = [
   { code: '3E', nameJa: '電動機保護継電器（3要素：過負荷・欠相・反相）' },
 ];
 
-/** 継電器の記号（長方形＋種類の文字）を1件生成する */
+/*
+ * 継電器の箱の中の図記号（電気用図記号。JISの図を写さず、同じ意味で、自前で描く）。第23弾。
+ *   OCR＝I >　　GR＝I ⏚ >　　OVR＝U >　　OVGR＝U ⏚ >　　UVR＝U <　　RPR＝P ←　　DGR＝I ⏚ > と、下に方向の線（矢印）
+ * これ以外の継電器（UFR・OFR・UPR・DSR・2E・3E）は、これまでどおり、箱の中に文字で書く。
+ * 名前の文字（OCRなど）は、箱の横には、添えない。
+ */
+const letter = (x: number, y: number, c: string): Shape => text(x, y, c, { size: 10.5 });
+/** 「>」（過…）。(x, y) は、左の端の中心 */
+const chevR = (x: number, y: number, h = 4.6, w = 6.4): Shape => poly([x, y - h, x + w, y, x, y + h]);
+/** 「<」（不足…） */
+const chevL = (x: number, y: number, h = 4.6, w = 6.4): Shape => poly([x + w, y - h, x, y, x + w, y + h]);
+/** 地絡の記号（接地）。一番上の横棒は、少し長い */
+const groundMark = (x: number, y: number): Shape[] => [
+  vline(x, y - 4.2, y - 1.2),
+  hline(y - 1.2, x - 4.6, x + 4.6),
+  hline(y + 1.2, x - 2.2, x + 2.2),
+  hline(y + 3.4, x - 1, x + 1),
+];
+/** 左向きの矢印（逆電力） */
+const arrowLeft = (x1: number, x2: number, y: number): Shape[] => [hline(y, x1, x2), poly([x1 + 3.6, y - 3, x1, y, x1 + 3.6, y + 3])];
+
+/** 継電器の種類ごとの、箱の中の図記号（箱の大きさは 38×24） */
+const RELAY_MARKS: Record<string, Shape[]> = {
+  OCR: [letter(13, 12, 'I'), chevR(20, 12)],
+  GR: [letter(9, 12, 'I'), ...groundMark(19, 12), chevR(25.5, 12)],
+  OVR: [letter(12.5, 12, 'U'), chevR(20, 12)],
+  OVGR: [letter(9, 12, 'U'), ...groundMark(19, 12), chevR(25.5, 12)],
+  UVR: [letter(12.5, 12, 'U'), chevL(19.5, 12)],
+  RPR: [letter(12, 12, 'P'), ...arrowLeft(18.5, 29, 12)],
+  // 地絡方向：上の段に「I ⏚ >」、下の段に、方向を表す線（左の端の短い縦線と、右向きの矢印）
+  DGR: [letter(9, 8, 'I'), ...groundMark(19, 8), chevR(25.5, 8, 3.6, 5), vline(4, 15.5, 21), hline(18.2, 4, 34), poly([30.6, 15.8, 34, 18.2, 30.6, 20.6])],
+};
+
+/** 継電器の記号（長方形＋図記号。図記号が決まっていない種類は、種類の文字）を1件生成する */
 const relay = (t: RelayType): SymbolDef => ({
   id: `relay-${t.code.toLowerCase()}`,
   abbr: t.code,
@@ -45,7 +79,7 @@ const relay = (t: RelayType): SymbolDef => ({
   box: { w: 38, h: 24 },
   shapes: [
     rect(0, 0, 38, 24),
-    text(19, 12, t.code, { size: t.code.length >= 4 ? 9 : 10.5, tracking: 1.6 }),
+    ...(RELAY_MARKS[t.code] ?? [text(19, 12, t.code, { size: t.code.length >= 4 ? 9 : 10.5, tracking: 1.6 })]),
   ],
   ports: [
     { id: 'l', x: 0, y: 12, dir: 'left', role: 'secondary' },
@@ -57,7 +91,7 @@ const relay = (t: RelayType): SymbolDef => ({
     { key: 'tap', label: '整定値・タップ', type: 'text' },
   ],
   status: t.needsConfirm ? 'open-question' : 'confirmed',
-  statusNote: '長方形の中に継電器の種類を記載する。枠の外には何も書かない。引出線は結線側で引くため、記号は枠のみ。',
+  statusNote: RELAY_MARKS[t.code] ? '長方形の中に、電気用図記号（I > など）を描く。枠の外には何も書かない。引出線は結線側で引くため、記号は枠のみ。' : '長方形の中に継電器の種類を記載する。枠の外には何も書かない。引出線は結線側で引くため、記号は枠のみ。',
   note: t.note,
   review: t.needsConfirm ? `${t.code} の正式名称が未確定です。` : undefined,
 });
