@@ -1,5 +1,6 @@
 import type { FieldDef, SymbolDef } from '../types.ts';
 import { contact, hline, line, loadContact, path, poly, rect, tiltedBar, vline } from '../shape.ts';
+import type { Shape } from '../shape.ts';
 import { scaleSymbol } from '../scale.ts';
 
 /**
@@ -498,16 +499,17 @@ const switchgearRaw: SymbolDef[] = [
     // 進相コンデンサの開閉に使う。DSと見分けられるよう、固定接点を「お椀」で描く
     box: { ...CELL },
     shapes: [
-      vline(24, 0, 15),
-      path('M 17 15 A 7 7 0 0 0 31 15'),
-      contact(24, 53),
-      line(24, 49, 42, 22),
-      vline(24, 57, 72),
+      // VCBの「×印」の部分が、接点を表す半円になるだけ。半円（直径8.5）は、縦線の下の端に、ぴったり接して、縦線の右側にふくらむ（縦線が、半円の平らな側に沿って通る）。丸は付けない
+      // （可動刃と下の縦線は、支点 (24,53) でそのままつなぐ。半円と刃のあいだは、開いている）
+      vline(24, 0, 23.5),
+      path('M 24 15 A 4.25 4.25 0 0 1 24 23.5'),
+      line(24, 53, 44, 20),
+      vline(24, 53, 72),
     ],
     ports: CELL_PORTS,
     fields: [RATED_VOLTAGE, RATED_CURRENT],
     status: 'confirmed',
-    statusNote: '固定接点をお椀（半円）で描き、断路器と見分けられるようにしました。',
+    statusNote: 'VCBの×印の部分が、接点を表す小さな半円（縦線に接して、右側にふくらむ）になった形。両端に丸は付けない。',
     note: '進相コンデンサの開閉用。LBSと組み合わせて使う現場がある。',
   },
   pasDef('pas', { l: 0, r: 0, t: 0, b: 0 }),
@@ -532,9 +534,113 @@ const switchgearRaw: SymbolDef[] = [
 ];
 
 /**
+ * 引き出し型（引出形）の記号（第23弾）。遮断器・開閉器（VCB・VCS・VMC）の、上の端と下の端に、マークが1つずつ付く。
+ * マーク＝外側の「きれいな半円」（遮断器から離れる向きにふくらむ）と、その内側の「黒い正方形」。
+ * 半円と四角のあいだは、線を引かずに、空白にする（線は、四角から先だけ）。半円の頂点が、記号の上（下）の端＝つなぐ線の端になる。
+ * 固定式の記号より、上と下に、マークの分だけ、背が高い（上下に 13 ずつ）。
+ */
+const DRAWOUT_R = 5.5;
+const DRAWOUT_GAP = 3;
+const DRAWOUT_SQ = 4.5;
+/** マーク1つぶんの高さ（半円・空白・四角） */
+const DRAWOUT_H = DRAWOUT_R + DRAWOUT_GAP + DRAWOUT_SQ;
+
+/** 図形を、平行移動する（絶対座標の M・L・A だけを使うパスにも対応） */
+const shift = (shapes: readonly Shape[], dx: number, dy: number): Shape[] =>
+  shapes.map((sh): Shape => {
+    switch (sh.k) {
+      case 'line':
+        return { ...sh, x1: sh.x1 + dx, y1: sh.y1 + dy, x2: sh.x2 + dx, y2: sh.y2 + dy };
+      case 'poly':
+        return { ...sh, pts: sh.pts.map((v, i) => v + (i % 2 === 0 ? dx : dy)) };
+      case 'circle':
+        return { ...sh, cx: sh.cx + dx, cy: sh.cy + dy };
+      case 'rect':
+        return { ...sh, x: sh.x + dx, y: sh.y + dy };
+      case 'text':
+        return { ...sh, x: sh.x + dx, y: sh.y + dy };
+      case 'path': {
+        // 「コマンドの文字」と「数」に分けて、座標の組だけ動かす（A は、最後の2つ［終点］だけ）
+        const tokens = sh.d.match(/[A-Za-z]|-?\d+(?:\.\d+)?/g) ?? [];
+        let cmd = '';
+        let n = 0;
+        const out = tokens.map((t) => {
+          if (/[A-Za-z]/.test(t)) {
+            cmd = t;
+            n = 0;
+            return t;
+          }
+          const v = Number(t);
+          const i = n++;
+          if (cmd === 'M' || cmd === 'L') return String((i % 2 === 0 ? v + dx : v + dy));
+          if (cmd === 'A') return String(i % 7 === 5 ? v + dx : i % 7 === 6 ? v + dy : v);
+          return t;
+        });
+        return { ...sh, d: out.join(' ') };
+      }
+    }
+  });
+
+/** 同じ形の記号に、引き出し型のマークを足した記号を作る（上下に DRAWOUT_H ずつ背が高くなる。接続点は、新しい上の端・下の端） */
+const withDrawout = (d: SymbolDef, id: string, nameJa: string): SymbolDef => {
+  const h = d.box.h + DRAWOUT_H * 2;
+  const x = d.ports.find((p) => p.id === 'in')?.x ?? d.box.w / 2;
+  const top = DRAWOUT_H;
+  const bottom = h - DRAWOUT_H;
+  return {
+    ...d,
+    id,
+    nameJa,
+    box: { ...d.box, h },
+    shapes: [
+      ...shift(d.shapes, 0, DRAWOUT_H),
+      // 上の端：半円（上へふくらむ）。頂点が、いちばん上。空白をはさんで、黒い正方形。そこから下は、記号の縦線
+      path(`M ${x - DRAWOUT_R} ${DRAWOUT_R} A ${DRAWOUT_R} ${DRAWOUT_R} 0 0 1 ${x + DRAWOUT_R} ${DRAWOUT_R}`),
+      rect(x - DRAWOUT_SQ / 2, top - DRAWOUT_SQ, DRAWOUT_SQ, DRAWOUT_SQ, { fill: 'solid' }),
+      // 下の端：黒い正方形。空白をはさんで、半円（下へふくらむ）。頂点が、いちばん下
+      rect(x - DRAWOUT_SQ / 2, bottom, DRAWOUT_SQ, DRAWOUT_SQ, { fill: 'solid' }),
+      path(`M ${x - DRAWOUT_R} ${h - DRAWOUT_R} A ${DRAWOUT_R} ${DRAWOUT_R} 0 0 0 ${x + DRAWOUT_R} ${h - DRAWOUT_R}`),
+    ],
+    ports: d.ports.map((p) => ({ ...p, y: p.y <= 0.01 ? 0 : p.y + DRAWOUT_H * 2 })),
+    tags: [...(d.tags ?? []), '引き出し型'],
+    statusNote: `${d.statusNote ?? ''} 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。`.trim(),
+  };
+};
+
+/**
  * 開閉器・遮断器には、停電範囲図などで、開放の×印を付けられる（ヒューズ単体の PF は、開閉するものではないので付けない）。
  * 付ける位置は、記号の中央（PAS・UGS・PGS は、pasDef で、外枠の中央に決めてある）。
  */
+// 引き出し型の記号（VCB・VCS・VMC）。標準は、すべて固定式（引き出し型は、選んだときだけ）。
+// VMC（真空電磁接触器）は、VCSに、パワーヒューズ（PF）が付いた形。固定式 vmc・引き出し型 vmc-draw
+const vcsDef = switchgearRaw.find((d) => d.id === 'vcs')!;
+const VMC_PF_H = 36;
+const vmcDef: SymbolDef = {
+  ...vcsDef,
+  id: 'vmc',
+  abbr: 'VMC',
+  labelLines: ['VMC', '{ratedVoltage}V', '{ratedCurrent}A'],
+  nameJa: '真空電磁接触器（VMC・PF付き）',
+  tags: ['VMC', '電磁接触器', '電動機', 'パワーヒューズ'],
+  box: { ...vcsDef.box, h: vcsDef.box.h + VMC_PF_H },
+  shapes: [
+    // 上の線にパワーヒューズ（細長い長方形）を通し、そのあとに、VCSと同じ開閉部
+    vline(24, 0, VMC_PF_H),
+    // パワーヒューズと、接点の半円とのあいだは、10（ヒューズの下の端 y=41、半円の上の端 y=51）
+    rect(18.5, 17, 11, 24),
+    ...shift(vcsDef.shapes, 0, VMC_PF_H),
+  ],
+  ports: vcsDef.ports.map((p) => ({ ...p, y: p.y <= 0.01 ? 0 : p.y + VMC_PF_H })),
+  statusNote: 'VCSの上に、パワーヒューズ（PF）が付いた形。標準は固定式。',
+  note: '電動機の始動などに使う、ヒューズ付きの真空電磁接触器。',
+};
+switchgearRaw.push(
+  withDrawout(switchgearRaw.find((d) => d.id === 'vcb')!, 'vcb-draw', '真空遮断器（引き出し型）'),
+  withDrawout(vcsDef, 'vcs-draw', '真空電磁接触器（引き出し型）'),
+  vmcDef,
+  withDrawout(vmcDef, 'vmc-draw', '真空電磁接触器（VMC・PF付き・引き出し型）'),
+);
+
 export const switchgearSymbols: SymbolDef[] = switchgearRaw.map((d) =>
   d.markCenter || d.id === 'pf' ? d : { ...d, markCenter: { x: d.box.w / 2, y: d.box.h / 2 } },
 );

@@ -252,7 +252,7 @@ const withKeys = (a: Answers, set: Answers): Answers => {
  * @param toEffective 画面が図面を作るときに使う、既定値などを足した答えにする関数
  */
 /** 差し替えた記号 → 開閉器の組み合わせの部品の名前（ケーブル前後・電動機・送り出し） */
-const COMP_OF: Record<string, string> = { ds: 'ds', vcb: 'vcb', 'lbs-pf': 'lbs', lbs: 'lbs-plain', vcs: 'vcs', as: 'as', gs: 'gs', mccb: 'mccb' };
+const COMP_OF: Record<string, string> = { ds: 'ds', vcb: 'vcb', 'vcb-draw': 'vcb', 'vcs-draw': 'vcs', 'lbs-pf': 'lbs', lbs: 'lbs-plain', vcs: 'vcs', as: 'as', gs: 'gs', mccb: 'mccb' };
 
 /** 開閉器の組み合わせ（「ds-vcb」など）の、1つの部品を入れ替える。選べない組み合わせになるときは null */
 function swapComponent(cur: string, from: string, to: string, valid: Set<string>): string | null {
@@ -897,7 +897,7 @@ function shiftSlot(raw: Answers, doc: Doc, area: number, unit: number, p: string
 /* ------------------------------------------------------------------ */
 
 /** 足した記号 → ケーブル前後の開閉器の欄の値 */
-const SLOT_VALUE: Record<string, string> = { ds: 'ds', vcb: 'vcb', 'lbs-pf': 'lbs', lbs: 'lbs-plain', vcs: 'vcs', as: 'as', gs: 'gs' };
+const SLOT_VALUE: Record<string, string> = { ds: 'ds', vcb: 'vcb', 'vcb-draw': 'vcb', 'vcs-draw': 'vcs', 'lbs-pf': 'lbs', lbs: 'lbs-plain', vcs: 'vcs', as: 'as', gs: 'gs' };
 /** 台の本体 → 質問IDの先頭 */
 const UNIT_P: Record<string, string> = { transformer: 'tr', capacitor: 'cap', generator: 'gen', motor: 'motor' };
 

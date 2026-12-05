@@ -350,6 +350,19 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.pasBuiltinText = builtin.length ? `${builtin.join(',')}内蔵型` : '';
   // 内蔵機器が入ると枠の中が窮屈になるので、入るときは枠を少し広げた図記号を使う
   d.pasSymbol = builtin.length ? 'pas-builtin' : 'pas';
+  // 引き出し型（引出形）：「はい」のとき、VCB・VCS・VMCの図記号を、引き出し型のマーク付きのものにする（初期値は、固定式＝マークなし）
+  const drawn = (v: unknown, base: string): string => (String(v) === 'yes' ? `${base}-draw` : base);
+  d.vcbSymbol = drawn(answers.vcbDrawout, 'vcb');
+  d.busTieSymbol = drawn(answers.busTieDrawout, 'vcb');
+  for (const k of [1, 2, 3, 4]) {
+    const lp = k <= 1 ? 'link' : `link${k}`;
+    d[`${lp}VcbSymbol`] = drawn(answers[`${lp}Drawout`], 'vcb');
+    d[`${lp}VcsSymbol`] = drawn(answers[`${lp}Drawout`], 'vcs');
+  }
+  for (const dp of ['tr', 'cap', 'gen', 'motor']) {
+    d[`${dp}VcbSymbol`] = drawn(answers[`${dp}Drawout`], 'vcb');
+    d[`${dp}VcsSymbol`] = drawn(answers[`${dp}Drawout`], 'vcs');
+  }
   // DGRのときにPAS・PGSの中へ入れるZPD。外箱に出す接地の記号は、最大1つまで。
   // LAも入るときは、LAの接地を使い、ZPDの接地は描かない（ZPDの縦線を、外箱まで伸ばす）
   d.pasZpdSymbol = answers.pasBuiltinLa === 'yes' ? 'zpd-pas-boxed' : 'zpd-pas';
@@ -578,7 +591,8 @@ export function withDerived(rawAnswers: Answers): Answers {
     for (const side of ['Up', 'Dn']) {
       for (const k of [1, 2, 3]) {
         const sw = pickOwn(SWITCH_SYMBOL, String(answers[`${p}Cable${side}${k}`]));
-        d[`${p}${side}${k}Symbol`] = sw?.symbol ?? '';
+        // 引き出し型（VCB・VCS）のとき：機器ごとの「引き出し型」の答えに従って、マーク付きの図記号にする
+        d[`${p}${side}${k}Symbol`] = sw?.symbol === 'vcb' || sw?.symbol === 'vcs' ? drawn(answers[`${p}Drawout`], sw.symbol) : (sw?.symbol ?? '');
         d[`${p}${side}${k}Label`] = sw?.label ?? '';
         // GSのときだけ、定格の行を足す
         d[`${p}${side}${k}Rating`] = sw?.symbol === 'gs' ? gsText : '';
@@ -1928,8 +1942,8 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
   const coil = inst.find((i) => i.role === 'trip-coil');
   const mainBreaker = rest.find((i) => i.role === 'main-breaker');
   const grounds = [...rest, ...inst].filter((i) => i.role === 'main-ground-relay').map((i) => i.id);
-  const ocrTrips = ocr && (mainBreaker?.symbolId === 'vcb' || mainBreaker?.symbolId === 'lbs-pf' || mainBreaker?.symbolId === 'lbs') ? [ocr.id] : [];
-  if (coil && mainBreaker && (mainBreaker.symbolId === 'vcb' || mainBreaker.symbolId === 'lbs-pf' || mainBreaker.symbolId === 'lbs') && (ocrTrips.length > 0 || grounds.length > 0)) {
+  const ocrTrips = ocr && (mainBreaker?.symbolId === 'vcb' || mainBreaker?.symbolId === 'vcb-draw' || mainBreaker?.symbolId === 'lbs-pf' || mainBreaker?.symbolId === 'lbs') ? [ocr.id] : [];
+  if (coil && mainBreaker && (mainBreaker.symbolId === 'vcb' || mainBreaker.symbolId === 'vcb-draw' || mainBreaker.symbolId === 'lbs-pf' || mainBreaker.symbolId === 'lbs') && (ocrTrips.length > 0 || grounds.length > 0)) {
     keyOf.set(coil, [9, 0, 0, 0]);
     out.push({ ...coil, connectFrom: [...ocrTrips, ...grounds] });
   }
@@ -2242,7 +2256,7 @@ function placeVct(items: PlacedItem[], pos: string): PlacedItem[] {
   let at = -1;
   if (pos === 'ds-vcb') at = rest.findIndex((i) => i.role === 'ds');
   else if (pos === 'vcb-ct' || pos === 'lbs-ct') {
-    const m = rest.findIndex((i) => i.role === 'main-breaker' && (pos === 'vcb-ct' ? i.symbolId === 'vcb' : i.symbolId.startsWith('lbs')));
+    const m = rest.findIndex((i) => i.role === 'main-breaker' && (pos === 'vcb-ct' ? i.symbolId.startsWith('vcb') : i.symbolId.startsWith('lbs')));
     if (m >= 0) {
       at = m;
       // VCBについている（並列・重ねて描く）ものは、その次に入れる

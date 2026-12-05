@@ -1,7 +1,7 @@
 import type { Question } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { CT_AT_VALUES, CT_SHOWN, VT_AT_VALUES, VT_SHOWN } from '../composition.ts';
-import { COUNT_OPTIONS, YES_NO, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES } from './common.ts';
 
 /** 質問の定義：受電設備の構成（VT・CT・保護継電器を含む） */
 export const COMPOSITION_QUESTIONS: Question[] = [
@@ -132,6 +132,9 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   { id: 'lbsPfKa', group: 'receiving', section: 'LBS', label: 'PFの許容できる短絡電流', type: 'select', options: SHORT_CIRCUIT, allowFreeInput: true, defaultValue: '40kA', showIf: { key: 'intakeLbsPf', eq: 'yes' }, ask: 'always' },
   { id: 'dsRating', group: 'receiving', section: 'DS・VCB', label: 'DSの定格', type: 'text', placeholder: '7200V 400A', showIf: { key: 'intakeDs', eq: 'yes' }, ask: 'always' },
   { id: 'vcbRating', group: 'receiving', section: 'DS・VCB', label: 'VCBの定格', type: 'text', placeholder: '7200V 600A 12.5kA', showIf: { key: 'intakeVcb', eq: 'yes' }, ask: 'always' },
+  // 引き出し型（引出形）：VCBの図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
+  { id: 'vcbDrawout', group: 'receiving', section: 'DS・VCB', label: 'VCBは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { key: 'intakeVcb', eq: 'yes' }, ask: 'always' },
+  { id: 'busTieDrawout', group: 'receiving', section: 'DS・VCB', label: '母線連絡のVCBは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }] }, ask: 'always' },
   {
     id: 'hasInrush',
     group: 'receiving', section: 'DS・VCB',

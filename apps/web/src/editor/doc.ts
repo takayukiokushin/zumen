@@ -259,8 +259,12 @@ export const interlockBetween = (doc: Doc, a: string, b: string): boolean => liv
  * LBS・DSどうし・そのほかの機器には、引けない
  */
 export function canInterlock(doc: Doc, a: string, b: string): boolean {
-  const sa = symbolById(doc, a)?.symbolId;
-  const sb = symbolById(doc, b)?.symbolId;
+  const kind = (id: string) => {
+    const s = symbolById(doc, id)?.symbolId;
+    return s === 'vcb' || s === 'vcb-draw' ? 'vcb' : s;
+  };
+  const sa = kind(a);
+  const sb = kind(b);
   if (a === b || !sa || !sb) return false;
   return (sa === 'vcb' && (sb === 'vcb' || sb === 'ds')) || (sb === 'vcb' && sa === 'ds');
 }

@@ -1063,3 +1063,11 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - 反映前の確認：図面を手で直してあるとき（`drawing.edited`）、`dualFeed`・`dualForm`・`dualBus`・`busTieLink`・`dualSystem` を変えると、先に確認画面（`HearingForm` の `set`）。やめれば、答えは変わらない。
 - 機器番号・役割（任意）：グループ `devtag`（エリアごと）の質問 `pasTag`・`dsTag`・`vcbTag`・`lbsTag`・`dualLbsTag`。開閉器の文字の先頭に、1行だけ足す（空なら足さない）。2回線受電の形BのB系（`dualMerged`）は、DS・VCB・LBSの目印（`intake〜`）を「無し」にして、PASと切替用LBSの入力欄だけ出す。
 - 検証：`scripts/check-drawing/part54.ts`（系統）・`part55.ts`（機器番号）。
+
+### 引き出し型（引出形）のマーク（第23弾）
+
+- 記号：`vcb-draw`・`vcs-draw`・`vmc`・`vmc-draw`（`packages/symbols/src/defs/switchgear.ts`）。**標準は、すべて固定式**。引き出し型は、`vcb`・`vcs`・`vmc` に、上の端と下の端のマーク（外側＝半円、遮断器の側＝黒い正方形。半円と四角のあいだは空白）を足したもので、マークの分（上下に13ずつ）背が高い。上の端・下の端（半円の頂点）が接続点。
+- VCS（固定式）：VCBの×印の部分が、縦線に接する小さな半円（直径8.5。縦線の右側にふくらむ）になった形。丸は付けない。VMC（真空電磁接触器）：VCSの上に、パワーヒューズ（細長い長方形。接点の半円との隙間は10）が付いた形。VMCは、まだ配置には使っていない（電動機の始動方式のときに決める）。
+- 質問（初期値＝`no`＝固定式。対象は VCB・VCS・VMC だけ）：`vcbDrawout`（受電のVCB）・`busTieDrawout`（母線連絡のVCB）・`trDrawout`（変圧器の手前のVCS・ケーブル前後のVCB/VCS。台ごと）・`capDrawout`・`genDrawout`・`motorDrawout`・`linkDrawout`／`link2Drawout`〜（エリア間の段ごと）。ケーブル前後の開閉器の欄（`slotHasBreaker`）にも効く。
+- 図記号は、`engine.ts` の `withDerived` が、答えから `vcbSymbol`・`busTieSymbol`・`{p}VcbSymbol`・`{p}VcsSymbol`（p＝tr・cap・gen・motor・link・link2…）を作り、`composition.ts` の記号IDの `{…}` で使う。`vcb-draw` は、VCBとして扱う箇所（トリップコイル・インターロック・ZCTの位置・書き戻し）にも通る。
+- 検証：`scripts/check-drawing/part56.ts`。

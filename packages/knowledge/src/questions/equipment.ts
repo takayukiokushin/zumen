@@ -1,7 +1,7 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { MAX_COUNT, PCS_INPUT_MAX, COUNT_LIMITS } from '../counts.ts';
-import { BUS_SWITCH_OPTIONS, CABLE_VOLTAGE_OPTIONS, COUNT_OPTIONS, FUSE_CURRENT_OPTIONS, YES_NO, YES_NO_Q, TRANSFORMER_CHOICES, RELAY_COUNT_OPTIONS, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, slotHasBreaker, BUS_SWITCH_OPTIONS, CABLE_VOLTAGE_OPTIONS, COUNT_OPTIONS, FUSE_CURRENT_OPTIONS, YES_NO, YES_NO_Q, TRANSFORMER_CHOICES, RELAY_COUNT_OPTIONS, connectionCableQuestions } from './common.ts';
 
 /** 電動機：変圧器があるエリアか（変圧器が0台のエリアは、二次側から接続できない） */
 const MOTOR_HAS_TR: Condition = { not: { key: 'transformerCount', lte: 0 } };
@@ -259,6 +259,17 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
   },
 
   {
+    // 引き出し型（引出形）：発電機の手前の、VCB・VCSの図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
+    id: 'genDrawout',
+    group: 'generator',
+    label: '発電機のVCB・VCSは、引き出し型ですか？',
+    type: 'select',
+    options: DRAWOUT_OPTIONS,
+    defaultValue: 'no',
+    showIf: slotHasBreaker('gen'),
+    ask: 'always',
+  },
+  {
     id: 'generatorTransformer',
     noTrend: true,
     group: 'generator',
@@ -444,6 +455,17 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     showIf: { key: 'motorSource', eq: 'bus' },
     ask: 'always',
     help: '1段目（DS・VCB・LBS）の次に入る開閉器。VCSを選ぶと、「DS＋VCB＋VCS」「VCB＋VCS」「LBS＋VCS」などの組み合わせになる。母線から接続するときだけ',
+  },
+  {
+    // 引き出し型（引出形）：電動機の、VCB・VMC（VCS）の図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
+    id: 'motorDrawout',
+    group: 'motor', section: '接続元',
+    label: '電動機のVCB・VCSは、引き出し型ですか？',
+    type: 'select',
+    options: DRAWOUT_OPTIONS,
+    defaultValue: 'no',
+    showIf: { any: [{ key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }, { key: 'motorSwitch2', eq: 'vcs' }, slotHasBreaker('motor', ['Dn'])] },
+    ask: 'always',
   },
   {
     id: 'motorFuseCurrent',

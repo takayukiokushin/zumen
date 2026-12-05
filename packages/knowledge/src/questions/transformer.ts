@@ -1,5 +1,5 @@
 import type { Question } from './types.ts';
-import { COUNT_OPTIONS, NOT_POWER_ONLY, NOT_LIGHT_ONLY, RECEIVING_NOT_3300, MIXED_V, THREE_WINDING, YES_NO } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, slotHasBreaker, NOT_POWER_ONLY, NOT_LIGHT_ONLY, RECEIVING_NOT_3300, MIXED_V, THREE_WINDING, YES_NO } from './common.ts';
 
 /** 質問の定義：変圧器、高圧進相設備 */
 export const TRANSFORMER_QUESTIONS: Question[] = [
@@ -104,6 +104,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
   { id: 'trHasPc', group: 'transformer', label: '変圧器の手前にPC（高圧カットアウト）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain' },
   { id: 'trHasLbs', group: 'transformer', label: '変圧器の手前にLBSが入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain' },
   { id: 'trHasVcs', group: 'transformer', label: '変圧器の手前にVCS（真空電磁接触器）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、コンデンサの「どこから接続しますか？」で選ぶ' },
+  { id: 'trDrawout', group: 'transformer', label: '変圧器のVCB・VCSは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { any: [{ key: 'trHasVcs', eq: 'yes' }, slotHasBreaker('tr')] }, ask: 'always' },
   { id: 'trVcsRating', group: 'transformer', label: '変圧器手前のVCSの定格', type: 'text', placeholder: '7200V 200A', showIf: { key: 'trHasVcs', eq: 'yes' }, ask: 'always', help: '任意。図面には、VCSの文字の下に、そのまま書く。空欄なら、書かない' },
   // 変圧器の枝の中の、VT・CT（第20弾・図面再現の診断から。受電側の開閉器が無いエリア（VEM）の、変圧器の手前のVT・CT）。付けた変圧器だけに付く
   { id: 'trHasVt', group: 'transformer', label: 'この変圧器の手前にVT（PF付）を付けますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'この変圧器の枝の中に付ける。LBSがあれば、LBSの下で右へ分かれ、必ずPFが付く。主回路全体のVT（受電設備内のVT）とは別' },
@@ -228,6 +229,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     ask: 'ai-uncertain',
     help: 'LBSと組み合わせて入ることが多い。LBSの下に付く',
   },
+  { id: 'capDrawout', group: 'compensation', label: 'コンデンサのVCSは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { any: [{ key: 'capHasVcs', eq: 'yes' }, slotHasBreaker('cap')] }] }, ask: 'always' },
   {
     id: 'hasReactor',
     group: 'compensation',

@@ -2300,7 +2300,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       // 段ごと（1段目から順に）：開閉器 → 線（ケーブルなら、端末）。最後の段のケーブルは、送り先のエリアへ向かう（端末は下向きの1つだけ。もう一方は、送り先の側）
       const stages = tr.links[0]!.stages;
       // 遮断できる開閉器（VCB・LBS）が、はじめにある段。地絡継電器・OCRのトリップコイル（TC）は、この段の開閉器につく
-      const isBreaking = (id: string) => id === 'vcb' || id === 'lbs' || id === 'lbs-pf';
+      const isBreaking = (id: string) => id === 'vcb' || id === 'vcb-draw' || id === 'lbs' || id === 'lbs-pf';
       const firstBreaking = stages.findIndex((_, si) => sends.some((x) => (x.stage ?? 1) === si + 1 && isBreaking(x.symbolId))) + 1;
       const groundStage = gr?.zct.stage ?? (firstBreaking || 1);
       const base = tr.from === 0 ? '' : `a${tr.from + 1}:`;
@@ -2449,7 +2449,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         const last = k === stages.length;
         const hadSwitch = sends.some((x) => (x.stage ?? 1) === k);
         for (const it of sends.filter((x) => (x.stage ?? 1) === k)) {
-          const breaking = it.symbolId === 'vcb' || it.symbolId === 'lbs' || it.symbolId === 'lbs-pf';
+          const breaking = it.symbolId === 'vcb' || it.symbolId === 'vcb-draw' || it.symbolId === 'lbs' || it.symbolId === 'lbs-pf';
           const mine = breaking && k === groundStage;
           if (mine && zctPos === 'bus-primary') putZct();
           const put = stackPut(`${it.id}`, `${it.role}`, it.symbolId, it.label);
@@ -2745,7 +2745,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const interlocks: { a: string; b: string }[] = [];
   if (dualJoin) {
     // インターロックは、必ず VCB が関わる。自動で引くのは、A系・B系の受電VCBのあいだだけ（形Bの切替用LBS・VCBでない主遮断装置には、引かない）
-    const isVcb = (id: string) => symbols.find((s) => s.id === id)?.symbolId === 'vcb';
+    const isVcb = (id: string) => ['vcb', 'vcb-draw'].includes(symbols.find((s) => s.id === id)?.symbolId ?? '');
     if (!dualB && isVcb('main-breaker') && isVcb('a2:main-breaker')) interlocks.push({ a: 'main-breaker', b: 'a2:main-breaker' });
   }
   return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings, ...(interlocks.length > 0 ? { interlocks } : {}) }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };

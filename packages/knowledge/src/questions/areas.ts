@@ -1,6 +1,6 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
-import { FUSE_CURRENT_OPTIONS, GS_CURRENTS, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, FUSE_CURRENT_OPTIONS, GS_CURRENTS, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, LINK_RELAY_SPECIAL_KEY, anyLinkRelay, anySpecialLinkRelay, linkPartKey, linkPartOpen, linkPartPositions, linkRelayKey } from '../link-parts.ts';
 
 /**
@@ -261,6 +261,12 @@ function ratingQuestions(k: number): Question[] {
       ...base, id: `${p}VcbRating`, label: 'VCBの定格', placeholder: '7200V 400A 12.5kA',
       showIf: { all: [when, { key: `${p}Switch`, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] },
       help: '任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない',
+    },
+    {
+      // 引き出し型（引出形）：この段の VCB・VCS の図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
+      id: `${p}Drawout`, noTrend: true, group: 'link' as const, ask: 'always' as const, ...(section ? { section } : {}),
+      label: 'この段のVCB・VCSは、引き出し型ですか？', type: 'select' as const, options: DRAWOUT_OPTIONS, defaultValue: 'no',
+      showIf: { all: [when, { key: `${p}Switch`, in: ['vcb', 'vcs', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] },
     },
     {
       ...base, id: `${p}PcRating`, label: 'PCの定格', placeholder: '7200V 30A',

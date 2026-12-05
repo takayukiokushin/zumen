@@ -724,7 +724,7 @@ export const CB_CHAIN: Placement[] = [
   { role: 'ds', symbolId: 'ds', kind: 'series', labelTemplate: ['{dsTag}', 'DS', '{dsRating}'] },
   {
     role: 'main-breaker',
-    symbolId: 'vcb',
+    symbolId: '{vcbSymbol}',
     kind: 'series',
     labelTemplate: ['{vcbTag}', 'VCB', '{vcbRating}', '{vcbCurrentLine}'],
   },
@@ -1033,7 +1033,7 @@ export const AREA_CHAIN: Placement[] = [
   { role: 'ds', symbolId: 'ds', kind: 'series', when: { key: 'intakeDs', eq: 'yes' }, labelTemplate: ['{dsTag}', 'DS', '{dsRating}'] },
   {
     role: 'main-breaker',
-    symbolId: 'vcb',
+    symbolId: '{vcbSymbol}',
     kind: 'series',
     when: { key: 'intakeVcb', eq: 'yes' },
     labelTemplate: ['{vcbTag}', 'VCB', '{vcbRating}', '{vcbCurrentLine}'],
@@ -1102,7 +1102,7 @@ export const SENDOUT: Placement[] = [
     const here: Condition = k === 1 ? { key: 'areaNo', gt: 1 } : { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkStageCount', in: [2, 3, 4].filter((n) => n >= k).flatMap((n) => [String(n), n]) }] };
     return [
       { role: `sendout-ds${suffix}`, symbolId: 'ds', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelDs}', 'DS', `{${p}DsRating}`] : ['DS', `{${p}DsRating}`] },
-      { role: `sendout-vcb${suffix}`, symbolId: 'vcb', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcb}', '{linkVcbLine}', `{${p}VcbRating}`] : ['VCB', `{${p}VcbRating}`] },
+      { role: `sendout-vcb${suffix}`, symbolId: `{${p}VcbSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcb}', '{linkVcbLine}', `{${p}VcbRating}`] : ['VCB', `{${p}VcbRating}`] },
       {
         role: `sendout-lbs${suffix}`, symbolId: 'lbs-pf', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['lbs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelLbs}', 'LBS', fuse] : ['LBS', fuse],
         ...(k === 1 ? { note: '送り出しのLBS。パワーヒューズ（PF）の定格電流が分かっていれば、「PF 30A」のように書く' } : {}),
@@ -1110,7 +1110,7 @@ export const SENDOUT: Placement[] = [
       { role: `sendout-as${suffix}`, symbolId: 'as', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'as' }] }, labelTemplate: k === 1 ? ['{linkPanelAs}', 'AS'] : ['AS'] },
       { role: `sendout-gs${suffix}`, symbolId: 'gs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'gs' }] }, labelTemplate: k === 1 ? ['{linkPanelGs}', 'GS', `{${p}GsRatingText}`] : ['GS', `{${p}GsRatingText}`] },
       { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRating}`, `{${p}PcFuse}`] : ['PC', `{${p}PcRating}`, `{${p}PcFuse}`] },
-      { role: `sendout-vcs${suffix}`, symbolId: 'vcs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcs}', 'VCS'] : ['VCS'] },
+      { role: `sendout-vcs${suffix}`, symbolId: `{${p}VcsSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcs}', 'VCS'] : ['VCS'] },
     ];
   }),
   // 送り出しの開閉器に付くDGR：ZCTは送り出しの高圧ケーブルに、DGRはその横（上）に、TCは開閉器の上に描く（layout が置く）。
@@ -1182,7 +1182,7 @@ export const SENDOUT: Placement[] = [
 export const BUS_TIE: Placement[] = [
   {
     role: 'bus-tie',
-    symbolId: 'vcb',
+    symbolId: '{busTieSymbol}',
     kind: 'parallel',
     row: ROW.up1,
     repeatCountKey: 'busTieCount',
@@ -1228,7 +1228,7 @@ export const TRANSFORMER: Placement[] = [
   {
     // 変圧器の手前のVCS（図面の「VS」も、これ）。PC・LBSがあれば、その次（変圧器の側）
     role: 'tr-vcs',
-    symbolId: 'vcs',
+    symbolId: '{trVcsSymbol}',
     kind: 'parallel',
     row: ROW.vcs,
     when: { key: 'trHasVcs', eq: 'yes' },
@@ -1337,11 +1337,11 @@ const MOTOR_LANE_BASE = 1000;
 const MOTOR_ITEMS: Placement[] = [
   // ---- 母線から分岐する電動機（高圧母線から下へぶら下がる列） ----
   { role: 'motor-ds', symbolId: 'ds', kind: 'parallel', row: ROW.pc, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['ds', 'ds-vcb'] }] }, labelTemplate: ['DS'], repeatCountKey: 'motorCount', zeroOk: true },
-  { role: 'motor-vcb', symbolId: 'vcb', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }] }, labelTemplate: ['VCB'], repeatCountKey: 'motorCount', zeroOk: true },
+  { role: 'motor-vcb', symbolId: '{motorVcbSymbol}', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }] }, labelTemplate: ['VCB'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-lbs', symbolId: 'lbs-pf', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs' }] }, labelTemplate: ['LBS', '{motorFuseText}'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-lbs-plain', symbolId: 'lbs', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs-plain' }] }, labelTemplate: ['LBS'], repeatCountKey: 'motorCount', zeroOk: true },
   // 2段目の開閉器（VCS）。1段目（DS・VCB・LBS）の次、ケーブルの前に入る
-  { role: 'motor-vcs', symbolId: 'vcs', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_VCS] }, labelTemplate: ['VCS'], repeatCountKey: 'motorCount', zeroOk: true },
+  { role: 'motor-vcs', symbolId: '{motorVcsSymbol}', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_VCS] }, labelTemplate: ['VCS'], repeatCountKey: 'motorCount', zeroOk: true },
   // ケーブル：VCSが無いときは、これまでの段（電源側の端末＝vcsの段、向かい側の端末＝reactorの段）。VCSがあるときは、1段ずつ下げる
   { role: 'motor-cable-source', symbolId: 'cable-head', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_CABLE, { not: MOTOR_VCS }] }, dashedAfter: { key: 'motorCableInstallation', eq: 'buried' }, repeatCountKey: 'motorCount', zeroOk: true, note: '電動機へのケーブルの、電源側の端末' },
   { role: 'motor-cable-site', symbolId: 'cable-head', kind: 'parallel', row: ROW.reactor, when: { all: [MOTOR_BUS, MOTOR_CABLE, { not: MOTOR_VCS }] }, labelTemplate: MOTOR_CABLE_LABEL, repeatCountKey: 'motorCount', zeroOk: true, note: '電動機へのケーブルの、電動機側の端末（180°回して、頂点をケーブル側に向ける）' },
@@ -1404,7 +1404,7 @@ export const EXTRAS: Placement[] = [
   },
   {
     role: 'cap-vcs',
-    symbolId: 'vcs',
+    symbolId: '{capVcsSymbol}',
     kind: 'parallel',
     row: ROW.vcs,
     when: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { key: 'capHasVcs', eq: 'yes' }] },

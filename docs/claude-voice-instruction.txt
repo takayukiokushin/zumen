@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v27t9aq",
+  "version": "v1i7mu66",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v27t9aq）
+# 項目の一覧（版：v1i7mu66）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -296,6 +296,7 @@
 - linkVcbNo：VCBの番号｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - linkDsRating：DSの定格｜文字｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs
 - linkVcbRating：VCBの定格｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
+- linkDrawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkSwitch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - linkPcRating：PCの定格｜文字｜条件：linkSwitch=pc
 - linkPcFuse：PCのヒューズ｜文字｜条件：linkSwitch=pc
 - linkGsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：linkSwitch=gs
@@ -306,6 +307,7 @@
 - link2Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=2/2/3/3/4/4
 - link2DsRating：DSの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs
 - link2VcbRating：VCBの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
+- link2Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link2PcRating：PCの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=pc
 - link2PcFuse：PCのヒューズ｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=pc
 - link2GsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=gs
@@ -321,6 +323,7 @@
 - link3Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=3/3/4/4
 - link3DsRating：DSの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=ds/ds-vcb/ds-vcb-vcs
 - link3VcbRating：VCBの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
+- link3Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=3/3/4/4 かつ link3Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link3PcRating：PCの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=pc
 - link3PcFuse：PCのヒューズ｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=pc
 - link3GsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：linkStageCount=3/3/4/4 かつ link3Switch=gs
@@ -336,6 +339,7 @@
 - link4Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=4/4
 - link4DsRating：DSの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=ds/ds-vcb/ds-vcb-vcs
 - link4VcbRating：VCBの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
+- link4Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=4/4 かつ link4Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link4PcRating：PCの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=pc
 - link4PcFuse：PCのヒューズ｜文字｜条件：linkStageCount=4/4 かつ link4Switch=pc
 - link4GsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：linkStageCount=4/4 かつ link4Switch=gs
@@ -448,6 +452,8 @@
 - lbsPfKa：PFの許容できる短絡電流｜12.5kA ／ 20kA ／ 31.5kA ／ 40kA ／ ほかの値も可
 - dsRating：DSの定格｜文字
 - vcbRating：VCBの定格｜文字
+- vcbDrawout：VCBは、引き出し型ですか｜yes/no
+- busTieDrawout：母線連絡のVCBは、引き出し型ですか｜yes/no｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
 - hasInrush：励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか｜yes/no
 - inrushRatedVoltage：励突抑制開閉器の定格電圧｜7200=7200V ／ 6600=6600V｜条件：hasInrush=yes
 - inrushRatedCurrent：励突抑制開閉器の定格電流｜数字のみ（A）｜条件：hasInrush=yes
@@ -537,6 +543,7 @@
 - trGsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trGsCurrent：GSの定格電流｜100A ／ 200A ／ 300A ／ 400A ／ -A=-A（未記入） ／ ほかの値も可｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trHasVcs：変圧器の手前にVCS（真空電磁接触器）が入りますか｜yes/no
+- trDrawout：変圧器のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(trHasVcs=yes または (trCableUp1=vcb/vcs または trCableUp2=vcb/vcs または trCableUp3=vcb/vcs または trCableDn1=vcb/vcs または trCableDn2=vcb/vcs または trCableDn3=vcb/vcs))
 - trVcsRating：変圧器手前のVCSの定格｜文字｜条件：trHasVcs=yes
 - trHasVt：この変圧器の手前にVT（PF付）を付けますか｜yes/no
 - trVtRatio：VTの変圧比｜文字｜条件：trHasVt=yes
@@ -579,6 +586,7 @@
 - capCableDn3：ケーブルのあとの開閉器（3つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableDn2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - capGsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasCable=yes かつ (capCableUp1=gs または capCableDn1=gs または capCableUp2=gs または capCableDn2=gs または capCableUp3=gs または capCableDn3=gs)
 - capGsCurrent：GSの定格電流｜100A ／ 200A ／ 300A ／ 400A ／ -A=-A（未記入） ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasCable=yes かつ (capCableUp1=gs または capCableDn1=gs または capCableUp2=gs または capCableDn2=gs または capCableUp3=gs または capCableDn3=gs)
+- capDrawout：コンデンサのVCSは、引き出し型ですか｜yes/no｜条件：hasCapacitor=yes かつ (capHasVcs=yes または (capCableUp1=vcb/vcs または capCableUp2=vcb/vcs または capCableUp3=vcb/vcs または capCableDn1=vcb/vcs または capCableDn2=vcb/vcs または capCableDn3=vcb/vcs))
 - hasReactor：このコンデンサに直列リアクトルは入りますか｜yes/no｜条件：hasCapacitor=yes
 - reactorRatedVoltage：リアクトルの定格電圧｜文字｜条件：hasReactor=yes
 - reactorCapacity：リアクトルの容量｜文字｜条件：hasReactor=yes
@@ -610,6 +618,7 @@
 - generatorCapacity：発電機の容量｜文字
 - generatorRatedVoltage：定格電圧｜数（200〜6600）
 - generatorPlace：設置場所｜文字
+- genDrawout：発電機のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(genCableUp1=vcb/vcs または genCableUp2=vcb/vcs または genCableUp3=vcb/vcs または genCableDn1=vcb/vcs または genCableDn2=vcb/vcs または genCableDn3=vcb/vcs)
 - generatorTransformer：この発電機の接続先は｜none=つながない（単独で置く） ／ bus=高圧母線から接続する ／ 1=1台目の二次側 ／ 2=2台目の二次側 ／ 3=3台目の二次側 ／ 4=4台目の二次側 ／ 5=5台目の二次側 ／ 6=6台目の二次側 ／ 7=7台目の二次側 ／ 8=8台目の二次側
 - genHasCable：この発電機の電源側に、高圧ケーブルがありますか｜yes/no｜条件：generatorTransformer=bus
 - genCableUp1：ケーブルの手前の開閉器（1つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：generatorTransformer=bus かつ genHasCable=yes
@@ -698,6 +707,7 @@
 - motorCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：motorSource=bus/secondary かつ motorCable=yes かつ motorCableLength>0
 - motorSwitch：途中に開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ ds-vcb=DS＋VCB ／ lbs-plain=LBS（PFなし） ／ lbs=LBS（PF付） ／ none=なし ／ mccb=MCCB（配線用遮断器）｜条件：motorSource=bus/secondary
 - motorSwitch2：2段目の開閉器はありますか｜none=なし ／ vcs=VCS（真空電磁接触器）｜条件：motorSource=bus
+- motorDrawout：電動機のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(motorSwitch=vcb/ds-vcb または motorSwitch2=vcs または (motorCableDn1=vcb/vcs または motorCableDn2=vcb/vcs または motorCableDn3=vcb/vcs))
 - motorFuseCurrent：LBSのパワーヒューズの容量（定格電流）｜数（10〜200）｜条件：motorSwitch=lbs
 - motorCableDn1：ケーブルのあとの開閉器（1つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：motorSource=bus かつ motorCable=yes
 - motorCableDn2：ケーブルのあとの開閉器（2つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：motorSource=bus かつ motorCable=yes かつ motorCableDn1=ds/vcb/lbs/lbs-plain/vcs/as/gs

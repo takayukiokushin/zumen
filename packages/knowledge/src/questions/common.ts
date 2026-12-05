@@ -320,3 +320,17 @@ export const MID_SOG: Condition = { all: [MID_PAS, { key: 'midControl', in: ['gr
  * VCTが主遮断装置より下にあると、財産分界点が責任分界点（主遮断装置の本体）より下流になり、電気の面で矛盾する。この置き場所は、その構成では、選べない
  */
 export const VCT_BELOW_BREAKER = ['vcb-ct', 'lbs-ct', 'ct-bus'] as const;
+
+/**
+ * 引き出し型（引出形）の項目（第23弾）。遮断器・開閉器（VCB・VCS・VMC）だけが対象（DS・PC・カットアウトなどは対象外）。
+ * 「はい」のとき、その開閉器の図記号に、引き出し型のマーク（半円と黒い四角）が付く。初期値は「いいえ（固定式）」＝これまでと同じ。
+ */
+export const DRAWOUT_OPTIONS = [
+  { value: 'yes', label: 'はい（引き出し型）' },
+  { value: 'no', label: 'いいえ（固定式）' },
+];
+
+/** ケーブルの前後の開閉器（1つ目〜3つ目）のどれかが、VCB・VCS・VMC のとき（機器の頭文字 p：tr・cap・gen・motor） */
+export const slotHasBreaker = (p: string, sides: readonly string[] = ['Up', 'Dn']): Condition => ({
+  any: sides.flatMap((side) => [1, 2, 3].map((k): Condition => ({ key: `${p}Cable${side}${k}`, in: ['vcb', 'vcs'] }))),
+});
