@@ -61,6 +61,21 @@ export const SITE_QUESTIONS: Question[] = [
     help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。C：各回線に、引込 → DS → VT → VCB → CT・継電器 が付き（A系・B系のVCBはインターロック）、そのあと合流して、VCT → 母線 が1組だけ（高圧受電では、通常は使わない形。主遮断装置は、VCBで描く）。A系とB系を左右に並べて描く',
   },
   {
+    // 2回線受電の2つの引込が、同じ系統か、別の系統か。異系統のときは、B系の引込（引込元・区分開閉器・VCTなど）を、別に入力する（第22弾 段階5）
+    id: 'dualSystem',
+    group: 'source',
+    label: '2つの引込は、同じ系統ですか？',
+    type: 'select',
+    options: [
+      { value: 'same', label: '同系統（B系の引込は、A系と同じ内容）' },
+      { value: 'diff', label: '異系統（B系の引込を、別に入力する）' },
+    ],
+    defaultValue: 'same',
+    showIf: { key: 'dualFeed', eq: 'yes' },
+    ask: 'ai-uncertain',
+    help: '「同系統」：B系の引込（引込元・区分開閉器・VCTなど）は、A系と同じ内容で描く。「異系統」：B系の引込を、別に入力する（A系の内容を、B系へコピーもできる）。「同系統」に戻しても、B系に入力した内容は消えず、「異系統」に戻せば、また使う',
+  },
+  {
     // 2回線受電の母線：共通の1本か、A系・B系で分けて「母線連絡」（VCB×2）でつなぐか（第22弾 段階3）
     id: 'dualBus',
     group: 'source',

@@ -1,7 +1,7 @@
 import type { Answers } from './condition.ts';
 import { evaluate } from './condition.ts';
 import { countOf, maxCountOf } from './counts.ts';
-import { areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions } from './engine.ts';
+import { DUAL_INLET_GROUP_IDS, areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions } from './engine.ts';
 import type { AskOptions } from './engine.ts';
 import { QUESTIONS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
@@ -67,7 +67,8 @@ export function sectionRows(ctx: RowsContext, group: QuestionGroup, area: number
   const view = ctx.views[area]!;
   const groupQuestions = ctx.visibleByArea[area]!.filter((q) => q.group === group.id);
   if (groupQuestions.length === 0) return null;
-  const keyOf = (id: string, unit: number) => (group.perArea ? areaKey(indexedKey(id, unit), area) : indexedKey(id, unit));
+  // 2か所目以降の、引込側のグループ（2回線受電の「異系統」。B系の引込を別に入力する）も、エリアごとの答え（a2:〜）
+  const keyOf = (id: string, unit: number) => (group.perArea || (area > 0 && DUAL_INLET_GROUP_IDS.has(group.id)) ? areaKey(indexedKey(id, unit), area) : indexedKey(id, unit));
 
   const countKey = group.repeatCountKey;
   // 件数の一覧に「0」がある項目（VT・CTの組数など）は、0件のとき、入力欄を1つも出さない
@@ -129,6 +130,11 @@ export function linkRows(ctx: RowsContext, to: number): InputRow[] {
   return (sectionRows(ctx, linkGroup, to)?.blocks.flatMap((b) => b.rows) ?? []).filter((r) => r.question.id !== 'linkFrom' && r.question.id !== 'linkStageCount');
 }
 
+/** 2回線受電で、A系・B系が「異系統」のとき（B系の引込を、別に入力する）か */
+export function dualDiffInlet(ctx: { effective: Answers; areas: number }): boolean {
+  return ctx.areas >= 2 && String(ctx.effective.dualFeed ?? 'no') === 'yes' && String(ctx.effective.dualSystem ?? 'same') === 'diff';
+}
+
 /** 入力画面に出る、すべての行（エリアが2か所以上のときは、エリアごとのブロックの中の行も含む） */
 export function allInputRows(ctx: RowsContext): InputRow[] {
   const splitByArea = ctx.areas >= 2;
@@ -143,6 +149,8 @@ export function allInputRows(ctx: RowsContext): InputRow[] {
       out.push(...areaRows(ctx, n));
       for (const g of QUESTION_GROUPS.filter((x) => x.perArea && x.id !== 'link')) push(sectionRows(ctx, g, n));
     }
+    // 2回線受電で、「異系統」のとき：B系の引込（引込元・責任分界点・区分開閉器・VCT・引込ケーブル）の行も、B系の欄に加わる
+    if (dualDiffInlet(ctx)) for (const g of QUESTION_GROUPS.filter((x) => DUAL_INLET_GROUP_IDS.has(x.id))) push(sectionRows(ctx, g, 1));
     // 送り先ごとの行。どの送り先も、送り出す側のエリアのどれか1つに属する（linkFromOf は、必ず、送り先より前のエリアを指す）
     for (let to = 1; to < ctx.areas; to++) out.push(...linkRows(ctx, to));
   }

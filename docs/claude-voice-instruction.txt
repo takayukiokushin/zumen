@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1255cpw",
+  "version": "v27t9aq",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,13 +192,14 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1255cpw）
+# 項目の一覧（版：v27t9aq）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
 【引込元】
 - dualFeed：2回線受電ですか｜yes/no
 - dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台（合流して、VCT・DS・VCBは1組） ／ c=C：回線ごとにDS・VCB、合流してVCT1台（高圧では通常は使わない形）｜条件：dualFeed=yes
+- dualSystem：2つの引込は、同じ系統ですか｜same=同系統（B系の引込は、A系と同じ内容） ／ diff=異系統（B系の引込を、別に入力する）｜条件：dualFeed=yes
 - dualBus：高圧母線は、どうなっていますか｜split=A系・B系で分けて、母線連絡でつなぐ ／ common=共通の1本｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c
 - busTieLink：母線連絡の2台のVCBは、何でつなぎますか｜wire=通常の電線 ／ cable=ケーブル｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
 - sourceType：引込元は何ですか｜pole=電柱 ／ cabinet=地上キャビネット
@@ -469,6 +470,14 @@
 - gcTap：GCをつなぐ位置は｜zct-source=ZCTの電源側（ZCTのすぐ上） ／ ds-source=DS（断路器）の一次側 ／ ds-vcb=DSとVCBの間 ／ vcb-ct=VCBとCTの間 ／ lbs-ct=LBSの次（LBSとCTの間） ／ ct-bus=変圧器の手前（CTの下・高圧母線の上）｜条件：hasGc=yes
 - gcSwitch：GCの上位（上側）に開閉器はありますか｜none=なし ／ ds=DS（断路器） ／ pc=PC（高圧カットアウト） ／ lbs=LBS（高圧交流負荷開閉器）｜条件：hasGc=yes
 - earthingNotes：接地方式・接地抵抗値等の特記事項｜文字
+
+【機器番号・役割（任意）】
+（エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:pasTag））
+- pasTag：PAS（区分開閉器）の機器番号・役割｜文字｜条件：sectionalizer≠none
+- dsTag：DSの機器番号・役割｜文字
+- vcbTag：VCBの機器番号・役割｜文字
+- lbsTag：LBSの機器番号・役割｜文字
+- dualLbsTag：切替用LBSの機器番号・役割｜文字｜条件：dualFeed=yes かつ dualForm=b
 
 【VT（計器用変圧器）】
 （組ごとに繰り返す。件数は vtSetCount。2組目以降は、項目IDの後ろに __2、__3 …（例：vtPosition__2））

@@ -365,7 +365,7 @@ export const UPSTREAM: Placement[] = [
     kind: 'series',
     when: { key: 'hasPas', eq: 'yes' },
     // UGSのときは、キャビネットの名称を、定格の欄のすぐ上（先頭）に書く
-    labelTemplate: ['{ugsCabinetLabel}', '{sectionalizerName}', '{pasRatingText}', '{pasBuiltinText}'],
+    labelTemplate: ['{pasTag}', '{ugsCabinetLabel}', '{sectionalizerName}', '{pasRatingText}', '{pasBuiltinText}'],
     props: { ratedVoltage: 'pasRatedVoltage', ratedCurrent: 'pasRatedCurrent', control: 'pasControl' },
   },
   {
@@ -686,7 +686,7 @@ export const DUAL_LBS: Placement[] = [
     role: 'dual-lbs',
     symbolId: 'lbs',
     kind: 'series',
-    labelTemplate: ['LBS', '切替用'],
+    labelTemplate: ['{dualLbsTag}', 'LBS', '切替用'],
     note: '2回線受電（形B）の、切替用のLBS。LBSには、インターロックは付かない（インターロックは、必ずVCBが関わる）',
   },
 ];
@@ -713,7 +713,7 @@ export const PFS_CHAIN: Placement[] = [
     role: 'main-breaker',
     symbolId: 'lbs-pf',
     kind: 'series',
-    labelTemplate: ['LBS', '{lbsRatingLine}', 'PF×{lbsFuseCount}', '{lbsPfLine}'],
+    labelTemplate: ['{lbsTag}', 'LBS', '{lbsRatingLine}', 'PF×{lbsFuseCount}', '{lbsPfLine}'],
     props: { ratedVoltage: 'lbsRatedVoltage', ratedCurrent: 'lbsRatedCurrent', fuseCount: 'lbsFuseCount', fuseSpec: 'lbsPfLine' },
   },
 ];
@@ -721,12 +721,12 @@ export const PFS_CHAIN: Placement[] = [
 /** 主遮断装置がVCBの構成 */
 export const CB_CHAIN: Placement[] = [
   BOUNDARY_AT_DS,
-  { role: 'ds', symbolId: 'ds', kind: 'series', labelTemplate: ['DS', '{dsRating}'] },
+  { role: 'ds', symbolId: 'ds', kind: 'series', labelTemplate: ['{dsTag}', 'DS', '{dsRating}'] },
   {
     role: 'main-breaker',
     symbolId: 'vcb',
     kind: 'series',
-    labelTemplate: ['VCB', '{vcbRating}', '{vcbCurrentLine}'],
+    labelTemplate: ['{vcbTag}', 'VCB', '{vcbRating}', '{vcbCurrentLine}'],
   },
   {
     // 励磁突入電流抑制開閉器：VCBと並列に入るLBS（PF付）。VCBの左に並べ、上と下を主回路につなぐ
@@ -1030,13 +1030,13 @@ export const AREA_CHAIN: Placement[] = [
     labelTemplate: ['{deDestinationText}'],
     note: '行き止まりの分岐の、行き先の名前（開閉器の箱の下に1行）',
   },
-  { role: 'ds', symbolId: 'ds', kind: 'series', when: { key: 'intakeDs', eq: 'yes' }, labelTemplate: ['DS', '{dsRating}'] },
+  { role: 'ds', symbolId: 'ds', kind: 'series', when: { key: 'intakeDs', eq: 'yes' }, labelTemplate: ['{dsTag}', 'DS', '{dsRating}'] },
   {
     role: 'main-breaker',
     symbolId: 'vcb',
     kind: 'series',
     when: { key: 'intakeVcb', eq: 'yes' },
-    labelTemplate: ['VCB', '{vcbRating}', '{vcbCurrentLine}'],
+    labelTemplate: ['{vcbTag}', 'VCB', '{vcbRating}', '{vcbCurrentLine}'],
   },
   {
     // 励磁突入電流抑制開閉器：VCBと並列に入るLBS（PF付）。VCBの左に並べ、上と下を主回路につなぐ
@@ -1056,7 +1056,7 @@ export const AREA_CHAIN: Placement[] = [
     symbolId: 'lbs-pf',
     kind: 'series',
     when: { key: 'intakeLbsPf', eq: 'yes' },
-    labelTemplate: ['LBS', '{lbsRatingLine}', 'PF×{lbsFuseCount}', '{lbsPfLine}'],
+    labelTemplate: ['{lbsTag}', 'LBS', '{lbsRatingLine}', 'PF×{lbsFuseCount}', '{lbsPfLine}'],
     props: { ratedVoltage: 'lbsRatedVoltage', ratedCurrent: 'lbsRatedCurrent', fuseCount: 'lbsFuseCount', fuseSpec: 'lbsPfLine' },
   },
   {
@@ -1064,7 +1064,7 @@ export const AREA_CHAIN: Placement[] = [
     symbolId: 'lbs',
     kind: 'series',
     when: { all: [{ key: 'intakeLbs', eq: 'yes' }, { key: 'intakeLbsPf', ne: 'yes' }] },
-    labelTemplate: ['LBS', '{lbsRatingLine}'],
+    labelTemplate: ['{lbsTag}', 'LBS', '{lbsRatingLine}'],
     props: { ratedVoltage: 'lbsRatedVoltage', ratedCurrent: 'lbsRatedCurrent' },
   },
   {

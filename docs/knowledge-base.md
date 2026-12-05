@@ -1055,3 +1055,11 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - B系の見え方：`dualNoLoad`＝yes。変圧器・コンデンサ・特殊設備は聞かない・描かない（`DUAL_NO_LOAD_VIEW`・`NOT_NO_LOAD`）。VT・CT・継電器は、回線ごとに入力する。
 - layout：合流点の高さで、A系・B系をそろえ、B系の合流点から、A系の縦線まで、横の線を引く。インターロック線は、A系・B系の受電VCBのあいだだけ。
 - 検証：`scripts/check-drawing/part53.ts`。
+
+### 2回線受電の同系統／異系統・反映前の確認・機器番号（第22弾 段階5）
+
+- 質問 `dualSystem`（`same`＝同系統〔初期値〕／`diff`＝異系統）。「異系統」のとき、B系の見え方（`areaView`）で、引込側のグループ（`DUAL_INLET_GROUP_IDS`＝source・boundary・pas・midswitch・precable・vct・cable。ただし `dual〜`・`busTie〜` は除く）の質問は、B系だけの答え（`a2:〜`）にする。A系の答えは引き継がず、初期値から始まる。「同系統」のあいだは、`a2:` の引込側の答えは、取っておくだけで、使わない（消さない）。
+- 入力画面：異系統のとき、B系の欄に、引込側のグループを先に出す（`rows.ts` の `dualDiffInlet`。必須の数え上げも同じ並び）。「A系の内容をB系にコピー」は、A系の引込側の答えを、B系の答え（`a2:`）にする（B系に入力があるときは、確認してから）。B系が空のときは、入力の知らせ（`inputNotices`）。
+- 反映前の確認：図面を手で直してあるとき（`drawing.edited`）、`dualFeed`・`dualForm`・`dualBus`・`busTieLink`・`dualSystem` を変えると、先に確認画面（`HearingForm` の `set`）。やめれば、答えは変わらない。
+- 機器番号・役割（任意）：グループ `devtag`（エリアごと）の質問 `pasTag`・`dsTag`・`vcbTag`・`lbsTag`・`dualLbsTag`。開閉器の文字の先頭に、1行だけ足す（空なら足さない）。2回線受電の形BのB系（`dualMerged`）は、DS・VCB・LBSの目印（`intake〜`）を「無し」にして、PASと切替用LBSの入力欄だけ出す。
+- 検証：`scripts/check-drawing/part54.ts`（系統）・`part55.ts`（機器番号）。

@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { areaCountOf, areaRows, areaView, dropHiddenChoices, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, linkStageCountOf, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
+import { areaCountOf, areaRows, areaView, DUAL_INLET_GROUP_IDS, DUAL_INLET_QUESTION_IDS, dropHiddenChoices, dualDiffInlet, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, linkStageCountOf, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
 import type { Answers, InputRow, Question, QuestionGroup, Value } from '@zumen/knowledge';
 import { Field } from './Field.tsx';
 import { HelpToggle } from './HelpToggle.tsx';
 import { useT, useTx } from './i18n/useT.ts';
+import { useDialogs } from './Dialogs.tsx';
 import { useTrends } from './trends.ts';
 
 /**
@@ -13,12 +14,17 @@ import { useTrends } from './trends.ts';
  * この画面を書き換えなくてよい。
  */
 
+/** 変えると、図面の構成が大きく変わる、2回線受電の質問（手で直した図面では、変える前に確認する） */
+const DUAL_STRUCT_IDS: ReadonlySet<string> = new Set(['dualFeed', 'dualForm', 'dualBus', 'busTieLink', 'dualSystem']);
+
 interface Props {
   /** 利用者が実際に入力した回答 */
   answers: Answers;
   /** 既定値を下敷きにした、実際に効いている回答 */
   effective: Answers;
   onChange: (next: (prev: Answers) => Answers) => void;
+  /** 図面を、手で直してあるか。直してあるとき、2回線受電の結線の形などを変える前に、確認を出す */
+  drawingEdited?: boolean;
   /** 左の目次を出すか（㉖） */
   showNav?: boolean;
   /** この案件で、スケッチの読み取りを行ったか。行っていないときは、「スケッチから判定できた質問を隠す」を出さない */
@@ -55,7 +61,7 @@ interface Block {
 export const AREA_COLOR_COUNT = 5;
 const areaColorClass = (index: number) => `area-c${(index % AREA_COLOR_COUNT) + 1}`;
 
-export function HearingForm({ answers, effective, onChange, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing }: Props) {
+export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing }: Props) {
   const t = useT();
   const tx = useTx();
   /** 過去の案件の傾向（参考表示）。同じ受電の形の案件で数える */
@@ -68,6 +74,25 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
     () => (aiAssist && sketchRead ? new Set(QUESTIONS.filter((q) => q.ask === 'ai-uncertain').map((q) => q.id)) : new Set<string>()),
     [aiAssist, sketchRead],
   );
+  /**
+   * 「A系の内容をB系にコピー」（2回線受電の「異系統」）。A系の引込側の答えを、B系の答えにする。
+   * B系に、すでに入力してある引込側の答えがあるときは、置き換わるので、先に確認する（黙って消さない）
+   */
+  const { ask } = useDialogs();
+  const copyInlet = async () => {
+    const idOf = (k: string) => k.split('__')[0]!;
+    const aKeys = Object.keys(answers).filter((k) => !/^a\d+:/.test(k) && DUAL_INLET_QUESTION_IDS.has(idOf(k)) && answers[k] !== undefined);
+    const bKeys = Object.keys(answers).filter((k) => k.startsWith('a2:') && DUAL_INLET_QUESTION_IDS.has(idOf(k.slice(3))) && answers[k] !== undefined);
+    const differs = bKeys.some((k) => String(answers[k]) !== String(answers[k.slice(3)] ?? '')) || aKeys.some((k) => bKeys.length > 0 && answers[`a2:${k}`] === undefined);
+    if (bKeys.length > 0 && differs && !(await ask({ title: t('hearing.dualCopy.title'), message: [t('hearing.dualCopy.confirm', { n: bKeys.length })], confirmLabel: t('hearing.dualCopy.go') }))) return;
+    onChange((prev) => {
+      const next = { ...prev };
+      for (const k of Object.keys(next)) if (k.startsWith('a2:') && DUAL_INLET_QUESTION_IDS.has(idOf(k.slice(3)))) delete next[k];
+      for (const k of Object.keys(prev)) if (!/^a\d+:/.test(k) && DUAL_INLET_QUESTION_IDS.has(idOf(k)) && prev[k] !== undefined) next[`a2:${k}`] = prev[k];
+      return dropHiddenChoices(next);
+    });
+  };
+
   /** 受電設備エリアの数。2か所以上のときは、「受電設備の構成」以降を、エリアごとのブロックにする */
   const areas = areaCountOf(effective);
   const splitByArea = areas >= 2;
@@ -81,7 +106,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
   /** 行を決めるための、エリアごとの答えなど（rows.ts） */
   const rowsCtx = useMemo(() => ({ effective, areas, views, visibleByArea, resolvedByAi }), [effective, areas, views, visibleByArea, resolvedByAi]);
 
-  const set = (key: string, value: Value) =>
+  const apply = (key: string, value: Value) =>
     onChange((prev) => {
       const next = { ...prev };
       if (value === undefined) delete next[key];
@@ -90,6 +115,17 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
       // （例：結線方式に三相を選んであるのに、用途を「電灯」に変えた）
       return dropHiddenChoices(next);
     });
+  const { ask: askDialog } = useDialogs();
+  const set = (key: string, value: Value) => {
+    // 手で直した図面で、2回線受電の結線の形などを変えるときは、図面の構成が変わる。作り直す前に、確認する（やめれば、答えは変わらない）
+    if (drawingEdited && DUAL_STRUCT_IDS.has(key) && String(effective[key] ?? '') !== String(value ?? '')) {
+      void askDialog({ title: t('hearing.rebuild.title'), message: [t('hearing.rebuild.msg1'), t('hearing.rebuild.msg2')], confirmLabel: t('hearing.rebuild.go') }).then((ok) => {
+        if (ok) apply(key, value);
+      });
+      return;
+    }
+    apply(key, value);
+  };
 
   /**
    * グループ1つぶんの入力欄を組み立てる。
@@ -117,7 +153,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
       lead: sec.lead,
       blocks,
       // 図面は、そのまま描く。直したほうがよいところを、入力画面で知らせる
-      notices: inputNotices(view, effective).filter((n) => n.group === group.id).map((n) => n.text),
+      notices: inputNotices(view, effective, answers).filter((n) => n.group === group.id).map((n) => n.text),
       answered: all.filter((r) => effective[r.key] !== undefined).length,
       total: all.length,
       need: all.some(miss),
@@ -146,6 +182,13 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
         const groups = QUESTION_GROUPS.filter((g) => g.perArea && g.id !== 'link')
           .map((g) => buildSection(g, n))
           .filter((x): x is Section => x !== null);
+        // 2回線受電で「異系統」のとき：B系（2か所目）の欄に、B系の引込（引込元・責任分界点・区分開閉器・VCT・引込ケーブル）の入力を、先に出す
+        const inlet =
+          n === 1 && dualDiffInlet(rowsCtx)
+            ? QUESTION_GROUPS.filter((g) => DUAL_INLET_GROUP_IDS.has(g.id))
+                .map((g) => buildSection(g, n))
+                .filter((x): x is Section => x !== null)
+            : [];
         const linkGroup = QUESTION_GROUPS.find((g) => g.id === 'link')!;
         const dests = Array.from({ length: Math.max(0, areas - n - 1) }, (_, k) => {
           const to = n + 1 + k;
@@ -156,11 +199,12 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
         });
         // 受ける側の欄に出す、読み取り専用の1行（どこから送られてくるか）
         const from = n >= 1 ? linkFromOf(views[n]!, n) : -1;
-        const all = [...areaRowList, ...groups.flatMap((g) => [...g.lead, ...g.blocks.flatMap((b) => b.rows)]), ...dests.filter((d) => d.owned).flatMap((d) => d.rows)];
+        const all = [...areaRowList, ...inlet.flatMap((g) => [...g.lead, ...g.blocks.flatMap((b) => b.rows)]), ...groups.flatMap((g) => [...g.lead, ...g.blocks.flatMap((b) => b.rows)]), ...dests.filter((d) => d.owned).flatMap((d) => d.rows)];
         const miss = (r: Row) => r.question.required && isUnanswered(effective[r.key]);
         return {
           index: n,
           areaRows: areaRowList,
+          inlet,
           groups,
           dests,
           from,
@@ -196,6 +240,7 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
     if (sec.group.id === 'area') {
       for (const ab of areaBlocks) {
         steps.push({ id: `area-${ab.index + 1}`, need: ab.areaNeed, label: t('hearing.areaNth', { n: ab.index + 1 }) });
+        for (const g of ab.inlet) pushGroupStep(g, `-a${ab.index + 1}`);
         for (const g of ab.groups) pushGroupStep(g, `-a${ab.index + 1}`);
         if (ab.dests.length > 0) steps.push({ id: `send-${ab.index + 1}`, need: ab.sendNeed, label: 'hearing.sendTitle' });
       }
@@ -394,6 +439,18 @@ export function HearingForm({ answers, effective, onChange, showNav = true, sket
             {t('hearing.recvFrom', { from: ab.from + 1, fromName: nameTag(ab.from) })}{' '}
             <a href={`#send-${ab.from + 1}-${ab.index + 1}`}>{t('hearing.recvJump', { from: ab.from + 1 })}</a>
           </p>
+        )}
+        {ab.inlet.length > 0 && (
+          <div className="dual-inlet">
+            <div className="dual-inlet-head">
+              <h4 className="grouphead">{t('hearing.dualInlet')}</h4>
+              <span className="desc">{t('hearing.dualInletDesc')}</span>
+              <button type="button" className="sec" onClick={() => void copyInlet()}>
+                {t('hearing.dualCopy')}
+              </button>
+            </div>
+            {ab.inlet.map((g) => renderSection(g, `g-${g.group.id}-a${ab.index + 1}`, true))}
+          </div>
         )}
         {ab.groups.map((g) => renderSection(g, `g-${g.group.id}-a${ab.index + 1}`, true))}
         {ab.dests.length > 0 && isOpen(`send-${ab.index + 1}`) && (

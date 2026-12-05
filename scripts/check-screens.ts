@@ -1196,6 +1196,65 @@ try {
     await ctx.close();
   }
 
+  // 2回線受電の「異系統」：B系の引込の入力欄と「A系の内容をB系にコピー」が出て、押すと、知らせが消える（第22弾 段階5）
+  {
+    const ansD = dropHiddenChoices({
+      ...answersSpread, areaCount: '2', transformerCount: 1, hasCapacitor: 'no', hasPv: 'no', hasLa: 'no',
+      mainBreakerForm: 'cb', dualFeed: 'yes', dualForm: 'a', dualBus: 'split', busTieLink: 'wire', dualSystem: 'diff',
+    } as typeof answersSpread);
+    const createdD = (await (await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '異系統の検査', answers: ansD }) })).json()) as { id: string; updatedAt: string };
+    void createdD;
+    freeLocks();
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1100);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '異系統の検査' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
+      await sleep(1200);
+      const inlet = await page.locator('.dual-inlet').count();
+      const btn = page.locator('.dual-inlet button', { hasText: 'A系の内容をB系にコピー' });
+      const warnBefore = await page.locator('.group-warn', { hasText: '異系統ですが' }).count();
+      if (inlet !== 1 || (await btn.count()) !== 1 || warnBefore < 1) {
+        failed++;
+        problems.push(`異系統：B系の引込の欄・コピーのボタン・知らせが出ません（欄${inlet}・ボタン${await btn.count()}・知らせ${warnBefore}）`);
+      } else {
+        const box = await btn.boundingBox();
+        if (!box || box.height < 43.5) {
+          failed++;
+          problems.push(`異系統：コピーのボタンが小さすぎます（高さ${box?.height ?? 0}）`);
+        }
+        await btn.click({ timeout: 1500, force: true });
+        await sleep(700);
+        const warnAfter = await page.locator('.group-warn', { hasText: '異系統ですが' }).count();
+        if (warnAfter !== 0) {
+          failed++;
+          problems.push('異系統：コピーを押しても、「B系の引込の入力がありません」の知らせが消えません');
+        }
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`異系統：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
+
   // 責任分界点を「図面に任意で配置」にして、まだ置いていないとき：画面に「責任分界点の位置が未設定です」。印刷の前に確認が出る（第22弾 段階1）
   {
     const ansB = dropHiddenChoices({

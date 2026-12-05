@@ -1078,6 +1078,16 @@ export const PER_AREA_QUESTION_IDS: ReadonlySet<string> = new Set(
   QUESTIONS.filter((q) => QUESTION_GROUPS.find((g) => g.id === q.group)?.perArea).map((q) => q.id),
 );
 
+/**
+ * 2回線受電で、A系とB系が「異系統」のとき、B系だけの答えにする質問（引込側のグループの質問）。
+ * 引込元・責任分界点・区分開閉器・VCT・引込ケーブルなど。2回線受電そのものの質問（dual〜・busTie〜）は、含まない（A系・B系で共通）
+ */
+export const DUAL_INLET_GROUP_IDS: ReadonlySet<string> = new Set(['source', 'boundary', 'pas', 'midswitch', 'precable', 'vct', 'cable']);
+export const DUAL_INLET_QUESTION_IDS: ReadonlySet<string> = new Set(
+  QUESTIONS.filter((q) => DUAL_INLET_GROUP_IDS.has(q.group) && !/^(dual|busTie)/.test(q.id)).map((q) => q.id),
+);
+const idOfKey = (key: string): string => key.split('__')[0]!;
+
 /** エリアの形態・設置場所など（「か所目」ごとに答える、エリアそのものの質問） */
 const AREA_GROUP_IDS: readonly string[] = QUESTIONS.filter((q) => q.group === 'area' && q.id !== 'areaCount').map((q) => q.id);
 
@@ -1090,13 +1100,20 @@ const AREA_GROUP_IDS: readonly string[] = QUESTIONS.filter((q) => q.group === 'a
 export function areaView(answers: Answers, area: number): Answers {
   if (area === 0) return answers;
   const out: Answers = {};
+  // 2回線受電のB系（2か所目）で、「異系統」のとき：引込側の質問は、B系だけの答え（A系の答えは、引き継がない）。「同系統」のときは、A系の答えを使う
+  const dualAt = area === 1 && isDualFeed(answers);
+  const diff = dualAt && String(answers.dualSystem ?? 'same') === 'diff';
   for (const [key, value] of Object.entries(answers)) {
     if (AREA_KEY.test(key)) continue;
-    if (PER_AREA_QUESTION_IDS.has(key.split('__')[0]!)) continue;
+    if (PER_AREA_QUESTION_IDS.has(idOfKey(key))) continue;
+    if (diff && DUAL_INLET_QUESTION_IDS.has(idOfKey(key))) continue;
     out[key] = value;
   }
   for (const id of PER_AREA_QUESTION_IDS) {
     if (!isBlankStart(answers) && QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
+  }
+  if (diff && !isBlankStart(answers)) {
+    for (const id of DUAL_INLET_QUESTION_IDS) if (QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
   }
   for (const id of AREA_GROUP_IDS) {
     const v = answers[indexedKey(id, area)];
@@ -1105,7 +1122,11 @@ export function areaView(answers: Answers, area: number): Answers {
   }
   const prefix = `a${area + 1}:`;
   for (const [key, value] of Object.entries(answers)) {
-    if (key.startsWith(prefix)) out[key.slice(prefix.length)] = value;
+    if (!key.startsWith(prefix)) continue;
+    const own = key.slice(prefix.length);
+    // 「同系統」のあいだ、B系だけの引込の答え（前に「異系統」で入力したもの）は、取っておくだけで、使わない（「異系統」に戻せば、また使う）
+    if (dualAt && !diff && DUAL_INLET_QUESTION_IDS.has(idOfKey(own))) continue;
+    out[own] = value;
   }
   out.areaNo = area + 1;
   // 2回線受電のB系（2か所目）：前のエリアから分岐せず、自分の引込を持つ。主遮断装置の形式は、A系と同じ（第22弾 段階2）
@@ -1295,6 +1316,8 @@ function intakeFlags(answers: Answers): Record<string, string> {
       intakeOptional: yn(kind !== 'ds-vcb'),
     };
   }
+  // 2回線受電の形Bの、B系は、引込と切替用LBSだけ（DS・VCB・LBSは無い）
+  if (answers.dualMerged === 'yes') return { intakeDs: 'no', intakeVcb: 'no', intakeLbs: 'no', intakeLbsPf: 'no', intakeStandard: 'no', intakeOptional: 'no' };
   const form = answers.mainBreakerForm;
   return {
     intakeDs: yn(form === 'cb'),
@@ -2048,11 +2071,18 @@ function secondaryVolts(view: Answers, t: number): number {
   return m ? Number(m[0]) : NaN;
 }
 
-export function inputNotices(view: Answers, all?: Answers): InputNotice[] {
+export function inputNotices(view: Answers, all?: Answers, raw?: Answers): InputNotice[] {
   const out: InputNotice[] = [];
   // 2回線受電なのに、電気設備が1か所のとき：A系（1か所目）・B系（2か所目）が揃わないので、知らせる（第22弾 段階2）
   if (String(view.dualFeed ?? 'no') === 'yes' && areaCountOf(view) < 2) {
     out.push({ group: 'source', text: '2回線受電ですが、電気設備（受電設備）が1か所です。「電気設備（受電設備）は何箇所に分かれていますか？」を2か所以上にしてください（1か所目がA系、2か所目がB系になります）。' });
+  }
+  // 異系統なのに、B系の引込の入力が、まだ無いとき（第22弾 段階5）
+  if (all && view.areaNo === undefined && isDualFeed(all) && String(all.dualSystem ?? 'same') === 'diff') {
+    // 入力したかどうかは、利用者が実際に入力した答え（raw）で見る（初期値で自動で埋まった答えは、数えない）
+    const given = raw ?? all;
+    const has = Object.keys(given).some((k) => k.startsWith('a2:') && DUAL_INLET_QUESTION_IDS.has(idOfKey(k.slice(3))) && isAnswered(given[k]));
+    if (!has) out.push({ group: 'source', text: '異系統ですが、B系の引込の入力が、まだありません。「B系の引込」に入力するか、「A系の内容をB系にコピー」を押してください。' });
   }
   const ctSets = countOf(view.ctSetCount, 0, maxCountOf('ctSetCount'));
   const hasCt = evaluate(CT_SHOWN, view) && ctSets > 0;

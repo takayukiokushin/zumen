@@ -39,6 +39,8 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     showIf: DEAD_END,
   },
   { id: 'receiving', label: '受電設備の構成', perArea: true, showIf: notDeadEnd() },
+  // 開閉器の名前の上に足す、機器番号・役割（任意）。2回線受電の形Bの、B系（引込と切替用LBSだけ）にも出す
+  { id: 'devtag', label: '機器番号・役割（任意）', description: '開閉器（PAS・DS・VCB・LBS）の名前の上に、1行だけ足す文字（例：52RA）。空なら、何も足さない', perArea: true, showIf: { not: DEAD_END } },
   {
     id: 'vtset',
     label: 'VT（計器用変圧器）',

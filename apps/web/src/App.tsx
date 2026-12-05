@@ -974,7 +974,7 @@ export function App() {
                 className={`app${showNav ? '' : ' no-nav'}${showPreview ? '' : ' no-preview'}`}
                 style={{ '--nav-w': `${navW}px`, '--preview-w': `${previewW}px` } as React.CSSProperties}
               >
-                <HearingForm key={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} />
+                <HearingForm key={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} />
                 {showPreview && <CompositionPreview answers={effective} />}
                 {showNav && (
                   <ColResizer

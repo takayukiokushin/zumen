@@ -1711,3 +1711,10 @@ details[open] > summary::before { transform: rotate(90deg); }
 :root[data-theme="dark"] { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M0 0H10L5 7Z' fill='%23e8ecea'/%3E%3C/svg%3E"); }
 @media (prefers-color-scheme: dark) { :root[data-theme="auto"] { --select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M0 0H10L5 7Z' fill='%23e8ecea'/%3E%3C/svg%3E"); } }
 select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none; padding-right: 2em; background-image: var(--select-arrow) !important; background-repeat: no-repeat !important; background-position: right .7em center !important; background-size: .8em .55em !important; }
+
+/* 2回線受電「異系統」：B系の引込の入力（見出しと、A系の内容をコピーするボタン） */
+.dual-inlet { margin: calc(8px * var(--text-scale)) 0; padding-bottom: calc(4px * var(--text-scale)); border-bottom: 1px dashed var(--line); }
+.dual-inlet .dual-inlet-head { display: flex; flex-wrap: wrap; align-items: center; gap: calc(8px * var(--text-scale)); margin-bottom: calc(6px * var(--text-scale)); }
+.dual-inlet .dual-inlet-head .grouphead { margin: 0; }
+.dual-inlet .dual-inlet-head .desc { flex: 1 1 100%; }
+.dual-inlet .dual-inlet-head button { min-height: 44px; }
