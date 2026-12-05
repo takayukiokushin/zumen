@@ -138,7 +138,7 @@ export const ja = {
   'editor.multiSelected': '個を選択中',
   'editor.interlockAdd': 'インターロック線を引く',
   'editor.interlockRemove': 'インターロック線を消す',
-  'editor.interlockHint': '機器を2つ選ぶと、そのあいだに、インターロック線（点線）を引けます',
+  'editor.interlockHint': 'VCBを含む2つの機器（VCBとVCB、またはDSとVCB）を選ぶと、そのあいだに、インターロック線（点線）を引けます',
   'editor.addNote': 'メモを追加',
   'editor.drawWire': '線を引く',
   'editor.lineKind': '線の種類',

@@ -665,14 +665,14 @@ export const UPSTREAM: Placement[] = [
 const UPSTREAM_SPLIT = UPSTREAM.findIndex((p) => p.role === 'vct-indoor');
 export const UPSTREAM_FRONT: Placement[] = UPSTREAM.slice(0, UPSTREAM_SPLIT);
 export const UPSTREAM_BACK: Placement[] = UPSTREAM.slice(UPSTREAM_SPLIT);
-/** 切替用のLBS（2回線受電の形 B）。A系・B系に1台ずつ。2台のあいだは、インターロック線でつなぎ、LBSのあと、線が合流する */
+/** 切替用のLBS（2回線受電の形 B）。A系・B系に1台ずつ。LBSのあと、線が合流する（インターロック線は引かない） */
 export const DUAL_LBS: Placement[] = [
   {
     role: 'dual-lbs',
     symbolId: 'lbs',
     kind: 'series',
     labelTemplate: ['LBS', '切替用'],
-    note: '2回線受電（形B）の、切替用のLBS。2台は、同時には入れない（インターロック）',
+    note: '2回線受電（形B）の、切替用のLBS。LBSには、インターロックは付かない（インターロックは、必ずVCBが関わる）',
   },
 ];
 

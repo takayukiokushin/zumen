@@ -312,7 +312,7 @@ const data: Record<string, string> = {
   "ケーブル": "Cable",
   "「ケーブル」にすると、2台のVCBの下に、ケーブルの端末（▽）を描いて、つなぐ": "With “Cable”, cable terminations (▽) are drawn under the two VCBs and joined.",
   "B：切替用LBS 2台（合流して、VCT・DS・VCBは1組）": "B: two changeover LBSs (merge, then one set of VCT, DS and VCB)",
-  "A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS（2台はインターロック）が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く": "A: each circuit has incoming line → VCT → DS → incoming VCB → bus. B: each circuit has incoming line → changeover LBS (the two are interlocked), then the circuits merge into a single set of VCT → DS → VCB → bus. Systems A and B are drawn side by side.",
+  "A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く": "A: each circuit has incoming line → VCT → DS → incoming VCB → bus. B: each circuit has incoming line → changeover LBS, then the circuits merge into a single set of VCT → DS → VCB → bus. Systems A and B are drawn side by side.",
   "置き場所は決まっていない（名前だけ書く）": "Position not decided (write the name only)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Is there a test terminal (test terminal block) in front of the relay?",
   "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Both with and without exist. If not answered, it is drawn as “Yes”. For relays on a VT (UVR, OVR), there is only one test terminal per VT (VT → test terminal → UVR / OVR). If even one is “Yes”, that one is included",

@@ -57,7 +57,7 @@ export const SITE_QUESTIONS: Question[] = [
     defaultValue: 'a',
     showIf: { key: 'dualFeed', eq: 'yes' },
     ask: 'ai-uncertain',
-    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS（2台はインターロック）が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く',
+    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。A系とB系を左右に並べて描く',
   },
   {
     // 2回線受電の母線：共通の1本か、A系・B系で分けて「母線連絡」（VCB×2）でつなぐか（第22弾 段階3）

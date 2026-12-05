@@ -137,7 +137,7 @@ export const fr: Dict = {
   'editor.multiSelected': ' éléments sélectionnés',
   'editor.interlockAdd': 'Tracer la ligne d’interverrouillage',
   'editor.interlockRemove': 'Supprimer la ligne d’interverrouillage',
-  'editor.interlockHint': 'Sélectionnez deux appareils pour tracer entre eux une ligne d’interverrouillage (pointillés)',
+  'editor.interlockHint': 'Sélectionnez deux appareils dont un VCB (VCB et VCB, ou DS et VCB) pour tracer entre eux une ligne d’interverrouillage (pointillés)',
   'editor.addNote': 'Annoter',
   'editor.drawWire': 'Tracer',
   'editor.lineKind': 'Type de trait',

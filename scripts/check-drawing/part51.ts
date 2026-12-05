@@ -10,7 +10,7 @@
 import { buildComposition, QUESTIONS, visibleQuestions } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
-import { addInterlock, fromLayout, interlockBetween, interlockPoints, liveInterlocks, moveItem, removeInterlock, tidyDoc } from '../../apps/web/src/editor/doc.ts';
+import { addInterlock, canInterlock, fromLayout, interlockBetween, interlockPoints, liveInterlocks, moveItem, removeInterlock, tidyDoc } from '../../apps/web/src/editor/doc.ts';
 import type { Doc, DocSymbol } from '../../apps/web/src/editor/doc.ts';
 import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
 import { tidyDrawing } from '../../apps/web/src/editor/inspect.ts';
@@ -83,9 +83,14 @@ console.log('\n■ 2回線受電の母線・母線連絡・インターロック
   const p2 = interlockPoints(mv, il[0]!)!;
   const yEnd = (a: { x: number; y: number }[]) => a[a.length - 1]!.y;
   if (!pts || Math.abs(yEnd(p2) - yEnd(pts) - 40) > 0.5) bad.push('機器を動かしても、インターロック線がついていきません');
+  // 引ける組み合わせ：必ず VCB が関わる（VCBとVCB、DSとVCB）。DSどうし・VCT・そのほかには、引けない
+  if (!canInterlock(dw, 'main-breaker', 'a2:main-breaker') || !canInterlock(dw, 'ds', 'main-breaker') || !canInterlock(dw, 'a2:main-breaker', 'ds')) bad.push('VCBとVCB・DSとVCBに、インターロック線を引けません');
+  if (canInterlock(dw, 'ds', 'a2:ds')) bad.push('DSとDS（A系とB系）に、インターロック線を引けてしまいます');
+  if (canInterlock(dw, 'vct-indoor', 'ds') || canInterlock(dw, 'main-breaker', 'main-breaker')) bad.push('VCBが関わらない（または同じ機器の）組み合わせに、インターロック線を引けてしまいます');
+  if (liveInterlocks(addInterlock(dw, 'ds', 'a2:ds')).length !== 1) bad.push('引けない組み合わせなのに、インターロック線が増えました');
   // 線の本数（回路の線）は、増えない
   const wireCount = (d: Doc) => d.items.filter((i) => i.kind === 'wire').length;
-  if (wireCount(dw) !== wireCount(addInterlock(dw, 'ds', 'a2:ds'))) bad.push('インターロック線を足すと、回路の線が増えます');
+  if (wireCount(dw) !== wireCount(addInterlock(dw, 'ds', 'main-breaker'))) bad.push('インターロック線を足すと、回路の線が増えます');
   // 結線を整える：動かさない・つなげない（回路の線の本数が変わらず、線は残る）
   const tidied = tidyDoc(dw);
   if (liveInterlocks(tidied).length !== 1) bad.push('結線を整えると、インターロック線が消えます');
@@ -98,13 +103,13 @@ console.log('\n■ 2回線受電の母線・母線連絡・インターロック
   const rr = rebuildWithOverrides(gen(wire), removed).doc;
   if (liveInterlocks(rr).length !== 0) bad.push('手で消したインターロック線が、作り直すと戻ります');
   if (!rr.edited) bad.push('インターロック線を消したのに、手で直した印が付きません');
-  const added = addInterlock(dw, 'ds', 'a2:ds');
+  const added = addInterlock(dw, 'ds', 'main-breaker');
   const ra = rebuildWithOverrides(gen(wire), added).doc;
-  if (!interlockBetween(ra, 'ds', 'a2:ds') || !interlockBetween(ra, 'main-breaker', 'a2:main-breaker')) bad.push('手で足したインターロック線が、作り直すと消えます');
+  if (!interlockBetween(ra, 'ds', 'main-breaker') || !interlockBetween(ra, 'main-breaker', 'a2:main-breaker')) bad.push('手で足したインターロック線が、作り直すと消えます');
   const plain = rebuildWithOverrides(gen(wire), dw).doc;
   if (plain.edited || liveInterlocks(plain).length !== 1) bad.push('手を入れていない図面を作り直すと、インターロック線が変わります');
   // 入力を変えて（機器が無くなって）作り直すと、機器の無い線は外れる
-  const single = rebuildWithOverrides(gen(mk({ dualFeed: 'no', areaCount: 1 })), added).doc;
+  const single = rebuildWithOverrides(gen(mk({ dualFeed: 'no', areaCount: 1 })), addInterlock(dw, 'a2:main-breaker', 'ds')).doc;
   if (liveInterlocks(single).length !== 0) bad.push('機器が無くなっても、インターロック線が残っています');
   // 印刷：点線として出る
   const svg = buildSheetSvg(dw, { site: '試験', name: '試験' } as never, 'A3', 'landscape');

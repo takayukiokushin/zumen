@@ -2718,10 +2718,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   // インターロック線（2回線受電で、A系・B系の受電VCBのあいだ）
   const interlocks: { a: string; b: string }[] = [];
   if (dualJoin) {
-    const ids = new Set(symbols.map((s) => s.id));
-    if (dualB) {
-      if (ids.has('dual-lbs') && ids.has('a2:dual-lbs')) interlocks.push({ a: 'dual-lbs', b: 'a2:dual-lbs' });
-    } else if (ids.has('main-breaker') && ids.has('a2:main-breaker')) interlocks.push({ a: 'main-breaker', b: 'a2:main-breaker' });
+    // インターロックは、必ず VCB が関わる。自動で引くのは、A系・B系の受電VCBのあいだだけ（形Bの切替用LBS・VCBでない主遮断装置には、引かない）
+    const isVcb = (id: string) => symbols.find((s) => s.id === id)?.symbolId === 'vcb';
+    if (!dualB && isVcb('main-breaker') && isVcb('a2:main-breaker')) interlocks.push({ a: 'main-breaker', b: 'a2:main-breaker' });
   }
   return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings, ...(interlocks.length > 0 ? { interlocks } : {}) }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }

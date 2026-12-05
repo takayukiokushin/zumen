@@ -137,7 +137,7 @@ export const ko: Dict = {
   'editor.multiSelected': '개 선택됨',
   'editor.interlockAdd': '인터로크선 긋기',
   'editor.interlockRemove': '인터로크선 지우기',
-  'editor.interlockHint': '기기를 2개 선택하면 그 사이에 인터로크선(점선)을 그을 수 있습니다',
+  'editor.interlockHint': 'VCB를 포함한 기기 2개(VCB와 VCB, 또는 DS와 VCB)를 선택하면 그 사이에 인터로크선(점선)을 그을 수 있습니다',
   'editor.addNote': '주기 추가',
   'editor.drawWire': '선 긋기',
   'editor.lineKind': '선 종류',

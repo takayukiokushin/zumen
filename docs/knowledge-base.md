@@ -1036,7 +1036,7 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - 質問 `dualBus`（高圧母線：`split`＝A系・B系で分けて母線連絡／`common`＝共通の1本。初期値＝split）と、`busTieLink`（母線連絡の2台のVCBを、`wire`＝通常の電線／`cable`＝ケーブルでつなぐ。初期値＝wire。分けるときだけ聞く）。
 - 分けるとき（`BUS_TIE`）：各系の母線から並列にぶら下がる VCB（役割 `bus-tie`。ケーブルのときは `bus-tie-cable`＝端末 ▽）。A系は列のいちばん右、B系はいちばん左。2台の下を、layout が横の線でつなぐ（母線の高さは、A系・B系でそろえる）。
 - 共通のとき：A系の母線の右はしと、B系の母線の左はしを、横の1本の線でつなぐ。
-- インターロック線：回路の線（wire）ではなく、Doc の `interlocks`（つなぐ2つの機器の id の組）。道すじは、機器の位置から、そのつど求める（`interlockPoints`）ので、機器を動かすとついていく。「結線を整える」の対象は、wire だけなので、動かさない・つなげない。自動で付くのは、A系・B系の受電VCB（`main-breaker` と `a2:main-breaker`）のあいだ。機器を2つ選ぶと、「インターロック線を引く／消す」が出る。
+- インターロック線：回路の線（wire）ではなく、Doc の `interlocks`（つなぐ2つの機器の id の組）。道すじは、機器の位置から、そのつど求める（`interlockPoints`）ので、機器を動かすとついていく。「結線を整える」の対象は、wire だけなので、動かさない・つなげない。インターロックは、必ずVCBが関わる（VCBとVCB、またはDSとVCB。`canInterlock`）。LBS・DSどうし・そのほかには引けない。自動で付くのは、A系・B系の受電VCB（`main-breaker` と `a2:main-breaker`）が、どちらもVCBのときだけ。引ける組み合わせの機器を2つ選ぶと、「インターロック線を引く／消す」が出る。
 - 作り直しでは、自動で作った線（`base.interlocks`）と、いまの線の差（手で消した・足した）を、新しい図面に重ねる（`mergeInterlocks`）。機器が無くなった線は外す。
 - 検証：`scripts/check-drawing/part51.ts`。
 
@@ -1045,5 +1045,5 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - `dualForm` の選択肢に `b` を追加（A＝回線ごとに VCT→DS→受電VCB→母線／B＝回線ごとに引込→切替用LBS、合流して VCT→DS→VCB→母線が1組）。母線の質問（`dualBus`・`busTieLink`）は、形Aのときだけ出す。
 - 構成：引込側を、`UPSTREAM_FRONT`（VCTより上）と `UPSTREAM_BACK`（VCT・責任分界点）に分け、A系は `FRONT → DUAL_LBS → BACK → 主遮断装置以降`、B系は `FRONT → DUAL_LBS` だけ。役割は `dual-lbs`（B系は `a2:dual-lbs`）。
 - B系の見え方：`dualMerged`＝yes（`areaView`）。変圧器・コンデンサ・特殊設備・VT・CT・継電器の台数などを「無し」として見る（`DUAL_MERGED_VIEW`）。入力画面では、`notDeadEnd()` が、B系のこれらのグループを出さない。
-- layout：形Bのときは、切替用LBSの出口の高さで、A系・B系をそろえ、B系のLBSの出口から、A系の縦線の少し下（`MERGE_DROP`）へ、合流する線を引く。インターロック線は、`dual-lbs` と `a2:dual-lbs` のあいだ。
+- layout：形Bのときは、切替用LBSの出口の高さで、A系・B系をそろえ、B系のLBSの出口から、A系の縦線の少し下（`MERGE_DROP`）へ、合流する線を引く。切替用LBSには、インターロック線は引かない（インターロックは、必ずVCBが関わる）。
 - 検証：`scripts/check-drawing/part52.ts`。

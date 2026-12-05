@@ -254,9 +254,20 @@ export const liveInterlocks = (doc: Doc): DocInterlock[] => (doc.interlocks ?? [
 /** 2つの機器が、インターロック線でつながっているか */
 export const interlockBetween = (doc: Doc, a: string, b: string): boolean => liveInterlocks(doc).some((l) => interlockKey(l.a, l.b) === interlockKey(a, b));
 
-/** インターロック線を足す（同じ2つの機器には、1本だけ） */
+/**
+ * インターロック線を引ける組み合わせか。インターロックは、必ず VCB が関わる（VCBとVCB、またはDSとVCB）。
+ * LBS・DSどうし・そのほかの機器には、引けない
+ */
+export function canInterlock(doc: Doc, a: string, b: string): boolean {
+  const sa = symbolById(doc, a)?.symbolId;
+  const sb = symbolById(doc, b)?.symbolId;
+  if (a === b || !sa || !sb) return false;
+  return (sa === 'vcb' && (sb === 'vcb' || sb === 'ds')) || (sb === 'vcb' && sa === 'ds');
+}
+
+/** インターロック線を足す（同じ2つの機器には、1本だけ。引ける組み合わせだけ） */
 export function addInterlock(doc: Doc, a: string, b: string): Doc {
-  if (a === b || !symbolById(doc, a) || !symbolById(doc, b) || interlockBetween(doc, a, b)) return doc;
+  if (!canInterlock(doc, a, b) || interlockBetween(doc, a, b)) return doc;
   return { ...doc, interlocks: [...liveInterlocks(doc), { a, b }], edited: true };
 }
 

@@ -137,7 +137,7 @@ export const en: Dict = {
   'editor.multiSelected': ' items selected',
   'editor.interlockAdd': 'Draw interlock line',
   'editor.interlockRemove': 'Remove interlock line',
-  'editor.interlockHint': 'Select two devices to draw an interlock line (dotted) between them',
+  'editor.interlockHint': 'Select two devices including a VCB (VCB and VCB, or DS and VCB) to draw an interlock line (dotted) between them',
   'editor.addNote': 'Add note',
   'editor.drawWire': 'Draw a line',
   'editor.lineKind': 'Line type',

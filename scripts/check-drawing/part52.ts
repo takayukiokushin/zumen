@@ -2,14 +2,14 @@
  * 図面の検証（check-drawing）の52個目：2回線受電の結線の形 B（切替用LBS 2台。第22弾 段階4）。
  *   ・結線の形の選択肢（A・B）。母線の質問は、形Aのときだけ出す。形Bのとき、B系の変圧器・VT・CTなどの入力欄は出さない
  *   ・形B：A系・B系に、引込→切替用LBS。A系だけが、そのあと、VCT→DS→VCB→母線…を、1組持つ。B系には、VCT以降が無い
- *   ・2本が合流する線（B系のLBSの出口から、A系の主回路の縦線へ）。LBS 2台のあいだに、インターロック線
+ *   ・2本が合流する線（B系のLBSの出口から、A系の主回路の縦線へ）。インターロックは、必ずVCBが関わるので、LBSには引かない
  *   ・形Aは変わらない
  */
 import { buildComposition, QUESTIONS, visibleQuestions } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { areaView } from '../../packages/knowledge/src/engine.ts';
 import { layout } from '../../packages/layout/src/index.ts';
-import { fromLayout, interlockBetween, liveInterlocks } from '../../apps/web/src/editor/doc.ts';
+import { canInterlock, fromLayout, interlockBetween, liveInterlocks } from '../../apps/web/src/editor/doc.ts';
 import type { Doc, DocSymbol, DocWire } from '../../apps/web/src/editor/doc.ts';
 import { answers as base, fail } from './common.ts';
 
@@ -57,13 +57,18 @@ console.log('\n■ 2回線受電の結線の形 B（切替用LBS 2台・合流�
     const vct = syms.find((s) => /^vct-indoor/.test(s.id));
     if (merge && vct && !(merge.y1 < vct.y)) bad.push('合流する線が、VCTより下にあります');
   }
-  if (!interlockBetween(d, 'dual-lbs', 'a2:dual-lbs') || liveInterlocks(d).length !== 1) bad.push('切替用LBS 2台のあいだに、インターロック線が自動で出ません');
+  // インターロックは、必ずVCBが関わる。LBS（切替用）には、付かない
+  if (liveInterlocks(d).length !== 0) bad.push('形Bなのに、インターロック線が出ています（LBSには付かない）');
+  if (canInterlock(d, 'dual-lbs', 'a2:dual-lbs')) bad.push('切替用LBS 2台に、インターロック線を引けてしまいます');
 
   // 形Aは変わらない（母線連絡・受電VCB 2台）
   const A = mk({ dualForm: 'a' });
   const ia = buildComposition(A).map((i) => i.id);
   if (!ia.includes('a2:main-breaker') || ia.includes('dual-lbs') || !ia.includes('bus-tie')) bad.push('形Aの構成が、変わっています');
   if (!interlockBetween(docOf(A), 'main-breaker', 'a2:main-breaker')) bad.push('形Aの、受電VCBのインターロック線が、変わっています');
+  // 形Aでも、主遮断装置がVCBでない（LBS・PF付）ときは、インターロック線を引かない
+  const lbsMain = docOf(mk({ dualForm: 'a', mainBreakerForm: 'pfs' }));
+  if (liveInterlocks(lbsMain).length !== 0) bad.push('主遮断装置がLBSなのに、インターロック線が自動で出ています');
   // 答えていない（初期値）ときは、形A
   if (JSON.stringify(buildComposition(mk({})).map((i) => i.id)) !== JSON.stringify(ia)) bad.push('結線の形を答えていないとき、形Aになりません');
 

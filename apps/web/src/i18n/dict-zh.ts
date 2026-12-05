@@ -136,7 +136,7 @@ export const zh: Dict = {
   'editor.multiSelected': '个已选中',
   'editor.interlockAdd': '画联锁线',
   'editor.interlockRemove': '删除联锁线',
-  'editor.interlockHint': '选择两台设备，即可在它们之间画联锁线（虚线）',
+  'editor.interlockHint': '选择包含VCB的两台设备（VCB与VCB，或DS与VCB），即可在它们之间画联锁线（虚线）',
   'editor.addNote': '添加注记',
   'editor.drawWire': '画线',
   'editor.lineKind': '线型',
