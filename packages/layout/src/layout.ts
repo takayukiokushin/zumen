@@ -723,7 +723,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       // 開閉器（VCB・LBS）の図記号の真ん中（主回路の縦線の上、記号の高さの中央）から、右へ点線で連動を引く
       const bIn = portOf(breaker.def, 'in');
       const linkY = breaker.sym.y + breaker.def.box.h / 2;
-      // 点線は、主回路の縦線から出るが、可動刃（斜めの線）が右にあるときは、刃に触れたところから出す（刃を突き抜けない）
+      // 点線は、開閉器の真ん中（主回路の縦線の位置）で止める。可動刃（斜めの線）は、すべて縦線の左側にあるので、刃には触れない
       const linkX = breaker.sym.x + dashedStartX(breaker.def, bIn ? bIn.x : breaker.def.box.w / 2, breaker.def.box.h / 2);
       keepLabelAbove(breaker.sym, linkY);
       const sym = add(item, def, cx - cb.x, linkY - cl.y, 0, 'right');
@@ -1276,8 +1276,8 @@ const NUDGE_MAX = 96;
 /** 文字の並びが占める範囲。y は1行目のベースライン */
 /**
  * トリップコイルへの点線を引き始める x（記号の左端から）。
- * 開閉器の真ん中の高さで、可動刃（斜めの線）が主回路の縦線より右にあるとき（VCB）は、刃に触れた点から引く。
- * 刃が左にある開閉器（LBS）は、主回路の縦線から引く。
+ * 開閉器・遮断器の可動刃（斜めの線）は、すべて主回路の縦線の左側にあるので、点線は、記号の真ん中（縦線の位置）から引く。
+ * （刃が右にある記号を、手で足したときだけは、刃に触れた点から引く。刃を突き抜けない）
  */
 function dashedStartX(def: SymbolDef, axisX: number, centerY: number): number {
   let x = axisX;

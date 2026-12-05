@@ -37,7 +37,7 @@
     <line x1="0" y1="654" x2="0" y2="688" stroke-width="1" />
     <line x1="0" y1="846" x2="34" y2="846" stroke-width="1" />
     <line x1="86" y1="846" x2="151" y2="846" stroke-width="1" />
-    <line x1="10.303030303030305" y1="724" x2="155" y2="724" stroke-width="1" stroke-dasharray="5 4" />
+    <line x1="0" y1="724" x2="155" y2="724" stroke-width="1" stroke-dasharray="5 4" />
     <line x1="170" y1="735" x2="170" y2="834" stroke-width="1" />
     <line x1="0" y1="846" x2="0" y2="883" stroke-width="1" />
     <line x1="0" y1="883" x2="-69" y2="883" stroke-width="1" />
@@ -51,7 +51,7 @@
     <line x1="810.2" y1="494" x2="810.2" y2="528" stroke-width="1" />
     <line x1="810.2" y1="686" x2="844.2" y2="686" stroke-width="1" />
     <line x1="896.2" y1="686" x2="961.2" y2="686" stroke-width="1" />
-    <line x1="820.5030303030303" y1="564" x2="965.2" y2="564" stroke-width="1" stroke-dasharray="5 4" />
+    <line x1="810.2" y1="564" x2="965.2" y2="564" stroke-width="1" stroke-dasharray="5 4" />
     <line x1="980.2" y1="575" x2="980.2" y2="674" stroke-width="1" />
     <line x1="810.2" y1="686" x2="810.2" y2="707" stroke-width="1" />
     <line x1="810.2" y1="707" x2="810.2" y2="723" stroke-width="1" />
@@ -63,7 +63,7 @@
     <line x1="1416.4" y1="494" x2="1416.4" y2="528" stroke-width="1" />
     <line x1="1416.4" y1="686" x2="1450.4" y2="686" stroke-width="1" />
     <line x1="1502.4" y1="686" x2="1567.4" y2="686" stroke-width="1" />
-    <line x1="1426.7030303030303" y1="564" x2="1571.4" y2="564" stroke-width="1" stroke-dasharray="5 4" />
+    <line x1="1416.4" y1="564" x2="1571.4" y2="564" stroke-width="1" stroke-dasharray="5 4" />
     <line x1="1586.4" y1="575" x2="1586.4" y2="674" stroke-width="1" />
     <line x1="1416.4" y1="686" x2="1416.4" y2="707" stroke-width="1" />
     <line x1="1416.4" y1="707" x2="1416.4" y2="723" stroke-width="1" />
@@ -213,7 +213,7 @@
     <g transform="translate(-24 556)">
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="34" y="566" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">DS</tspan><tspan x="34" dy="12.5">7200V 200A</tspan></text>
@@ -232,7 +232,7 @@
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
       <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="34" y="698" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">VCB</tspan><tspan x="34" dy="12.5">7200V 600A</tspan></text>
@@ -292,7 +292,7 @@
     <g transform="translate(786.2 396)">
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="844.2" y="406" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="844.2" dy="0">DS</tspan></text>
@@ -311,7 +311,7 @@
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
       <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="844.2" y="538" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="844.2" dy="0">VCB</tspan></text>
@@ -353,7 +353,7 @@
     <g transform="translate(1392.4 396)">
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="1450.4" y="406" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="1450.4" dy="0">DS</tspan></text>
@@ -372,7 +372,7 @@
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
       <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="1450.4" y="538" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="1450.4" dy="0">VCB</tspan></text>
@@ -409,7 +409,7 @@
     <g transform="translate(390.2 699)">
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="448.2" y="709" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="448.2" dy="0">DS</tspan></text>
@@ -417,7 +417,7 @@
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
       <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="448.2" y="797" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="448.2" dy="0">VCB</tspan></text>

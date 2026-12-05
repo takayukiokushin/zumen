@@ -30,7 +30,7 @@
     <line x1="0" y1="654" x2="0" y2="688" stroke-width="1" />
     <line x1="0" y1="846" x2="34" y2="846" stroke-width="1" />
     <line x1="86" y1="846" x2="151" y2="846" stroke-width="1" />
-    <line x1="10.303030303030305" y1="724" x2="155" y2="724" stroke-width="1" stroke-dasharray="5 4" />
+    <line x1="0" y1="724" x2="155" y2="724" stroke-width="1" stroke-dasharray="5 4" />
     <line x1="170" y1="735" x2="170" y2="834" stroke-width="1" />
     <line x1="0" y1="846" x2="0" y2="883" stroke-width="1" />
     <line x1="0" y1="883" x2="-69" y2="883" stroke-width="1" />
@@ -172,7 +172,7 @@
     <g transform="translate(-24 556)">
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="34" y="566" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">DS</tspan><tspan x="34" dy="12.5">7200V 200A</tspan></text>
@@ -191,7 +191,7 @@
       <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
       <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
       <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-      <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+      <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
       <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     </g>
     <text x="34" y="698" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34" dy="0">VCB</tspan><tspan x="34" dy="12.5">7200V 600A</tspan></text>
@@ -277,7 +277,7 @@
       <line x1="16" y1="0" x2="16" y2="12" stroke-width="1" />
       <line x1="10" y1="6" x2="24" y2="20" stroke-width="1" />
       <line x1="24" y1="6" x2="10" y2="20" stroke-width="1" />
-      <line x1="16" y1="38" x2="28" y2="18" stroke-width="1" />
+      <line x1="16" y1="38" x2="4" y2="18" stroke-width="1" />
       <line x1="16" y1="38" x2="16" y2="52" stroke-width="1" />
     </g>
     <text x="34.7" y="1032.5" font-size="10" text-anchor="start" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none"><tspan x="34.7" dy="0">補助変圧器盤</tspan></text>

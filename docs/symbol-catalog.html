@@ -314,7 +314,7 @@
     <rect x="4" y="8" width="48" height="70" fill="none" stroke-width="1" />
     <line x1="28" y1="0" x2="28" y2="19" stroke-width="1" />
     <line x1="17" y1="19" x2="39" y2="19" stroke-width="1" />
-    <line x1="28" y1="55" x2="48" y2="24" stroke-width="1" />
+    <line x1="28" y1="55" x2="8" y2="24" stroke-width="1" />
     <line x1="28" y1="55" x2="28" y2="88" stroke-width="1" />
     <g class="ports">
       <circle cx="28" cy="88" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -621,7 +621,7 @@
     <line x1="16" y1="0" x2="16" y2="12" stroke-width="1" />
     <line x1="10" y1="6" x2="24" y2="20" stroke-width="1" />
     <line x1="24" y1="6" x2="10" y2="20" stroke-width="1" />
-    <line x1="16" y1="38" x2="28" y2="18" stroke-width="1" />
+    <line x1="16" y1="38" x2="4" y2="18" stroke-width="1" />
     <line x1="16" y1="38" x2="16" y2="52" stroke-width="1" />
     <g class="ports">
       <circle cx="16" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -651,7 +651,7 @@
   <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
     <line x1="16" y1="15" x2="32" y2="15" stroke-width="1" />
-    <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+    <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
     <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     <g class="ports">
       <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -671,7 +671,7 @@
           
           <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
           
-          <p class="statusnote">見本図面のとおり、上に横バー（固定接点）、可動刃は右上がり。下の丸は付けず、可動刃と下の縦線を直につなぎます。</p>
+          <p class="statusnote">見本図面のとおり、上に横バー（固定接点）、可動刃は左上がり（縦線に対して左側）。下の丸は付けず、可動刃と下の縦線を直につなぎます。</p>
           <p class="note">CB形の基本構成で、高圧ケーブル端末の次に入る。DSの次にVTが並列接続、VCBが直列接続される。記載例「DS 7200V 400A」。</p>
           
         </div>
@@ -833,7 +833,7 @@
     <line x1="24" y1="0" x2="24" y2="15" stroke-width="1" />
     <line x1="19.5" y1="10.5" x2="28.5" y2="19.5" stroke-width="1" />
     <line x1="28.5" y1="10.5" x2="19.5" y2="19.5" stroke-width="1" />
-    <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+    <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
     <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     <g class="ports">
       <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -853,7 +853,7 @@
           
           <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
           
-          <p class="statusnote">×印付き開閉器（JIS式）。可動刃は右上がり。丸は上にも下にも付けません。</p>
+          <p class="statusnote">×印付き開閉器（JIS式）。可動刃は左上がり（縦線に対して左側）。丸は上にも下にも付けません。</p>
           <p class="note">CB形の主遮断装置。設備容量301kVA以上では必須。すぐ下にCTが入る。</p>
           
         </div>
@@ -862,8 +862,8 @@
         <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 88" width="108.8" height="149.6" role="img" aria-label="真空電磁接触器">
   <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <line x1="24" y1="0" x2="24" y2="23.5" stroke-width="1" />
-    <path d="M 24 15 A 4.25 4.25 0 0 1 24 23.5" fill="none" stroke-width="1" />
-    <line x1="24" y1="53" x2="44" y2="20" stroke-width="1" />
+    <path d="M 24 15 A 4.25 4.25 0 0 0 24 23.5" fill="none" stroke-width="1" />
+    <line x1="24" y1="53" x2="4" y2="20" stroke-width="1" />
     <line x1="24" y1="53" x2="24" y2="72" stroke-width="1" />
     <g class="ports">
       <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -883,7 +883,7 @@
           
           <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
           
-          <p class="statusnote">VCBの×印の部分が、接点を表す小さな半円（縦線に接して、右側にふくらむ）になった形。両端に丸は付けない。</p>
+          <p class="statusnote">VCBの×印の部分が、接点を表す小さな半円（縦線に接して、可動刃のある左側にふくらむ）になった形。両端に丸は付けない。</p>
           <p class="note">進相コンデンサの開閉用。LBSと組み合わせて使う現場がある。</p>
           
         </div>
@@ -1136,7 +1136,7 @@
     <line x1="24" y1="13" x2="24" y2="28" stroke-width="1" />
     <line x1="19.5" y1="23.5" x2="28.5" y2="32.5" stroke-width="1" />
     <line x1="28.5" y1="23.5" x2="19.5" y2="32.5" stroke-width="1" />
-    <line x1="24" y1="66" x2="44" y2="33" stroke-width="1" />
+    <line x1="24" y1="66" x2="4" y2="33" stroke-width="1" />
     <line x1="24" y1="66" x2="24" y2="85" stroke-width="1" />
     <path d="M 18.5 5.5 A 5.5 5.5 0 0 1 29.5 5.5" fill="none" stroke-width="1" />
     <rect x="21.75" y="8.5" width="4.5" height="4.5" fill="currentColor" stroke-width="1" />
@@ -1160,7 +1160,7 @@
           
           <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
           
-          <p class="statusnote">×印付き開閉器（JIS式）。可動刃は右上がり。丸は上にも下にも付けません。 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。</p>
+          <p class="statusnote">×印付き開閉器（JIS式）。可動刃は左上がり（縦線に対して左側）。丸は上にも下にも付けません。 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。</p>
           <p class="note">CB形の主遮断装置。設備容量301kVA以上では必須。すぐ下にCTが入る。</p>
           
         </div>
@@ -1169,8 +1169,8 @@
         <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 114" width="108.8" height="193.79999999999998" role="img" aria-label="真空電磁接触器（引き出し型）">
   <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <line x1="24" y1="13" x2="24" y2="36.5" stroke-width="1" />
-    <path d="M 24 28 A 4.25 4.25 0 0 1 24 36.5" fill="none" stroke-width="1" />
-    <line x1="24" y1="66" x2="44" y2="33" stroke-width="1" />
+    <path d="M 24 28 A 4.25 4.25 0 0 0 24 36.5" fill="none" stroke-width="1" />
+    <line x1="24" y1="66" x2="4" y2="33" stroke-width="1" />
     <line x1="24" y1="66" x2="24" y2="85" stroke-width="1" />
     <path d="M 18.5 5.5 A 5.5 5.5 0 0 1 29.5 5.5" fill="none" stroke-width="1" />
     <rect x="21.75" y="8.5" width="4.5" height="4.5" fill="currentColor" stroke-width="1" />
@@ -1194,7 +1194,7 @@
           
           <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
           
-          <p class="statusnote">VCBの×印の部分が、接点を表す小さな半円（縦線に接して、右側にふくらむ）になった形。両端に丸は付けない。 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。</p>
+          <p class="statusnote">VCBの×印の部分が、接点を表す小さな半円（縦線に接して、可動刃のある左側にふくらむ）になった形。両端に丸は付けない。 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。</p>
           <p class="note">進相コンデンサの開閉用。LBSと組み合わせて使う現場がある。</p>
           
         </div>
@@ -1205,8 +1205,8 @@
     <line x1="24" y1="0" x2="24" y2="36" stroke-width="1" />
     <rect x="18.5" y="17" width="11" height="24" fill="none" stroke-width="1" />
     <line x1="24" y1="36" x2="24" y2="59.5" stroke-width="1" />
-    <path d="M 24 51 A 4.25 4.25 0 0 1 24 59.5" fill="none" stroke-width="1" />
-    <line x1="24" y1="89" x2="44" y2="56" stroke-width="1" />
+    <path d="M 24 51 A 4.25 4.25 0 0 0 24 59.5" fill="none" stroke-width="1" />
+    <line x1="24" y1="89" x2="4" y2="56" stroke-width="1" />
     <line x1="24" y1="89" x2="24" y2="108" stroke-width="1" />
     <g class="ports">
       <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
@@ -1237,8 +1237,8 @@
     <line x1="24" y1="13" x2="24" y2="49" stroke-width="1" />
     <rect x="18.5" y="30" width="11" height="24" fill="none" stroke-width="1" />
     <line x1="24" y1="49" x2="24" y2="72.5" stroke-width="1" />
-    <path d="M 24 64 A 4.25 4.25 0 0 1 24 72.5" fill="none" stroke-width="1" />
-    <line x1="24" y1="102" x2="44" y2="69" stroke-width="1" />
+    <path d="M 24 64 A 4.25 4.25 0 0 0 24 72.5" fill="none" stroke-width="1" />
+    <line x1="24" y1="102" x2="4" y2="69" stroke-width="1" />
     <line x1="24" y1="102" x2="24" y2="121" stroke-width="1" />
     <path d="M 18.5 5.5 A 5.5 5.5 0 0 1 29.5 5.5" fill="none" stroke-width="1" />
     <rect x="21.75" y="8.5" width="4.5" height="4.5" fill="currentColor" stroke-width="1" />
