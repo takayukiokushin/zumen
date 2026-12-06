@@ -9,7 +9,7 @@
  *   node --experimental-strip-types scripts/check-datahome.ts
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -96,6 +96,19 @@ try {
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });
+}
+// Mac の古い bash（3.2）は、「$変数名」の直後に全角の文字（）・（ など）が続くと、その文字の一部まで、変数名に含めてしまう。
+// すると、set -u のとき「unbound variable」で止まる（2026-12-06、update-mac.command の4番目の表示で止まった）。
+// そこで、.command のファイルでは、「$変数名」の直後に全角の文字を、続けない（${変数名} と書く）。
+{
+  const bad: string[] = [];
+  for (const f of readdirSync(ROOT).filter((n) => n.endsWith('.command'))) {
+    readFileSync(join(ROOT, f), 'utf8').split('\n').forEach((line, i) => {
+      if (/\$[A-Za-z_][A-Za-z0-9_]*[^\x00-\x7f]/.test(line)) bad.push(`${f} の ${i + 1}行目`);
+    });
+  }
+  if (bad.length > 0) ng(`「$変数名」の直後に全角の文字が続いています（Macで止まる）。\${変数名} と書いてください：${bad.join('・')}`);
+  else console.log('  .command のファイル：「$変数名」の直後に全角の文字が続く所は、ありません（Macの古い bash で止まらない）');
 }
 if (failed > 0) {
   console.log(`\n✗ ${failed}件の問題があります`);
