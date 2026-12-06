@@ -1817,6 +1817,23 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     return { n, prefix, result, link: mine.find((i) => i.kind === 'link') };
   });
 
+  /**
+   * 2回線受電で、3か所目（太陽光のキュービクルなど）が、A系の高圧母線から分岐するとき：3か所目を、A系の左隣に置く（並びは、3か所目・A系・B系）。
+   * こうすると、A系とB系のあいだには、送り出しの線が入らず、母線連絡の遮断器が、A系とB系のちょうど真ん中に来る。
+   * 送り出しの線（開閉器の並び・ケーブル）は、これまでの右向きの作りのまま作り、A系の左右の真ん中を軸に、左右を入れ替える（記号の向き・文字は、そのまま）。
+   * 対象は、母線からの単純な分岐（地絡継電器・途中の部品が無い）だけ。それ以外は、これまでの並び方。
+   */
+  const mirrorLeft = ((): boolean => {
+    if (plan || !isDualPair(answers) || parts.length !== 3 || parts.some((p, i) => p.n !== i)) return false;
+    const lk = parts[2]!.link?.link;
+    if (!lk || lk.from !== 0 || lk.tap !== 'bus') return false;
+    if (parts[0]!.result.taps.bus === undefined) return false;
+    const a = answers as Record<string, unknown>;
+    if (String(a['a3:linkGroundRelay'] ?? 'none') !== 'none') return false;
+    if (Number(a['a3:linkPartCount'] ?? 0) > 0) return false;
+    return true;
+  })();
+
   /** 枠の上端（無ければ、いちばん上の記号）。ここを、エリアどうしでそろえる */
   const topOf = (r: AreaLayout): number => r.frames[0]?.y ?? Math.min(0, ...r.symbols.map((s) => s.y));
   const baseTop = topOf(parts[0]!.result);
@@ -1848,7 +1865,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 1段に並べると、A系から3か所目への線が、あいだのB系の記号（電柱・区分開閉器・VCTなど）を突き抜けるため。
     // B系（2か所目）から分岐するときは、B系のすぐ右に並べればよいので、これまでどおり
     const dualMany = isDualPair(answers) && parts.length > 2 && parentOf.some((q, i) => i >= 2 && q === 0);
-    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
+    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : mirrorLeft ? { order: [2, 0, 1], rowOf: [0, 0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
     order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
@@ -2117,7 +2134,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 途中に付ける部品（VT・ZPD・GCは横に出る）が入る広さ
     const partNeed = Math.max(0, ...trunks.filter((x) => x.from === area).flatMap((x) => partsOfDest(destOf(x)).map((g) => partRight(g) + 14)));
     const looseNeed = trunks.some((x) => x.from === area && relaysOfDest(destOf(x)).length > 0) ? 20 + getSymbol('relay-ocr').box.w + 14 : 0;
-    return Math.max(base, need, partNeed, looseNeed);
+    // 並びの右に書く文字（開閉器の定格など）が、幹の縦線にかからない広さ（記号の右の端から、文字、すきま）
+    const labelNeed = Math.max(0, ...trunks.filter((x) => x.from === area).flatMap((x) => sendoutsOfDest(destOf(x)).map((i) => {
+      const d0 = findSymbol(i.symbolId);
+      return d0 && i.label.length > 0 ? d0.box.w + LABEL_GAP + labelWidth(i.label) - (portOf(d0, 'in')?.x ?? d0.box.w / 2) + 6 : 0;
+    })));
+    return Math.max(base, need, partNeed, looseNeed, labelNeed);
   };
   /** エリアの手前（左）のすきまの広さ。そのエリアの左のエリアから出る線の幹と、送り出しの開閉器の並びが入る広さ */
   const gapAfter = (a: number): number => {
@@ -2125,6 +2147,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     if (a === 0 && dualJoin && !dualB && !dualC && String(answers.dualBus ?? 'split') !== 'common') {
       return Math.max(AREA_GAP, busTieSpan(allItems, String(answers.busTieCount ?? '2') === '1') + 2 * (FRAME_PAD + 40) + tieShift);
     }
+    // 3か所目をA系の左隣に置くとき：A系の右のすきま（B系とのあいだ）に、送り出しの線は入らない。送り出しの線の並びは、3か所目とA系のあいだのすきまに入る
+    if (mirrorLeft && a === 0) return AREA_GAP;
+    if (mirrorLeft && a === 2) return trunkGap(0);
     return trunkGap(a);
   };
   /** A系から、3か所目以降のエリアへ送り出すとき、その線の並びが、すきまの左側に入る広さ（母線連絡の遮断器は、その右に置く） */
@@ -2143,7 +2168,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   };
 
   /** 2回線受電（母線連絡あり）：A系から3か所目以降へ送り出すとき、送り出しの線の並びを、母線連絡の遮断器の左に置くための、寄せる量 */
-  const tieShift = trunks.some((x) => x.from === 0) ? trunkGap(0) : 0;
+  const tieShift = !mirrorLeft && trunks.some((x) => x.from === 0) ? trunkGap(0) : 0;
 
 
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
@@ -2290,6 +2315,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const capOf = (r: number): number => (r + 1 < rowCount ? rowTops[r + 1]! - bandH(r + 1) : Infinity);
   /** すきまの左の端（元のエリアなどの右の端）。このエリアの左の端から、すきまの広さを引いた位置 */
   const gapLeftOf = (from: number): number => {
+    // 3か所目をA系の左隣に置くとき：送り出しの線は、「A系の右のすきま」に作ってから、左右を入れ替える
+    if (mirrorLeft && from === 0) return moved[0]!.part.result.bounds.x1 + moved[0]!.dx;
     const nx = rowNext(from);
     const next = nx === undefined ? undefined : moved[nx];
     return next ? next.part.result.bounds.x0 + next.dx - gapAfter(from) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
@@ -2312,11 +2339,13 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       }
       return stackX(tr) + stackW(tr.from) + TRUNK_STEP;
     }
-    const nx2 = rowNext(tr.from);
+    const nx2 = mirrorLeft && tr.from === 0 ? undefined : rowNext(tr.from);
     const next = nx2 === undefined ? undefined : moved[nx2];
     const base = next ? next.part.result.bounds.x0 + next.dx - gapAfter(tr.from) / 2 : moved[tr.from]!.part.result.bounds.x1 + moved[tr.from]!.dx + AREA_GAP / 2;
     return base + TRUNK_STEP * tr.index;
   };
+  /** 左右を入れ替える、A系の左右の真ん中を軸にした値（x' ＝ 軸 － x。A系の枠の左端は、右のすきまの右端の、入れ替え先になる） */
+  const mirrorAxis = (): number => moved[0]!.part.result.bounds.x0 + moved[0]!.part.result.bounds.x1 + 2 * moved[0]!.dx;
 
   /** 描いた幹の並び（記号・文字・線）の、いちばん下の端。左の幹ほど深く（長く）するために使う */
   const bottomOf = new Map<Trunk, number>();
@@ -2333,6 +2362,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const s0 = symbols.length;
     const w0 = wires.length;
     const t0 = texts.length;
+    // 3か所目をA系の左隣に置くとき：A系からの送り出しの線は、3か所目が「右にある」つもりで作り（送り先の位置は、軸で入れ替えた位置にする）、作り終えたあと、左右を入れ替える
+    const mirrorTrunk = mirrorLeft && tr.from === 0;
+    const axisK = mirrorTrunk ? mirrorAxis() : 0;
+    const savedDest = mirrorTrunk ? moved[2] : undefined;
+    const savedBounds = [x0, y0, x1, y1];
+    if (mirrorTrunk) moved[2] = { ...moved[2]!, dx: axisK - moved[2]!.dx };
     // 分岐する位置のx：高圧母線のときは母線の右端、それ以外は主回路の縦線
     const sx = tr.links[0]!.sx + from.dx;
     const sy0 = tr.sy;
@@ -2804,6 +2839,47 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     if (tr.links.some((l) => rowOf[l.n] !== rowOf[tr.from])) {
       for (const w of wires.slice(wPost)) interWires.add(w);
       for (const t of texts.slice(tPost)) interTexts.add(t);
+    }
+    if (mirrorTrunk) {
+      moved[2] = savedDest!;
+      const flip = (a: 'start' | 'middle' | 'end'): 'start' | 'middle' | 'end' => (a === 'start' ? 'end' : a === 'end' ? 'start' : a);
+      // 作った線・記号・文字の、左右を入れ替える（記号の絵・文字そのものは、反転しない。横向きの端末だけ、向きを逆にする）
+      [x0, y0, x1, y1] = savedBounds as [number, number, number, number];
+      for (const sym of symbols.slice(s0)) {
+        const def = getSymbol(sym.symbolId);
+        const rb = rotatedBox(def.box, sym.rotate);
+        const rot = (360 - (sym.rotate % 360)) % 360;
+        const rb2 = rotatedBox(def.box, rot);
+        sym.x = axisK - (sym.x + rb.dx + rb.w) - rb2.dx;
+        sym.rotate = rot;
+        sym.labelAt = { ...sym.labelAt, x: axisK - sym.labelAt.x, anchor: flip(sym.labelAt.anchor) };
+        ext(sym.x + rb2.dx, sym.y + rb2.dy, sym.x + rb2.dx + rb2.w, sym.y + rb2.dy + rb2.h);
+        if (sym.label.length > 0) {
+          const r = labelRect(sym.labelAt, sym.label);
+          ext(r.x0, r.y0, r.x1, r.y1);
+        }
+      }
+      for (const w of wires.slice(w0)) {
+        w.x1 = axisK - w.x1;
+        w.x2 = axisK - w.x2;
+        ext(Math.min(w.x1, w.x2), Math.min(w.y1, w.y2), Math.max(w.x1, w.x2), Math.max(w.y1, w.y2));
+      }
+      for (const tx of texts.slice(t0)) {
+        tx.x = axisK - tx.x;
+        tx.anchor = flip(tx.anchor);
+        const r = labelRect({ x: tx.x, y: tx.y, anchor: tx.anchor }, tx.lines);
+        ext(r.x0, r.y0, r.x1, r.y1);
+      }
+      // 分岐の位置（A系の母線の右端を、入れ替えた位置）から、実際の母線の左端までを、線でつなぐ（A系の枠が左右対称でないとき、ずれる分）
+      const busA = moved[0]!.part.result.taps.bus;
+      if (busA) {
+        const tapX = axisK - sx;
+        const leftEnd = busA.xl + moved[0]!.dx;
+        if (tapX < leftEnd - 0.5) {
+          wires.push({ x1: leftEnd, y1: sy0, x2: tapX, y2: sy0 });
+          ext(tapX, sy0, leftEnd, sy0);
+        }
+      }
     }
     // この組の並び（記号・文字・線）の、いちばん下の端。あとの、下の組が、この下を通るために使う
     let bottom = sy0;
