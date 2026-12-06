@@ -345,7 +345,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       return m ? Number(m[1]) : 1;
     };
     // 1組目の入力欄の終わり：開閉器・定格・ヒューズの欄まで（このあとに、地絡継電器や途中の機器など、組に属さない欄が続く）
-    const FIRST_END = new Set(['linkSwitch', 'linkPanelName', 'linkVcbNo', 'linkDsRating', 'linkVcbRating', 'linkPcRating', 'linkPcFuse', 'linkGsVoltage', 'linkGsCurrent', 'linkFuseCurrent']);
+    const FIRST_END = new Set(['linkSwitch', 'linkPanelName', 'linkVcbNo', 'linkDsRating', 'linkDsFuse', 'linkDsFuseSpec', 'linkVcbRating', 'linkPcRating', 'linkPcFuse', 'linkGsVoltage', 'linkGsCurrent', 'linkFuseCurrent']);
     let end = -1;
     rows.forEach((r, i) => {
       if (stageOf(r) === 1 && FIRST_END.has(r.question.id)) end = i;

@@ -1106,7 +1106,7 @@ export const SENDOUT: Placement[] = [
     // 2段目以降は、段の数が足りているときだけ
     const here: Condition = k === 1 ? { key: 'areaNo', gt: 1 } : { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkStageCount', in: [2, 3, 4].filter((n) => n >= k).flatMap((n) => [String(n), n]) }] };
     return [
-      { role: `sendout-ds${suffix}`, symbolId: 'ds', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelDs}', 'DS', `{${p}DsRating}`] : ['DS', `{${p}DsRating}`] },
+      { role: `sendout-ds${suffix}`, symbolId: `{${p}DsSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelDs}', 'DS', `{${p}DsRating}`, `{${p}DsFuseText}`] : ['DS', `{${p}DsRating}`, `{${p}DsFuseText}`] },
       { role: `sendout-vcb${suffix}`, symbolId: `{${p}VcbSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcb}', '{linkVcbLine}', `{${p}VcbRating}`] : ['VCB', `{${p}VcbRating}`] },
       {
         role: `sendout-lbs${suffix}`, symbolId: 'lbs-pf', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['lbs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelLbs}', 'LBS', fuse] : ['LBS', fuse],

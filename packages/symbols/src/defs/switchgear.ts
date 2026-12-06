@@ -340,6 +340,34 @@ const switchgearRaw: SymbolDef[] = [
     note: 'CB形の基本構成で、高圧ケーブル端末の次に入る。DSの次にVTが並列接続、VCBが直列接続される。記載例「DS 7200V 400A」。',
   },
   {
+    // ヒューズ付き断路器：DSの可動刃の部分が、ヒューズ（傾けた長方形）になった形。LBS（PF付）から、丸の印を除いた形でもある
+    id: 'ds-fuse',
+    labelLines: ['DS', '{ratedVoltage}V', '{ratedCurrent}A', '{fuseSpec}'],
+    abbr: 'DS(ヒューズ付)',
+    nameJa: 'ヒューズ付き断路器',
+    category: 'switchgear',
+    tags: ['ディスコン', 'ヒューズ付', '送り出し'],
+    box: { ...CELL },
+    shapes: [
+      vline(24, 0, 15),
+      // 固定接点の横バー（DSと同じ。幅 16、中心は縦線に合わせる）
+      hline(15, 16, 32),
+      // 可動刃（左上がり）と、その上のヒューズ（傾けた長方形）。LBS（PF付）と同じ形・大きさ。丸は付けない
+      line(24, 59, 12, 23),
+      tiltedBar(22.1, 53.3, 13.9, 28.7, 5),
+      vline(24, 59, 72),
+    ],
+    ports: CELL_PORTS,
+    fields: [
+      RATED_VOLTAGE,
+      RATED_CURRENT,
+      { key: 'fuseSpec', label: 'ヒューズ定格', type: 'text', help: '図面の記載例: F:50A（任意）' },
+    ],
+    status: 'confirmed',
+    statusNote: 'DSの可動刃の部分がヒューズになった形（LBS（PF付）から丸の印を除いた形）。可動刃は左上がり。',
+    note: '送り出しの開閉器で、DSにヒューズが付いているときに使う。',
+  },
+  {
     id: 'lbs',
     labelLines: ['LBS', '{ratedVoltage}V', '{ratedCurrent}A'],
     abbr: 'LBS',

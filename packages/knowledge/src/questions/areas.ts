@@ -1,6 +1,6 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
-import { DRAWOUT_OPTIONS, FUSE_CURRENT_OPTIONS, GS_CURRENTS, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, FUSE_CURRENT_OPTIONS, GS_CURRENTS, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, LINK_RELAY_SPECIAL_KEY, anyLinkRelay, anySpecialLinkRelay, linkPartKey, linkPartOpen, linkPartPositions, linkRelayKey } from '../link-parts.ts';
 
 /**
@@ -256,6 +256,18 @@ function ratingQuestions(k: number): Question[] {
       ...base, id: `${p}DsRating`, label: 'DSの定格', placeholder: '7200V 400A',
       showIf: { all: [when, { key: `${p}Switch`, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] },
       help: '任意。図面には、DSの文字の下に、そのまま書く。空欄なら、書かない',
+    },
+    {
+      // ヒューズ付き断路器：「はい」のとき、この段のDSの図記号が、ヒューズ付き断路器になる。初期値は「いいえ」（ふつうのDS）
+      id: `${p}DsFuse`, noTrend: true, group: 'link' as const, ask: 'always' as const, ...(section ? { section } : {}),
+      label: 'このDSには、ヒューズが付いていますか？', type: 'select' as const, options: DS_FUSE_OPTIONS, defaultValue: 'no',
+      showIf: { all: [when, { key: `${p}Switch`, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] },
+      help: '「はい」のとき、DSの図記号が、ヒューズ付き断路器（斜め線の部分がヒューズ）になる',
+    },
+    {
+      ...base, id: `${p}DsFuseSpec`, label: 'DSのヒューズの定格', placeholder: 'F:50A',
+      showIf: { all: [when, { key: `${p}Switch`, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }, { key: `${p}DsFuse`, eq: 'yes' }] },
+      help: '任意。図面には、DSの定格の下に、そのまま書く（例：F:50A）。空欄なら、書かない',
     },
     {
       ...base, id: `${p}VcbRating`, label: 'VCBの定格', placeholder: '7200V 400A 12.5kA',

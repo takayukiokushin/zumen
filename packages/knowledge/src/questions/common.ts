@@ -330,6 +330,12 @@ export const DRAWOUT_OPTIONS = [
   { value: 'no', label: 'いいえ（固定式）' },
 ];
 
+/** 送り出しのDSに、ヒューズが付いているか（第23弾）。「はい」のとき、図記号がヒューズ付き断路器になる */
+export const DS_FUSE_OPTIONS = [
+  { value: 'yes', label: 'はい（ヒューズ付き）' },
+  { value: 'no', label: 'いいえ' },
+];
+
 /** ケーブルの前後の開閉器（1つ目〜3つ目）のどれかが、VCB・VCS・VMC のとき（機器の頭文字 p：tr・cap・gen・motor） */
 export const slotHasBreaker = (p: string, sides: readonly string[] = ['Up', 'Dn']): Condition => ({
   any: sides.flatMap((side) => [1, 2, 3].map((k): Condition => ({ key: `${p}Cable${side}${k}`, in: ['vcb', 'vcs'] }))),

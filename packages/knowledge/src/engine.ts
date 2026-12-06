@@ -358,6 +358,10 @@ export function withDerived(rawAnswers: Answers): Answers {
     const lp = k <= 1 ? 'link' : `link${k}`;
     d[`${lp}VcbSymbol`] = drawn(answers[`${lp}Drawout`], 'vcb');
     d[`${lp}VcsSymbol`] = drawn(answers[`${lp}Drawout`], 'vcs');
+    // 送り出しのDS：「ヒューズが付いている」のとき、ヒューズ付き断路器の図記号と、ヒューズの定格の文字（空欄なら、書かない）
+    const fused = String(answers[`${lp}DsFuse`]) === 'yes';
+    d[`${lp}DsSymbol`] = fused ? 'ds-fuse' : 'ds';
+    d[`${lp}DsFuseText`] = fused ? String(answers[`${lp}DsFuseSpec`] ?? '').trim() : '';
   }
   for (const dp of ['tr', 'cap', 'gen', 'motor']) {
     d[`${dp}VcbSymbol`] = drawn(answers[`${dp}Drawout`], 'vcb');

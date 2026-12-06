@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vb1g0wj",
+  "version": "vhj0yag",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vb1g0wj）
+# 項目の一覧（版：vhj0yag）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -296,6 +296,8 @@
 - linkPanelName：盤の名称｜文字｜条件：linkSwitch≠none
 - linkVcbNo：VCBの番号｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - linkDsRating：DSの定格｜文字｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs
+- linkDsFuse：このDSには、ヒューズが付いていますか｜yes/no｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs
+- linkDsFuseSpec：DSのヒューズの定格｜文字｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs かつ linkDsFuse=yes
 - linkVcbRating：VCBの定格｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - linkDrawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkSwitch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - linkPcRating：PCの定格｜文字｜条件：linkSwitch=pc
@@ -307,6 +309,8 @@
 - linkZctPos：ZCT（DGR・GR用）の取り付け位置は｜cable=高圧ケーブル（送り出しの高圧ケーブル） ／ bus-primary=母線（送り出しの開閉器の一次側） ／ bus-secondary=母線（送り出しの開閉器の二次側）｜条件：(linkGroundRelay=gr または linkGroundRelay=dgr)
 - link2Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=2/2/3/3/4/4
 - link2DsRating：DSの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs
+- link2DsFuse：このDSには、ヒューズが付いていますか｜yes/no｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs
+- link2DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs かつ link2DsFuse=yes
 - link2VcbRating：VCBの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link2Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link2PcRating：PCの定格｜文字｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Switch=pc
@@ -323,6 +327,8 @@
 - link2CableLengthApprox：長さに「約」を付ける｜yes/no｜条件：linkStageCount=2/2/3/3/4/4 かつ link2Cable≠no かつ link2CableLength>0
 - link3Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=3/3/4/4
 - link3DsRating：DSの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=ds/ds-vcb/ds-vcb-vcs
+- link3DsFuse：このDSには、ヒューズが付いていますか｜yes/no｜条件：linkStageCount=3/3/4/4 かつ link3Switch=ds/ds-vcb/ds-vcb-vcs
+- link3DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=ds/ds-vcb/ds-vcb-vcs かつ link3DsFuse=yes
 - link3VcbRating：VCBの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link3Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=3/3/4/4 かつ link3Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link3PcRating：PCの定格｜文字｜条件：linkStageCount=3/3/4/4 かつ link3Switch=pc
@@ -339,6 +345,8 @@
 - link3CableLengthApprox：長さに「約」を付ける｜yes/no｜条件：linkStageCount=3/3/4/4 かつ link3Cable≠no かつ link3CableLength>0
 - link4Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=4/4
 - link4DsRating：DSの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=ds/ds-vcb/ds-vcb-vcs
+- link4DsFuse：このDSには、ヒューズが付いていますか｜yes/no｜条件：linkStageCount=4/4 かつ link4Switch=ds/ds-vcb/ds-vcb-vcs
+- link4DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=ds/ds-vcb/ds-vcb-vcs かつ link4DsFuse=yes
 - link4VcbRating：VCBの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link4Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=4/4 かつ link4Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
 - link4PcRating：PCの定格｜文字｜条件：linkStageCount=4/4 かつ link4Switch=pc
