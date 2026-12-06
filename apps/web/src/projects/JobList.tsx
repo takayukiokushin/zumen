@@ -361,8 +361,9 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
                   <td className="c-act">
                     <button
                       type="button"
-                      className="btn primary job-open"
-                      aria-label={t('project.openLabel', { name: p.name })}
+                      // ほかの場所・ほかの人が編集中の案件は、「開く」でなく「閲覧」（白地・黒い文字・うすい実線の枠）。開く前に、見るだけだと分かる
+                      className={`btn job-open${p.lock && !lockIsMine(p.lock, meId) ? ' view' : ' primary'}`}
+                      aria-label={t(p.lock && !lockIsMine(p.lock, meId) ? 'project.viewLabel' : 'project.openLabel', { name: p.name })}
                       onClick={() => {
                         // 開いている案件に戻るだけなら、何も失わないので確認しない
                         void once(async () => {
@@ -371,15 +372,17 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
                         });
                       }}
                     >
-                      {t('project.open')}
+                      {t(p.lock && !lockIsMine(p.lock, meId) ? 'project.view' : 'project.open')}
                     </button>
                   </td>
                   <td className="c-name">
+                    {/* 編集中の案件は、名前の左に「編集中」の札。名前の右には、どこで・だれが編集中かを、短く */}
+                    {p.lock && !lockIsMine(p.lock, meId) && <span className="job-badge">{t('project.editingBadge')}</span>}
                     <span className="name">
                       <Highlight text={p.name} needle={query} />
                     </span>
                     {p.lock && !lockIsMine(p.lock, meId) && (
-                      <b className="editing">　{p.lock.userId === meId ? (p.lock.device ? t('lock.otherPlace', { device: p.lock.device }) : t('lock.otherPlaceUnknown')) : t('project.editingBy', { user: p.lock.userName })}</b>
+                      <span className="editing-who">　{p.lock.userId === meId ? (p.lock.device ? t('project.editingElsewhere', { device: p.lock.device }) : t('project.editingElsewhereUnknown')) : t('project.editingBy', { user: p.lock.userName })}</span>
                     )}
                     {/* 事業場名称・お客様番号があれば、名前の下に小さく添える（探して見つかった理由が分かる） */}
                     {(p.site_name || p.customer_no) && (

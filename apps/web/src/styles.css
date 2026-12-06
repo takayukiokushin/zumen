@@ -1718,3 +1718,9 @@ select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none;
 .dual-inlet .dual-inlet-head .grouphead { margin: 0; }
 .dual-inlet .dual-inlet-head .desc { flex: 1 1 100%; }
 .dual-inlet .dual-inlet-head button { min-height: 44px; }
+
+/* 案件一覧：ほかの場所・ほかの人が編集中の案件（開く前に、見るだけだと分かるように） */
+.joblist .jobs .c-act .btn.view { background: var(--field); color: var(--ink); border: 1px solid var(--rule); font-weight: var(--weight-strong); }
+.joblist .jobs .c-act .btn.view:hover:not(:disabled) { border-color: var(--control-border); }
+.joblist .jobs .job-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 10px; background: #b4470f; color: #ffffff; font-size: max(calc(12px * var(--text-scale)), var(--min-font)); font-weight: 700; vertical-align: 1px; white-space: nowrap; }
+.joblist .jobs .editing-who { color: var(--muted); font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); }

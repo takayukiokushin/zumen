@@ -1139,6 +1139,66 @@ try {
     }
     await ctx.close();
   }
+  // 案件一覧：別の場所が編集中の案件は、ボタンが「閲覧」（白地・黒い文字）になり、名前の左に「編集中」の札が出る。そのほかの案件は、これまでどおり「開く」
+  {
+    const createdL = (await (await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '編集中の表示の検査', answers: { startMode: 'blank' } }) })).json()) as { id: string };
+    freeLocks();
+    {
+      const sdb = new DatabaseSync(join(dataDir, 'zumen.db'));
+      try {
+        // このアカウントの、別の場所（別の端末）が編集中、という印
+        sdb.prepare("UPDATE projects SET locked_by = (SELECT id FROM users WHERE name = ? OR id = ? LIMIT 1), locked_at = ?, locked_client = 'other-place-0000', locked_device = 'Mac (Chrome)' WHERE id = ?").run(USER, USER, new Date().toISOString(), createdL.id);
+      } finally {
+        sdb.close();
+      }
+    }
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 860 } });
+    await ctx.addInitScript(() => {
+      try {
+        localStorage.setItem('zumen.helpSeen', '1');
+        localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+      } catch {}
+    });
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(6000);
+    screens++;
+    try {
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1300);
+      await page.locator('button', { hasText: /閉じる|Close/ }).first().click({ timeout: 400 }).catch(() => {});
+      const row = page.locator('tr', { hasText: '編集中の表示の検査' }).first();
+      if (process.env.SCREENS_SHOT_LIST) await page.screenshot({ path: process.env.SCREENS_SHOT_LIST, clip: { x: 0, y: 0, width: 1440, height: 520 } }).catch(() => {});
+      const btnText = ((await row.locator('button.job-open').textContent().catch(() => '')) ?? '').trim();
+      const badge = ((await row.locator('.job-badge').textContent().catch(() => '')) ?? '').trim();
+      const who = ((await row.locator('.editing-who').textContent().catch(() => '')) ?? '').trim();
+      const hasView = (await row.locator('button.job-open.view').count()) === 1;
+      const css = await row.locator('button.job-open').evaluate((el: Element) => {
+        const c = getComputedStyle(el);
+        return { bg: c.backgroundColor, fg: c.color, bw: c.borderTopWidth, bs: c.borderTopStyle };
+      }).catch(() => null);
+      const otherOpen = await page.locator('tr', { hasText: '画面検査の案件' }).first().locator('button.job-open').textContent().catch(() => '');
+      const otherBadge = await page.locator('tr', { hasText: '画面検査の案件' }).first().locator('.job-badge').count();
+      if (btnText !== '閲覧' || !hasView || badge !== '編集中' || !who.includes('別の場所') || !who.includes('Mac (Chrome)')) {
+        failed++;
+        problems.push(`案件一覧（編集中）：「閲覧」ボタン・「編集中」の札・場所の説明が出ません（ボタン「${btnText}」・札「${badge}」・説明「${who}」）`);
+      } else if (!css || css.bg !== 'rgb(255, 255, 255)' || css.fg === 'rgb(127, 137, 133)' || css.bs !== 'solid' || css.bw !== '1px') {
+        failed++;
+        problems.push(`案件一覧（編集中）：「閲覧」ボタンが、白地・黒い文字・うすい実線の枠になっていません（${JSON.stringify(css)}）`);
+      } else if (((otherOpen ?? '').trim()) !== '開く' || otherBadge !== 0) {
+        failed++;
+        problems.push(`案件一覧（編集中）：編集中でない案件が「開く」のままになっていません（「${(otherOpen ?? '').trim()}」・札${otherBadge}）`);
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`案件一覧（編集中）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+    freeLocks();
+  }
   // 2回線受電（母線を分ける）：画面に、インターロック線（点線と「インターロック」の文字）が出る。印刷プレビューにも出る（第22弾 段階3）
   {
     const ansI = dropHiddenChoices({
