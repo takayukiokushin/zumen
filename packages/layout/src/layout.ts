@@ -1584,7 +1584,7 @@ function placeBusTie(
   allItems: PlacedItem[],
   symbols: PlacedSymbol[],
   wires: Wire[],
-  at: { xa: number; xb: number; y: number },
+  at: { xa: number; xb: number; y: number; /** A系の母線の右はしから、この分だけ右へ寄せて置く（A系から送り出す線の並びが、すきまの左に入るとき） */ shift?: number },
   single: boolean,
 ): void {
   const tieA = allItems.find((i) => i.kind === 'tie' && i.role === 'bus-tie');
@@ -1597,6 +1597,7 @@ function placeBusTie(
   const defH = headA ? findSymbol(headA.symbolId) : undefined;
   const cable = !single && !!headA && !!headB && !!defH;
   const { xa, xb, y } = at;
+  const shift = at.shift ?? 0;
   /** 遮断器・端末の長さ（横向きに置くので、記号の高さ） */
   const lenA = defA.box.h;
   const lenB = !single && defB ? defB.box.h : 0;
@@ -1604,7 +1605,7 @@ function placeBusTie(
   const CABLE_RUN = 16;
   const joint = single ? 0 : cable ? headLen * 2 + CABLE_RUN : 24;
   const total = lenA + joint + lenB;
-  let x = (xa + xb) / 2 - total / 2;
+  let x = (xa + shift + xb) / 2 - total / 2;
   /** 回した記号を、中心（cx, y）に置く。接続点（左右の端の位置）を返す */
   const put = (item: PlacedItem, def: SymbolDef, rot: number, cx: number, label: boolean) => {
     const rb = rotatedBox(def.box, rot);
@@ -1843,7 +1844,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const parentOf = parts.map((p) => (p.link?.link && p.link.link.from < p.n ? p.link.link.from : null));
     // 2回線受電で、エリアが2か所（A系・B系）だけのときは、横に並べる（母線連絡・インターロックの線を、横に引くため）
     const dualPair = isDualPair(answers) && parts.length === 2;
-    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : ((mode === 'levels' ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
+    // 2回線受電で、3か所目以降のエリアが、A系（1か所目）から分岐するとき：A系・B系は上の段に横並びのまま、3か所目以降は、つなぎ元の下の段に置く。
+    // 1段に並べると、A系から3か所目への線が、あいだのB系の記号（電柱・区分開閉器・VCTなど）を突き抜けるため。
+    // B系（2か所目）から分岐するときは、B系のすぐ右に並べればよいので、これまでどおり
+    const dualMany = isDualPair(answers) && parts.length > 2 && parentOf.some((q, i) => i >= 2 && q === 0);
+    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
     order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
@@ -1868,6 +1873,21 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
 
   /** エリアごとの、上下のずれ（枠の上端を、段ごとにそろえる） */
   const dys = parts.map((part) => rowTops[rowOf[part.n]!]! - topOf(part.result));
+
+  // 2回線受電：A系・B系の母線の高さをそろえる（低いほうに合わせて、高いほうの系を下げる）。母線連絡・共通の母線を、横の線で引くため。
+  // 送り出しの線の出口の高さ（linkInfos の sy）が、この下げ幅を含むよう、ケーブルの経路を決める前に行う
+  const dualB = dualFormOf(answers) === 'b';
+  const dualC = dualFormOf(answers) === 'c';
+  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ／形C＝合流点の高さ */
+  const anchorY = (n: number): number | undefined => (dualB ? parts[n]!.result.taps.dualLbsOut?.y : dualC ? parts[n]!.result.taps.junction?.y : parts[n]!.result.taps.bus?.y);
+  const dualJoin = isDualPair(answers) && parts.length >= 2 && rowOf[0] === rowOf[1] && anchorY(0) !== undefined && anchorY(1) !== undefined;
+  if (dualJoin) {
+    const ya = anchorY(0)! + dys[0]!;
+    const yb = anchorY(1)! + dys[1]!;
+    if (ya < yb) dys[0]! += yb - ya;
+    else if (yb < ya) dys[1]! += ya - yb;
+  }
+
 
   /*
    * エリアをつなぐケーブルの経路。
@@ -2103,8 +2123,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const gapAfter = (a: number): number => {
     // 2回線受電で、母線連絡の遮断器を、A系とB系のあいだに横向きに置くとき：遮断器が、エリアの枠に、かからない広さ
     if (a === 0 && dualJoin && !dualB && !dualC && String(answers.dualBus ?? 'split') !== 'common') {
-      return Math.max(AREA_GAP, busTieSpan(allItems, String(answers.busTieCount ?? '2') === '1') + 2 * (FRAME_PAD + 40));
+      return Math.max(AREA_GAP, busTieSpan(allItems, String(answers.busTieCount ?? '2') === '1') + 2 * (FRAME_PAD + 40) + tieShift);
     }
+    return trunkGap(a);
+  };
+  /** A系から、3か所目以降のエリアへ送り出すとき、その線の並びが、すきまの左側に入る広さ（母線連絡の遮断器は、その右に置く） */
+  const trunkGap = (a: number): number => {
     const mine = trunks.filter((x) => x.from === a);
     if (mine.length === 0) return AREA_GAP;
     if (stackedArea(a)) {
@@ -2118,18 +2142,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     return Math.max(AREA_GAP, 2 * run, 2 * (TRUNK_STEP * mine.length + 20));
   };
 
-  // 2回線受電：A系・B系の母線の高さをそろえる（低いほうに合わせて、高いほうの系を下げる）。母線連絡・共通の母線を、横の線で引くため
-  const dualB = dualFormOf(answers) === 'b';
-  const dualC = dualFormOf(answers) === 'c';
-  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ／形C＝合流点の高さ */
-  const anchorY = (n: number): number | undefined => (dualB ? parts[n]!.result.taps.dualLbsOut?.y : dualC ? parts[n]!.result.taps.junction?.y : parts[n]!.result.taps.bus?.y);
-  const dualJoin = isDualPair(answers) && parts.length >= 2 && rowOf[0] === rowOf[1] && anchorY(0) !== undefined && anchorY(1) !== undefined;
-  if (dualJoin) {
-    const ya = anchorY(0)! + dys[0]!;
-    const yb = anchorY(1)! + dys[1]!;
-    if (ya < yb) dys[0]! += yb - ya;
-    else if (yb < ya) dys[1]! += ya - yb;
-  }
+  /** 2回線受電（母線連絡あり）：A系から3か所目以降へ送り出すとき、送り出しの線の並びを、母線連絡の遮断器の左に置くための、寄せる量 */
+  const tieShift = trunks.some((x) => x.from === 0) ? trunkGap(0) : 0;
+
 
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
   const moved: Moved[] = new Array<Moved>(parts.length);
@@ -2207,7 +2222,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       // 母線連絡：A系の母線の右はしと、B系の母線の左はしのあいだに、遮断器を、横向きに置く（×印は、母線の側）
       const ba = A.part.result.taps.bus!;
       const bb = B.part.result.taps.bus!;
-      placeBusTie(allItems, symbols, wires, { xa: ba.x + A.dx, xb: bb.xl + B.dx, y: ba.y + A.dy }, String(answers.busTieCount ?? '2') === '1');
+      placeBusTie(allItems, symbols, wires, { xa: ba.x + A.dx, xb: bb.xl + B.dx, y: ba.y + A.dy, shift: tieShift }, String(answers.busTieCount ?? '2') === '1');
     }
   }
 
