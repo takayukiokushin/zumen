@@ -830,6 +830,7 @@ export const en: Dict = {
   'project.openLabel': 'Open {name}',
   'project.deleteLabel': 'Delete {name}',
   'project.editingBy': '{user} is editing',
+  'layer.editingBadge': "Editing: {name}",
   'project.view': 'View',
   'project.viewLabel': 'View {name} (view-only: someone is editing it now)',
   'project.editingBadge': 'Editing',

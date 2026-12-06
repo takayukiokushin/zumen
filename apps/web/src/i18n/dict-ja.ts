@@ -831,6 +831,7 @@ export const ja = {
   'project.openLabel': '{name}を開く',
   'project.deleteLabel': '{name}を削除',
   'project.editingBy': '{user}さんが編集中',
+  'layer.editingBadge': "{name}を編集中",
   'project.view': '閲覧',
   'project.viewLabel': '{name}を閲覧する（いま編集中のため、見るだけ）',
   'project.editingBadge': '編集中',

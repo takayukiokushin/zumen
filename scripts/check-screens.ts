@@ -1043,6 +1043,12 @@ try {
           const save = document.querySelector('.projectbar button.need-save') as HTMLElement | null;
           return {
             frame: document.querySelectorAll('.editor-body.editing-frame').length,
+            badge: (document.querySelector('.editor-body.editing-frame .layer-edit-badge')?.textContent ?? '').trim(),
+            badgeAtCorner: (() => {
+              const b = document.querySelector('.editor-body.editing-frame .layer-edit-badge')?.getBoundingClientRect();
+              const f = document.querySelector('.editor-body.editing-frame')?.getBoundingClientRect();
+              return !!b && !!f && Math.abs(b.left - f.left - 4) < 3 && Math.abs(b.top - f.top - 4) < 3;
+            })(),
             yellow: Array.from(document.querySelectorAll('.layer-note')).filter((n) => (n.textContent ?? '').includes('編集しています')).length,
             right: !!trig && !!br && br.left >= trig.right - 1 && Math.abs((br.top + br.bottom) / 2 - (trig.top + trig.bottom) / 2) < 6,
             bgSame: !!save && bg === getComputedStyle(save).backgroundColor,
@@ -1050,9 +1056,17 @@ try {
           };
         });
       const a = await q();
+      if (process.env.SCREENS_SHOT_LAYER) await page.screenshot({ path: process.env.SCREENS_SHOT_LAYER }).catch(() => {});
+      if (process.env.SCREENS_SHOT_BADGE) {
+        const bx = await page.locator('.editor-body.editing-frame').boundingBox().catch(() => null);
+        if (bx) await page.screenshot({ path: process.env.SCREENS_SHOT_BADGE, clip: { x: bx.x, y: bx.y, width: 300, height: 70 } }).catch(() => {});
+      }
       if (before.frame !== 0 || before.back !== 0) {
         failed++;
         problems.push(`レイヤーの編集：編集の前から、光る枠（${before.frame}）か「戻る」ボタン（${before.back}）が出ています`);
+      } else if (!a.badge.endsWith('を編集中') || a.badge.length <= 'を編集中'.length || !a.badgeAtCorner) {
+        failed++;
+        problems.push(`レイヤーの編集：光る枠の左上の隅に、「○○を編集中」の札が出ません（札「${a.badge}」・隅=${a.badgeAtCorner}）`);
       } else if (a.frame !== 1 || a.yellow !== 0 || !a.visible || !a.right) {
         failed++;
         problems.push(`レイヤーの編集：パソコンで、光る枠（${a.frame}）・黄色の帯（${a.yellow}）・「戻る」ボタンの位置（右横=${a.right}）が、決まりと違います`);
@@ -1068,6 +1082,10 @@ try {
         await page.locator('.layer-back').click({ timeout: 2000, force: true });
         await sleep(500);
         const c = await q();
+        if (c.badge !== '') {
+          failed++;
+          problems.push('レイヤーの編集：「単線結線図に戻る」を押しても、「○○を編集中」の札が消えません');
+        }
         if (c.frame !== 0 || c.visible) {
           failed++;
           problems.push('レイヤーの編集：「単線結線図に戻る」を押しても、編集中の表示が消えません');

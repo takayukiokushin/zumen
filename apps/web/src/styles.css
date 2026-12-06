@@ -1651,6 +1651,21 @@ html[data-uw~="700"] .editor-bar.layer-on .tool-group.layer-group:not(#_) { disp
 }
 @keyframes edit-frame-flow { from { background-position: 0% 0; } to { background-position: 300% 0; } }
 @media (prefers-reduced-motion: reduce) { .editor-body.editing-frame::before { animation: none; background: #ff9f1c; } }
+/* レイヤーの編集中：光る枠の左上の隅の、「○○を編集中」の札。札の枠も、外枠と同じ色が、同じ向き・同じ速さで流れる。図面の操作を邪魔しない（pointer-events: none） */
+.editor-body.editing-frame .layer-edit-badge {
+  position: absolute; top: 4px; left: 4px; z-index: 11; pointer-events: none;
+  padding: calc(6px * var(--text-scale, 1)) calc(14px * var(--text-scale, 1)); border-radius: 0 0 8px 0;
+  background: var(--field); color: var(--ink); font-weight: var(--weight-strong);
+  font-size: max(calc(14px * var(--text-scale, 1)), var(--min-font)); line-height: 1.3; max-width: min(70%, 520px); overflow-wrap: anywhere;
+}
+.editor-body.editing-frame .layer-edit-badge::before {
+  /* 札の枠は、右と下の辺だけ（太さは、外枠と同じ 4px）。上と左の辺は、外枠そのものを使うので、線が二重に重ならない */
+  content: ""; position: absolute; inset: 0; padding: 0 4px 4px 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(90deg, #ff8a00, #ffb347, #ffd98a, #ffb347, #ff8a00); background-size: 300% 100%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: edit-frame-flow 7s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) { .editor-body.editing-frame .layer-edit-badge::before { animation: none; background: #ff9f1c; } }
 
 /* ------------------------------------------------------------------ */
 /* 指で押す端末（スマホ・タブレット）：押す部品は、縦も横も44px以上（実機の見直し・全体デバッグ 4）  */

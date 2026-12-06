@@ -827,6 +827,7 @@ export const zh: Dict = {
   'project.openLabel': '打开{name}',
   'project.deleteLabel': '删除{name}',
   'project.editingBy': '{user}正在编辑',
+  'layer.editingBadge': "正在编辑：{name}",
   'project.view': '查看',
   'project.viewLabel': '查看{name}（正在被编辑，仅可查看）',
   'project.editingBadge': '编辑中',

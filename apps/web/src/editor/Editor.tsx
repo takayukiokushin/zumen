@@ -1545,6 +1545,12 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       )}
 
       <div className={`editor-body${(touchDevice || locked) && !viewOnly && !sheetView ? ' editing-frame' : ''}${sideOpen && !viewOnly ? ' sheet-open' : ''}`} style={{ ...sideVars(sideW), '--sheet-pct': String(sheetPct) } as React.CSSProperties}>
+        {/* レイヤー（停電範囲図など）を編集しているあいだは、光る枠の左上の隅に、どのレイヤーを編集中かを、四角で囲んで出す（枠と同じ色が、同じように流れる） */}
+        {locked && !viewOnly && !sheetView && activeId !== null && (
+          <div className="layer-edit-badge" role="status">
+            {t('layer.editingBadge', { name: layerTitle(doc, activeId) ?? '' })}
+          </div>
+        )}
         <div className={`canvas-wrap${!sheetView && activeId === null && viewDoc.items.length === 0 ? ' is-blank' : ''}`} ref={canvasWrapRef}>
           {sheetView ? (
             <div

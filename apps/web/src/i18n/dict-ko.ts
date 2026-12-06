@@ -829,6 +829,7 @@ export const ko: Dict = {
   'project.openLabel': '{name} 열기',
   'project.deleteLabel': '{name} 삭제',
   'project.editingBy': '{user}님이 편집 중',
+  'layer.editingBadge': "{name} 편집 중",
   'project.view': '보기',
   'project.viewLabel': '{name} 보기(편집 중이므로 보기만 가능)',
   'project.editingBadge': '편집 중',
