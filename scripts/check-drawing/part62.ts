@@ -73,3 +73,19 @@ console.log('\n■ 送り出しのDSとVCBの間に部品を付ける（位置 d
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  DS → VT＋PF → VCB → CT の順・重なりなし・DSだけのときは選べない OK');
 }
+
+// 母線も変圧器も無いエリアから、別のエリアへ出す線：CTの二次側の継電器（試験端子・OCR）を、突き抜けない
+console.log('\n■ 母線・変圧器が無いエリアの、末端から出す線が、継電器を突き抜けない');
+{
+  const bad: string[] = [];
+  const a = {
+    ...base, areaCount: '2', transformerCount: 0, hasCapacitor: 'no', hasPv: 'no', hasGenerator: 'no', vtSetCount: '0', ctSetCount: '1', ctCount: '1', ctRatio: '40A/5A', relayCount: '1', relayType: 'OCR', relayAt: 'ct-1',
+    'a2:linkTap': 'bus', 'a2:linkCable': 'no', 'a2:areaIntake': 'lbs-pf', 'a2:vtSetCount': '0', 'a2:ctSetCount': '0', 'a2:relayCount': '0',
+  } as Answers;
+  const e = effectiveAnswers(dropHiddenChoices(a));
+  const L = layout(buildComposition(e), e);
+  const found = inspectDrawing(fromLayout(L), 'A3', 'landscape').filter((i) => ['floating', 'through', 'overlap', 'skew', 'cableMid'].includes(i.kind));
+  if (found.length > 0) bad.push(`図面に、${found[0]!.message}`);
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  末端から出す線が、継電器を突き抜けない OK');
+}

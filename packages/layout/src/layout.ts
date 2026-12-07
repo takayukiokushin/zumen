@@ -1853,11 +1853,28 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
    * つなぎ元と同じキュービクルの中に収めるエリア（linkMerge）で、つなぎ元の母線から、まっすぐ下へ線を下ろせるもの。
    * （母線の下に記号があるときは、その記号をよけて、収めるエリアを横へずらす）
    */
+  /**
+   * 母線も変圧器も無いエリアから、別のエリアへ線を出すとき：主回路の末端が、CTの二次側の継電器の横線と同じ高さだと、
+   * 出口の線が、継電器（試験端子・OCRなど）を突き抜ける。そのときは、出口を、この量だけ下へずらす（縦線をのばして、横線を避ける）
+   */
+  const END_DROP = 34;
+  const endShift = parts.map((p) => {
+    const t = p.result.taps;
+    if (t.bus || (t.trOut ?? []).some((x) => x) || t.end === undefined) return 0;
+    const band = (y: number) => y >= t.end - 3 && y <= t.end + 3;
+    const crossing =
+      p.result.wires.some((w) => w.x1 !== w.x2 && w.y1 === w.y2 && band(w.y1) && Math.max(w.x1, w.x2) > 4) ||
+      p.result.symbols.some((sy) => {
+        const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
+        return sy.x + rb.dx > 4 && sy.y + rb.dy <= t.end + 3 && sy.y + rb.dy + rb.h >= t.end - 3;
+      });
+    return crossing ? END_DROP : 0;
+  });
   /** つなぎ元の母線（母線が無いときは、主回路の末端を、母線とみなす） */
   const busOf = (pi: number): { x: number; xl: number; y: number } | undefined => {
     const t = parts[pi]?.result.taps;
     if (!t) return undefined;
-    return t.bus ?? (t.end !== undefined ? { x: 0, xl: 0, y: t.end } : undefined);
+    return t.bus ?? (t.end !== undefined ? { x: 0, xl: 0, y: t.end + (endShift[pi] ?? 0) } : undefined);
   };
   const directFrom: (number | null)[] = parts.map((p) => {
     const lk = p.link?.link;
@@ -1983,7 +2000,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 主回路の縦線から右へ出る線が、右にある機器（トリップコイルなど）や文字を突き抜けるときは、近くの空いた高さへずらす
     if (y !== undefined) y = clearRunY(src.result, y, t.bus ? t.bus.y - 8 : t.end);
     // 位置が決まらないときは、高圧母線の右端（母線が無ければ、主回路の末端）から出る
-    const sy = (trTap ? trTap.y + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end))) + dys[link.from]!;
+    const sy = (trTap ? trTap.y + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
     const sx = trTap ? trTap.x : devPt ? devPt.x : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
     linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [] });
   }
@@ -2300,6 +2317,15 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       areaBoxes.length = 0;
       areaBoxes.push(...kept);
     }
+  }
+
+  // 末端を下へずらしたエリア：主回路の縦線を、ずらした分だけ、のばす
+  for (let pi = 0; pi < parts.length; pi++) {
+    const sh = endShift[pi] ?? 0;
+    const end = parts[pi]!.result.taps.end;
+    if (sh === 0 || end === undefined || !moved[pi]) continue;
+    if (!linkInfos.some((l) => l.from === pi) && !directFrom.some((f) => f === pi)) continue;
+    wires.push({ x1: moved[pi]!.dx, y1: end + moved[pi]!.dy, x2: moved[pi]!.dx, y2: end + sh + moved[pi]!.dy });
   }
 
   // つなぎ元の母線から、まっすぐ下へ、線を下ろす（収めるエリアの主回路の縦線の位置で。母線が、そこまで届かないときは、母線を、その位置まで伸ばす）
