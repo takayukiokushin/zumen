@@ -443,6 +443,16 @@ export function withDerived(rawAnswers: Answers): Answers {
   const rating = (v: unknown, a: unknown) => [v ? `${v}V` : '', a ? `${a}A` : ''].filter(Boolean).join(' ');
   d.areaPasRatingText = rating(answers.areaPasRatedVoltage, answers.areaPasRatedCurrent);
   d.areaAsRatingText = rating(answers.areaAsRatedVoltage, answers.areaAsRatedCurrent);
+  // 2か所目以降のPAS：GR・DGRがあるとき、VTを内蔵できる。内蔵の機器（VT・LA）が入るときは、枠を少し広げた図記号を使う（1か所目のPASと同じ決まり）
+  {
+    const hasSogA = answers.areaPasControl === 'gr' || answers.areaPasControl === 'dgr';
+    const builtinA: string[] = [];
+    if (hasSogA && answers.areaPasBuiltinVt === 'yes') builtinA.push('VT');
+    if (answers.areaPasBuiltinLa === 'yes') builtinA.push('LA');
+    d.areaPasBuiltinText = builtinA.length ? `${builtinA.join(',')}内蔵型` : '';
+    d.areaPasSymbol = builtinA.length ? 'pas-builtin' : 'pas';
+    d.areaPasZpdSymbol = answers.areaPasBuiltinLa === 'yes' ? 'zpd-pas-boxed' : 'zpd-pas';
+  }
 
   // 発電機の注記（例: 非常用 500kVA 軽油）。分かっているものだけ並べる
   d.generatorText = [
@@ -936,6 +946,8 @@ export interface PlacedItem {
     cable: boolean;
     /** ケーブルの線を点線（埋設）で描くか */
     dashed: boolean;
+    /** つなぎ元と同じキュービクルの中に収めるか（図面では、つなぎ元の外枠に含め、このエリア自身の枠は描かない） */
+    merge?: boolean;
     /** 送り先名称（回路名称）。送り出し側のケーブル端末の近くに書く。無ければ空 */
     name: string[];
   };
@@ -1457,6 +1469,8 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
                 devRef: view.linkTap === 'device' && isAnswered(view.linkDevice) ? `${linkFromOf(view, n) === 0 ? '' : `a${linkFromOf(view, n) + 1}:`}${String(view.linkDevice)}` : undefined,
                 cable: lastStage.cable,
                 dashed: lastStage.dashed,
+                // つなぎ元と同じキュービクルの中に収めるか（第23弾）
+                ...(String(view.linkMerge ?? 'no') === 'yes' ? { merge: true } : {}),
                 // 2段以上のとき、段ごとの線の様子（最後の段は、cable・dashed と同じ）
                 stages,
                 // 送り先名称は、ケーブルの端末があるときだけ（端末の近くに書くため）。空白だけなら、書かない

@@ -72,6 +72,42 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     ask: 'always',
   },
   {
+    // 2か所目以降のPASにも、GR・DGR（制御装置）と、内蔵するVT・LAを付けられる（第23弾）。1か所目のPASと同じ中身（ZCT・VT・LA・ZPDが枠の中に入り、継電器が右に付く）
+    id: 'areaPasControl',
+    group: 'receiving', section: '受電側の開閉器（このエリア）',
+    label: 'このPASのGR・DGR（制御装置）は？',
+    type: 'select',
+    options: [
+      { value: 'none', label: 'なし' },
+      { value: 'gr', label: 'GR（無方向性）' },
+      { value: 'dgr', label: 'DGR（方向性）' },
+    ],
+    defaultValue: 'none',
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] },
+    ask: 'ai-uncertain',
+  },
+  {
+    id: 'areaPasBuiltinVt',
+    group: 'receiving', section: '受電側の開閉器（このエリア）',
+    label: 'このPASに、VTは内蔵されていますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'yes',
+    // GR・DGRが無ければVTは入らないので、聞く必要そのものが無い
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }] },
+    ask: 'ai-uncertain',
+  },
+  {
+    id: 'areaPasBuiltinLa',
+    group: 'receiving', section: '受電側の開閉器（このエリア）',
+    label: 'このPASに、内蔵のLAはありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] },
+    ask: 'ai-uncertain',
+  },
+  {
     id: 'areaPasRatedVoltage',
     group: 'receiving', section: '受電側の開閉器（このエリア）',
     label: 'PAS（区分開閉器）の定格電圧は？',

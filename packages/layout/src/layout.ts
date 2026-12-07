@@ -1751,6 +1751,8 @@ function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'l
   if (force === 'levels') return (run('levels') ?? run('auto')!).drawing;
   const a = run('auto')!;
   if (force === 'auto') return a.drawing;
+  // つなぎ元と同じキュービクルの中に収めるエリアがあるときは、並べ方は決まっている（ほかの並べ方と比べない）
+  if (allItems.some((i) => i.kind === 'link' && i.link?.merge)) return a.drawing;
   // 段に分けたとき（1段で読める小さな図面は、これまでどおり）：「つなぎ元の真下に、つなぎ先を置く」並べ方も試し、用紙に収めたときの文字の大きさと、線の交差・長さで、よいほうを選ぶ
   if (a.rows <= 1) return a.drawing;
   const parentOf = areaNos.map((n) => {
@@ -1842,7 +1844,25 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
    * 段組み：どの段に置くか（rowOf）と、段ごとの枠の上端の高さ（rowTops）。
    * 指定が無いとき（はじめの1回）は、エリアの大きさから、おおよその割り付けを決める（1段で収まる図面は、1段のまま＝これまでどおり）。
    */
-  const outCount = (a: number) => (areaNos.length > 1 ? allItems.filter((i) => i.kind === 'link' && i.link && i.link.from === a).length : 0);
+  /**
+   * つなぎ元と同じキュービクルの中に収めるエリア（linkMerge）で、つなぎ元の母線から、まっすぐ下へ線を下ろせるもの。
+   * （母線の下に記号があるときは、その記号をよけて、収めるエリアを横へずらす）
+   */
+  /** つなぎ元の母線（母線が無いときは、主回路の末端を、母線とみなす） */
+  const busOf = (pi: number): { x: number; xl: number; y: number } | undefined => {
+    const t = parts[pi]?.result.taps;
+    if (!t) return undefined;
+    return t.bus ?? (t.end !== undefined ? { x: 0, xl: 0, y: t.end } : undefined);
+  };
+  const directFrom: (number | null)[] = parts.map((p) => {
+    const lk = p.link?.link;
+    if (!lk?.merge || lk.tap !== 'bus' || lk.from >= p.n) return null;
+    const src = parts.find((q) => q.n === lk.from);
+    if (!src || (src.result.taps.bus === undefined && src.result.taps.end === undefined)) return null;
+    return lk.from;
+  });
+  const directDest = new Set(parts.filter((_, i) => directFrom[i] !== null).map((p) => p.n));
+  const outCount = (a: number) => (areaNos.length > 1 ? allItems.filter((i) => i.kind === 'link' && i.link && i.link.from === a && !directDest.has(i.area ?? 0)).length : 0);
   let rowOf: number[];
   let rowTops: number[];
   let order: number[];
@@ -1865,7 +1885,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 1段に並べると、A系から3か所目への線が、あいだのB系の記号（電柱・区分開閉器・VCTなど）を突き抜けるため。
     // B系（2か所目）から分岐するときは、B系のすぐ右に並べればよいので、これまでどおり
     const dualMany = isDualPair(answers) && parts.length > 2 && parentOf.some((q, i) => i >= 2 && q === 0);
-    const rp = dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : mirrorLeft ? { order: [2, 0, 1], rowOf: [0, 0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
+    // つなぎ元と同じキュービクルの中に収めるエリア（linkMerge）があるときは、そのエリアを、つなぎ元の真下の段に置く（そのほかのエリアは、これまでどおり、上の段）。
+    // 外枠は、あとで、つなぎ元の枠に、まとめる
+    const mergeParentOf = parts.map((p) => (p.link?.link?.merge && p.link.link.from < p.n ? p.link.link.from : null));
+    const mergePlan = !plan && mergeParentOf.some((q) => q !== null) ? levelPlan(mergeParentOf) : null;
+    const rp = mergePlan ? mergePlan : dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : mirrorLeft ? { order: [2, 0, 1], rowOf: [0, 0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
     order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
@@ -1873,7 +1897,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const mem = parts.filter((p) => rowOf[p.n] === r - 1);
       const below = Math.max(...mem.map((p) => p.result.bounds.y1 - topOf(p.result) + (outCount(p.n) > 0 ? 240 : 0)));
       const up = Math.max(0, ...parts.filter((p) => rowOf[p.n] === r).map((p) => topOf(p.result) - p.result.bounds.y0));
-      rowTops.push(rowTops[r - 1]! + below + up + ROW_GAP);
+      // つなぎ元の母線から、まっすぐ下ろして収めるエリアだけの段は、段のあいだを、狭くする（同じキュービクルの中なので）
+      const memNow = parts.filter((p) => rowOf[p.n] === r);
+      const tight = memNow.length > 0 && memNow.every((p) => directDest.has(p.n));
+      rowTops.push(rowTops[r - 1]! + below + up + (tight ? 70 : ROW_GAP));
     }
   }
   const rowCount = rowTops.length;
@@ -1918,6 +1945,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   for (const part of parts) {
     const link = part.link?.link;
     if (!link || link.from >= part.n || !parts[link.from]) continue;
+    // つなぎ元の母線から、まっすぐ下ろして収めるエリアは、ここでは数えない（あとで、直接、線を引く）
+    if (directDest.has(part.n)) continue;
     const src = parts[link.from]!;
     const t = src.result.taps;
     const dsTop = t.dsEntry ?? t.breakerEntry;
@@ -2188,6 +2217,30 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     right = Math.max(right, b.x1 + dx);
   });
 
+  // つなぎ元の母線から、まっすぐ下ろして収めるエリア：下ろす線が、母線の下の記号（ZPDなど）に当たらない位置へ、横にずらす
+  for (let i = 0; i < parts.length; i++) {
+    const from = directFrom[i];
+    if (from === null || from === undefined) continue;
+    const pi = parts.findIndex((q) => q.n === from);
+    const bus = busOf(pi);
+    const par = moved[pi];
+    const kid = moved[i];
+    if (!bus || !par || !kid) continue;
+    const spans = parts[pi]!.result.symbols
+      .map((sy) => ({ sy, rb: rotatedBox(getSymbol(sy.symbolId).box, sy.rotate) }))
+      .filter(({ sy, rb }) => sy.y + rb.dy > bus.y + 2)
+      .map(({ sy, rb }) => [sy.x + rb.dx - 14 + par.dx, sy.x + rb.dx + rb.w + 14 + par.dx] as const);
+    const xl = bus.xl + par.dx;
+    const xr = bus.x + par.dx;
+    const hit = (x: number) => spans.some(([u, v]) => x >= u && x <= v);
+    if (hit(kid.dx)) {
+      const cands: number[] = [];
+      for (const [u, v] of spans) cands.push(u - 1, v + 1);
+      const ok = cands.filter((x) => x >= xl && x <= xr && !hit(x)).sort((u, v) => Math.abs(u - kid.dx) - Math.abs(v - kid.dx));
+      if (ok.length > 0) kid.dx = ok[0]!;
+    }
+  }
+
   const symbols: PlacedSymbol[] = [];
   const wires: Wire[] = [];
   const frames: FrameMark[] = [];
@@ -2219,6 +2272,49 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   }
 
 
+
+  // つなぎ元と同じキュービクルの中に収めるエリア（linkMerge）：そのエリア自身の外枠は描かず、つなぎ元の外枠を、広げて含める（つなぎ元の、さらに親があるときも、いちばん上の親の枠に、まとめる）
+  {
+    const keep = areaBoxes.map(() => true);
+    for (let n = parts.length - 1; n >= 0; n--) {
+      const lk = parts[n]!.link?.link;
+      if (!lk?.merge || lk.from >= parts[n]!.n) continue;
+      const pi = parts.findIndex((p) => p.n === lk.from);
+      const a = areaBoxes[n];
+      const b = areaBoxes[pi];
+      if (!a || !b || pi < 0) continue;
+      const x0 = Math.min(a.x, b.x);
+      const y0 = Math.min(a.y, b.y);
+      const x1 = Math.max(a.x + a.w, b.x + b.w);
+      const y1 = Math.max(a.y + a.h, b.y + b.h);
+      areaBoxes[pi] = { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+      keep[n] = false;
+    }
+    if (keep.some((k) => !k)) {
+      const kept = areaBoxes.filter((_, i) => keep[i]);
+      areaBoxes.length = 0;
+      areaBoxes.push(...kept);
+    }
+  }
+
+  // つなぎ元の母線から、まっすぐ下へ、線を下ろす（収めるエリアの主回路の縦線の位置で。母線が、そこまで届かないときは、母線を、その位置まで伸ばす）
+  for (let i = 0; i < parts.length; i++) {
+    const from = directFrom[i];
+    if (from === null || from === undefined) continue;
+    const pi = parts.findIndex((q) => q.n === from);
+    const bus = busOf(pi);
+    const par = moved[pi];
+    const kid = moved[i];
+    if (!bus || !par || !kid) continue;
+    const yb = bus.y + par.dy;
+    const yt = topOf(parts[i]!.result) + kid.dy;
+    const xl = bus.xl + par.dx;
+    const xr = bus.x + par.dx;
+    const xc = kid.dx;
+    if (xc < xl - 0.5) wires.push({ x1: xc, y1: yb, x2: xl, y2: yb });
+    else if (xc > xr + 0.5) wires.push({ x1: xr, y1: yb, x2: xc, y2: yb });
+    wires.push({ x1: xc, y1: yb, x2: xc, y2: yt });
+  }
 
   // 2回線受電：母線連絡（2台のVCBの下を、線でつなぐ）／共通の母線（A系の母線の右端と、B系の母線の左端を、線でつなぐ）
   if (dualJoin) {

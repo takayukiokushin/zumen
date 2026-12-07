@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vhj0yag",
+  "version": "v2xi1z8",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vhj0yag）
+# 項目の一覧（版：v2xi1z8）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -285,6 +285,7 @@
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
 - linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段
 - linkCable：この送り先へは、ケーブルでつなぎますか｜yes/no
+- linkMerge：この送り先は、つなぎ元と同じキュービクルの中ですか｜yes/no
 - linkCableInstallation：ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=種類を書かない｜条件：linkCable≠no
 - linkCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkCable≠no
 - linkCableVoltage：定格電圧は｜3300=3300V ／ 6600=6600V ／ 22000=22000V ／ 33000=33000V｜条件：linkCable≠no
@@ -450,6 +451,9 @@
 - areaIntake：このエリアの受電側の開閉器は｜ds-vcb=DS＋VCB（CB形の標準） ／ vcb=VCBのみ（DSなし） ／ lbs-pf=LBS（PF付） ／ lbs=LBS（PFなし） ／ ds=DSのみ ／ none=なし（ケーブルが母線に直接つながる）
 - areaPas：PAS（区分開閉器）の有無｜yes/no
 - areaAs：AS（気中開閉器）の有無｜yes/no
+- areaPasControl：このPASのGR・DGR（制御装置）は｜none=なし ／ gr=GR（無方向性） ／ dgr=DGR（方向性）｜条件：areaPas=yes
+- areaPasBuiltinVt：このPASに、VTは内蔵されていますか｜yes/no｜条件：areaPas=yes かつ areaPasControl=gr/dgr
+- areaPasBuiltinLa：このPASに、内蔵のLAはありますか｜yes/no｜条件：areaPas=yes
 - areaPasRatedVoltage：PAS（区分開閉器）の定格電圧は｜数（3300〜34500）｜条件：areaPas=yes
 - areaPasRatedCurrent：PAS（区分開閉器）の定格電流は｜100=100A ／ 200=200A ／ 300=300A ／ 400=400A ／ ほかの値も可｜条件：areaPas=yes
 - areaAsRatedVoltage：AS（気中開閉器）の定格電圧は｜数（3300〜34500）｜条件：areaAs=yes

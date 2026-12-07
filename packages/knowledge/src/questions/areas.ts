@@ -134,6 +134,22 @@ export const AREAS_QUESTIONS: Question[] = [
     ask: 'always',
     help: 'この送り先へ向かう線を、ケーブル（高圧ケーブル）でつなぐかどうか。「いいえ」のときも、つなぐ点は同じ（分岐する位置は答える）。違いは、ケーブルの図記号（端末の三角・点線・ケーブルの文字）を描かず、ふつうの線でつなぐこと',
   },
+  {
+    // この送り先が、つなぎ元と同じキュービクルの中にあるとき（第23弾）。図面では、つなぎ元のキュービクルの枠の中に収める（別の枠にしない）
+    id: 'linkMerge',
+    noTrend: true,
+    group: 'link',
+    label: 'この送り先は、つなぎ元と同じキュービクルの中ですか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: 'はい（つなぎ元の枠の中に描く）' },
+      { value: 'no', label: 'いいえ（別のキュービクル）' },
+    ],
+    defaultValue: 'no',
+    showIf: { key: 'areaNo', gt: 1 },
+    ask: 'always',
+    help: '「はい」にすると、この送り先は、別の枠にならず、つなぎ元のキュービクルの枠の中の、母線の下に描く（同じキュービクルの中で、母線から枝分かれする回路のとき）。つなぎ元から、ふつうの線（ケーブルでない線）でつなぐ形に向く',
+  },
   // 途中のケーブルの入力欄（種類・構造・定格電圧・断面積・長さ・約）は、電動機の接続と同じ部品（connectionCableQuestions）
   ...connectionCableQuestions({ prefix: 'link', group: 'link', when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkCable', ne: 'no' }] } }),
   {

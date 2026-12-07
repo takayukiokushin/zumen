@@ -957,7 +957,8 @@ export const AREA_CHAIN: Placement[] = [
     symbolId: 'enclosure-cubicle',
     kind: 'frame',
     // 行き止まりの分岐（図面にない設備へ）も、枠は描かない
-    when: { not: { key: 'areaForm', in: ['apartment-pole', 'dead-end'] } },
+    // つなぎ元と同じキュービクルの中に収めるとき（linkMerge）も、このエリア自身の枠は描かない（つなぎ元の外枠に含める）
+    when: { all: [{ not: { key: 'areaForm', in: ['apartment-pole', 'dead-end'] } }, { key: 'linkMerge', ne: 'yes' }] },
     labelTemplate: ['{areaLabel}'],
     // 枠から、その下の上向きの三角（ケーブルを受ける端末）までの線。ケーブルが埋設のときは点線（前のエリアからの線の続き）
     dashedAfter: { all: [{ key: 'linkCable', ne: 'no' }, { key: 'linkCableInstallation', eq: 'buried' }] },
@@ -995,11 +996,19 @@ export const AREA_CHAIN: Placement[] = [
   {
     // このエリアの受電側にも電柱があって、PAS（区分開閉器）が付いている場合（2か所目以降だけ）。ASとは別の機器
     role: 'area-pas',
-    symbolId: 'pas',
+    // 内蔵機器（VT・LA）が入るときは、枠を少し広げたほうを使う（engine の areaPasSymbol）
+    symbolId: '{areaPasSymbol}',
     kind: 'series',
     when: { key: 'areaPas', eq: 'yes' },
-    labelTemplate: ['PAS', '{areaPasRatingText}'],
+    labelTemplate: ['PAS', '{areaPasRatingText}', '{areaPasBuiltinText}'],
   },
+  // 2か所目以降のPASの、GR・DGR（第23弾）：1か所目のPASと同じ。ZCT・VT・LA・ZPDは枠の中、継電器は右
+  { role: 'area-pas-zct', symbolId: 'zct-pas', kind: 'inside', parent: 'area-pas', slot: 'zct', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }] } },
+  { role: 'area-pas-vt', symbolId: 'vt-pas', kind: 'inside', parent: 'area-pas', slot: 'vt', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }, { key: 'areaPasBuiltinVt', eq: 'yes' }] } },
+  { role: 'area-pas-la', symbolId: 'la-pas', kind: 'inside', parent: 'area-pas', slot: 'la', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasBuiltinLa', eq: 'yes' }] } },
+  { role: 'area-pas-zpd', symbolId: '{areaPasZpdSymbol}', kind: 'inside', parent: 'area-pas', slot: 'zpd', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] } },
+  { role: 'area-pas-relay', symbolId: 'relay-gr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'gr' }] }, connectFrom: ['area-pas-zct'] },
+  { role: 'area-pas-relay', symbolId: 'relay-dgr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] }, connectFrom: ['area-pas-zct', 'area-pas-vt', 'area-pas-zpd'] },
   {
     // 電気室などにAS（気中開閉器）が付いていて、そこから設備につながっている場合（2か所目以降だけ）
     role: 'area-as',
