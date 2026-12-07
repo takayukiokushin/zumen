@@ -147,3 +147,30 @@ console.log('\n■ 枠の幅と、記号一覧の列の数・図の倍率');
   if (bad.length) for (const m of bad.slice(0, 8)) fail(m);
   else console.log('  元の幅はいまと同じ・列は増えるだけで最大4列・列が増えたら図は元に近い大きさに戻る OK');
 }
+
+// 別のエリアへ送り出す開閉器（DS・VCB・ZCT・GR・VT・CTなど）は、つなぎ元のキュービクルの枠の中にある
+console.log('\n■ 送り出しの開閉器・変成器・継電器が、つなぎ元の枠の中に入る');
+{
+  const bad: string[] = [];
+  const a = {
+    ...base, areaCount: '2', 'a2:linkTap': 'bus', 'a2:linkCable': 'no', 'a2:linkSwitch': 'ds-vcb', 'a2:linkGroundRelay': 'gr', 'a2:linkVcbRating': '7200V 400A 8kA',
+    'a2:linkPartCount': '2', 'a2:linkPart1Kind': 'vt', 'a2:linkPart1Pos': 'ds1', 'a2:linkPart1VtCount': '1', 'a2:linkPart1VtRatio': '6600/110V', 'a2:linkPart2Kind': 'ct', 'a2:linkPart2Pos': 'sw1', 'a2:linkPart2CtRatio': '100A/5A',
+  } as Answers;
+  const e = effectiveAnswers(dropHiddenChoices(a));
+  const L = layout(buildComposition(e), e);
+  const box = L.areaBoxes?.[0];
+  const sends = L.symbols.filter((s) => /sendout-/.test(s.role));
+  if (!box) bad.push('つなぎ元の枠がありません');
+  else if (sends.length === 0) bad.push('送り出しの記号がありません');
+  else {
+    for (const s of sends) {
+      const inside = s.x >= box.x - 0.5 && s.x <= box.x + box.w + 0.5 && s.y >= box.y - 0.5 && s.y <= box.y + box.h + 0.5;
+      if (!inside) {
+        bad.push(`送り出しの「${s.role}」が、つなぎ元の枠の外にあります`);
+        break;
+      }
+    }
+  }
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  送り出しのDS・VCB・VT・CT・GRなどが、つなぎ元の枠の中に入る OK');
+}

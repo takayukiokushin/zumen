@@ -2324,6 +2324,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
 
 
 
+  /** エリア（parts の順）ごとの、areaBoxes の中の番号（収めたエリアは、つなぎ元の枠と同じ番号） */
+  let boxIdxOfPart: number[] = parts.map((_, i) => i);
   // つなぎ元と同じキュービクルの中に収めるエリア（linkMerge）：そのエリア自身の外枠は描かず、つなぎ元の外枠を、広げて含める（つなぎ元の、さらに親があるときも、いちばん上の親の枠に、まとめる）
   {
     const keep = areaBoxes.map(() => true);
@@ -2342,6 +2344,17 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       keep[n] = false;
     }
     if (keep.some((k) => !k)) {
+      const newIdx: number[] = [];
+      let c = 0;
+      keep.forEach((k, i) => {
+        newIdx[i] = k ? c++ : -1;
+      });
+      boxIdxOfPart = parts.map((_, i) => {
+        if (newIdx[i]! >= 0) return newIdx[i]!;
+        const lk = parts[i]!.link?.link;
+        const pi = lk ? parts.findIndex((p) => p.n === lk.from) : -1;
+        return pi >= 0 ? newIdx[pi]! : 0;
+      });
       const kept = areaBoxes.filter((_, i) => keep[i]);
       areaBoxes.length = 0;
       areaBoxes.push(...kept);
@@ -3056,6 +3069,37 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   }
 
   // 検査用：ケーブルの線どうし（幹が違うもの）が、端の点ではなく、途中で交わっている箇所の数
+  // 別のエリアへ送り出す開閉器・変成器・継電器（DS・VCB・VT・CT・GRなど）は、つなぎ元のキュービクルの中にあるので、つなぎ元の枠に含める
+  // （送り出しの線・ケーブルの端は、枠の外へ出る線なので、含めない）
+  for (const sym of symbols) {
+    const m = /^a(\d+):/.exec(sym.id);
+    if (!m || !/sendout-/.test(sym.role)) continue;
+    const dest = Number(m[1]) - 1;
+    const lk = parts.find((p) => p.n === dest)?.link?.link;
+    const pi = lk ? parts.findIndex((p) => p.n === lk.from) : -1;
+    const box = pi >= 0 ? areaBoxes[boxIdxOfPart[pi]!] : undefined;
+    if (!box) continue;
+    const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);
+    let bx0 = sym.x + rb.dx;
+    let by0 = sym.y + rb.dy;
+    let bx1 = bx0 + rb.w;
+    let by1 = by0 + rb.h;
+    if (sym.label.length > 0) {
+      const r = labelRect(sym.labelAt, sym.label);
+      bx0 = Math.min(bx0, r.x0);
+      by0 = Math.min(by0, r.y0);
+      bx1 = Math.max(bx1, r.x1);
+      by1 = Math.max(by1, r.y1);
+    }
+    const nx0 = Math.min(box.x, bx0 - FRAME_PAD);
+    const ny0 = Math.min(box.y, by0 - FRAME_PAD);
+    const nx1 = Math.max(box.x + box.w, bx1 + FRAME_PAD);
+    const ny1 = Math.max(box.y + box.h, by1 + FRAME_PAD);
+    box.x = nx0;
+    box.y = ny0;
+    box.w = nx1 - nx0;
+    box.h = ny1 - ny0;
+  }
   let cableCrossings = 0;
   for (let a = 0; a < wireRanges.length; a++) {
     for (let b = a + 1; b < wireRanges.length; b++) {
