@@ -1842,7 +1842,13 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   })();
 
   /** 枠の上端（無ければ、いちばん上の記号）。ここを、エリアどうしでそろえる */
-  const topOf = (r: AreaLayout): number => r.frames[0]?.y ?? Math.min(0, ...r.symbols.map((s) => s.y));
+  // エリアの上端（つなぐ線が、ここまで下りる。段の位置も、ここをそろえる）：外箱の線。ただし、2か所目以降で、外箱の線の上にPASがあるときは、そのPASの上端
+  const topOf = (r: AreaLayout): number => {
+    const fy = r.frames[0]?.y;
+    if (fy === undefined) return Math.min(0, ...r.symbols.map((s) => s.y));
+    const pas = r.symbols.find((s) => /(^|:)area-pas$/.test(s.role ?? s.id) || /(^|:)area-pas$/.test(s.id));
+    return pas && pas.y < fy ? pas.y : fy;
+  };
   const baseTop = topOf(parts[0]!.result);
 
   /*
@@ -1917,15 +1923,36 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     rowTops = [baseTop];
     for (let r = 1; r < rp.rows; r++) {
       const mem = parts.filter((p) => rowOf[p.n] === r - 1);
-      const below = Math.max(...mem.map((p) => p.result.bounds.y1 - topOf(p.result) + (outCount(p.n) > 0 ? 240 : 0)));
-      const up = Math.max(0, ...parts.filter((p) => rowOf[p.n] === r).map((p) => topOf(p.result) - p.result.bounds.y0));
       // つなぎ元の母線から、まっすぐ下ろして収めるエリアだけの段は、段のあいだを、狭くする（同じキュービクルの中なので）
       const memNow = parts.filter((p) => rowOf[p.n] === r);
       const tight = memNow.length > 0 && memNow.every((p) => directDest.has(p.n));
+      // その収めるエリアが、つなぎ元より幅が狭ければ、右へ出る別の送り出しの線の並び（つなぎ元の右）とは重ならないので、その分の余白（240）は、取らない
+      const fitsUnder =
+        tight &&
+        memNow.every((c) => {
+          const par = parts.find((q) => q.n === directFrom[parts.indexOf(c)]);
+          return !!par && c.result.bounds.x1 - c.result.bounds.x0 <= par.result.bounds.x1 - par.result.bounds.x0;
+        });
+      // 幅が狭くて収まるときは、段の全体（背の高い、ほかのエリアも含む）ではなく、つなぎ元の真下に置く（つなぎ元の下の端から、すぐ下）
+      const above = fitsUnder ? memNow.map((c) => parts.find((q) => q.n === directFrom[parts.indexOf(c)])!) : mem;
+      const below = Math.max(...above.map((p) => p.result.bounds.y1 - topOf(p.result) + (outCount(p.n) > 0 && !fitsUnder ? 240 : 0)));
+      const up = Math.max(0, ...memNow.map((p) => topOf(p.result) - p.result.bounds.y0));
       rowTops.push(rowTops[r - 1]! + below + up + (tight ? 70 : ROW_GAP));
     }
   }
   const rowCount = rowTops.length;
+  /** 段ごとに：その段が、つなぎ元の真下に収めるエリア（つなぎ元より幅が狭い）だけでできているか。そうなら、その段の位置は、背の高い、ほかのエリアではなく、つなぎ元の下の端から決める */
+  const mergedParentsOfRow = (r: number): number[] | null => {
+    const memNow = parts.filter((p) => rowOf[p.n] === r);
+    if (memNow.length === 0 || !memNow.every((p) => directDest.has(p.n))) return null;
+    const pars: number[] = [];
+    for (const c of memNow) {
+      const par = parts.find((q) => q.n === directFrom[parts.indexOf(c)]);
+      if (!par || c.result.bounds.x1 - c.result.bounds.x0 > par.result.bounds.x1 - par.result.bounds.x0) return null;
+      pars.push(par.n);
+    }
+    return pars;
+  };
   /** エリアごとの、並べる順での位置 */
   const pos = new Array<number>(parts.length).fill(0);
   order.forEach((a, i) => {
@@ -2287,8 +2314,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     for (const f of r.frames) frames.push({ ...f, x: f.x + dx, y: f.y + dy });
     ext(r.bounds.x0 + dx, r.bounds.y0 + dy, r.bounds.x1 + dx, r.bounds.y1 + dy);
     // エリアの外枠：エリアの中身（記号・文字）を、少し余白をあけて囲む。送り出しの開閉器・ケーブルの線は、枠と枠のあいだ
+    // 上の端は、外箱を表す線（FrameMark）の高さ：電柱・責任分界点・PAS・その下のケーブルの端までは、枠の外（ケーブルの途中から、枠の中）
     const bx0 = r.bounds.x0 + dx - FRAME_PAD;
-    const by0 = r.bounds.y0 + dy - FRAME_PAD;
+    const boxTop = r.frames.length > 0 ? Math.min(...r.frames.map((f) => f.y)) + dy : r.bounds.y0 + dy - FRAME_PAD;
+    const by0 = boxTop;
     areaBoxes.push({ x: bx0, y: by0, w: r.bounds.x1 + dx + FRAME_PAD - bx0, h: r.bounds.y1 + dy + FRAME_PAD - by0 });
     ext(bx0, by0, bx0 + areaBoxes[areaBoxes.length - 1]!.w, by0 + areaBoxes[areaBoxes.length - 1]!.h);
   }
@@ -3047,10 +3076,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const needTops = [rowTops[0]!];
   for (let r = 1; r < rowCount; r++) {
     let bottom = -Infinity;
+    // つなぎ元の真下に収めるエリアだけの段：つなぎ元の下の端から（背の高い、ほかのエリア・右へ出る送り出しの並びは、数えない）
+    const onlyParents = mergedParentsOfRow(r);
     for (const m of moved) {
-      if (rowOf[m.part.n] === r - 1) bottom = Math.max(bottom, m.part.result.bounds.y1 + m.dy);
+      if (rowOf[m.part.n] === r - 1 && (!onlyParents || onlyParents.includes(m.part.n))) bottom = Math.max(bottom, m.part.result.bounds.y1 + m.dy);
     }
-    for (const tr of trunks) if (rowOf[tr.from] === r - 1) bottom = Math.max(bottom, stackLow.get(tr) ?? -Infinity);
+    if (!onlyParents) for (const tr of trunks) if (rowOf[tr.from] === r - 1) bottom = Math.max(bottom, stackLow.get(tr) ?? -Infinity);
     // この段の上の通路（枠の上端より上へはみ出すもの・ケーブルが通る高さ・文字）
     needTops.push(bottom + ROW_MARGIN + bandH(r));
   }

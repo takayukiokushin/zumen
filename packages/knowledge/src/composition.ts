@@ -953,6 +953,22 @@ export const AREA_CHAIN: Placement[] = [
     note: '前のエリアから分岐してくる線。つなぎ方（どこから・どこへ）は、図面の配置で使う。ケーブルのとき（linkCable が「いいえ」以外）は、ケーブルの図記号（端末・点線・文字）を描き、そうでないときは、ふつうの線',
   },
   {
+    // このエリアの受電側にも電柱があって、PAS（区分開閉器）が付いている場合（2か所目以降だけ）。1か所目と同じに、PASは、外箱の線（エリアの枠）の外（上）に置く。ASとは別の機器。ASとは別の機器
+    role: 'area-pas',
+    // 内蔵機器（VT・LA）が入るときは、枠を少し広げたほうを使う（engine の areaPasSymbol）
+    symbolId: '{areaPasSymbol}',
+    kind: 'series',
+    when: { key: 'areaPas', eq: 'yes' },
+    labelTemplate: ['PAS', '{areaPasRatingText}', '{areaPasBuiltinText}'],
+  },
+  // 2か所目以降のPASの、GR・DGR（第23弾）：1か所目のPASと同じ。ZCT・VT・LA・ZPDは枠の中、継電器は右
+  { role: 'area-pas-zct', symbolId: 'zct-pas', kind: 'inside', parent: 'area-pas', slot: 'zct', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }] } },
+  { role: 'area-pas-vt', symbolId: 'vt-pas', kind: 'inside', parent: 'area-pas', slot: 'vt', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }, { key: 'areaPasBuiltinVt', eq: 'yes' }] } },
+  { role: 'area-pas-la', symbolId: 'la-pas', kind: 'inside', parent: 'area-pas', slot: 'la', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasBuiltinLa', eq: 'yes' }] } },
+  { role: 'area-pas-zpd', symbolId: '{areaPasZpdSymbol}', kind: 'inside', parent: 'area-pas', slot: 'zpd', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] } },
+  { role: 'area-pas-relay', symbolId: 'relay-gr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'gr' }] }, connectFrom: ['area-pas-zct'] },
+  { role: 'area-pas-relay', symbolId: 'relay-dgr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] }, connectFrom: ['area-pas-zct', 'area-pas-vt', 'area-pas-zpd'] },
+  {
     role: 'area-frame',
     symbolId: 'enclosure-cubicle',
     kind: 'frame',
@@ -993,22 +1009,6 @@ export const AREA_CHAIN: Placement[] = [
     when: { all: [{ key: 'linkLastCable', ne: 'no' }, { not: { key: 'areaForm', eq: 'apartment-pole' } }] },
     note: 'エリアの枠の中の、ケーブルを受ける端末（最後の段のケーブルがあるとき）',
   },
-  {
-    // このエリアの受電側にも電柱があって、PAS（区分開閉器）が付いている場合（2か所目以降だけ）。ASとは別の機器
-    role: 'area-pas',
-    // 内蔵機器（VT・LA）が入るときは、枠を少し広げたほうを使う（engine の areaPasSymbol）
-    symbolId: '{areaPasSymbol}',
-    kind: 'series',
-    when: { key: 'areaPas', eq: 'yes' },
-    labelTemplate: ['PAS', '{areaPasRatingText}', '{areaPasBuiltinText}'],
-  },
-  // 2か所目以降のPASの、GR・DGR（第23弾）：1か所目のPASと同じ。ZCT・VT・LA・ZPDは枠の中、継電器は右
-  { role: 'area-pas-zct', symbolId: 'zct-pas', kind: 'inside', parent: 'area-pas', slot: 'zct', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }] } },
-  { role: 'area-pas-vt', symbolId: 'vt-pas', kind: 'inside', parent: 'area-pas', slot: 'vt', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }, { key: 'areaPasBuiltinVt', eq: 'yes' }] } },
-  { role: 'area-pas-la', symbolId: 'la-pas', kind: 'inside', parent: 'area-pas', slot: 'la', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasBuiltinLa', eq: 'yes' }] } },
-  { role: 'area-pas-zpd', symbolId: '{areaPasZpdSymbol}', kind: 'inside', parent: 'area-pas', slot: 'zpd', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] } },
-  { role: 'area-pas-relay', symbolId: 'relay-gr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'gr' }] }, connectFrom: ['area-pas-zct'] },
-  { role: 'area-pas-relay', symbolId: 'relay-dgr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] }, connectFrom: ['area-pas-zct', 'area-pas-vt', 'area-pas-zpd'] },
   {
     // 電気室などにAS（気中開閉器）が付いていて、そこから設備につながっている場合（2か所目以降だけ）
     role: 'area-as',
