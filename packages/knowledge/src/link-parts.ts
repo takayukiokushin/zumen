@@ -14,10 +14,14 @@ export type LinkPartKind = (typeof LINK_PART_KINDS)[number];
 /** 質問IDの作り方（n：1始まり） */
 export const linkPartKey = (n: number, name: 'Kind' | 'Pos' | 'VtCount' | 'VtRatio' | 'VtConn' | 'CtRatio' | 'Ovgr' | 'GcText'): string => `linkPart${n}${name}`;
 
-const stageCountIn = (k: number): Condition => ({
-  key: 'linkStageCount',
-  in: [1, 2, 3, 4].filter((n) => n >= k).flatMap((n) => [String(n), n]),
-});
+// 1段目は、段数の答えが無くても（AIの読み取り・外から入れた答えで、段数の欄を飛ばしたとき）、必ずある
+const stageCountIn = (k: number): Condition =>
+  k <= 1
+    ? { all: [] }
+    : {
+        key: 'linkStageCount',
+        in: [1, 2, 3, 4].filter((n) => n >= k).flatMap((n) => [String(n), n]),
+      };
 const switchKeyOf = (k: number) => (k <= 1 ? 'linkSwitch' : `link${k}Switch`);
 const cableKeyOf = (k: number) => (k <= 1 ? 'linkCable' : `link${k}Cable`);
 

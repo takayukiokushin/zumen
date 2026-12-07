@@ -32,3 +32,16 @@ console.log('\n■ 送り先を、つなぎ元と同じキュービクルの枠�
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  初期値は別の枠・「はい」で枠が1つにまとまり、線が下りる・重なりなし OK');
 }
+
+// 送り出しの途中の部品（VT・CT）：「何段つなぎますか？」の答えが無くても（AIの読み取りなど）、1段目の位置には付く
+console.log('\n■ 送り出しの途中の部品：段数の答えが無くても、1段目には付く');
+{
+  const bad: string[] = [];
+  const a = { ...base, areaCount: '2', 'a2:linkTap': 'bus', 'a2:linkCable': 'no', 'a2:linkSwitch': 'ds-vcb', 'a2:linkPartCount': '2', 'a2:linkPart1Kind': 'vt', 'a2:linkPart1Pos': 'sw1', 'a2:linkPart2Kind': 'ct', 'a2:linkPart2Pos': 'sw1' } as Answers;
+  delete (a as Record<string, unknown>)['a2:linkStageCount'];
+  const e = effectiveAnswers(dropHiddenChoices(a));
+  const roles = buildComposition(e).map((i) => i.role.replace(/^a\d+:/, ''));
+  for (const r of ['sendout-part-1-vt', 'sendout-part-1-vt-pf', 'sendout-part-2-ct']) if (!roles.includes(r)) bad.push(`段数の答えが無いとき、「${r}」が出ません`);
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  段数の答えが無くても、途中のVT・CTが出る OK');
+}
