@@ -7,6 +7,7 @@
 import { buildComposition, dropHiddenChoices, effectiveAnswers } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
+import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/src/index.ts';
 import { fromLayout } from '../../apps/web/src/editor/doc.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import { answersSpread as base, fail } from './common.ts';
@@ -88,4 +89,31 @@ console.log('\n■ 母線・変圧器が無いエリアの、末端から出す�
   if (found.length > 0) bad.push(`図面に、${found[0]!.message}`);
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  末端から出す線が、継電器を突き抜けない OK');
+}
+
+// 「記号を追加・差し替え」の並び：仲間が隣り合う（VCB・VCS・VMCの固定式と引き出し型／区分開閉器の仲間）。MCCB・DTは、いちばん下。
+console.log('\n■ 「記号を追加・差し替え」の記号の並び（仲間ごとに仕分け）');
+{
+  const bad: string[] = [];
+  const all = new Set(SYMBOLS.map((s) => s.id));
+  for (const [cat, ids] of Object.entries(PALETTE_ORDER)) {
+    const seen = new Set<string>();
+    for (const id of ids ?? []) {
+      if (!all.has(id)) bad.push(`並びの表（${cat}）に、無い記号があります：${id}`);
+      if (seen.has(id)) bad.push(`並びの表（${cat}）で、記号が重なっています：${id}`);
+      seen.add(id);
+    }
+  }
+  const sw = sortForPalette('switchgear', SYMBOLS.filter((s) => s.category === 'switchgear'));
+  const order = sw.map((s) => s.id);
+  // 全部の記号が、残っている（並べ替えで、消えたり増えたりしない）
+  if (order.length !== SYMBOLS.filter((s) => s.category === 'switchgear').length) bad.push('並べ替えで、記号の数が変わりました');
+  const next = (a: string, b: string) => Math.abs(order.indexOf(a) - order.indexOf(b)) === 1;
+  for (const [a, b] of [['vcb', 'vcb-draw'], ['vcs', 'vcs-draw'], ['vmc', 'vmc-draw']] as const) if (!next(a, b)) bad.push(`${a} と ${b}（固定式と引き出し型）が、隣り合っていません`);
+  const group = ['pas', 'pgs', 'ugs', 'as', 'gs'].map((id) => order.indexOf(id));
+  if (Math.max(...group) - Math.min(...group) > 5) bad.push('PAS・PGS・UGS・AS・GS が、固まっていません');
+  const lowFreq = ['mccb', 'dt', 'dt-r', 'dt-l'].map((id) => order.indexOf(id));
+  if (Math.min(...lowFreq) < order.length - 4) bad.push('MCCB・DT が、いちばん下にありません');
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  仲間が隣り合う（VCB・VCS・VMC／PAS・PGS・UGS・AS・GS）・MCCB・DTは最後・記号の数は変わらない OK');
 }

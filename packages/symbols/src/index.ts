@@ -17,6 +17,7 @@ export { scaleSymbol } from './scale.ts';
 export { PAS_SCALE } from './defs/switchgear.ts';
 export { ON_WIRE_ORIGIN } from './defs/onwire.ts';
 export { BOUNDARY_SAFETY_LEFT } from './defs/incoming.ts';
+export { PALETTE_ORDER, sortForPalette } from './palette-order.ts';
 
 /**
  * 記号マスタ。新しい機器はここに定義を1件足すだけで、
