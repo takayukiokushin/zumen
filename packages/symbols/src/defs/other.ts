@@ -12,7 +12,7 @@ import type { SymbolDef } from '../types.ts';
 const GREEN = '#2E9E4F';
 const RED = '#D32F2F';
 
-export const otherSymbols: SymbolDef[] = [
+const phaseSymbols: SymbolDef[] = [
   {
     id: 'phase-pos-sm',
     abbr: '正相（小）',
@@ -98,3 +98,13 @@ export const otherSymbols: SymbolDef[] = [
     note: '線にはつながない。印として、図面の好きなところに置く。',
   },
 ];
+
+/**
+ * 3つの矢印と「正相」「逆相」の文字（どちらも、輪郭の線で描かれた形）は、中を塗りつぶす（正相＝緑・逆相＝赤。記号の色で塗る）。
+ * 文字は、塗りつぶすので、輪郭の線は、ほとんど無い細さにする（太って見えないように）。
+ * 輪郭の点列は、元のデザインから機械で作ったままにして、閉じた形にして、塗りつぶしを足すだけにしてある。
+ */
+export const otherSymbols: SymbolDef[] = phaseSymbols.map((def) => ({
+  ...def,
+  shapes: def.shapes.map((s) => (s.k === 'poly' ? { ...s, close: true, fill: 'solid' as const } : s.k === 'path' ? { ...s, fill: 'solid' as const, sw: 0.05 } : s)),
+}));
