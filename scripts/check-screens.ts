@@ -29,6 +29,7 @@ import { VOICE_FORMAT, VOICE_VERSION } from '../packages/ai/src/index.ts';
 import { digest, fromLayout, moveItem, replaceSymbol } from '../apps/web/src/editor/doc.ts';
 import { buildComposition, dropHiddenChoices, effectiveAnswers } from '../packages/knowledge/src/index.ts';
 import { hvStretches } from '../apps/web/src/editor/hvCable.ts';
+import { paletteVars } from '../apps/web/src/editor/paletteGrid.ts';
 import { layout } from '../packages/layout/src/index.ts';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -991,6 +992,43 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click({ force: true, timeout: 1500 });
       await sleep(1200);
+      // 「記号を追加・差し替え」の枠の幅を変えたとき、列の数が増えて（最大4列）、一覧が、枠からはみ出さない（第23弾）。
+      // 幅の変数を、枠をドラッグしたときと同じ値で入れて、実際の画面で、列の数・はみ出しを調べる
+      {
+        const palProblems: string[] = [];
+        const sel = page.locator('select').filter({ hasText: '開閉器・遮断器' }).first();
+        if ((await sel.count()) > 0) {
+          await sel.selectOption({ label: '開閉器・遮断器' }).catch(() => {});
+          await sleep(300);
+          for (const w of [240, 280, 380, 520, 800, 1000]) {
+            const vars = paletteVars(w, 280);
+            await page.evaluate((v: Record<string, string>) => {
+              const body = document.querySelector('.editor-body') as HTMLElement | null;
+              if (body) for (const [k, val] of Object.entries(v)) body.style.setProperty(k, val);
+            }, vars);
+            await sleep(150);
+            const got = await page.evaluate(() => {
+              const pal = document.querySelector('.palette:not(.sets)') as HTMLElement | null;
+              if (!pal) return null;
+              const cols = getComputedStyle(pal).gridTemplateColumns.split(' ').length;
+              const pr = pal.getBoundingClientRect();
+              const over = Array.from(pal.querySelectorAll('button')).filter((b) => b.getBoundingClientRect().right > pr.right + 1).length;
+              return { cols, over, shown: pr.width > 0 };
+            });
+            const wantCols = Number(vars['--pal-cols']);
+            if (got && got.shown && (got.cols !== wantCols || got.over > 0)) palProblems.push(`幅${w}：列が${got.cols}（期待${wantCols}）・はみ出すボタン${got.over}個`);
+            if (process.env.SCREENS_SHOT_PALETTE && got) await page.screenshot({ path: process.env.SCREENS_SHOT_PALETTE.replace('{w}', String(w)) }).catch(() => {});
+          }
+          await page.evaluate(() => {
+            const body = document.querySelector('.editor-body') as HTMLElement | null;
+            if (body) for (const k of ['--side-w', '--pal-cols', '--pal-scale', '--pal-font', '--pal-set-cols', '--pal-set-scale', '--pal-set-font']) body.style.removeProperty(k);
+          });
+        }
+        if (palProblems.length > 0) {
+          failed++;
+          problems.push(`記号一覧の列：${palProblems.join(' ／ ')}`);
+        }
+      }
       const before = { frame: await page.locator('.editing-frame').count(), back: await page.locator('.layer-back').count() };
       // 開く・閉じるの三角は、文字（▾▴▲▼◀▶）を使わない。選択欄は、標準の「∨」をやめて、同じ三角にする（第21弾 項目26）
       const tri = await page.evaluate(() => ({

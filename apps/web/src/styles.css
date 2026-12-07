@@ -245,7 +245,7 @@ button.trend-chip:hover { text-decoration: underline; }
 .side .hint { margin: 0 0 10px; font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); color: var(--muted); line-height: 1.6; }
 .side select, .side textarea { width: 100%; padding: 6px 9px; border: 1px solid var(--control-border); border-radius: 2px; background: var(--field); }
 .side .lbl { display: block; font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); color: var(--ink-2); margin: 8px 0 4px; }
-.palette { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(8px * var(--text-scale)); margin-top: 10px; }
+.palette { display: grid; grid-template-columns: repeat(var(--pal-cols, 3), minmax(0, 1fr)); gap: calc(8px * var(--text-scale)); margin-top: 10px; }
 .palette button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px;
   background: var(--field); border: 1px solid var(--rule-soft); border-radius: 2px; cursor: pointer; }
 .palette button:hover { border-color: var(--accent); background: var(--accent-soft); }
@@ -255,13 +255,14 @@ button.trend-chip:hover { text-decoration: underline; }
 /* 「区分開閉器」リスト（完成形のセット）：1つの絵が大きいので、2列で、大きく見せる */
 .palette:empty { display: none; }
 .set-head { margin: 12px 0 0; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); }
-.palette.sets { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; }
-.palette.sets .thumb { height: 70px; }
+.palette.sets { grid-template-columns: repeat(var(--pal-set-cols, 2), minmax(0, 1fr)); margin-top: 6px; }
+.palette.sets .thumb { height: 70px; zoom: var(--pal-set-scale, 1); }
+.palette.sets .cap { font-size: max(calc(10.5px * var(--text-scale) * var(--pal-set-font, 1)), var(--min-font)); }
 .palette.sets .thumb svg { max-width: 100%; max-height: 68px; }
 :where(html[data-uw~="900"]) .editor-body .palette.sets { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 /* 横に3つ並べる。枠の幅を変えると、ボタンと絵が、幅に比例して大きくなる。
    画面が狭いとき（記号の一覧を下から出すとき）は、枠の幅を変えられないので、ボタンは元の大きさで、並べられるだけ並べる */
-:where(html[data-uw~="900"]) .editor-body .palette { --pal-scale: 1; --pal-font: 1; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
+:where(html[data-uw~="900"]) .editor-body .palette { --pal-scale: 1; --pal-font: 1; --pal-set-scale: 1; --pal-set-font: 1; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
 .canvas .handle { fill: #fff; stroke: var(--draw-accent); stroke-width: 1.5; cursor: pointer; }
 .canvas .handle:hover { fill: var(--draw-accent-soft); }
 .canvas .preview { stroke: var(--draw-accent); stroke-dasharray: 4 3; pointer-events: none; }

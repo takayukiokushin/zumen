@@ -8,6 +8,7 @@ import { buildComposition, dropHiddenChoices, effectiveAnswers } from '../../pac
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/src/index.ts';
+import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
 import { fromLayout } from '../../apps/web/src/editor/doc.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import { answersSpread as base, fail } from './common.ts';
@@ -116,4 +117,33 @@ console.log('\n■ 「記号を追加・差し替え」の記号の並び（仲�
   if (Math.min(...lowFreq) < order.length - 4) bad.push('MCCB・DT が、いちばん下にありません');
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  仲間が隣り合う（VCB・VCS・VMC／PAS・PGS・UGS・AS・GS）・MCCB・DTは最後・記号の数は変わらない OK');
+}
+
+// 「記号を追加・差し替え」の枠の幅を変えたときの、列の数と図の倍率（最大4列。列が増えたら、図は元に近い大きさに戻る）
+console.log('\n■ 枠の幅と、記号一覧の列の数・図の倍率');
+{
+  const bad: string[] = [];
+  const DEF = 280;
+  const g = (w: number, base: number) => paletteGrid(w, base, DEF);
+  // 元の幅：いまと同じ（3列・2列、倍率1）
+  if (g(280, 3).cols !== 3 || g(280, 3).scale !== 1) bad.push(`元の幅で、ふつうの一覧が、3列・倍率1になりません（${JSON.stringify(g(280, 3))}）`);
+  if (g(280, 2).cols !== 2 || g(280, 2).scale !== 1) bad.push(`元の幅で、区分開閉器の一覧が、2列・倍率1になりません（${JSON.stringify(g(280, 2))}）`);
+  // 狭くしたとき（最小240）：列は減らさない
+  if (g(240, 3).cols !== 3 || g(240, 2).cols !== 2) bad.push('狭いとき、列が減っています');
+  // 幅を広げると、列は、増えるだけ（減らない）。最大4列。図の倍率は、列が増えない間は大きくなり、列が増えたら小さくなる
+  for (const base of [3, 2]) {
+    let prev = g(240, base);
+    for (let w = 241; w <= 1000; w++) {
+      const cur = g(w, base);
+      if (cur.cols < prev.cols) bad.push(`幅 ${w}（${base}列から）で、列が減りました`);
+      if (cur.cols > 4) bad.push(`幅 ${w}（${base}列から）で、列が4列を超えました`);
+      if (cur.cols === prev.cols && cur.scale < prev.scale) bad.push(`幅 ${w}（${base}列から）で、列が同じなのに、図が小さくなりました`);
+      if (cur.cols > prev.cols && !(cur.scale < prev.scale && cur.scale >= 0.85)) bad.push(`幅 ${w}（${base}列から）で、列が増えたのに、図が元に近い大きさに戻りません（${prev.scale}→${cur.scale}）`);
+      prev = cur;
+    }
+  }
+  // 最大の幅で、4列（ふつうの一覧）・4列（区分開閉器の一覧）
+  if (g(1000, 3).cols !== 4 || g(1000, 2).cols !== 4) bad.push('いちばん広いとき、4列になりません');
+  if (bad.length) for (const m of bad.slice(0, 8)) fail(m);
+  else console.log('  元の幅はいまと同じ・列は増えるだけで最大4列・列が増えたら図は元に近い大きさに戻る OK');
 }

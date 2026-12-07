@@ -31,7 +31,7 @@ export interface PanelSpec {
 export const NAV_SPEC: PanelSpec = { name: 'nav', def: 220, min: 160, max: 420 };
 export const PREVIEW_SPEC: PanelSpec = { name: 'preview', def: 300, min: 220, max: 560 };
 /** 図面の画面：右の「記号を追加・差し替え」 */
-export const SIDE_SPEC: PanelSpec = { name: 'side', def: 280, min: 240, max: 560, legacyKey: 'zumen.sideWidth' };
+export const SIDE_SPEC: PanelSpec = { name: 'side', def: 280, min: 240, max: 1000, legacyKey: 'zumen.sideWidth' };
 /** 真ん中の入力欄の、これより狭くしない幅（px） */
 export const FORM_MIN = 480;
 /** 図面の幅の下限（px）。枠を広げても、図面がこれより狭くならないようにする */
