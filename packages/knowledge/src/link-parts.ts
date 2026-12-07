@@ -4,7 +4,7 @@ import type { Condition } from './condition.ts';
  * 送り出しの途中に付ける部品（VT・CT・ZPD・GC）。第13弾 項目55 修正19・段階3-1
  *
  * 「変圧器の二次側」と、「母線から直接」の送り出しに付けられる。最大6個。
- * 付ける位置は、「変圧器の出口の次」「k段目の開閉器の次」「k段目の線の次」。
+ * 付ける位置は、「変圧器の出口の次」「k段目のDSとVCBの間」「k段目の開閉器の次」「k段目の線の次」。
  * その段の開閉器が「なし」、または線が「電線」のときは、その位置は選べない（描かない）。
  */
 export const LINK_PART_MAX = 6;
@@ -27,6 +27,8 @@ const cableKeyOf = (k: number) => (k <= 1 ? 'linkCable' : `link${k}Cable`);
 
 /** 「k段目の開閉器の次」（その段の開閉器があるとき）・「k段目の線の次」（その段の線がケーブルのとき）が、いま選べる位置か */
 export const swSlotOpen = (k: number): Condition => ({ all: [stageCountIn(k), { key: switchKeyOf(k), ne: 'none' }] });
+/** 「k段目のDSとVCBの間」（その段が、DSのあとにVCBが続く組：DS＋VCB・DS＋VCB＋VCS のとき）が、いま選べる位置か */
+export const dsGapOpen = (k: number): Condition => ({ all: [stageCountIn(k), { key: switchKeyOf(k), in: ['ds-vcb', 'ds-vcb-vcs'] }] });
 export const lineSlotOpen = (k: number): Condition => ({ all: [stageCountIn(k), { key: cableKeyOf(k), ne: 'no' }] });
 
 /**
@@ -42,6 +44,7 @@ export const linkPartPositions = (): { value: string; label: string; open?: Cond
   { value: 'tr', label: '変圧器の出口の次', open: TR_EXIT_OPEN },
   ...[1, 2, 3, 4].flatMap((k) => [
     // 1つ目は「送り出しの開閉器・線」、2〜4段目は「追加の開閉器・線（1〜3つ目）」と呼ぶ（入力画面に「段」という言葉は出さない。第21弾 項目20の3）
+    { value: `ds${k}`, label: k === 1 ? '送り出しのDSとVCBの間' : `追加の開閉器（${k - 1}つ目）のDSとVCBの間`, open: dsGapOpen(k) },
     { value: `sw${k}`, label: k === 1 ? '送り出しの開閉器の次' : `追加の開閉器（${k - 1}つ目）の次`, open: swSlotOpen(k) },
     { value: `line${k}`, label: k === 1 ? '送り出しの線の次' : `追加の線（${k - 1}つ目）の次`, open: lineSlotOpen(k) },
   ]),
@@ -57,6 +60,7 @@ export const linkPartOpen = (n: number): Condition => ({
       any: [
         { all: [{ key: linkPartKey(n, 'Pos'), eq: 'tr' }, TR_EXIT_OPEN] },
         ...[1, 2, 3, 4].flatMap((k): Condition[] => [
+          { all: [{ key: linkPartKey(n, 'Pos'), eq: `ds${k}` }, dsGapOpen(k)] },
           { all: [{ key: linkPartKey(n, 'Pos'), eq: `sw${k}` }, swSlotOpen(k)] },
           { all: [{ key: linkPartKey(n, 'Pos'), eq: `line${k}` }, lineSlotOpen(k)] },
         ]),

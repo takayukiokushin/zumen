@@ -45,3 +45,31 @@ console.log('\n■ 送り出しの途中の部品：段数の答えが無くて�
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  段数の答えが無くても、途中のVT・CTが出る OK');
 }
+
+// 送り出しのDSとVCBの間に付ける部品（位置 ds1）：「DS → VT＋PF → VCB → CT」の順に並び、重なり・突き抜けがない
+console.log('\n■ 送り出しのDSとVCBの間に部品を付ける（位置 ds1）');
+{
+  const bad: string[] = [];
+  const a = {
+    ...base, areaCount: '2', 'a2:linkTap': 'bus', 'a2:linkCable': 'no', 'a2:linkSwitch': 'ds-vcb', 'a2:linkGroundRelay': 'gr', 'a2:linkVcbRating': '7200V 400A 8kA',
+    'a2:linkPartCount': '2', 'a2:linkPart1Kind': 'vt', 'a2:linkPart1Pos': 'ds1', 'a2:linkPart1VtCount': '1', 'a2:linkPart1VtRatio': '6600/110V', 'a2:linkPart2Kind': 'ct', 'a2:linkPart2Pos': 'sw1', 'a2:linkPart2CtRatio': '100A/5A',
+  } as Answers;
+  const e = effectiveAnswers(dropHiddenChoices(a));
+  if (e['a2:linkPart1Pos'] !== 'ds1') bad.push(`位置 ds1 が選べません（${String(e['a2:linkPart1Pos'])}）`);
+  const L = layout(buildComposition(e), e);
+  const y = (role: string) => L.symbols.find((s) => s.id.replace(/^a\d+:/, '') === role || (s as { role?: string }).role?.replace(/^a\d+:/, '') === role)?.y;
+  const ds = y('sendout-ds');
+  const vt = y('sendout-part-1-vt');
+  const vcb = y('sendout-vcb');
+  const ct = y('sendout-part-2-ct');
+  if (ds === undefined || vt === undefined || vcb === undefined || ct === undefined) bad.push('DS・VT・VCB・CTのどれかが描かれていません');
+  else if (!(ds < vt && vt < vcb && vcb < ct)) bad.push(`並びが「DS → VT → VCB → CT」になっていません（DS ${ds}・VT ${vt}・VCB ${vcb}・CT ${ct}）`);
+  const found = inspectDrawing(fromLayout(L), 'A3', 'landscape').filter((i) => ['floating', 'through', 'overlap', 'skew', 'cableMid'].includes(i.kind));
+  if (found.length > 0) bad.push(`図面に、${found[0]!.message}`);
+  // DSだけ（VCBなし）のときは、DSとVCBの間は選べない
+  const b = { ...a, 'a2:linkSwitch': 'ds' } as Answers;
+  const eb = effectiveAnswers(dropHiddenChoices(b));
+  if (eb['a2:linkPart1Pos'] === 'ds1') bad.push('DSだけのときも、DSとVCBの間が選べてしまいます');
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  DS → VT＋PF → VCB → CT の順・重なりなし・DSだけのときは選べない OK');
+}

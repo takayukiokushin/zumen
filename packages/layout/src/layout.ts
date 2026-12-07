@@ -1295,10 +1295,15 @@ function dashedStartX(def: SymbolDef, axisX: number, centerY: number): number {
 }
 
 /** 点線（トリップコイルとの連動）が、開閉器の文字にかからないよう、文字を点線の上へ動かす */
-function keepLabelAbove(sym: PlacedSymbol, lineY: number): void {
+function keepLabelAbove(sym: PlacedSymbol, lineY: number, avoid?: Rect): void {
   if (sym.label.length === 0) return;
   const r = labelRect(sym.labelAt, sym.label);
   if (r.y0 < lineY + 4 && r.y1 > lineY - 4) sym.labelAt = { ...sym.labelAt, y: sym.labelAt.y - (r.y1 - (lineY - 6)) };
+  // 点線の先のトリップコイル（TC）の箱にも、かからないようにする（定格の文字が長いと、TCの上までのびる）
+  if (avoid) {
+    const r2 = labelRect(sym.labelAt, sym.label);
+    if (r2.x0 < avoid.x1 + 4 && avoid.x0 - 4 < r2.x1 && r2.y0 < avoid.y1 && avoid.y0 - 4 < r2.y1) sym.labelAt = { ...sym.labelAt, y: sym.labelAt.y - (r2.y1 - (avoid.y0 - 4)) };
+  }
 }
 
 export function labelRect(at: { x: number; y: number; anchor: 'start' | 'middle' | 'end' }, lines: string[]): Rect {
@@ -2685,13 +2690,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         const k = si + 1;
         const last = k === stages.length;
         const hadSwitch = sends.some((x) => (x.stage ?? 1) === k);
-        for (const it of sends.filter((x) => (x.stage ?? 1) === k)) {
+        const stageSends = sends.filter((x) => (x.stage ?? 1) === k);
+        for (const [si2, it] of stageSends.entries()) {
           const breaking = it.symbolId === 'vcb' || it.symbolId === 'vcb-draw' || it.symbolId === 'lbs' || it.symbolId === 'lbs-pf';
           const mine = breaking && k === groundStage;
           if (mine && zctPos === 'bus-primary') putZct();
           const put = stackPut(`${it.id}`, `${it.role}`, it.symbolId, it.label);
           if (mine) breaker = put;
           if (mine && zctPos === 'bus-secondary') putZct();
+          // DSのあとにVCBが続く組：DSとVCBの間に付ける部品（元の図面の「DS → VT＋PF → VCB」）
+          if (si2 === 0 && stageSends.length > 1 && it.symbolId.startsWith('ds')) putParts(`ds${k}`);
         }
         if (hadSwitch) putParts(`sw${k}`);
         if (last) {
@@ -2806,7 +2814,6 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         // 地絡継電器が無く、OCRだけ：TCを、開閉器の高さの、OCRのさらに右に置く
         const bdef = getSymbol(breaker.symbolId);
         const linkY = breaker.y + bdef.box.h / 2;
-        keepLabelAbove(breaker, linkY);
         const tdef = getSymbol('trip-coil');
         const tl = portOf(tdef, 'l')!;
         const tt = portOf(tdef, 't')!;
@@ -2816,6 +2823,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           x: tcX - tt.x, y: linkY - tl.y, rotate: 0, label: [],
           labelAt: { x: tcX - tt.x, y: linkY - tl.y, anchor: 'start' },
         };
+        keepLabelAbove(breaker, linkY, { x0: tsym.x, y0: tsym.y, x1: tsym.x + tdef.box.w, y1: tsym.y + tdef.box.h });
         symbols.push(tsym);
         ext(tsym.x, tsym.y, tsym.x + tdef.box.w, tsym.y + tdef.box.h);
         wires.push({ x1: breaker.x + dashedStartX(bdef, portOf(bdef, 'in')?.x ?? bdef.box.w / 2, bdef.box.h / 2), y1: linkY, x2: tsym.x + tl.x, y2: linkY, dashed: true });
@@ -2857,6 +2865,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           x: tcX - (side ? tt.x : tb.x), y: linkY - tl.y, rotate: 0, label: [],
           labelAt: { x: tcX - tb.x, y: linkY - tl.y, anchor: 'start' },
         };
+        keepLabelAbove(breaker, linkY, { x0: tsym.x, y0: tsym.y, x1: tsym.x + tdef.box.w, y1: tsym.y + tdef.box.h });
         symbols.push(tsym);
         ext(tsym.x, tsym.y, tsym.x + tdef.box.w, tsym.y + tdef.box.h);
         wires.push({ x1: breaker.x + dashedStartX(bdef, portOf(bdef, 'in')?.x ?? bdef.box.w / 2, bdef.box.h / 2), y1: linkY, x2: tsym.x + tl.x, y2: linkY, dashed: true });
