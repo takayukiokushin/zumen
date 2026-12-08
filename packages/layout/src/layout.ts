@@ -836,7 +836,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const at = items.indexOf(item);
       // この枠の次に来る、主回路の機器（枝分かれするもの・文字だけのものは飛ばす）
       const nextSeries = items.slice(at + 1).find((x) => x.kind === 'series');
-      const betweenHeads = started && items[at - 1]?.role === 'cable-head-source' && nextSeries?.role === 'cable-head-site';
+      const betweenHeads = started && ((items[at - 1]?.role === 'cable-head-source' && nextSeries?.role === 'cable-head-site') || (items[at - 1]?.role === 'area-pas-cable-source' && nextSeries?.role === 'area-pas-cable-site'));
       if (betweenHeads) {
         frames.push({ x: SPINE - FRAME_HALF, y: spineY + Math.max(pendingGap, GAP) / 2, w: FRAME_HALF * 2, label: item.label[0] });
         continue;
@@ -867,7 +867,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     /* ---- 主回路（直列） ---- */
     if (item.kind === 'series') {
       // 受電側のケーブル端末は180°回して頂点をケーブル側に向ける
-      const rotate = item.role === 'cable-head-site' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' ? 180 : 0;
+      const rotate = item.role === 'cable-head-site' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' || item.role === 'area-pas-cable-site' ? 180 : 0;
       const inPort = portOf(def, 'in');
       const outPort = portOf(def, 'out') ?? portOf(def, 'sec');
       // 180°回すと上下が入れ替わるので、入口と出口も入れ替える

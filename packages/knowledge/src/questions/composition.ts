@@ -1,7 +1,7 @@
 import type { Question } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { CT_AT_VALUES, CT_SHOWN, VT_AT_VALUES, VT_SHOWN } from '../composition.ts';
-import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, connectionCableQuestions, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES } from './common.ts';
 
 /** 質問の定義：受電設備の構成（VT・CT・保護継電器を含む） */
 export const COMPOSITION_QUESTIONS: Question[] = [
@@ -107,6 +107,26 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] },
     ask: 'ai-uncertain',
   },
+  {
+    // 2か所目以降のPASから、外箱の線（キュービクル）までのケーブル。元の図面は、「PAS → ケーブルの端 → 埋ケ・CVT・電圧・断面積・長さ → 外箱の線 → ケーブルの端」
+    id: 'areaPasCable',
+    bothChoices: true,
+    noTrend: true,
+    group: 'link', section: 'このエリアのPASから、外箱の線（キュービクル）までのケーブル',
+    label: 'このPASから、キュービクルまでの間に、ケーブルはありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'yes',
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] },
+    ask: 'ai-uncertain',
+    help: '「あり」のときは、PASの下に、ケーブルの端の印（下向き）と、ケーブルの文字（種類・構造・電圧・断面積・長さ）を書き、外箱の線をはさんで、キュービクル側にも、ケーブルの端の印（上向き）を描く（1か所目の引込ケーブルと同じ描き方）',
+  },
+  ...connectionCableQuestions({
+    prefix: 'areaPas',
+    group: 'link',
+    section: 'このエリアのPASから、外箱の線（キュービクル）までのケーブル',
+    when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }, { key: 'areaPasCable', ne: 'no' }] },
+  }).map((q) => ({ ...q, noTrend: true })),
   {
     id: 'areaPasRatedVoltage',
     group: 'receiving', section: '受電側の開閉器（このエリア）',

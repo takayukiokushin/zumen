@@ -969,6 +969,17 @@ export const AREA_CHAIN: Placement[] = [
   { role: 'area-pas-relay', symbolId: 'relay-gr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'gr' }] }, connectFrom: ['area-pas-zct'] },
   { role: 'area-pas-relay', symbolId: 'relay-dgr', kind: 'branch-right', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', eq: 'dgr' }] }, connectFrom: ['area-pas-zct', 'area-pas-vt', 'area-pas-zpd'] },
   {
+    // 2か所目以降のPASから、外箱の線（キュービクル）までのケーブル：1か所目の引込ケーブルと同じ描き方（上に下向きの端末と文字、外箱の線をはさんで、下に上向きの端末。埋設は点線）
+    role: 'area-pas-cable-source',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasCable', ne: 'no' }] },
+    labelTemplate: ['{areaPasCableInstallationLabel}', '{areaPasCableStructure}', '{areaPasCableSpecLine}'],
+    gapAfter: 56,
+    dashedAfter: { key: 'areaPasCableInstallation', eq: 'buried' },
+    note: 'このエリアのPAS（区分開閉器）から外箱の線までのケーブル（PAS側の端末）。埋設（埋ケ）のときは線を点線で描く',
+  },
+  {
     role: 'area-frame',
     symbolId: 'enclosure-cubicle',
     kind: 'frame',
@@ -978,6 +989,13 @@ export const AREA_CHAIN: Placement[] = [
     labelTemplate: ['{areaLabel}'],
     // 枠から、その下の上向きの三角（ケーブルを受ける端末）までの線。ケーブルが埋設のときは点線（前のエリアからの線の続き）
     dashedAfter: { all: [{ key: 'linkCable', ne: 'no' }, { key: 'linkCableInstallation', eq: 'buried' }] },
+  },
+  {
+    role: 'area-pas-cable-site',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasCable', ne: 'no' }] },
+    note: 'このエリアのPASから外箱の線までのケーブル（キュービクル側の端末。180°回して使う）',
   },
   {
     // 主遮断装置に付くDGR（1か所目と同じ）：ZCTは、初期値では、このエリアの引込の高圧ケーブルに付け、DGRは、ZCTの横。ZPDが「ある」ときだけ

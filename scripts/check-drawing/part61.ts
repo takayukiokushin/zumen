@@ -25,7 +25,7 @@ console.log('\n■ 2か所目以降のPAS：GR・DGRと、内蔵のVT・LA（初
   // 初期値：なし
   const plain = mk({});
   if (sym(plain, 'area-pas') !== 'pas') bad.push('初期値で、ふつうのPASになりません');
-  if (roles(plain).some((r) => /^area-pas-/.test(r))) bad.push('初期値で、PASの内蔵機器・継電器が付いています');
+  if (roles(plain).some((r) => /^area-pas-(?!cable)/.test(r))) bad.push('初期値で、PASの内蔵機器・継電器が付いています');
   if (!shown(plain, 'areaPasControl') || !shown(plain, 'areaPasBuiltinLa')) bad.push('PASがあるのに、GR・DGR・LAの質問が出ません');
   if (shown(plain, 'areaPasBuiltinVt')) bad.push('GR・DGRが無いのに、VTの質問が出ています');
   // DGR・VT・LA内蔵
@@ -40,11 +40,11 @@ console.log('\n■ 2か所目以降のPAS：GR・DGRと、内蔵のVT・LA（初
   // GR：ZPDは入らない
   const gr = mk({ 'a2:areaPasControl': 'gr', 'a2:areaPasBuiltinVt': 'no', 'a2:areaPasBuiltinLa': 'no' });
   const rg = roles(gr);
-  if (!rg.includes('area-pas-zct') || !rg.includes('area-pas-relay') || rg.includes('area-pas-zpd') || rg.includes('area-pas-vt')) bad.push(`GRのとき、ZCTと継電器だけが付きません（${rg.filter((r) => /^area-pas-/.test(r)).join(',')}）`);
+  if (!rg.includes('area-pas-zct') || !rg.includes('area-pas-relay') || rg.includes('area-pas-zpd') || rg.includes('area-pas-vt')) bad.push(`GRのとき、ZCTと継電器だけが付きません（${rg.filter((r) => /^area-pas-(?!cable)/.test(r)).join(',')}）`);
   if (sym(gr, 'area-pas-relay') !== 'relay-gr') bad.push('GRの継電器が付きません');
   // GR・DGRなし＋LA内蔵：LAだけ
   const la = mk({ 'a2:areaPasControl': 'none', 'a2:areaPasBuiltinLa': 'yes', 'a2:areaPasBuiltinVt': 'yes' });
-  const rl = roles(la).filter((r) => /^area-pas-/.test(r));
+  const rl = roles(la).filter((r) => /^area-pas-(?!cable)/.test(r));
   if (rl.join(',') !== 'area-pas-la') bad.push(`GR・DGRなしでLA内蔵のとき、LAだけにならない（${rl.join(',')}）`);
   // 図面：突き抜け・重なりが無い
   for (const [name, a] of [['DGR・VT・LA', dgr], ['GR', gr], ['LAだけ', la]] as const) {

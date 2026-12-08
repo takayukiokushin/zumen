@@ -174,3 +174,40 @@ console.log('\n■ 送り出しの開閉器・変成器・継電器が、つな�
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  送り出しのDS・VCB・VT・CT・GRなどが、つなぎ元の枠の中に入る OK');
 }
+
+// 2か所目以降のPASから、外箱の線（キュービクル）までのケーブル：「PAS → ケーブルの端（文字つき）→ 外箱の線 → ケーブルの端 → 設備」
+console.log('\n■ 2か所目以降のPASから外箱の線までのケーブル（ケーブルの端・文字）');
+{
+  const bad: string[] = [];
+  const mk = (o: Record<string, unknown>): Answers =>
+    ({ ...base, areaCount: '2', 'a2:linkTap': 'bus', 'a2:linkCable': 'no', 'a2:areaPas': 'yes', 'a2:areaPasRatedVoltage': '7200', 'a2:areaPasRatedCurrent': '200', 'a2:areaIntake': 'ds-vcb', 'a2:vtSetCount': '0', 'a2:ctSetCount': '0', 'a2:relayCount': '0', ...o }) as Answers;
+  const lay = (a: Answers) => {
+    const e = effectiveAnswers(dropHiddenChoices(a));
+    return { e, L: layout(buildComposition(e), e) };
+  };
+  const roleOf = (L: ReturnType<typeof layout>, r: string) => L.symbols.find((s) => s.role.replace(/^a\d+:/, '') === r);
+  // 初期値（あり）：ケーブルの端が2つ、PASの下・外箱の線の下に出る
+  const on = lay(mk({ 'a2:areaPasCableInstallation': 'buried', 'a2:areaPasCableStructure': 'CVT', 'a2:areaPasCableVoltage': '6600', 'a2:areaPasCableCrossSection': 60, 'a2:areaPasCableLength': 15 }));
+  const pas = roleOf(on.L, 'area-pas');
+  const src = roleOf(on.L, 'area-pas-cable-source');
+  const site = roleOf(on.L, 'area-pas-cable-site');
+  if (!pas || !src || !site) bad.push('PASの下に、ケーブルの端（2つ）が出ません');
+  else {
+    const fy = on.L.frames[on.L.frames.length - 1]?.y; // 2か所目のエリアの外箱の線
+    if (!(pas.y < src.y && src.y < site.y)) bad.push('並びが「PAS → ケーブルの端 → ケーブルの端」になっていません');
+    if (fy !== undefined && !(src.y < fy && fy < site.y)) bad.push('外箱の線が、2つのケーブルの端のあいだに来ていません');
+    const text = src.label.join(' ');
+    if (!/埋ケ/.test(text) || !/CVT/.test(text) || !/6600V/.test(text) || !/60mm2/.test(text) || !/15m/.test(text)) bad.push(`ケーブルの文字が、そろっていません（${text}）`);
+    if (site.rotate !== 180) bad.push('キュービクル側の端が、上向き（180°）になっていません');
+  }
+  const found = inspectDrawing(fromLayout(on.L), 'A3', 'landscape').filter((i) => ['floating', 'through', 'overlap', 'skew', 'cableMid'].includes(i.kind));
+  if (found.length > 0) bad.push(`図面に、${found[0]!.message}`);
+  // 「なし」：ケーブルの端は出ない
+  const off = lay(mk({ 'a2:areaPasCable': 'no' }));
+  if (roleOf(off.L, 'area-pas-cable-source') || roleOf(off.L, 'area-pas-cable-site')) bad.push('「なし」のとき、ケーブルの端が出ています');
+  // PASが無いエリアは、ケーブルの質問も端も出ない
+  const noPas = lay(mk({ 'a2:areaPas': 'no' }));
+  if (roleOf(noPas.L, 'area-pas-cable-source')) bad.push('PASが無いエリアに、ケーブルの端が出ています');
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  PAS → ケーブルの端（文字つき）→ 外箱の線 → ケーブルの端・「なし」「PASなし」では出ない・重なりなし OK');
+}

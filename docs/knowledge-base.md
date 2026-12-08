@@ -521,6 +521,8 @@ CVT
 
 **第23弾 最終確認：2回線受電に3か所目以降のエリアが付くとき。** 3か所目がA系の高圧母線から分岐する（地絡継電器・途中の部品なし）ときは、並びを「3か所目・A系・B系」にして、送り出しの線をA系の母線の左はしから出す（作りは右向きのまま作って、A系の左右の真ん中を軸に入れ替える。記号・文字は反転しない）。母線連絡の遮断器は、A系とB系の真ん中に来る。それ以外でA系から分岐するときは、A系・B系を上の段に並べて、3か所目をA系の下の段に置く（B系の記号を、線が突き抜けないため）。B系から分岐するときは、B系の右に並べる。**既知の制限：** A系の母線以外（CTの下など）から3か所目へ分岐すると、送り出しの開閉器の並びが、A系とB系のあいだを通るので、母線を共通にしたときなどは、線と重なることがある。
 
+**第23弾：2か所目以降のPASから外箱の線までのケーブル。** 質問 areaPasCable（あり／なし。初期値あり。bothChoices）と areaPasCable〜（Installation・Structure・Voltage・CrossSection・Length・LengthApprox。connectionCableQuestions の prefix='areaPas'）。AREA_CHAIN の並びは「link → area-pas（と、中のZCT・VT・LA・ZPD・継電器）→ area-pas-cable-source → area-frame → area-pas-cable-site → …」（PASは外箱の線の外）。layout.ts は、area-pas-cable-site を180°回して描き、2つの端のあいだに外箱の線を通す（1か所目の cable-head-source / -site と同じ）。
+
 **第23弾：送り出しの途中の部品の位置に「DSとVCBの間」（ds1〜ds4）を足した。** DS＋VCB・DS＋VCB＋VCSのときだけ選べる（dsGapOpen）。layout.ts は、送り出しの段の、DSの次に putParts(`ds${k}`) を呼ぶ。
 
 **第23弾：送り先をつなぎ元と同じキュービクルの枠に収める（linkMerge）。** 質問 linkMerge（はい／いいえ。初期値いいえ。2か所目以降）。はいのとき、link.merge=true となり、layout.ts の layoutMulti が、つなぎ元の真下の段に並べ（levelPlan）、送り先の枠をつなぎ元の枠に合体させ、つなぎ元の主回路の末端（母線があればその位置）から、送り先の縦線まで直接線を引く。母線の下の記号に当たるときは送り先を横へずらす。ほかの送り元のタップ（'bus' 以外）や、2回線受電との組み合わせは未対応（従来の線の引き方）。

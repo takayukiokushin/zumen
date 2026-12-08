@@ -574,6 +574,9 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 2か所目以降のエリアの、前のエリアからのケーブルの注記
   d.linkCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.linkCableInstallation)) ?? '';
   d.linkCableSpecLine = cableSpec(answers.linkCableVoltage, answers.linkCableCrossSection, answers.linkCableLength, answers.linkCableLengthApprox);
+  // 2か所目以降のPASから外箱の線までのケーブルの注記
+  d.areaPasCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.areaPasCableInstallation)) ?? '';
+  d.areaPasCableSpecLine = cableSpec(answers.areaPasCableVoltage, answers.areaPasCableCrossSection, answers.areaPasCableLength, answers.areaPasCableLengthApprox);
   // 2段目〜4段目（送り出しの段）：LBSのパワーヒューズの文字・ケーブルの注記
   for (const k of [2, 3, 4]) {
     const p = `link${k}`;
