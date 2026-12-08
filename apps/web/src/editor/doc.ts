@@ -110,6 +110,8 @@ export interface DocFrame {
   y: number;
   w: number;
   label?: string;
+  /** true＝コの字の線は描かず、名前の文字だけ（エリアの枠線が、同じ位置にあるとき） */
+  bare?: boolean;
 }
 
 export interface DocText {
@@ -533,7 +535,7 @@ export const LAYOUT_V = 3;
 export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
   const items: DocItem[] = [];
   for (const f of drawing.frames) {
-    items.push({ kind: 'frame', id: nextId('frame'), x: f.x, y: f.y, w: f.w, label: f.label });
+    items.push({ kind: 'frame', id: nextId('frame'), x: f.x, y: f.y, w: f.w, label: f.label, ...(f.bare ? { bare: true } : {}) });
   }
   for (const w of drawing.wires) {
     items.push({ kind: 'wire', id: nextId('wire'), x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, dashed: w.dashed });

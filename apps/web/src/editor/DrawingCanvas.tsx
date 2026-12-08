@@ -937,10 +937,13 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
           if (it.kind === 'frame') {
             return (
               <g {...common}>
-                <path
-                  d={`M ${it.x} ${it.y} L ${it.x + it.w} ${it.y} M ${it.x} ${it.y} L ${it.x} ${it.y + 26} M ${it.x + it.w} ${it.y} L ${it.x + it.w} ${it.y + 26}`}
-                  strokeWidth={1}
-                />
+                {/* エリアの枠線と同じ位置のとき（bare）は、コの字の線は描かず、名前の文字だけ（つかむための見えない線は残す） */}
+                {!it.bare && (
+                  <path
+                    d={`M ${it.x} ${it.y} L ${it.x + it.w} ${it.y} M ${it.x} ${it.y} L ${it.x} ${it.y + 26} M ${it.x + it.w} ${it.y} L ${it.x + it.w} ${it.y + 26}`}
+                    strokeWidth={1}
+                  />
+                )}
                 {/* 細い線でもつかめるように、見えない太い線を重ねる */}
                 <path
                   d={`M ${it.x} ${it.y} L ${it.x + it.w} ${it.y} M ${it.x} ${it.y} L ${it.x} ${it.y + 26} M ${it.x + it.w} ${it.y} L ${it.x + it.w} ${it.y + 26}`}

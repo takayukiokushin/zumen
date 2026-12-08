@@ -41,7 +41,7 @@ export function buildSheetSvg(
     if (it.kind === 'wire') {
       drawing.wires.push({ x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, dashed: it.dashed });
     } else if (it.kind === 'frame') {
-      drawing.frames.push({ x: it.x, y: it.y, w: it.w, label: it.label });
+      drawing.frames.push({ x: it.x, y: it.y, w: it.w, label: it.label, ...(it.bare ? { bare: true } : {}) });
     } else if (it.kind === 'text') {
       drawing.texts!.push({
         x: it.x,

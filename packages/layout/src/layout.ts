@@ -59,6 +59,8 @@ export interface FrameMark {
   y: number;
   w: number;
   label?: string;
+  /** true＝コの字の線は描かず、名前の文字だけ（エリアの枠線が、同じ位置にあるとき。二重に描かない） */
+  bare?: boolean;
 }
 
 /** エリアの外枠（受電設備エリアが2か所以上のとき、エリアごとに1つ。四角の左上と、大きさ） */
@@ -1759,21 +1761,30 @@ function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'l
   // つなぎ元と同じキュービクルの中に収めるエリアがあるときは、並べ方は決まっている（ほかの並べ方と比べない）
   if (allItems.some((i) => i.kind === 'link' && i.link?.merge)) return a.drawing;
   // 段に分けたとき（1段で読める小さな図面は、これまでどおり）：「つなぎ元の真下に、つなぎ先を置く」並べ方も試し、用紙に収めたときの文字の大きさと、線の交差・長さで、よいほうを選ぶ
-  if (a.rows <= 1) return a.drawing;
   const parentOf = areaNos.map((n) => {
     const l = allItems.find((i) => i.kind === 'link' && (i.area ?? 0) === n)?.link;
     return l && l.from < n ? l.from : null;
   });
+  // 1段に並んだ小さな図面でも、1か所のエリアから、2か所以上へ分かれる（枝分かれの形）ときは、「つなぎ元の真下に、つなぎ先を置く」並べ方も試す
+  // （元の図面は、枝分かれの形に描かれることが多い。縦長の用紙に、大きく収まる）
+  // （1か所のエリアが2か所へ分かれる、3か所までの図面。4か所以上は、横に長いので、これまでどおり、1段に並べる）
+  const branching = areaNos.length <= 3 && parentOf.some((q, i) => q !== null && parentOf.filter((r, j) => r === q && j !== i).length > 0);
+  if (a.rows <= 1 && !branching) return a.drawing;
   const lv = levelPlan(parentOf);
   if (!lv || lv.rowOf.every((r, i) => r === a.rowOf[i])) return a.drawing;
   const b = run('levels');
   if (!b) return a.drawing;
+  // 1段で並んでいたもの：枝分かれの形は、ケーブルの線が、これまでより交わらないときだけ選ぶ
+  if (a.rows <= 1 && (b.drawing.cableCrossings ?? 0) > (a.drawing.cableCrossings ?? 0)) return a.drawing;
   return betterOf(a.drawing, b.drawing);
 }
 
 /** 用紙に収めたときの倍率（大きいほど、文字が大きい） */
 function sheetScale(d: DrawingLayout): number {
-  return Math.min(SHEET_W / Math.max(1, d.bounds.x1 - d.bounds.x0), SHEET_H / Math.max(1, d.bounds.y1 - d.bounds.y0));
+  const w = Math.max(1, d.bounds.x1 - d.bounds.x0);
+  const h = Math.max(1, d.bounds.y1 - d.bounds.y0);
+  // 用紙の向き（横・縦）は、あとで選べるので、収まりのよい向きで測る
+  return Math.max(Math.min(SHEET_W / w, SHEET_H / h), Math.min(SHEET_H / w, SHEET_W / h));
 }
 /** ケーブルの線の、全体の長さ */
 function linkLength(d: DrawingLayout): number {
@@ -2251,6 +2262,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
 
   type Moved = { dx: number; dy: number; part: (typeof parts)[number] };
   const moved: Moved[] = new Array<Moved>(parts.length);
+  /** 縦線をそろえる、つなぎ元の番号（parts の順）。無ければ null */
+  const spineParentOf = (a: number): number | null => {
+    if (mode !== 'levels' || mirrorLeft || rowOf[a]! === 0) return null;
+    const link = parts[a]!.link?.link;
+    if (!link || link.merge || link.tap !== 'bus' || link.from >= parts[a]!.n) return null;
+    const pi = parts.findIndex((q) => q.n === link.from);
+    const pp = parts[pi];
+    if (!pp || pp.result.taps.bus !== undefined || rowOf[pp.n] !== rowOf[a]! - 1) return null;
+    return pi;
+  };
   let right = -Infinity;
   /** 段の左端の位置（いちばん上の段の、1か所目の左端にそろえる） */
   const rowLeft = parts[0]!.result.bounds.x0;
@@ -2260,7 +2281,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const dy = dys[a]!;
     // 段の先頭は、段の左端から。同じ段の2番目以降は、左どなりの右に、すきまをあけて
     const first = i === 0 || rowOf[a] !== rowOf[order[i - 1]!];
-    const dx = i === 0 ? 0 : first ? rowLeft - b.x0 : right + gapAfter(order[i - 1]!) - b.x0;
+    // 真下の並べ方で、つなぎ元の主回路の縦線が、そこで終わる（母線も、その下の機器も無い）ときは、段の先頭のエリアの縦線を、つなぎ元の縦線の真下にそろえる
+    // （つなぎ元から、まっすぐ下へ、1か所目のつなぎ先まで降りる。2か所目以降のつなぎ先だけが、横へ出る）
+    const alignTo = first && i > 0 ? spineParentOf(a) : null;
+    const dx = i === 0 ? 0 : alignTo !== null && moved[alignTo] ? moved[alignTo]!.dx : first ? rowLeft - b.x0 : right + gapAfter(order[i - 1]!) - b.x0;
     if (first) right = -Infinity;
     moved[a] = { dx, dy, part };
     right = Math.max(right, b.x1 + dx);
@@ -2311,7 +2335,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       symbols.push({ ...sym, x: sym.x + dx, y: sym.y + dy, labelAt: { ...sym.labelAt, x: sym.labelAt.x + dx, y: sym.labelAt.y + dy } });
     }
     for (const w of r.wires) wires.push({ ...w, x1: w.x1 + dx, y1: w.y1 + dy, x2: w.x2 + dx, y2: w.y2 + dy });
-    for (const f of r.frames) frames.push({ ...f, x: f.x + dx, y: f.y + dy });
+    // 複数エリアでは、エリアの枠線が、外箱の線と同じ位置に来るので、コの字の線は描かず、名前の文字だけにする（二重に描かない）
+    for (const f of r.frames) frames.push({ ...f, x: f.x + dx, y: f.y + dy, bare: true });
     ext(r.bounds.x0 + dx, r.bounds.y0 + dy, r.bounds.x1 + dx, r.bounds.y1 + dy);
     // エリアの外枠：エリアの中身（記号・文字）を、少し余白をあけて囲む。送り出しの開閉器・ケーブルの線は、枠と枠のあいだ
     // 上の端は、外箱を表す線（FrameMark）の高さ：電柱・責任分界点・PAS・その下のケーブルの端までは、枠の外（ケーブルの途中から、枠の中）
@@ -2420,6 +2445,28 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     }
   }
 
+  /** すきまの左の端（元のエリアなどの右の端）。このエリアの左の端から、すきまの広さを引いた位置 */
+  const gapLeftOf = (from: number): number => {
+    // 3か所目をA系の左隣に置くとき：送り出しの線は、「A系の右のすきま」に作ってから、左右を入れ替える
+    if (mirrorLeft && from === 0) return moved[0]!.part.result.bounds.x1 + moved[0]!.dx;
+    const nx = rowNext(from);
+    const next = nx === undefined ? undefined : moved[nx];
+    return next ? next.part.result.bounds.x0 + next.dx - gapAfter(from) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
+  };
+  /** 送り出しの開閉器の並び（縦）の、縦線の位置 */
+  /** 主回路の縦線の真下から、そのまま下へ降りる幹か（つなぎ先の縦線を、つなぎ元の縦線の真下にそろえたもの） */
+  const alignedTrunk = (tr: Trunk): boolean => {
+    if (tr.links.length !== 1 || tr.cable === undefined) return false;
+    const l = tr.links[0]!;
+    const pi = spineParentOf(parts.findIndex((q) => q.n === l.n));
+    return pi !== null && parts[pi]!.n === tr.from && Math.abs(moved[parts.findIndex((q) => q.n === l.n)]!.dx - (moved[pi]!.dx + l.sx)) < 0.5 && l.feedFrom === undefined && !l.dev;
+  };
+  const stackX = (tr: Trunk): number => {
+    if (alignedTrunk(tr)) return moved[tr.from]!.dx + tr.links[0]!.sx;
+    const before = trunks.filter((x) => x.from === tr.from && x.index < tr.index && alignedTrunk(x)).length;
+    return gapLeftOf(tr.from) + STACK_LEFT + (tr.index - before) * (stackW(tr.from) + STACK_STEP);
+  };
+  /** 幹の、縦の線の位置（送り出しの開閉器があるときは、並びの右。無いときは、すきまの真ん中から、幹ごとに少しずつ右へ） */
   // 前のエリアの指定の位置から、このエリアの上へ、ケーブルの線を引く
   const maxLines = Math.max(1, ...linkInfos.map((l) => l.label.length));
   /** 遠くのエリアへ渡す線が通る高さの間隔（文字が入る分、広げる） */
@@ -2436,10 +2483,31 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 段をまたぐ線：横に進む距離が短いものを、枠に近い通路に（長い線が、短い線の縦線を横切らないように）
     const span = (l: LinkInfo) => Math.abs(moved[l.from]!.dx + l.sx - moved[l.n]!.dx);
     // 真下の並べ方（levels）：下りるケーブルは、左の線ほど、枠に近い通路（交わらない）
-    here
+    const down = here
       .filter((l) => rowOf[l.from] !== r)
-      .sort(mode === 'levels' ? (a, b) => pos[a.n]! - pos[b.n]! : (a, b) => span(a) - span(b) || a.from - b.from || a.n - b.n)
-      .forEach((l, i) => lanes.set(l, same.length + i + 1));
+      .sort(mode === 'levels' ? (a, b) => pos[a.n]! - pos[b.n]! : (a, b) => span(a) - span(b) || a.from - b.from || a.n - b.n);
+    if (mode === 'levels') {
+      // 真下の並べ方：横に進む範囲が重ならない線は、同じ高さの通路を、いっしょに使う（通路が1本で済むので、段のあいだが狭くなる）
+      const range = (l: LinkInfo): [number, number] => {
+        const tr = trunks.find((t) => t.links.includes(l));
+        const sxl = moved[l.from]!.dx + l.sx;
+        // 送り出しの並びの位置（母線の脇に置くときは、分岐の位置。すきまに置くときは、すきまの中）から、行き先まで、横に進む
+        const a = tr ? (tr.devArea ? sxl + (l.stackDx ?? DEV_STACK_OFFSET) : tr.inArea ? sxl : stackX(tr)) : sxl;
+        const b = moved[l.n]!.dx;
+        return [Math.min(a, b) - 30, Math.max(a, b) + 30];
+      };
+      const laneRanges: [number, number][][] = [];
+      for (const l of down) {
+        const [lo, hi] = range(l);
+        let k = 0;
+        while (k < laneRanges.length && laneRanges[k]!.some(([a, b]) => lo < b && a < hi)) k++;
+        if (k === laneRanges.length) laneRanges.push([]);
+        laneRanges[k]!.push([lo, hi]);
+        lanes.set(l, same.length + k + 1);
+      }
+    } else {
+      down.forEach((l, i) => lanes.set(l, same.length + i + 1));
+    }
   }
   /**
    * 2段以上はなれた段へ行く線：間の段のエリアを突き抜けないように、いちばん右の外側（余白）を通って下りる。
@@ -2482,22 +2550,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   };
   /** 段 r の縦の並びが、避ける相手として数える、いちばん下の高さ（これより下は、下の段の通路・エリアなので、数えない） */
   const capOf = (r: number): number => (r + 1 < rowCount ? rowTops[r + 1]! - bandH(r + 1) : Infinity);
-  /** すきまの左の端（元のエリアなどの右の端）。このエリアの左の端から、すきまの広さを引いた位置 */
-  const gapLeftOf = (from: number): number => {
-    // 3か所目をA系の左隣に置くとき：送り出しの線は、「A系の右のすきま」に作ってから、左右を入れ替える
-    if (mirrorLeft && from === 0) return moved[0]!.part.result.bounds.x1 + moved[0]!.dx;
-    const nx = rowNext(from);
-    const next = nx === undefined ? undefined : moved[nx];
-    return next ? next.part.result.bounds.x0 + next.dx - gapAfter(from) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;
-  };
-  /** 送り出しの開閉器の並び（縦）の、縦線の位置 */
-  const stackX = (tr: Trunk): number => gapLeftOf(tr.from) + STACK_LEFT + tr.index * (stackW(tr.from) + STACK_STEP);
-  /** 幹の、縦の線の位置（送り出しの開閉器があるときは、並びの右。無いときは、すきまの真ん中から、幹ごとに少しずつ右へ） */
   const trunkX = (tr: Trunk): number => {
     if (tr.under) {
       // 間のエリアの下を通して、送り先のエリアのすぐ手前（左のすきまの右端）から上げる
       const m = moved[destOf(tr)]!;
       return m.part.result.bounds.x0 + m.dx - 14;
+    }
+    // 真下の並べ方で、すぐ下の段のエリアへ、1本だけ送る線：送り出しの並びの真下から、そのまま、下へ（横へ寄り道をしない）。曲がる所が、少なくなる
+    if (mode === 'levels' && tr.links.length === 1 && stackedTrunk(tr) && rowOf[tr.links[0]!.n] === rowOf[tr.from]! + 1 && !mirrorLeft) {
+      const sxl = tr.links[0]!.sx + moved[tr.from]!.dx;
+      return tr.devArea ? sxl + (tr.links[0]!.stackDx ?? DEV_STACK_OFFSET) : tr.inArea ? sxl : stackX(tr);
     }
     if (stackedArea(tr.from)) {
       // 同じ位置から出るケーブルの線が2本以上：近いエリアへの線ほど、外側（右）を通る。
@@ -2519,6 +2581,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   /** 描いた幹の並び（記号・文字・線）の、いちばん下の端。左の幹ほど深く（長く）するために使う */
   const bottomOf = new Map<Trunk, number>();
   const stackLow = new Map<Trunk, number>();
+  /** 送り出し側のケーブルの端（三角の印）と、そのつなぎ元（parts の順ではなく、エリアの番号）。つなぎ元の枠に含めるために覚える */
+  const sendHeads: { from: number; sym: PlacedSymbol }[] = [];
   /** 段をまたぐ線の、下へ下りる部分・通路の部分の線と文字。縦の並びが、これを避けて、下へ延びないように、除く */
   const interWires = new Set<Wire>();
   const interTexts = new Set<DrawingText>();
@@ -2570,7 +2634,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const prev = prevCable && !prevCable.inArea && !tr.inArea && !prevCable.devArea && !tr.devArea && Math.abs(prevCable.sy - tr.sy) < 0.5 && Math.abs(prevCable.links[0]!.sx - tr.links[0]!.sx) < 0.5 ? prevCable : undefined;
       const startX = prev ? stackX(prev) : sx;
       // （変圧器の真下に置くときは、横へは出ない。変圧器の出口から、そのまま真下へ）
-      if (!tr.inArea) {
+      if (!tr.inArea && Math.abs(startX - xs) > 0.5) {
         wires.push({ x1: startX, y1: sy, x2: xs, y2: sy });
         ext(startX, sy, xs, sy);
       }
@@ -2774,13 +2838,13 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           // 送り出し側のケーブルの端末：頂点が下（ケーブル側）を向く、ふつうの向き
           if (tr.cable) {
             const hid0 = `${base}cable-head-send${sfx}`;
-            stackPut(hid0, hid0, 'cable-head', tr.links[0]!.name);
+            sendHeads.push({ from: tr.from, sym: stackPut(hid0, hid0, 'cable-head', tr.links[0]!.name) });
           }
         } else if (st.cable) {
           // 途中の段のケーブル：下向きの端末と、向かい側の端末（180°回す）を並べる。注記は、向かい側の端末の右に書く。埋設は、2つの端末のあいだを点線にする
           // （名前は、-s1 のように「s」を付ける。-1 や -3 だけだと、最終段の端末・3か所目への端末と、手で直した図面の作り直しで取り違える）
           const hs = `${base}cable-head-send${sfx}-s${k}`;
-          stackPut(hs, hs, 'cable-head', []);
+          sendHeads.push({ from: tr.from, sym: stackPut(hs, hs, 'cable-head', []) });
           if (k === groundStage && zctPos === 'cable') putZct();
           const hr = `${base}cable-head-site${sfx}-s${k}`;
           stackPut(hr, hr, 'cable-head', st.label, { rotate: 180, dashedIn: st.dashed });
@@ -3069,14 +3133,18 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   }
 
   // 検査用：ケーブルの線どうし（幹が違うもの）が、端の点ではなく、途中で交わっている箇所の数
-  // 別のエリアへ送り出す開閉器・変成器・継電器（DS・VCB・VT・CT・GRなど）は、つなぎ元のキュービクルの中にあるので、つなぎ元の枠に含める
-  // （送り出しの線・ケーブルの端は、枠の外へ出る線なので、含めない）
+  // 別のエリアへ送り出す開閉器・変成器・継電器（DS・VCB・VT・CT・GRなど）と、送り出し側のケーブルの端（三角の印）は、つなぎ元のキュービクルの中にあるので、つなぎ元の枠に含める
+  // （送り出しの線そのものは、枠の外へ出る線なので、含めない）
+  const boxed: { sym: PlacedSymbol; from: number }[] = [];
   for (const sym of symbols) {
     const m = /^a(\d+):/.exec(sym.id);
     if (!m || !/sendout-/.test(sym.role)) continue;
-    const dest = Number(m[1]) - 1;
-    const lk = parts.find((p) => p.n === dest)?.link?.link;
-    const pi = lk ? parts.findIndex((p) => p.n === lk.from) : -1;
+    const lk = parts.find((p) => p.n === Number(m[1]) - 1)?.link?.link;
+    if (lk) boxed.push({ sym, from: lk.from });
+  }
+  for (const h of sendHeads) boxed.push({ sym: h.sym, from: h.from });
+  for (const { sym, from } of boxed) {
+    const pi = parts.findIndex((p) => p.n === from);
     const box = pi >= 0 ? areaBoxes[boxIdxOfPart[pi]!] : undefined;
     if (!box) continue;
     const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);

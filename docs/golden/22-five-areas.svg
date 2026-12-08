@@ -8,20 +8,15 @@
   <text x="1488" y="1045" font-size="9" text-anchor="end" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="#000">株式会社フジエレックス</text>
   <g transform="translate(119.62 317.97) scale(0.4334)">
     <g stroke="#000" fill="none" stroke-linecap="round" stroke-linejoin="round" color="#000">
-    <rect x="-216" y="328" width="466.2" height="707" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
+    <rect x="-216" y="328" width="930.2" height="707" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <rect x="886.2" y="328" width="466.2" height="483" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <rect x="1492.4" y="328" width="466.2" height="483" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <rect x="2098.6" y="328" width="466.2" height="483" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <rect x="2704.8" y="328" width="466.2" height="483" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
-    <path d="M -200 328 L 234.2 328 M -200 328 L -200 354 M 234.2 328 L 234.2 354" fill="none" stroke-width="1" />
     <text x="-200" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
-    <path d="M 902.2 328 L 1336.4 328 M 902.2 328 L 902.2 354 M 1336.4 328 L 1336.4 354" fill="none" stroke-width="1" />
     <text x="902.2" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
-    <path d="M 1508.4 328 L 1942.6000000000001 328 M 1508.4 328 L 1508.4 354 M 1942.6000000000001 328 L 1942.6000000000001 354" fill="none" stroke-width="1" />
     <text x="1508.4" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
-    <path d="M 2114.6000000000004 328 L 2548.8 328 M 2114.6000000000004 328 L 2114.6000000000004 354 M 2548.8 328 L 2548.8 354" fill="none" stroke-width="1" />
     <text x="2114.6000000000004" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
-    <path d="M 2720.8 328 L 3155 328 M 2720.8 328 L 2720.8 354 M 3155 328 L 3155 354" fill="none" stroke-width="1" />
     <text x="2720.8" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
     <line x1="0" y1="48" x2="0" y2="64" stroke-width="1" />
     <line x1="0" y1="108" x2="0" y2="124" stroke-width="1" />
