@@ -15,7 +15,7 @@
 | アプリのフォルダ | デスクトップの **`zumen`**（`test-mac.command` が見えるところ） |
 | APIキー | **`~/zumen-data/.env`**（ホームフォルダの `zumen-data`。アプリのフォルダの**外**） |
 | 案件のデータ | **`~/zumen-data/`**（アプリのフォルダの**外**。ZIP を入れ替えても、消えない） |
-| 記録（ログ） | そのフォルダの **`~/zumen-data/server.log`**（自動起動のとき）。想定外のエラーだけを集めた記録は **`data/error.log`**（いつ・どの操作で・どんなエラーかが残る） |
+| 記録（ログ） | そのフォルダの **`~/zumen-data/server.log`**（自動起動のとき）。想定外のエラーだけを集めた記録は **`~/zumen-data/error.log`**（いつ・どの操作で・どんなエラーかが残る） |
 | 控え（バックアップ） | `.env` の `BACKUP_DIR` に書いた場所 |
 | 手順書（全文） | そのフォルダの `docs/server-setup.md` |
 | 置き場所（GitHub） | <https://github.com/takayukiokushin/zumen> |
@@ -178,12 +178,24 @@ cd ~/Desktop/zumen   # アプリのフォルダへ
 
 ### 控えから案件を戻す
 
-**`zumen.db` だけを上書きしても戻らない**（`data/` にある `zumen.db-wal`・`zumen.db-shm` が残るため）。
-次の手順で、`data/` を**まるごと入れ替える**。
+案件のデータは、**`~/zumen-data`**（ホームフォルダの `zumen-data`）にある。アプリのフォルダの中の `data` ではない。
+**`zumen.db` だけを上書きしても戻らない**（`~/zumen-data` にある `zumen.db-wal`・`zumen.db-shm` が残るため）。
+次の手順で、`~/zumen-data` を**まるごと入れ替える**。**手順2〜3は、同じ黒い画面で続けて行う。**
 
 1. サーバーを止める（自動起動のときは `launchctl unload ~/Library/LaunchAgents/jp.co.fuji-elex.zumen.plist`）
-2. `cd ~/Desktop/zumen` のあと、`mv data "data.戻す前-$(date +%Y%m%d-%H%M%S)"`（**捨てずに脇へ避ける**）
-3. `mkdir data` のあと、控えの日付フォルダから `zumen.db` と `files` を `data/` へコピーする
+2. 次の2行で、いまの `~/zumen-data` を**捨てずに脇へ避ける**：
+   ```sh
+   ASIDE="$HOME/zumen-data.戻す前-$(date +%Y%m%d-%H%M%S)"
+   mv ~/zumen-data "$ASIDE"
+   ```
+3. 次の4行で、控えの日付フォルダから、新しい `~/zumen-data` を作る（`控えの場所/日付フォルダ` は、`.env` の `BACKUP_DIR` に書いた場所の中の、戻したい日のフォルダ）：
+   ```sh
+   mkdir ~/zumen-data
+   cp "控えの場所/日付フォルダ/zumen.db" ~/zumen-data/
+   cp "$ASIDE/.env" ~/zumen-data/
+   [ -d "$ASIDE/files" ] && cp -R "$ASIDE/files" ~/zumen-data/files
+   ```
+   （3行目は APIキーなどの `.env` を、4行目は写真・PDF があれば、脇へ避けた側から戻す。**控えには、`.env` も写真・PDF も入っていない。**）
 4. サーバーを動かす（`launchctl load -w ~/Library/LaunchAgents/jp.co.fuji-elex.zumen.plist`）
 5. ブラウザで案件の一覧を見て、戻ったか確かめる
 

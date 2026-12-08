@@ -53,7 +53,7 @@ done)"
 [ -n "$SRC" ] || die "戻せる「更新前の版」が見つかりません。
 
     アプリ本体も控えるようになる前の更新では、本体の控えがありません。
-    その場合は、GitHub の ZIP から、前の版を手で入れ替えてください（手順書「手で入れ替えるとき」）。
+    その場合は、元の版には戻せません。画面に出ている言葉を控えて、Claude Code に見せてください（手順書 docs/first-aid.md の 2-A）。
     案件のデータは、何も変えていません。"
 NOW_VER="$(version_of "$DIR/package.json")"
 OLD_VER="$(version_of "$SRC/app/package.json")"
