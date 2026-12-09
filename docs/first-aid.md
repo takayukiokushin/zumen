@@ -112,7 +112,7 @@ claude
    確認は `pnpm --filter @zumen/server apikey`
 6. 同じ .env の一番下の BACKUP_DIR= に、Dropboxなど同期フォルダのパスを書く（先頭の#を消す）
 7. 最初のアカウントを4つ作る（管理者・保安・事務・練習用。IDの決め方は docs/setup-memo.md）。
-   IDとパスワードは私が決める（パスワードは10文字以上。管理用のIDは、ありがちな名前にしない）
+   IDとパスワードは私が決める（パスワードは8文字以上。管理用のIDは、ありがちな名前にしない）
    pnpm --filter @zumen/server user:add 'ID' 管理者 'パスワード' admin
    pnpm --filter @zumen/server user:add 'ID' 保安 'パスワード' member
    pnpm --filter @zumen/server user:add 'ID' 事務 'パスワード' member

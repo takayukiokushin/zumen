@@ -546,7 +546,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const tryPw = (id: string, password: string) =>
       call(kanri, '/api/admin/users', { method: 'POST', body: JSON.stringify({ id, name: '試験', password, role: 'member' }) });
     const weak: [string, string, string][] = [
-      ['9文字', 'Abcd-1234', 'ninemoji1'],
+      ['7文字', 'Abc-123', 'sevenmoji1'],
       ['IDと同じ', 'sameasid01', 'sameasid01'],
       ['IDを含む', 'sameasid01-Xy7', 'sameasid01'],
       ['よくある言葉', 'Password2026', 'weak01'],
@@ -565,6 +565,13 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const good = await tryPw('strong01', 'Mizu-Hikari-4729');
     check('十分なパスワードは受け付ける', good.status === 201, `${good.status}`);
     await call(kanri, '/api/admin/users/strong01', { method: 'DELETE' });
+    // 長さの決まり：8文字以上（7文字は断る。8文字ちょうどは受け付ける）
+    const seven = await tryPw('sevenchr', 'Kx9#mQ2');
+    const sevenMsg = ((await seven.json().catch(() => ({}))) as { error?: string }).error ?? '';
+    check('7文字のパスワードは断り、「8文字」と知らせる', seven.status === 400 && sevenMsg.includes('8文字'), `${seven.status} ${sevenMsg}`);
+    const eight = await tryPw('eightchr', 'Kx9#mQ2$');
+    check('8文字ちょうどのパスワードは、受け付ける', eight.status === 201, `${eight.status}`);
+    await call(kanri, '/api/admin/users/eightchr', { method: 'DELETE' });
     const weakChange = await call(kanri, '/api/admin/users/tester1/password', { method: 'PUT', body: JSON.stringify({ password: 'Password2026' }) });
     check('パスワードの変更でも、弱いものは断る', weakChange.status === 400, `${weakChange.status}`);
   }
