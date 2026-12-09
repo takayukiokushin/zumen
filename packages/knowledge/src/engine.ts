@@ -1546,17 +1546,26 @@ export function linkDeviceChoices(sourceView: Answers): { value: string; label: 
 }
 
 /**
+ * 接続元の選択肢（feedChoices）の材料：そのエリアの、母線から出る並列の機器の並び。
+ * 接続元の答えは、並べ替えに影響するので、いったん外して（どの機器も、母線から出るものとして）数える。
+ * 図面全体を組み立てるので重い（変圧器50台で約70ミリ秒）。どの機器・何台目かに関係なく、同じ答えになる
+ */
+export function feedItemsOf(view: Answers): PlacedItem[] {
+  const clean: Answers = {};
+  for (const [k, v] of Object.entries(view)) if (!/^(tr|cap|gen|motor)From(__\d+)?$/.test(k)) clean[k] = v;
+  return composeChain(withAutoValues(normalizeAnswers(clean)), [...TRANSFORMER, ...EXTRAS]).filter((i) => i.kind === 'parallel' && i.lane !== undefined);
+}
+
+/**
  * 機器（p：tr・cap・gen・motor の、unit 件目＝0始まり）が、接続元として選べる開閉器（自分より前の列の開閉器だけ）。
  * view は、そのエリアの答え（件ごとの答えを含む）。value は「役割:何件目」、label は、画面が言葉に直す符号（feed:機器:何台目:開閉器:位置:何つ目）。
  * 選べるものが無ければ、空。
  */
-export function feedChoices(view: Answers, p: string, unit: number): { value: string; label: string }[] {
+export function feedChoices(view: Answers, p: string, unit: number, given?: PlacedItem[]): { value: string; label: string }[] {
   const devRole = FEED_DEVICE_ROLE[p];
   if (!devRole) return [];
-  // 接続元の答えは、並べ替えに影響するので、いったん外して（どの機器も、母線から出るものとして）数える
-  const clean: Answers = {};
-  for (const [k, v] of Object.entries(view)) if (!/^(tr|cap|gen|motor)From(__\d+)?$/.test(k)) clean[k] = v;
-  const items = composeChain(withAutoValues(normalizeAnswers(clean)), [...TRANSFORMER, ...EXTRAS]).filter((i) => i.kind === 'parallel' && i.lane !== undefined);
+  // given：feedItemsOf(view) の結果。入力画面は、台ごとに、この関数を何度も呼ぶ。材料（図面全体の並び）は、どの台でも同じなので、1回だけ作って渡す
+  const items = given ?? feedItemsOf(view);
   const me = items.find((i) => i.role === devRole && (i.unit ?? 0) === unit);
   if (!me) return [];
   const out: { value: string; label: string; lane: number; row: number }[] = [];

@@ -1,8 +1,8 @@
 import type { Answers } from './condition.ts';
 import { evaluate } from './condition.ts';
 import { countOf, maxCountOf } from './counts.ts';
-import { DUAL_INLET_GROUP_IDS, areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions } from './engine.ts';
-import type { AskOptions } from './engine.ts';
+import { DUAL_INLET_GROUP_IDS, areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, feedItemsOf, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions } from './engine.ts';
+import type { AskOptions, PlacedItem } from './engine.ts';
 import { QUESTIONS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
 
@@ -38,6 +38,20 @@ export interface RowsContext {
   /** エリアごとの、いま聞く質問 */
   visibleByArea: Question[][];
   resolvedByAi: ReadonlySet<string>;
+}
+
+/**
+ * 接続元の選択肢の材料（feedItemsOf）を、エリアごとに、1回だけ作って使い回す。
+ * 入力画面は、「何台目か」ごとに接続元の選択肢を作る。材料は台数に関係なく同じなので、台ごとに作り直すと、台数の2乗で遅くなる
+ * （変圧器50台で約15秒かかっていた）。使い回すのは、同じ RowsContext（＝同じ答えの組）の中だけ
+ */
+const feedItemsCache = new WeakMap<RowsContext, Map<number, PlacedItem[]>>();
+function feedItemsFor(ctx: RowsContext, area: number): PlacedItem[] {
+  let byArea = feedItemsCache.get(ctx);
+  if (!byArea) feedItemsCache.set(ctx, (byArea = new Map()));
+  let items = byArea.get(area);
+  if (!items) byArea.set(area, (items = feedItemsOf(ctx.views[area]!)));
+  return items;
 }
 
 export function rowsContext(effective: Answers, resolvedByAi: ReadonlySet<string> = new Set()): RowsContext {
@@ -96,7 +110,7 @@ export function sectionRows(ctx: RowsContext, group: QuestionGroup, area: number
       // （台ごとに、同じ質問が、同じ順番で、そろって並ぶ。1台目だけ、質問が1つ少ない、ということが無いように。第21弾 項目7）
       const fm = /^(tr|cap|gen|motor)From$/.exec(q.id);
       if (fm) {
-        const choices = feedChoices(view, fm[1]!, i);
+        const choices = feedChoices(view, fm[1]!, i, feedItemsFor(ctx, area));
         return [{ key: keyOf(q.id, i), question: { ...q, options: [...(q.options ?? []), ...choices] }, unit: i, area }];
       }
       // 送り出しの分岐元（ほかの機器の開閉器の二次側）：選択肢は、送り出す側のエリアに入力した、すべての機器の開閉器から作る（第18弾 F-③）

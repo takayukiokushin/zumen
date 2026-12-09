@@ -11,7 +11,7 @@ import { fromLayout } from '../apps/web/src/editor/doc.ts';
 import { chooseSheet, inspectDrawing, tidyDrawing } from '../apps/web/src/editor/inspect.ts';
 import { GOLDEN_CASES } from './golden/cases.ts';
 import { spreadUnits } from './check-drawing/common.ts';
-import { buildComposition } from '../packages/knowledge/src/index.ts';
+import { allInputRows, buildComposition, effectiveAnswers, feedChoices, rowsContext } from '../packages/knowledge/src/index.ts';
 import { layout } from '../packages/layout/src/index.ts';
 
 let failed = 0;
@@ -70,6 +70,43 @@ for (const n of [20, 50, 100] as const) {
 const ratio = buildTimes[100]! / Math.max(1, buildTimes[50]!);
 if (ratio > 3.2) fail(`台数が50→100（2倍）で、組み立ての時間が ${ratio.toFixed(1)} 倍（3.2倍を超えた）になっています（台数の2乗で増えている疑い）`);
 else console.log(`  台数が2倍（50→100）のとき、組み立ての時間は ${ratio.toFixed(1)} 倍（2倍に近いほど、台数に比例している）`);
+
+// 入力画面の行（質問と選択肢）の組み立て：変圧器・コンデンサの台数が多いとき、台数の2乗で遅くなる作りに戻っていないか。
+// 以前は、「何台目か」ごとに、接続元の選択肢の材料（図面全体の並び）を作り直していた（50台で約7.5秒。ブラウザでは約15秒）。
+// 1文字入れるたびに、この組み立てをやり直すので、ここが遅いと、入力欄が固まったように見える（最終デバッグ 速1）
+console.log('■ 入力画面の行の組み立て（「設備を入力」の画面。1文字ごとにやり直す部分）');
+const ROWS_LIMIT = { 20: 300, 50: 800, 100: 1500 } as const;
+const rowTimes: Record<number, number> = {};
+for (const n of [20, 50, 100] as const) {
+  const eff = effectiveAnswers(spreadUnits(bigAnswers(n) as never));
+  const t = best(3, () => {
+    allInputRows(rowsContext(eff));
+  });
+  rowTimes[n] = t;
+  const line = `台数${String(n).padStart(3)}：全部の行の組み立て ${t.toFixed(0)}ms（上限 ${ROWS_LIMIT[n]}）`;
+  if (t > ROWS_LIMIT[n]) fail(`時間が上限を超えました：${line}`);
+  else console.log(`  ${line}`);
+}
+const rowRatio = rowTimes[100]! / Math.max(1, rowTimes[50]!);
+if (rowRatio > 3.2) fail(`台数が50→100（2倍）で、行の組み立ての時間が ${rowRatio.toFixed(1)} 倍（3.2倍を超えた）になっています（台数の2乗で増えている疑い）`);
+else console.log(`  台数が2倍（50→100）のとき、行の組み立ての時間は ${rowRatio.toFixed(1)} 倍`);
+// 使い回した材料で作った選択肢が、1件ずつ作り直した選択肢（使い回さない）と、同じか
+{
+  const eff = effectiveAnswers(spreadUnits({ ...bigAnswers(12), trFrom__2: 'tr-vcs:0', trFrom__5: 'tr-vcs:0', capFrom__3: 'tr-vcs:1' } as never));
+  const ctx = rowsContext(eff);
+  let checked = 0;
+  for (const r of allInputRows(ctx)) {
+    const m = /^(tr|cap|gen|motor)From$/.exec(r.question.id);
+    if (!m) continue;
+    const base = (r.question.options ?? []).length;
+    const fresh = feedChoices(ctx.views[r.area]!, m[1]!, r.unit);
+    const got = (r.question.options ?? []).slice(base - fresh.length);
+    if (JSON.stringify(got) !== JSON.stringify(fresh)) fail(`接続元の選択肢が、使い回さずに作ったものと違います（${r.key}）`);
+    checked++;
+  }
+  if (checked === 0) fail('接続元の選択肢の確認で、対象の行が1つも見つかりませんでした');
+  else console.log(`  接続元の選択肢（${checked}行）は、使い回さずに作ったものと同じ`);
+}
 
 if (failed) {
   console.error(`\n速さの確認で ${failed} 件の問題があります。`);
