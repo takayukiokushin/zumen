@@ -89,7 +89,7 @@ Node.js は **22 系（22.13 以上）** を使う（TypeScriptの型ストリ�
 
 `.env.example` を参考に `ANTHROPIC_API_KEY` を設定してサーバーを起動する
 （キーはサーバーにだけ置き、端末には配らない）。案件・回答・図面・現地写真は
-すべてサーバー側の SQLite（`data/zumen.db`）と `data/files/` に保管される。
+すべてサーバー側の SQLite（`~/zumen-data/zumen.db`）と `~/zumen-data/files/` に保管される（アプリのフォルダの外。環境変数 `DATA_DIR` で変えられる）。
 
 利用者はサーバー側で登録する。
 

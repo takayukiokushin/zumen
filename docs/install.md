@@ -67,24 +67,25 @@ cd zumen
 `.env.example` をコピーして `.env` という名前にし、キーを書く。**置き場所は、ホームフォルダの `zumen-data` フォルダの中**（`~/zumen-data/.env`。アプリのフォルダの外。以前の置き場所（アプリのフォルダ直下）の `.env` も、読み込まれ、自動で引き継がれる）。
 
 ```sh
-cp .env.example .env
+mkdir -p ~/zumen-data && ( [ -f ~/zumen-data/.env ] || cp .env.example ~/zumen-data/.env )
 ```
 
-`.env` をメモ帳などで開いて、`ANTHROPIC_API_KEY=sk-ant-...` の部分を実際のキーに書き換える。
+`~/zumen-data/.env` をメモ帳などで開いて、`ANTHROPIC_API_KEY=sk-ant-...` の部分を実際のキーに書き換える。
 
 **macOSで `.env` を作るとき**は、Finderでは点で始まる名前を付けられないので、
 ターミナルで作るのが早い。
 
 ```sh
-cp .env.example .env
-open -e .env          # テキストエディットで開く
+mkdir -p ~/zumen-data && ( [ -f ~/zumen-data/.env ] || cp .env.example ~/zumen-data/.env )
+open -e ~/zumen-data/.env          # テキストエディットで開く
 ```
 
 （Finderで見たいときは `⌘ + Shift + .` で隠しファイルの表示を切り替えられる）
 
 **Windowsで `.env` を作るとき**は、メモ帳が勝手に `.env.txt` にしてしまうので注意する。
+置き場所は、ユーザーのフォルダ（`C:\Users\ユーザー名`）の中の `zumen-data` フォルダ。無ければ、先に作る。
 
-1. `.env.example` を右クリック →「コピー」→ 同じ場所に「貼り付け」
+1. `.env.example` を右クリック →「コピー」→ `zumen-data` フォルダの中に「貼り付け」
 2. できた `.env.example - コピー` を右クリック →「名前の変更」で `.env` にする
    （「拡張子を変更すると…」と聞かれたら「はい」）
 3. `.env` を右クリック →「プログラムから開く」→「メモ帳」で開いて書き換える
@@ -203,7 +204,7 @@ pnpm selftest
 
 ### バックアップ（ドロップボックスなどに自動で控えを取る）
 
-案件・図面・写真はすべて、サーバー役のパソコンの `data/` フォルダに入っている。
+案件・図面・写真はすべて、サーバー役のパソコンの `zumen-data` フォルダ（ホームフォルダの中。`~/zumen-data`）に入っている。
 **このパソコンが壊れると全部なくなる**ので、控えを取っておく。
 
 `.env` に**保存先を1行書いておくだけ**でよい。
@@ -237,7 +238,7 @@ pnpm --filter @zumen/server backup "/Users/ユーザー名/Dropbox/単線結線�
 戻すときの手順は、`docs/server-setup.md` の「控えから戻す（復元）」を見る
 （`zumen.db` だけを上書きしても戻らないので、その手順どおりに行う）。
 
-> **注意：`data/` フォルダそのものをドロップボックスの中に置くのはやめる。**
+> **注意：`~/zumen-data` フォルダそのものをドロップボックスの中に置くのはやめる。**
 > 書き込んでいる最中に同期がかかると、データが壊れることがある。
 > 上のやり方（控えだけをドロップボックスに置く）なら安全。
 
