@@ -166,6 +166,13 @@ export function withAutoValues(given: Answers): Answers {
 function autoFillView(answers: Answers): Answers {
   let out = answers;
   const blank = isBlankStart(answers);
+  // 「何件目かの答え」（viewAt）は、初期値を決める質問ごと・件ごとに、毎回作り直すと、変圧器100台で約1,500回になる（重い）。
+  // 同じ件のあいだは使い回し、初期値を足したときだけ、使い回しているものにも、同じ値を足す（作り直したときと、同じ中身になる）：
+  //   ・件ごとの質問（PER_UNIT_QUESTION_IDS）：その件の答えとして、足した値が見える → その件の分だけ、足す
+  //   ・それ以外（件数・共通の質問など）：ほかの件の見え方も変わりうる → 使い回しを、全部やめる
+  const views = new Map<number, Answers>();
+  // viewAt に渡す、「件ごとの答えを除いた回答」。初期値を足すたびに、足した分だけ、同じように直す
+  const base = withoutUnitKeys(out);
   for (const q of QUESTIONS) {
     if (!q.autoValue) continue;
     const group = QUESTION_GROUPS.find((g) => g.id === q.group);
@@ -173,12 +180,16 @@ function autoFillView(answers: Answers): Answers {
     for (let i = 0; i < units; i++) {
       const key = indexedKey(q.id, i);
       if (out[key] !== undefined) continue;
-      const view = viewAt(out, i);
+      let view = views.get(i);
+      if (!view) views.set(i, (view = viewAt(out, i, base)));
       // 白紙で始めた案件は、条件の無い初期値は使わない。afterAnswered があるものは、その質問に答えたあとだけ
       const rule = q.autoValue.find((r) => (!blank || r.when !== undefined) && (!blank || !r.afterAnswered || !(view[r.afterAnswered] === undefined || view[r.afterAnswered] === null || view[r.afterAnswered] === '')) && evaluate(r.when, view));
       if (rule) {
         if (out === answers) out = { ...answers };
         out[key] = rule.value;
+        if (i === 0) base[key] = rule.value; // 1件目・件ごとでない質問のキーは、件ごとのキー（__2 など）ではないので、base にも入る
+        if (PER_UNIT_QUESTION_IDS.has(q.id)) view[q.id] = rule.value;
+        else views.clear();
       }
     }
   }
@@ -1056,10 +1067,18 @@ export const PER_UNIT_QUESTION_IDS: ReadonlySet<string> = (() => {
 /** 2件目以降の、件ごとの答えのキー（trCapacity__2 など。エリアごとの a2:trCapacity__2 も含む） */
 const UNIT_KEY = /__\d+$/;
 
-/** 件ごとの答え（2件目以降）を除いた回答 */
-function withoutUnitKeys(answers: Answers): Answers {
+/**
+ * 件ごとの答え（2件目以降）を除いた回答。新しい（コピーした）オブジェクトを返す。
+ * 入力画面は、台ごと・グループごとに、これを何千回も呼ぶ（変圧器100台で、1回の描き直しに約1,700回）。
+ * キーの終わりが数字のものだけ、正規表現で調べる（ほとんどのキーは、英字で終わるので、調べずに通せる）
+ */
+export function withoutUnitKeys(answers: Answers): Answers {
   const out: Answers = {};
-  for (const key in answers) if (!UNIT_KEY.test(key)) out[key] = answers[key];
+  for (const key in answers) {
+    const last = key.charCodeAt(key.length - 1);
+    if (last >= 48 && last <= 57 && UNIT_KEY.test(key)) continue;
+    out[key] = answers[key];
+  }
   return out;
 }
 
@@ -1071,18 +1090,25 @@ function withoutUnitKeys(answers: Answers): Answers {
  * 「1台目が単相だから2台目も単相」と勝手に決めてしまうため、件ごとに独立させた。
  * 空欄のままなら、その質問は未回答として扱う（必須なら画面に「未入力あり」が出る）。
  */
-export function viewAt(answers: Answers, index: number): Answers {
+export function viewAt(answers: Answers, index: number, base?: Answers): Answers {
   // 何件目か（1始まり）は unitNo に入れる（1個目はOCR、2個目はUVR、のように、件ごとの初期値の条件に使う）
   // 件ごとの答え（trCapacity__3 など）は、この件の分だけを、下で取り出す。ほかの件の分まで写すと、台数が増えるほど、
   // 1件ごとに写す量が増えて、全体の時間が台数の2乗で増える（変圧器100台で、組み立てに0.2秒かかっていた）
-  if (index === 0) return { ...withoutUnitKeys(answers), unitNo: 1 };
-  const out: Answers = { ...withoutUnitKeys(answers), unitNo: index + 1 };
+  // base：withoutUnitKeys(answers) と同じ中身（件ごとの答えを除いた回答）を、呼ぶ側が、すでに作ってあるとき。
+  // 同じ回答から、何件ぶんも作るとき（変圧器100台なら100回）、毎回、約1,100個の答えを選り分けるのをやめて、作ってあるものをコピーするだけにする。
+  // base を渡すのは、answers が、base を作ったあとで、変わっていないとき（変えたときは、呼ぶ側が、base にも同じ変更をする）
+  const out = base ? { ...base } : withoutUnitKeys(answers);
+  out.unitNo = index + 1;
+  if (index === 0) return out;
+  // 件ごとの質問は約240個ある。キーの組み立て（indexedKey と同じ：id + '__' + 何件目か）と、白紙で始めたかの判断は、ループの外で1回だけにする
+  const suffix = `__${index + 1}`;
+  const blankStart = isBlankStart(answers);
   for (const id of PER_UNIT_QUESTION_IDS) {
-    const v = answers[indexedKey(id, index)];
+    const v = answers[id + suffix];
     if (v !== undefined) out[id] = v;
     // まだ答えていない質問は、1件目の答えは引き継がず、質問の既定値で見る（画面にも、既定値が出ているため。
     // 既定値が無ければ、未回答）。既定値を見ないと、画面に「200A」「T」「40kA」と出ているのに、2件目以降の図面に出なかった
-    else if (!isBlankStart(answers) && QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
+    else if (!blankStart && QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
     else delete out[id];
   }
   return out;
@@ -1772,6 +1798,15 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
   // 高圧母線から並列にぶら下がるものは、1台ぶんで1列になる。
   // 変圧器→高圧進相設備の順に、列を左から詰めていく
   let parallelLane = 0;
+  // 「何件目かの答え」と、その補助の値は、機器の種類（run）が違っても、同じ件なら同じ。件ごとに1回だけ作って使い回す
+  // （変圧器100台で、機器の種類ごとに100回ずつ作り直していた。中身は、読むだけで、書き換えない）
+  const unitBase = withoutUnitKeys(rawAnswers);
+  const unitAnswers = new Map<number, Answers>();
+  const answersOfUnit = (i: number): Answers => {
+    let u = unitAnswers.get(i);
+    if (!u) unitAnswers.set(i, (u = withDerived(viewAt(rawAnswers, i, unitBase))));
+    return u;
+  };
 
   for (const run of runs) {
     const countKey = run[0]!.repeatCountKey;
@@ -1781,7 +1816,7 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
     if (isParallel) parallelLane += count;
     for (let i = 0; i < count; i++) {
       // 2件目以降は、そのぶんの回答で文字と入力値を組み立てる
-      let a = countKey && i > 0 ? withDerived(viewAt(rawAnswers, i)) : answers;
+      let a = countKey && i > 0 ? answersOfUnit(i) : answers;
       if (countKey === 'transformerCount' && currents.tr.length > 0) a = { ...a, trCurrentLine: currents.tr[i] ?? '' };
       else if (countKey === 'motorCount' && currents.motor.length > 0) a = { ...a, motorCurrentLine: currents.motor[i] ?? '' };
       for (const p of run) {

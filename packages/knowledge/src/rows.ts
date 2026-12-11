@@ -1,7 +1,7 @@
 import type { Answers } from './condition.ts';
 import { evaluate } from './condition.ts';
 import { countOf, maxCountOf } from './counts.ts';
-import { DUAL_INLET_GROUP_IDS, areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, feedItemsOf, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions } from './engine.ts';
+import { DUAL_INLET_GROUP_IDS, areaCountOf, areaKey, areaView, effectiveAnswers, feedChoices, feedItemsOf, indexedKey, linkDeviceChoices, linkFromOf, viewAt, visibleQuestions, withoutUnitKeys } from './engine.ts';
 import type { AskOptions, PlacedItem } from './engine.ts';
 import { QUESTIONS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
@@ -54,6 +54,36 @@ function feedItemsFor(ctx: RowsContext, area: number): PlacedItem[] {
   return items;
 }
 
+/**
+ * n 件目の答えで、いま聞く質問（visibleQuestions(viewAt(view, n))）を、エリアと件ごとに、1回だけ作って使い回す。
+ * 同じ件の質問は、グループ（変圧器・コンデンサ・PC…）が違っても、同じ答えから作るので、グループごとに作り直すと、
+ * 変圧器100台で、1回の描き直しに約800回、同じ計算を繰り返していた。使い回すのは、同じ RowsContext（＝同じ答えの組）の中だけ
+ */
+const unitVisibleCache = new WeakMap<RowsContext, Map<string, Question[]>>();
+/** n 件目の答え（viewAt）を、エリアと件ごとに、1回だけ作って使い回す。「件ごとの答えを除いた回答」も、エリアごとに1回だけ作る */
+const unitViewCache = new WeakMap<RowsContext, { bases: Map<number, Answers>; views: Map<string, Answers> }>();
+export function unitViewOf(ctx: RowsContext, area: number, unit: number): Answers {
+  let c = unitViewCache.get(ctx);
+  if (!c) unitViewCache.set(ctx, (c = { bases: new Map(), views: new Map() }));
+  const key = `${area}:${unit}`;
+  let v = c.views.get(key);
+  if (!v) {
+    const view = ctx.views[area]!;
+    let base = c.bases.get(area);
+    if (!base) c.bases.set(area, (base = withoutUnitKeys(view)));
+    c.views.set(key, (v = viewAt(view, unit, base)));
+  }
+  return v;
+}
+function unitVisibleQuestions(ctx: RowsContext, area: number, unit: number): Question[] {
+  let byKey = unitVisibleCache.get(ctx);
+  if (!byKey) unitVisibleCache.set(ctx, (byKey = new Map()));
+  const key = `${area}:${unit}`;
+  let qs = byKey.get(key);
+  if (!qs) byKey.set(key, (qs = visibleQuestions(unitViewOf(ctx, area, unit), { resolvedByAi: ctx.resolvedByAi })));
+  return qs;
+}
+
 export function rowsContext(effective: Answers, resolvedByAi: ReadonlySet<string> = new Set()): RowsContext {
   const areas = areaCountOf(effective);
   const views = Array.from({ length: areas }, (_, n) => areaView(effective, n));
@@ -103,7 +133,7 @@ export function sectionRows(ctx: RowsContext, group: QuestionGroup, area: number
     const unitQuestions =
       i === 0
         ? repeated
-        : visibleQuestions(viewAt(view, i), { resolvedByAi: ctx.resolvedByAi }).filter((q) => q.group === group.id && q.id !== countKey && !q.shared);
+        : unitVisibleQuestions(ctx, area, i).filter((q) => q.group === group.id && q.id !== countKey && !q.shared);
     const rows: InputRow[] = unitQuestions.flatMap((q): InputRow[] => {
       // 接続元（ほかの機器の開閉器の二次側から分かれるか）：選択肢は、入力の内容から作る（第18弾 F-②）。
       // 選べる開閉器が1つも無いとき（1台目など）も、「母線から」だけの質問として、必ず出す
@@ -220,7 +250,7 @@ export function requiredFields(rawAnswers: Answers, opts: AskOptions = {}): Requ
       label: `${prefix}${r.question.label}`,
       ...(areaNo ? { areaNo } : {}),
       ...(unitNo ? { unitNo, unitName } : {}),
-      context: viewAt(ctx.views[r.area]!, r.unit),
+      context: unitViewOf(ctx, r.area, r.unit),
       answered: !isUnanswered(effective[r.key]),
     });
   }

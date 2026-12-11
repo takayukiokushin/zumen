@@ -11,7 +11,7 @@ import { fromLayout } from '../apps/web/src/editor/doc.ts';
 import { chooseSheet, inspectDrawing, tidyDrawing } from '../apps/web/src/editor/inspect.ts';
 import { GOLDEN_CASES } from './golden/cases.ts';
 import { spreadUnits } from './check-drawing/common.ts';
-import { allInputRows, buildComposition, effectiveAnswers, feedChoices, rowsContext } from '../packages/knowledge/src/index.ts';
+import { allInputRows, buildComposition, effectiveAnswers, feedChoices, requiredFields, rowsContext } from '../packages/knowledge/src/index.ts';
 import { layout } from '../packages/layout/src/index.ts';
 
 let failed = 0;
@@ -75,7 +75,9 @@ else console.log(`  台数が2倍（50→100）のとき、組み立ての時間
 // 以前は、「何台目か」ごとに、接続元の選択肢の材料（図面全体の並び）を作り直していた（50台で約7.5秒。ブラウザでは約15秒）。
 // 1文字入れるたびに、この組み立てをやり直すので、ここが遅いと、入力欄が固まったように見える（最終デバッグ 速1）
 console.log('■ 入力画面の行の組み立て（「設備を入力」の画面。1文字ごとにやり直す部分）');
-const ROWS_LIMIT = { 20: 300, 50: 800, 100: 1500 } as const;
+const ROWS_LIMIT = { 20: 200, 50: 600, 100: 1200 } as const;
+// 「未入力の必須項目の数」も、1文字ごとに、画面の上の帯などのために数え直す（全部の行を、もう一度作る）
+const REQ_LIMIT = { 20: 300, 50: 800, 100: 1600 } as const;
 const rowTimes: Record<number, number> = {};
 for (const n of [20, 50, 100] as const) {
   const eff = effectiveAnswers(spreadUnits(bigAnswers(n) as never));
@@ -83,8 +85,12 @@ for (const n of [20, 50, 100] as const) {
     allInputRows(rowsContext(eff));
   });
   rowTimes[n] = t;
-  const line = `台数${String(n).padStart(3)}：全部の行の組み立て ${t.toFixed(0)}ms（上限 ${ROWS_LIMIT[n]}）`;
-  if (t > ROWS_LIMIT[n]) fail(`時間が上限を超えました：${line}`);
+  const raw = spreadUnits(bigAnswers(n) as never);
+  const tReq = best(3, () => {
+    requiredFields(raw);
+  });
+  const line = `台数${String(n).padStart(3)}：全部の行の組み立て ${t.toFixed(0)}ms（上限 ${ROWS_LIMIT[n]}）／未入力の数え直し ${tReq.toFixed(0)}ms（上限 ${REQ_LIMIT[n]}）`;
+  if (t > ROWS_LIMIT[n] || tReq > REQ_LIMIT[n]) fail(`時間が上限を超えました：${line}`);
   else console.log(`  ${line}`);
 }
 const rowRatio = rowTimes[100]! / Math.max(1, rowTimes[50]!);
