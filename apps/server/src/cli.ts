@@ -1,6 +1,6 @@
 // 何よりも先に .env を読み込む
 import './env.ts';
-import { createUser, listUsers, ROLE_LABEL, ROLES, setPassword } from './auth.ts';
+import { checkNewId, createUser, listUsers, ROLE_LABEL, ROLES, setPassword } from './auth.ts';
 import { removeUser } from './user-removal.ts';
 import type { Role } from './auth.ts';
 import { backup, sourceDir } from './backup.ts';
@@ -30,6 +30,8 @@ try {
         throw new Error('使い方: add <ID> <名前> <パスワード> [種類: admin / member / sandbox]');
       }
       {
+        const badId = checkNewId(id);
+        if (badId) throw new Error(badId);
         const weak = checkPassword(password, id);
         if (weak) throw new Error(weak);
       }

@@ -333,7 +333,7 @@ export const ko: Dict = {
   'msg.413': '보내려는 데이터가 너무 큽니다. 사진을 보낸 경우에는 장수를 줄여서 다시 시도하세요.',
   'msg.generic': '통신에 실패했습니다. 다시 시도하세요.',
   'msg.saveRetry': '연결된 뒤에 “저장”을 다시 누르세요.',
-  'srv.idFormat': 'ID는 반각 영문자·숫자와 . _ - @ 만 사용하여 2~64자로 입력하세요.',
+  'srv.idFormat': 'ID는 반각 영문자·숫자와 . _ - @ 만 사용하여 2~25자로 입력하세요.',
   'srv.nameRequired': '이름을 입력하세요.',
   'srv.roleChoose': '계정 종류를 목록에서 다시 선택하세요.',
   'srv.idInUse': '이미 사용 중인 ID입니다: {id}. 다른 ID로 하세요.',

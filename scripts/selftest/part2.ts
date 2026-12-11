@@ -565,6 +565,16 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const good = await tryPw('strong01', 'Mizu-Hikari-4729');
     check('十分なパスワードは受け付ける', good.status === 201, `${good.status}`);
     await call(kanri, '/api/admin/users/strong01', { method: 'DELETE' });
+    // IDの長さ：新しく作るIDは25文字まで（26文字は断る。25文字ちょうどは受け付ける）
+    const id26 = await tryPw('a'.repeat(26), 'Mizu-Hikari-4729');
+    const id26Msg = ((await id26.json().catch(() => ({}))) as { error?: string }).error ?? '';
+    check('26文字のIDは断り、「25文字」と知らせる', id26.status === 400 && id26Msg.includes('25文字'), `${id26.status} ${id26Msg}`);
+    const id25 = await tryPw('b'.repeat(25), 'Mizu-Hikari-4729');
+    check('25文字ちょうどのIDは、受け付ける', id25.status === 201, `${id25.status}`);
+    await call(kanri, `/api/admin/users/${'b'.repeat(25)}`, { method: 'DELETE' });
+    // ログインの入口：ありえない長さのID（65文字以上）は、失敗の記録に残さず、「ちがう」と返す
+    const longLogin = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: 'z'.repeat(5000), password: 'Whatever-123' }) });
+    check('5000文字のIDでログインしようとしても、「ちがう」と返す（落ちない）', longLogin.status === 401, `${longLogin.status}`);
     // 長さの決まり：8文字以上（7文字は断る。8文字ちょうどは受け付ける）
     const seven = await tryPw('sevenchr', 'Kx9#mQ2');
     const sevenMsg = ((await seven.json().catch(() => ({}))) as { error?: string }).error ?? '';

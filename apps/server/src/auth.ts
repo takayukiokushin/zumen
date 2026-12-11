@@ -43,6 +43,20 @@ const FORGET_MS = 30 * 60_000;
 /** IDごとの失敗の記録。再起動すると消えるが、社内数名の運用ではこれで足りる */
 const fails = new Map<string, { count: number; last: number; until: number }>();
 
+/**
+ * IDの決まり：新しく作るIDは、半角の英数字と . _ - @ で、2〜25文字。
+ * 以前は、64文字まで作れた。すでに登録してあるIDは、これまでどおり使えるように、ログインの入口では、64文字まで受け付ける
+ * （それより長い文字は、IDとして、ありえない。失敗の記録にも残さない。でたらめな長い文字を、何千も送られても、メモリを食わないため）
+ */
+export const MAX_NEW_ID = 25;
+export const MAX_LOGIN_ID = 64;
+const ID_PATTERN = new RegExp(`^[A-Za-z0-9._@-]{2,${MAX_NEW_ID}}$`);
+export const ID_FORMAT_MESSAGE = `IDは半角の英数字と . _ - @ で、2〜${MAX_NEW_ID}文字にしてください。`;
+/** 新しく作るIDとして使えるか。使えなければ、断る理由 */
+export function checkNewId(id: string): string | null {
+  return ID_PATTERN.test(id) ? null : ID_FORMAT_MESSAGE;
+}
+
 /** 存在しないIDでも同じだけ時間をかけるための、形だけのハッシュ */
 const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
 
@@ -176,6 +190,11 @@ export type LoginResult =
   | { ok: false; reason: 'locked'; retryAfterSec: number };
 
 export function login(c: Context, userId: string, password: string): LoginResult {
+  // IDとして、ありえない長さ：失敗の記録には残さず（メモリを食わせない）、同じだけ時間をかけて、「ちがう」と返す
+  if ([...userId].length > MAX_LOGIN_ID) {
+    verifyPassword(password, DUMMY_HASH);
+    return { ok: false, reason: 'bad', remaining: MAX_FAILS };
+  }
   const retryAfterSec = lockedFor(userId);
   if (retryAfterSec > 0) return { ok: false, reason: 'locked', retryAfterSec };
 

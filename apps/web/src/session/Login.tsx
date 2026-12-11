@@ -78,7 +78,7 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
         <input
           id="login-id"
           value={userId}
-          maxLength={MAX_TEXT_LENGTH}
+          maxLength={64}
           autoComplete="username"
           disabled={locked}
           onChange={(e) => setUserId(e.target.value)}

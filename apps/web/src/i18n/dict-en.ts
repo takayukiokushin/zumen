@@ -334,7 +334,7 @@ export const en: Dict = {
   'msg.413': 'The data you tried to send is too large. If you were sending photos, send fewer and try again.',
   'msg.generic': 'The request failed. Please try again.',
   'msg.saveRetry': 'Once you are connected again, press “Save” again.',
-  'srv.idFormat': 'The ID must be 2 to 64 characters long, using only letters, digits and . _ - @ (no full-width characters).',
+  'srv.idFormat': 'The ID must be 2 to 25 characters long, using only letters, digits and . _ - @ (no full-width characters).',
   'srv.nameRequired': 'Please enter a name.',
   'srv.roleChoose': 'Please choose the account type again from the list.',
   'srv.idInUse': 'That ID is already in use: {id}. Please choose a different ID.',

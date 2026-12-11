@@ -335,7 +335,7 @@ export const fr: Dict = {
   'msg.413': 'Les données à envoyer sont trop volumineuses. Si vous envoyez des photos, réduisez leur nombre et réessayez.',
   'msg.generic': 'La communication a échoué. Veuillez réessayer.',
   'msg.saveRetry': 'Une fois la connexion rétablie, cliquez de nouveau sur « Enregistrer ».',
-  'srv.idFormat': 'L’identifiant doit comporter de 2 à 64 caractères : lettres et chiffres sans accents, ainsi que . _ - @.',
+  'srv.idFormat': 'L’identifiant doit comporter de 2 à 25 caractères : lettres et chiffres sans accents, ainsi que . _ - @.',
   'srv.nameRequired': 'Veuillez saisir un nom.',
   'srv.roleChoose': 'Choisissez de nouveau le type de compte dans la liste.',
   'srv.idInUse': 'Cet identifiant est déjà utilisé : {id}. Choisissez-en un autre.',

@@ -331,7 +331,7 @@ export const zh: Dict = {
   'msg.413': '要发送的数据过大。若发送的是照片，请减少张数后重试。',
   'msg.generic': '通信失败。请重试。',
   'msg.saveRetry': '连接恢复后，请再次点击“保存”。',
-  'srv.idFormat': 'ID 请使用半角英文字母、数字和 . _ - @，长度为 2～64 个字符。',
+  'srv.idFormat': 'ID 请使用半角英文字母、数字和 . _ - @，长度为 2～25 个字符。',
   'srv.nameRequired': '请输入姓名。',
   'srv.roleChoose': '请从列表中重新选择账号类型。',
   'srv.idInUse': '该 ID 已被使用：{id}。请换一个 ID。',

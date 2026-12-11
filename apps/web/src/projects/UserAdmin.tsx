@@ -218,7 +218,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
               {t('users.id')}
               <input
                 value={id}
-                maxLength={MAX_TEXT_LENGTH}
+                maxLength={25}
                 onChange={(e) => setId(e.target.value)}
                 placeholder="eigyo"
                 autoComplete="off"

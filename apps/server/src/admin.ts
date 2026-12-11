@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { readBody, text } from './input.ts';
 import {
   adminCount,
+  checkNewId,
   currentTokenKey,
   createUser,
   listUsers,
@@ -24,8 +25,6 @@ export const admin = new Hono<{ Variables: { user: User } }>();
 admin.use('*', requireAdmin);
 
 
-/** IDに使える文字（人に伝えるときに混乱しないよう、記号は控えめに） */
-const ID_PATTERN = /^[A-Za-z0-9._@-]{2,64}$/;
 
 /** サーバーの状態（控え・ディスクの空き・エラーの件数）。見るだけ */
 admin.get('/status', (c) => c.json(serverStatus()));
@@ -49,9 +48,8 @@ admin.post('/users', async (c) => {
   const password = text(body.password);
   const role = (text(body.role) || 'member') as Role;
 
-  if (!ID_PATTERN.test(id)) {
-    return c.json({ error: 'IDは半角の英数字と . _ - @ で、2〜64文字にしてください。' }, 400);
-  }
+  const badId = checkNewId(id);
+  if (badId) return c.json({ error: badId }, 400);
   if (!name) return c.json({ error: '名前を入れてください。' }, 400);
   const weak = checkPassword(password, id);
   if (weak) return c.json({ error: weak }, 400);
