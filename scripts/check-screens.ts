@@ -1422,11 +1422,11 @@ try {
         await page.locator('button', { hasText: /印刷実行/ }).first().click({ timeout: 2000, force: true });
         await sleep(500);
         const dlg = (await page.locator('.modal').first().textContent().catch(() => '')) ?? '';
-        if (!dlg.includes('責任分界点の位置が未設定です') || (await printed()) !== 0) {
+        if (!dlg.includes('責任分界点の位置が、まだ決まっていません') || !dlg.includes('印刷の前に') || (await printed()) !== 0) {
           failed++;
           problems.push('責任分界点（任意配置）：印刷の前に、確認が出ません');
         } else {
-          await page.locator('.modal button', { hasText: /キャンセル|Cancel/ }).first().click({ timeout: 2000, force: true });
+          await page.locator('.modal button', { hasText: /戻って直す/ }).first().click({ timeout: 2000, force: true });
           await sleep(300);
           const afterCancel = await printed();
           await page.locator('button', { hasText: /印刷実行/ }).first().click({ timeout: 2000, force: true });
@@ -1435,7 +1435,7 @@ try {
           await sleep(300);
           if (afterCancel !== 0 || (await printed()) !== 1) {
             failed++;
-            problems.push(`責任分界点（任意配置）：確認の「キャンセル」で止まらない、または「このまま印刷する」で印刷されません（${afterCancel}・${await printed()}）`);
+            problems.push(`責任分界点（任意配置）：確認の「戻って直す」で止まらない、または「このまま印刷する」で印刷されません（${afterCancel}・${await printed()}）`);
           }
         }
       }

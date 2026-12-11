@@ -9,8 +9,10 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/src/index.ts';
 import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
-import { fromLayout } from '../../apps/web/src/editor/doc.ts';
+import { fromLayout, makeWire } from '../../apps/web/src/editor/doc.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
+import { printCheck, hasPrintProblems } from '../../apps/web/src/editor/printCheck.ts';
+import { GOLDEN_CASES } from '../golden/cases.ts';
 import { answersSpread as base, fail } from './common.ts';
 
 console.log('\n■ 送り先を、つなぎ元と同じキュービクルの枠の中に収める（linkMerge）');
@@ -210,4 +212,38 @@ console.log('\n■ 2か所目以降のPASから外箱の線までのケーブル
   if (roleOf(noPas.L, 'area-pas-cable-source')) bad.push('PASが無いエリアに、ケーブルの端が出ています');
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  PAS → ケーブルの端（文字つき）→ 外箱の線 → ケーブルの端・「なし」「PASなし」では出ない・重なりなし OK');
+}
+
+/**
+ * 印刷・PDF化の前の最終点検（printCheck。最終デバッグ 使11・提1）。
+ *   ・問題のない図面（見本）では、確認が出ない（hasPrintProblems=false）
+ *   ・必須の未入力があれば、数が、入力画面の数え方（missingRequiredFields）と同じ
+ *   ・図面に、どこにもつながらない線があれば、図面の点検に出る
+ */
+console.log('\n■ 印刷前の最終点検（printCheck）');
+{
+  const bad: string[] = [];
+  const mkDoc = (a: Answers) => {
+    const e = effectiveAnswers(dropHiddenChoices(a));
+    return fromLayout(layout(buildComposition(e), e));
+  };
+  for (const id of ['33-gc', '37-motor-bus', '39-mid-pole-pas', '40-mid-ugs-as', '41-mid-same-pole']) {
+    const c = GOLDEN_CASES.find((x) => x.id === id);
+    if (!c) { bad.push(`見本 ${id} が見つかりません`); continue; }
+    const r = printCheck(c.answers, mkDoc(c.answers), 'A3', 'landscape');
+    if (hasPrintProblems(r)) bad.push(`見本 ${id} で、確認が出てしまいます（未入力${r.missingCount}・点検${r.issues.length}・注意${r.notices.length}・分界点${r.boundaryUnset}）`);
+  }
+  const sp = printCheck(base, mkDoc(base), 'A3', 'landscape');
+  if (sp.missingCount <= 0 || !hasPrintProblems(sp)) bad.push('必須が未入力の回答で、確認が出ません');
+  if (sp.missingLabels.length === 0) bad.push('未入力の項目名が取れません');
+  const g = GOLDEN_CASES.find((x) => x.id === '33-gc');
+  if (g) {
+    const d = mkDoc(g.answers);
+    const stray = { ...d, items: [...d.items, makeWire(5, 5, 85, 5, undefined as never, undefined as never)] };
+    const r = printCheck(g.answers, stray, 'A3', 'landscape');
+    if (!r.issues.some((i) => i.kind === 'floating')) bad.push('どこにもつながらない線が、図面の点検に出ません');
+    if (!hasPrintProblems(r)) bad.push('図面の点検に問題があるのに、確認が出ません');
+  }
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  見本は確認なし・未入力は数える・つながらない線は点検に出る OK');
 }

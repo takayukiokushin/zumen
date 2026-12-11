@@ -11,6 +11,7 @@ import { useT, useTx } from '../i18n/useT.ts';
 import { buildSheetSvg } from './exportSheet.ts';
 import { UndoIcon, ZoomIcon } from '../icons.tsx';
 import { chooseSheet, issueLabel, nudgeSymbolLabel, settleLabels } from './inspect.ts';
+import { hasPrintProblems, printCheck } from './printCheck.ts';
 import type { HeavyApi } from './useHeavyJob.tsx';
 import type { HeavyKind, HeavyRequest, HeavyResult } from './heavy.ts';
 import type { Issue, IssueKind } from './inspect.ts';
@@ -340,9 +341,30 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   /** レイヤーを切り替える。選んでいた要素や、線を引くモードは、いったんやめる */
   /** 「元の図面が変わっています」を、もう知らせたレイヤー（開くたびに出さないため） */
   const reviewShown = useRef(new Set<string>());
-  /** 印刷する。責任分界点を「図面に任意で配置」にしていて、まだ位置を決めていないときは、先に確認する（第22弾） */
+  /**
+   * 印刷する。その前に、残っている点（未入力の必須項目・図面の点検・入力画面の注意・責任分界点の位置が未設定）を点検して、
+   * 1つでもあれば、まとめて知らせて、確認する（印刷を止めるのではなく、確認だけ。最初に選ばれているのは「戻って直す」）。
+   * 何も無ければ、確認を出さず、そのまま印刷画面を開く（最終デバッグ 使11・提1。以前は、責任分界点の位置が未設定のときだけ確認していた）
+   */
   const printNow = async () => {
-    if (unsetBoundary(doc).length > 0 && !(await ask({ title: t('boundary.printConfirm.title'), message: [t('boundary.printConfirm.msg')], confirmLabel: t('boundary.printConfirm.go') }))) return;
+    const c = printCheck(answers, doc, paper, orientation, titleH);
+    if (hasPrintProblems(c)) {
+      const lines = [t('print.check.intro')];
+      if (c.missingCount > 0) lines.push(t('print.check.missing', { n: c.missingCount, examples: c.missingLabels.slice(0, 3).map((l) => tx(l)).join('、') }));
+      if (c.issues.length > 0) {
+        const counts = new Map<IssueKind, number>();
+        for (const i of c.issues) counts.set(i.kind, (counts.get(i.kind) ?? 0) + 1);
+        const list = [...counts].map(([k, n]) => t('editor.issueCount', { label: issueLabel(k), n })).join(' / ');
+        lines.push(t('print.check.issues', { n: c.issues.length, list }));
+      }
+      if (c.notices.length > 0) {
+        const first = tx(c.notices[0]!);
+        lines.push(t('print.check.notices', { n: c.notices.length, example: first.length > 40 ? `${first.slice(0, 40)}…` : first }));
+      }
+      if (c.boundaryUnset) lines.push(t('print.check.boundary'));
+      lines.push(t('print.check.ask'));
+      if (!(await ask({ title: t('print.check.title'), message: lines, confirmLabel: t('print.check.go'), cancelLabel: t('print.check.back') }))) return;
+    }
     window.print();
   };
   const selectLayer = (id: string | null) => {
