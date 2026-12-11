@@ -399,6 +399,17 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 .projectbar button.need-save { background: var(--accent-soft); border-color: var(--accent); }
 .projectbar .picker { font-weight: 600; }
 .projectbar .caret { margin-left: 6px; color: var(--muted); }
+/* スマホ（実効幅700px以下。使える高さが小さい画面は除く）：保存の状態を、案件の帯の下に、1行で出す。広い画面では出さない（帯の中に出る）。
+   高さは、文字が無いときも、同じ（状態が変わっても、画面が上下に動かないように） */
+.statusrow { display: none; }
+:where(html[data-uw~="700"]:not([data-short="on"])) .statusrow { display: block; flex: 0 0 auto; min-height: 1.7em; line-height: 1.5; padding: 1px calc(10px * var(--text-scale)); background: var(--paper); border-bottom: 1px solid var(--rule); color: var(--muted); font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); }
+.statusrow.saved::before { content: "✓ "; color: var(--ok); font-weight: 700; }
+.statusrow.dirty { color: var(--need); font-weight: 600; }
+.statusrow.dirty::before { content: "● "; }
+.statusrow.bad { color: var(--danger); font-weight: 700; }
+.statusrow.bad::before { content: "⚠ "; }
+.shell > .statusrow { flex: 0 0 auto; }
+
 /* 自動の控えが、続けて失敗しているとき：保存を促す、赤い文字 */
 .projectbar .saved.draft-failing { color: var(--danger); font-weight: 700; }
 .projectbar .saved { color: var(--muted); font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); }

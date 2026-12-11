@@ -60,7 +60,11 @@ export function ProjectBar({
         : savedAt
           ? `${new Date(savedAt).toLocaleTimeString(lang)} ${t('project.savedAt')}`
           : '';
+  // 状態の種類（スマホで帯の下に出す1行の、色と印）
+  const failing = dirty && draftFailing && !saving && !readOnly;
+  const tone = readOnly ? 'ro' : saving ? 'saving' : failing ? 'bad' : dirty ? 'dirty' : savedAt ? 'saved' : '';
   return (
+    <>
     <div className="projectbar">
       <button type="button" className="picker" aria-pressed={listing} onClick={onList}>
         ☰ {t('project.list')}
@@ -110,9 +114,16 @@ export function ProjectBar({
               {t('previous.button')}
             </button>
           )}
-          <span className={`saved${dirty && draftFailing && !saving && !readOnly ? ' draft-failing' : ''}`} role={dirty && draftFailing ? 'alert' : undefined}>{status}</span>
+          <span className={`saved${failing ? ' draft-failing' : ''}`} role={dirty && draftFailing ? 'alert' : undefined}>{status}</span>
         </>
       )}
     </div>
+    {/* スマホ（幅が狭い画面）では、帯の中に、保存の状態の文字が入らない。帯の下に、1行で出す（広い画面では、出さない） */}
+    {projectId && (
+      <div className={`statusrow ${tone}`} role={failing ? 'alert' : 'status'}>
+        {status}
+      </div>
+    )}
+    </>
   );
 }
