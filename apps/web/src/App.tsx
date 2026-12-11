@@ -203,6 +203,8 @@ export function App() {
   const [previousAt, setPreviousAt] = useState<string | null>(null);
   /** 保存していない入力を、自動で控えた時刻（下書き）。保存したら消す */
   const [draftAt, setDraftAt] = useState<string | null>(null);
+  /** 下書きの自動控えが、続けて失敗しているか（3回続けて、約1分。一瞬の通信の乱れでは、出さない） */
+  const [draftFailing, setDraftFailing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** 保存はできたが、入れ忘れがあるときの注意（例：事業場名称が空）。入れたら消える */
   const [warning, setWarning] = useState<string | null>(null);
@@ -682,11 +684,24 @@ export function App() {
   const draftState = useRef({ projectId, projectName, answers, drawing, sketchRead, baseUpdatedAt, dirty, readOnly, saving });
   draftState.current = { projectId, projectName, answers, drawing, sketchRead, baseUpdatedAt, dirty, readOnly, saving };
   const draftSig = useRef('');
+  const draftFails = useRef(0);
+  // 保存した・案件を開き直した（変更が無くなった）ときは、すぐに、失敗の数え方と知らせをやり直す
+  useEffect(() => {
+    if (!dirty) {
+      draftFails.current = 0;
+      setDraftFailing(false);
+    }
+  }, [dirty]);
   useEffect(() => {
     const timer = setInterval(() => {
       const s = draftState.current;
       if (!s.dirty || !s.projectId || s.readOnly || s.saving) {
-        if (!s.dirty) draftSig.current = '';
+        if (!s.dirty) {
+          draftSig.current = '';
+          // 保存した・変更が無い：控えの失敗の数え方も、知らせも、やり直す
+          draftFails.current = 0;
+          setDraftFailing(false);
+        }
         return;
       }
       const sig = JSON.stringify([s.projectId, s.projectName, s.answers, s.drawing, s.sketchRead]);
@@ -700,10 +715,16 @@ export function App() {
           sketchRead: s.sketchRead,
           baseUpdatedAt: s.baseUpdatedAt,
         })
-        .then((r) => setDraftAt(r.savedAt))
+        .then((r) => {
+          draftFails.current = 0;
+          setDraftFailing(false);
+          setDraftAt(r.savedAt);
+        })
         .catch(() => {
-          // 控えられなかったときは、次の機会（20秒後）にやり直す。画面には何も出さない
+          // 控えられなかったときは、次の機会（20秒後）にやり直す。3回続けて（約1分）失敗したら、保存ボタンの横で知らせる
           draftSig.current = '';
+          draftFails.current += 1;
+          if (draftFails.current >= 3) setDraftFailing(true);
         });
     }, 20_000);
     return () => clearInterval(timer);
@@ -762,6 +783,7 @@ export function App() {
         saving={saving}
         savedAt={savedAt}
         draftAt={draftAt}
+        draftFailing={draftFailing}
         listing={listing}
         // 一覧を開いているときに、もう一度押すと閉じる（開いている案件が無いときは、戻る先が無いので開いたまま）
         onList={() => setShowList((open) => (projectId ? !open : true))}

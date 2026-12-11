@@ -399,6 +399,8 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 .projectbar button.need-save { background: var(--accent-soft); border-color: var(--accent); }
 .projectbar .picker { font-weight: 600; }
 .projectbar .caret { margin-left: 6px; color: var(--muted); }
+/* 自動の控えが、続けて失敗しているとき：保存を促す、赤い文字 */
+.projectbar .saved.draft-failing { color: var(--danger); font-weight: 700; }
 .projectbar .saved { color: var(--muted); font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); }
 .projectbar .spacer { flex: 1; }
 .projectbar .who { color: var(--ink-2); }

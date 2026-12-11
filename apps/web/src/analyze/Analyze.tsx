@@ -56,6 +56,11 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
   const t = useT();
   const { settings } = useSettings();
   const [images, setImages] = useState<Picked[]>([]);
+  /** 画面に出ている写真・PDFの一覧（ファイルを入れた直後の数と、画面を閉じるときのメモリの解放に使う） */
+  const imagesRef = useRef<Picked[]>([]);
+  imagesRef.current = images;
+  /** ファイルを入れたときの知らせ（読み込めなかった・対象外・10枚を超えた）。次にファイルを入れたときに、消える */
+  const [pickNotes, setPickNotes] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -90,15 +95,54 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
     };
   }, []);
 
+  /** ファイル名を並べる（長くなるときは、最初の3つと、「ほか○件」） */
+  const nameList = (names: string[]) => names.slice(0, 3).join('、') + (names.length > 3 ? t('an.pick.more', { n: names.length - 3 }) : '');
+  /** 同時に入れられる枚数 */
+  const MAX_IMAGES = 10;
+
   const pick = async (files: FileList | null) => {
     if (!files) return;
     const next: Picked[] = [];
-    for (const file of Array.from(files).slice(0, 10)) {
-      if (!file.type.startsWith('image/') && file.type !== 'application/pdf') continue;
-      next.push({ file, url: URL.createObjectURL(file), mediaType: file.type, data: await toBase64(file) });
+    const failed: string[] = [];
+    const unsupported: string[] = [];
+    for (const file of Array.from(files)) {
+      if (!file.type.startsWith('image/') && file.type !== 'application/pdf') {
+        unsupported.push(file.name);
+        continue;
+      }
+      // 読み込めなかったファイルがあっても、ほかのファイルは、そのまま使う（1つの失敗で、全部を捨てない）
+      try {
+        const data = await toBase64(file);
+        next.push({ file, url: URL.createObjectURL(file), mediaType: file.type, data });
+      } catch {
+        failed.push(file.name);
+      }
     }
-    setImages((prev) => [...prev, ...next].slice(0, 10));
+    // 10枚を超える分は、入れない（無言で捨てずに、知らせる）。プレビュー用のメモリも、すぐ解放する
+    const room = Math.max(0, MAX_IMAGES - imagesRef.current.length);
+    const accepted = next.slice(0, room);
+    const over = next.slice(room);
+    for (const o of over) URL.revokeObjectURL(o.url);
+    const notes: string[] = [];
+    if (failed.length > 0) notes.push(t('an.pick.failed', { names: nameList(failed) }));
+    if (unsupported.length > 0) notes.push(t('an.pick.unsupported', { names: nameList(unsupported) }));
+    if (over.length > 0) notes.push(t('an.pick.over', { n: over.length }));
+    setPickNotes(notes);
+    if (accepted.length > 0) setImages((prev) => [...prev, ...accepted].slice(0, MAX_IMAGES));
   };
+  /** 1枚外す（プレビュー用のメモリも、解放する） */
+  const removeImage = (index: number) => {
+    const gone = imagesRef.current[index];
+    if (gone) URL.revokeObjectURL(gone.url);
+    setImages((p) => p.filter((_, j) => j !== index));
+  };
+  // この画面を閉じるとき、残っているプレビュー用のメモリを、まとめて解放する
+  useEffect(
+    () => () => {
+      for (const i of imagesRef.current) URL.revokeObjectURL(i.url);
+    },
+    [],
+  );
 
   /** 読み取りの返事を待つ、いちばん長い時間。サーバーが必ず打ち切る時間（約5分15秒）より、少し長く待つ */
   const CLIENT_WAIT_MS = 330_000;
@@ -241,6 +285,16 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
           <span>{t('an.drop')}</span>
         </label>
 
+        {pickNotes.length > 0 && (
+          <div role="alert">
+            {pickNotes.map((n) => (
+              <p className="err" key={n}>
+                {n}
+              </p>
+            ))}
+          </div>
+        )}
+
         {images.length > 0 && (
           <>
             <div className="thumbs">
@@ -254,7 +308,7 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
                     <img src={img.url} alt={img.file.name} />
                   )}
                   <figcaption>{img.file.name}</figcaption>
-                  <button type="button" onClick={() => setImages((p) => p.filter((_, j) => j !== i))}>
+                  <button type="button" onClick={() => removeImage(i)}>
                     {t('an.remove')}
                   </button>
                 </figure>

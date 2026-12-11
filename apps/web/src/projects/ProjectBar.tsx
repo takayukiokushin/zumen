@@ -10,6 +10,8 @@ interface Props {
   savedAt: string | null;
   /** 保存していない入力を、自動で控えた時刻（まだ控えていなければ null） */
   draftAt?: string | null;
+  /** 自動の控えが、続けて失敗しているか（そのときは、保存を促す赤い文字を出す） */
+  draftFailing?: boolean;
   /** 他の人が編集中で、閲覧のみになっているか */
   readOnly: boolean;
   /** 一覧を開いているか（押すと、開閉が切り替わる） */
@@ -32,6 +34,7 @@ export function ProjectBar({
   saving,
   savedAt,
   draftAt = null,
+  draftFailing = false,
   readOnly,
   listing,
   onList,
@@ -48,7 +51,9 @@ export function ProjectBar({
     ? t('project.readonly')
     : saving
       ? t('project.saving')
-      : dirty
+      : dirty && draftFailing
+        ? t('project.draftFailing')
+        : dirty
         ? draftAt
           ? `${t('project.hasUnsaved')}（${new Date(draftAt).toLocaleTimeString(lang)} ${t('project.draftSaved')}）`
           : t('project.hasUnsaved')
@@ -105,7 +110,7 @@ export function ProjectBar({
               {t('previous.button')}
             </button>
           )}
-          <span className="saved">{status}</span>
+          <span className={`saved${dirty && draftFailing && !saving && !readOnly ? ' draft-failing' : ''}`} role={dirty && draftFailing ? 'alert' : undefined}>{status}</span>
         </>
       )}
     </div>
