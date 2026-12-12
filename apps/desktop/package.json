@@ -13,7 +13,7 @@
     "dist": "pnpm build && electron-builder --mac --win"
   },
   "devDependencies": {
-    "electron": "^44.4.2",
+    "electron": "^44.12.2",
     "electron-builder": "^26.15.3"
   }
 }
