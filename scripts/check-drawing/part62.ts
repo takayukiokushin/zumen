@@ -11,6 +11,7 @@ import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/s
 import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
 import { fromLayout, makeWire } from '../../apps/web/src/editor/doc.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
+import { sheetGroundsOf } from '../../apps/web/src/editor/layerSheet.ts';
 import { printCheck, hasPrintProblems } from '../../apps/web/src/editor/printCheck.ts';
 import { GOLDEN_CASES } from '../golden/cases.ts';
 import { answersSpread as base, fail } from './common.ts';
@@ -268,4 +269,21 @@ console.log('\n■ エリアの線を「表示しない」とき、外箱のコ�
   if (count('off') !== areas) bad.push(`「表示しない」で、コの字が、エリアの数（${areas}）だけ描かれません（${count('off')}）`);
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  鎖線・灰色ではコの字なし／「表示しない」ではエリアごとにコの字あり OK');
+}
+
+/**
+ * 印刷用の絵に渡す形（layerSheet.ts）は、画面と検査で1つ（最終デバッグ 整13）。
+ * 接地マークの大きさ（scale）が、渡されること（1倍のときだけ省く）。
+ */
+console.log('\n■ 印刷用の絵に渡す接地マークの形（整13）');
+{
+  const bad: string[] = [];
+  const g = { id: 'g', x: 1, y: 2, lead: 3, drop: 4, mark: 'a', scale: 0.6 } as never;
+  const g1 = { id: 'g', x: 1, y: 2, lead: 3, drop: 4, mark: 'a', scale: 1 } as never;
+  const [a] = sheetGroundsOf([g]) as { scale?: number }[];
+  const [b] = sheetGroundsOf([g1]) as { scale?: number }[];
+  if (a?.scale !== 0.6) bad.push('接地マークの大きさ（scale）が、印刷用の絵に渡されません');
+  if (b && 'scale' in b) bad.push('1倍のときは、scale を渡さない決まりです');
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  scale は、1倍以外のときだけ渡される OK');
 }

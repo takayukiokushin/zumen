@@ -28,6 +28,7 @@ import { SideResizer, rememberedSideWidth, sideVars } from './SideResizer.tsx';
 import { LayerMenu } from './LayerMenu.tsx';
 import { addExtraCross, addLayerCrossOnWire, addLayer, addLayerArea, addLayerArrow, addLayerCross, addLayerDot, addLayerGround, carryOver, confirmLayerReview, layerNeedsReview, addLayerLink, canAddLayerLink, editLink, linkBetween, resolveLinks, addLayerText, arrowOn, canAddLayerArea, canAddLayerArrow, canAddLayerDot, canAddLayerGround, editArea, editArrow, moveLayerDots, resolveArrows, resolveDots, setArrowTail, setDotPoint, editGround, flipGround, moveAreas, resolveAreas, resolveGrounds, setGroundTip, toggleGroundLead, moveLayerCrosses, resetCross, canAddLayerCross, canAddLayerText, canMark, crossOn, resolveCrosses, setCrossSize, carryLayers, customCount, layerInfos, layerItemsAsDocItems, layerNameProblem, layerOf, layerTitle, moveLayerItems, removeLayer, removeLayerItems, renameLayer, setLayerItems, setLayerOrientation, updateLayerText } from './layers.ts';
 import type { LayerItem } from './layers.ts';
+import { sheetAreasOf, sheetCrossesOf, sheetGroundsOf, sheetPointsOf } from './layerSheet.ts';
 import { AREA_LABEL_POSITIONS, LINK_SHAPES, CROSS_SIZE_IDS, CROSS_SPECS, GROUND_SCALES, GROUND_SIZE_IDS, GROUND_STEP, arrowTail, groundTip } from '@zumen/layout';
 import type { AreaRect, ArrowDir, CrossSize, GroundSize, LinkShape } from '@zumen/layout';
 import type { GroundAnchor } from './layers.ts';
@@ -232,11 +233,11 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   const layerCrosses = useMemo(() => (activeId !== null ? resolveCrosses(doc, activeId) : []), [doc, activeId]);
   /** レイヤーに置いた赤い接地のマーク */
   const layerGrounds = useMemo(() => (activeId !== null ? resolveGrounds(doc, activeId) : []), [doc, activeId]);
-  const sheetGrounds = useMemo(() => layerGrounds.map((g) => ({ x: g.x, y: g.y, lead: g.lead, drop: g.drop, ...(g.scale !== 1 ? { scale: g.scale } : {}), ...(g.label ? { label: g.label } : {}) })), [layerGrounds]);
+  const sheetGrounds = useMemo(() => sheetGroundsOf(layerGrounds), [layerGrounds]);
   const selectedGround = locked ? (layerGrounds.find((g) => g.id === selectedId) ?? null) : null;
   /** レイヤーに置いた赤い枠 */
   const layerAreas = useMemo(() => (activeId !== null ? resolveAreas(doc, activeId) : []), [doc, activeId]);
-  const sheetAreas = useMemo(() => layerAreas.map((a) => ({ x: a.x, y: a.y, w: a.w, h: a.h, hatch: a.hatch, ...(a.label ? { label: a.label } : {}) })), [layerAreas]);
+  const sheetAreas = useMemo(() => sheetAreasOf(layerAreas), [layerAreas]);
   const selectedArea = locked ? (layerAreas.find((a) => a.id === selectedId) ?? null) : null;
   /** レイヤーに置いた赤い丸い点と、印加点の矢印 */
   const layerDots = useMemo(() => (activeId !== null ? resolveDots(doc, activeId) : []), [doc, activeId]);
@@ -244,17 +245,10 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   const layerLinks = useMemo(() => (activeId !== null ? resolveLinks(doc, activeId) : []), [doc, activeId]);
   const selectedLink = locked ? (layerLinks.find((k) => k.id === selectedId) ?? null) : null;
   const layerArrows = useMemo(() => (activeId !== null ? resolveArrows(doc, activeId) : []), [doc, activeId]);
-  const sheetPoints = useMemo(
-    () => ({
-      dots: layerDots.map((d) => ({ x: d.x, y: d.y })),
-      arrows: layerArrows.map((a) => ({ x: a.x, y: a.y, dir: a.dir, len: a.len, ...(a.label ? { label: a.label } : {}) })),
-      links: layerLinks.map((k) => ({ x1: k.x1, y1: k.y1, x2: k.x2, y2: k.y2, shape: k.shape, flip: k.flip })),
-    }),
-    [layerDots, layerArrows, layerLinks],
-  );
+  const sheetPoints = useMemo(() => sheetPointsOf(layerDots, layerArrows, layerLinks), [layerDots, layerArrows, layerLinks]);
   const selectedDot = locked ? (layerDots.find((d) => d.id === selectedId) ?? null) : null;
   const selectedArrow = locked ? (layerArrows.find((a) => a.id === selectedId) ?? null) : null;
-  const sheetCrosses = useMemo(() => layerCrosses.map((c) => ({ x: c.x, y: c.y, size: c.size, thickness: c.thickness })), [layerCrosses]);
+  const sheetCrosses = useMemo(() => sheetCrossesOf(layerCrosses), [layerCrosses]);
   /** レイヤーを選んでいるときに、触れるもの（そのレイヤーに置いたもの）の id */
   const activeIds = useMemo(() => new Set([...layerDocItems.map((i) => i.id), ...layerCrosses.map((c) => c.id), ...layerGrounds.map((g) => g.id), ...layerAreas.map((a) => a.id), ...layerDots.map((d) => d.id), ...layerArrows.map((a) => a.id), ...layerLinks.map((k) => k.id)]), [layerDocItems, layerCrosses, layerGrounds, layerAreas, layerDots, layerArrows, layerLinks]);
   const selectedCross = locked ? (layerCrosses.find((c) => c.id === selectedId) ?? null) : null;
