@@ -986,7 +986,7 @@ export const zh: Dict = {
   'an.err.clientTimeout': '在设定的时间（约5分钟）内没有收到读取的回复。请再试一次。如果多次出现，请减少文件数量或页数，或缩小文件后再试。',
   'wb.applied.title': '已将图纸上的修改反映到输入中（{n}项）。',
   'wb.applied.note': '以手工修改的图纸为准。图纸的外观不会改变。',
-  'wb.undo': '撤销',
+  'wb.undo': '还原到反映前',
   'wb.close': '关闭',
   'wb.area': '（第{n}处）',
   'wb.unit': '（第{n}台）',

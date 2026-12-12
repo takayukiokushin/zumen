@@ -990,7 +990,7 @@ export const fr: Dict = {
   'an.err.clientTimeout': 'Aucune réponse à la lecture n’est arrivée dans le délai prévu (environ 5 minutes). Veuillez réessayer. Si cela se répète, réduisez le nombre de fichiers ou de pages, ou rendez-les plus petits.',
   'wb.applied.title': 'Les modifications faites sur le dessin ont été reportées dans la saisie ({n}).',
   'wb.applied.note': 'Le dessin modifié à la main est prioritaire. Son apparence ne change pas.',
-  'wb.undo': 'Annuler',
+  'wb.undo': 'Annuler la prise en compte',
   'wb.close': 'Fermer',
   'wb.area': ' (zone {n})',
   'wb.unit': ' (n° {n})',

@@ -989,7 +989,7 @@ export const en: Dict = {
   'an.err.clientTimeout': 'No reply to the reading arrived within the set time (about 5 minutes). Please try again. If it keeps happening, reduce the number of files or pages, or make them smaller.',
   'wb.applied.title': 'Changes made on the drawing were applied to the input ({n}).',
   'wb.applied.note': 'The drawing you edited by hand takes priority. The drawing itself does not change.',
-  'wb.undo': 'Undo',
+  'wb.undo': 'Undo what was applied',
   'wb.close': 'Close',
   'wb.area': ' (area {n})',
   'wb.unit': ' (unit {n})',
