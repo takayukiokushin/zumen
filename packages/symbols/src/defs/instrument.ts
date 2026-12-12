@@ -174,7 +174,12 @@ export const instrumentSymbols: SymbolDef[] = [
     statusNote: '見本図面のとおり、横向きに並べた二重丸（接地なし）にしました。',
     note: '母線から横に分岐し、手前にPFが入る。図面の記載例「VT＋PF 6600/110V」。CB形ではDSの次に並列接続（直列ではない）。',
   },
-  meter('meter-wh', 'Wh', '電力量計', 10),
+  {
+    // 電力量計は、四角（上に細い帯）の中に Wh（JIS C 0617 の記号一覧どおり。最終デバッグ 8、利用者の判断）。ほかの計器（A・V・力率）は丸
+    ...meter('meter-wh', 'Wh', '電力量計'),
+    shapes: [hline(16, 0, 6), rect(6, 2, 26, 28), hline(8, 6, 32), text(19, 19, 'Wh', { size: 10 })],
+    statusNote: '四角（上に細い帯）の中に Wh と書く形（JIS C 0617 の記号一覧どおり。利用者の判断）。低圧設備のため図面に記載することはほぼないが、データとしては保持する。',
+  },
   meter('meter-a', 'A', '電流計'),
   meter('meter-v', 'V', '電圧計'),
   {
