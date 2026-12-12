@@ -93,6 +93,8 @@ export const zh: Dict = {
   'settings.scrollbar.thick': '粗',
   'settings.scrollbar.xthick': '特粗',
   'settings.scrollbarNote': '上下滚动条的粗细。在电脑和触控设备（手机、平板）上，滚动条会一直显示（触控设备上比电脑上更细）。iPhone 和 iPad 的 Safari 无法改变粗细。',
+  'settings.relayNames': '在符号旁显示继电器名称（OCR、UVR 等）',
+  'settings.relayNamesNote': '在“I >”等符号旁，以文字显示继电器名称（OCR、UVR 等）。会反映在此画面以及打印和 PDF 中（不会存入图面数据；此设置仅对这台设备的这个画面有效）。名称放在与所连线路相反一侧的旁边，重叠时放在符号正下方。在图面画面中选中符号后，拖动名称即可移动。',
   'settings.lang': '选择语言',
   'settings.langNote': '图纸上印刷的文字（图纸预览以及打印/PDF）保持日文。',
   'settings.langRef': '<b>日语以外的语言均为参考译文。</b>尚未经过专业译员审核。涉及安全的内容（图纸、规则、问题），请以日语界面为准。',

@@ -93,6 +93,8 @@ export const fr: Dict = {
   'settings.scrollbar.thick': 'Épaisse',
   'settings.scrollbar.xthick': 'Très épaisse',
   'settings.scrollbarNote': "Largeur de la barre de défilement verticale. La barre reste toujours visible sur ordinateur et sur appareil tactile (téléphones et tablettes), où elle est plus fine que sur ordinateur. Safari sur iPhone et iPad ne permet pas de changer la largeur.",
+  'settings.relayNames': 'Afficher les noms des relais (OCR, UVR, etc.) à côté des symboles',
+  'settings.relayNamesNote': 'Affiche le nom du relais (OCR, UVR, etc.) sous forme de texte à côté des symboles tels que « I > ». S’applique à cet écran et à l’impression / au PDF (non enregistré dans les données du schéma ; ce réglage ne vaut que pour cet appareil). Le nom se place à côté du symbole, du côté opposé à la ligne raccordée, ou juste en dessous en cas de chevauchement. Sélectionnez un symbole sur l’écran du schéma et faites glisser son nom pour le déplacer.',
   'settings.lang': 'Choisir la langue',
   'settings.langNote': 'Les textes imprimés sur le schéma (aperçu du schéma, impression et PDF) restent en japonais.',
   'settings.langRef': '<b>Les langues autres que le japonais sont des traductions indicatives.</b> Elles n’ont pas été relues par un traducteur professionnel. Pour tout ce qui touche à la sécurité (plans, règles, questions), vérifiez l’écran en japonais.',

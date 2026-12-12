@@ -28,6 +28,8 @@ export interface Settings {
   hideHelp: boolean;
   /** スクロールバーの太さ（マウスのある端末だけで効く） */
   scrollbar: ScrollbarSize;
+  /** 継電器の名前（OCR・UVR など）を、記号のそばに文字で出す（画面と印刷。図面のデータには入れない） */
+  relayNames: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   bold: false,
   hideHelp: false,
   scrollbar: 'normal',
+  relayNames: false,
 };
 
 /**
@@ -132,6 +135,7 @@ function load(): Settings {
       bold: v.bold === true,
       hideHelp: v.hideHelp === true,
       scrollbar: SCROLLBAR_SIZES.includes(v.scrollbar as ScrollbarSize) ? (v.scrollbar as ScrollbarSize) : DEFAULT_SETTINGS.scrollbar,
+      relayNames: v.relayNames === true,
     };
   } catch {
     return recommendedSettings();

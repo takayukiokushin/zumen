@@ -203,6 +203,11 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
                 </div>
               </div>
               <p className="hint">{t('settings.scrollbarNote')}</p>
+              <label className="switch wide block">
+                <input type="checkbox" checked={settings.relayNames} onChange={(e) => set('relayNames', e.target.checked)} />
+                {t('settings.relayNames')}
+              </label>
+              <p className="hint">{t('settings.relayNamesNote')}</p>
             </section>
           </div>
         )}

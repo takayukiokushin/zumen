@@ -93,6 +93,8 @@ export const en: Dict = {
   'settings.scrollbar.thick': 'Thick',
   'settings.scrollbar.xthick': 'Extra thick',
   'settings.scrollbarNote': 'Width of the vertical scrollbar. The bar is always visible on computers and on touch devices (phones and tablets), where it is drawn thinner than on computers. Safari on iPhone and iPad does not allow changing the width.',
+  'settings.relayNames': 'Show relay names (OCR, UVR, etc.) next to the symbols',
+  'settings.relayNamesNote': 'Shows the relay name (OCR, UVR, etc.) as text next to symbols such as “I >”. It applies to this screen and to printing / PDF (it is not stored in the drawing data, and this setting is only for this device). The name goes beside the symbol on the side opposite the connected wire, or just below it when that would overlap something. Select a symbol on the drawing screen and drag its name to move it.',
   'settings.lang': 'Select language',
   'settings.langNote': 'Text printed on the drawing (the drawing preview and printed/PDF output) stays in Japanese.',
   'settings.langRef': '<b>Languages other than Japanese are reference translations.</b> They have not been reviewed by a professional translator. For anything safety-related (drawings, rules, questions), please check the Japanese screen.',

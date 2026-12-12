@@ -11,6 +11,7 @@ import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/s
 import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
 import { fromLayout, makeWire } from '../../apps/web/src/editor/doc.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
+import { moveRelayName, relayNameOf, withRelayNames } from '../../apps/web/src/editor/relayNames.ts';
 import { sheetGroundsOf } from '../../apps/web/src/editor/layerSheet.ts';
 import { printCheck, hasPrintProblems } from '../../apps/web/src/editor/printCheck.ts';
 import { GOLDEN_CASES } from '../golden/cases.ts';
@@ -286,4 +287,62 @@ console.log('\n■ 印刷用の絵に渡す接地マークの形（整13）');
   if (b && 'scale' in b) bad.push('1倍のときは、scale を渡さない決まりです');
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  scale は、1倍以外のときだけ渡される OK');
+}
+
+/**
+ * 継電器の名前（OCR など）を、記号のそばに文字で出す（設定「継電器の名前を表示」）。
+ *   ・設定が切れているときは、図面は、そのまま（同じもの）
+ *   ・名前を出すのは、箱の中が図記号の10種類。DSR・2E・3E・ほかの記号には出さない
+ *   ・置き場所：つながる線の反対側の横。塞がっていれば、反対の横。それも塞がっていれば、すぐ下
+ *   ・手で動かした位置（relayName）があれば、それを使う。動かしたあとの位置も、記号に覚えさせる
+ */
+console.log('\n■ 継電器の名前を、記号のそばに出す（relayNames）');
+{
+  const bad: string[] = [];
+  const g = GOLDEN_CASES.find((x) => x.id === '19-relays-vt-ct')!;
+  const e = effectiveAnswers(dropHiddenChoices(g.answers));
+  const real = fromLayout(layout(buildComposition(e), e));
+  if (withRelayNames(real, false) !== real) bad.push('設定が切れているのに、図面が変わっています');
+  const on = withRelayNames(real, true);
+  const syms = (d: typeof real) => d.items.filter((i) => i.kind === 'symbol') as Extract<(typeof real)['items'][number], { kind: 'symbol' }>[];
+  const named = syms(on).filter((x) => x.label.length === 0 ? false : relayNameOf(x.symbolId) !== '' && x.label[0] === relayNameOf(x.symbolId));
+  const relays = syms(real).filter((x) => relayNameOf(x.symbolId) !== '');
+  if (relays.length < 4) bad.push(`見本の継電器が少なすぎます（${relays.length}）`);
+  if (named.length !== relays.length) bad.push(`名前が出ていない継電器があります（${named.length}／${relays.length}）`);
+  if (syms(on).some((x) => /^relay-(dsr|2e|3e)$/.test(x.symbolId) && x.label.length > 0)) bad.push('DSR・2E・3E に名前が出ています');
+  if (JSON.stringify(real).includes('"relayName"')) bad.push('保存する図面に、名前の位置が入っています');
+  // 重ならない：図面の点検の件数が、名前を出す前より増えない
+  const before = inspectDrawing(real, 'A3', 'landscape').length;
+  const after = inspectDrawing(on, 'A3', 'landscape').length;
+  if (after > before) bad.push(`名前を出すと、図面の点検の件数が増えます（${before}→${after}）`);
+
+  // 場面：左からつながる→右横／右からつながる→左横／右に文字がある→すぐ下
+  const sym = (id: string, symbolId: string, x: number, y: number) => ({ kind: 'symbol' as const, id, symbolId, x, y, rotate: 0, label: [] as string[], labelDx: 0, labelDy: 0, labelAnchor: 'start' as const });
+  const wire = (id: string, x1: number, y1: number, x2: number, y2: number, at?: { at1?: { item: string; port: string }; at2?: { item: string; port: string } }) => ({ kind: 'wire' as const, id, x1, y1, x2, y2, ...at });
+  const scene = {
+    ...real,
+    items: [
+      sym('r1', 'relay-ocr', 200, 100), wire('w1', 100, 112, 200, 112, { at2: { item: 'r1', port: 'l' } }),
+      sym('r2', 'relay-uvr', 200, 200), wire('w2', 238, 212, 340, 212, { at1: { item: 'r2', port: 'r' } }),
+      sym('r3', 'relay-ovr', 200, 300), wire('w3', 100, 312, 200, 312, { at2: { item: 'r3', port: 'l' } }),
+      { kind: 'text' as const, id: 't3', x: 252, y: 316, lines: ['右にある文字'], anchor: 'start' as const },
+    ],
+  };
+  const v = withRelayNames(scene, true);
+  const at = (id: string) => syms(v).find((x) => x.id === id)!;
+  const r1 = at('r1'), r2 = at('r2'), r3 = at('r3');
+  if (!(r1.labelAnchor === 'start' && r1.labelDx > 38)) bad.push('線が左からつながるのに、名前が右横に出ません');
+  if (!(r2.labelAnchor === 'end' && r2.labelDx < 0)) bad.push('線が右からつながるのに、名前が左横に出ません');
+  if (!(r3.labelAnchor === 'middle' && r3.labelDy > 24)) bad.push('右が塞がっているのに、名前がすぐ下に出ません');
+  // 手で動かした位置
+  const moved = moveRelayName(scene, 'r1', r1, 10, -6);
+  const r1m = syms(moved).find((x) => x.id === 'r1')!;
+  if (r1m.relayName?.dx !== r1.labelDx + 10 || r1m.relayName?.dy !== r1.labelDy - 6) bad.push('文字を動かした位置が、記号に覚えられていません');
+  const v2 = withRelayNames(moved, true);
+  const r1v = syms(v2).find((x) => x.id === 'r1')!;
+  if (r1v.labelDx !== r1.labelDx + 10 || r1v.labelDy !== r1.labelDy - 6) bad.push('動かした位置が、図面に使われていません');
+  if (relayNameOf('relay-dsr') !== '' || relayNameOf('relay-ocr') !== 'OCR') bad.push('名前を出す継電器の判定が違います');
+
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  設定オフは不変・10種類に名前・右横／左横／すぐ下・手で動かした位置を保つ・点検の件数は増えない OK');
 }

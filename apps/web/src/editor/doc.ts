@@ -53,6 +53,11 @@ export interface DocSymbol {
    * 手で足したセット（区分開閉器の完成形）のように、自動作図の位置が無い記号が、自分の標準の位置を覚えておくためのもの
    */
   labelStd?: { dx: number; dy: number };
+  /**
+   * 継電器の名前（OCR など）の文字を、手で動かしたときの位置（記号の原点からのずれ）。
+   * 設定で「継電器の名前を表示」にしているときだけ使う。無ければ、自動の位置（relayNames.ts）
+   */
+  relayName?: { dx: number; dy: number; anchor: 'start' | 'middle' | 'end' };
 }
 
 /** 線の端がつながっている先。位置ではなく相手で覚える */

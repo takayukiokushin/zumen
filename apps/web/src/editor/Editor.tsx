@@ -28,6 +28,8 @@ import { SideResizer, rememberedSideWidth, sideVars } from './SideResizer.tsx';
 import { LayerMenu } from './LayerMenu.tsx';
 import { addExtraCross, addLayerCrossOnWire, addLayer, addLayerArea, addLayerArrow, addLayerCross, addLayerDot, addLayerGround, carryOver, confirmLayerReview, layerNeedsReview, addLayerLink, canAddLayerLink, editLink, linkBetween, resolveLinks, addLayerText, arrowOn, canAddLayerArea, canAddLayerArrow, canAddLayerDot, canAddLayerGround, editArea, editArrow, moveLayerDots, resolveArrows, resolveDots, setArrowTail, setDotPoint, editGround, flipGround, moveAreas, resolveAreas, resolveGrounds, setGroundTip, toggleGroundLead, moveLayerCrosses, resetCross, canAddLayerCross, canAddLayerText, canMark, crossOn, resolveCrosses, setCrossSize, carryLayers, customCount, layerInfos, layerItemsAsDocItems, layerNameProblem, layerOf, layerTitle, moveLayerItems, removeLayer, removeLayerItems, renameLayer, setLayerItems, setLayerOrientation, updateLayerText } from './layers.ts';
 import type { LayerItem } from './layers.ts';
+import { moveRelayName, relayNameOf, withRelayNames } from './relayNames.ts';
+import { useSettings } from '../settings/settings.tsx';
 import { sheetAreasOf, sheetCrossesOf, sheetGroundsOf, sheetPointsOf } from './layerSheet.ts';
 import { AREA_LABEL_POSITIONS, LINK_SHAPES, CROSS_SIZE_IDS, CROSS_SPECS, GROUND_SCALES, GROUND_SIZE_IDS, GROUND_STEP, arrowTail, groundTip } from '@zumen/layout';
 import type { AreaRect, ArrowDir, CrossSize, GroundSize, LinkShape } from '@zumen/layout';
@@ -228,7 +230,13 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
    * （元の図面と同じ描き方・同じ大きさの計算で扱うため、図面の文字の形にして渡す）。
    */
   const layerDocItems = useMemo(() => (activeId !== null ? layerItemsAsDocItems(doc, activeId) : []), [doc, activeId]);
-  const viewDoc = useMemo<Doc>(() => (layerDocItems.length > 0 ? { ...doc, items: [...doc.items, ...layerDocItems] } : doc), [doc, layerDocItems]);
+  const { settings: displaySettings } = useSettings();
+  const showRelayNames = displaySettings.relayNames;
+  const viewDoc = useMemo<Doc>(() => {
+    const base = layerDocItems.length > 0 ? { ...doc, items: [...doc.items, ...layerDocItems] } : doc;
+    // 設定で「継電器の名前を表示」のとき、名前の文字を足した図面にする（保存する図面は変えない）
+    return withRelayNames(base, showRelayNames);
+  }, [doc, layerDocItems, showRelayNames]);
   /** レイヤーに付けた赤い×印（付けた開閉器が図面にあるもの） */
   const layerCrosses = useMemo(() => (activeId !== null ? resolveCrosses(doc, activeId) : []), [doc, activeId]);
   /** レイヤーに置いた赤い接地のマーク */
@@ -1594,7 +1602,16 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
                 apply(settleLabels(dropRedundantStub(next, ids), ids));
               }
             }}
-            onLabelMove={(id, dx, dy) => apply(moveLabel(doc, id, dx, dy))}
+            onLabelMove={(id, dx, dy) => {
+              // 継電器の名前（設定で出している文字）は、記号に位置を覚えさせる。ほかの文字は、これまでどおり
+              const v = viewDoc.items.find((i) => i.id === id);
+              const real = doc.items.find((i) => i.id === id);
+              if (showRelayNames && v?.kind === 'symbol' && real?.kind === 'symbol' && real.label.length === 0 && relayNameOf(real.symbolId) !== '') {
+                apply(moveRelayName(doc, id, v, dx, dy));
+              } else {
+                apply(moveLabel(doc, id, dx, dy));
+              }
+            }}
             onWireEnd={(id, end, dx, dy) => {
               const next = moveWireEnd(doc, id, end, dx, dy);
               // 線の端を、高圧ケーブルの途中へ動かしたときは、断る

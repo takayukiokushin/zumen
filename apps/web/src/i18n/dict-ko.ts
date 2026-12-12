@@ -93,6 +93,8 @@ export const ko: Dict = {
   'settings.scrollbar.thick': '굵게',
   'settings.scrollbar.xthick': '아주 굵게',
   'settings.scrollbarNote': '세로 스크롤바의 두께입니다. 컴퓨터와 터치 기기(휴대폰·태블릿)에서 항상 보이는 막대가 됩니다(터치 기기에서는 컴퓨터보다 가늘게 표시됩니다). iPhone·iPad의 Safari에서는 두께를 바꿀 수 없습니다.',
+  'settings.relayNames': '기호 옆에 계전기 이름(OCR·UVR 등) 표시',
+  'settings.relayNamesNote': '“I >” 등의 기호 옆에 계전기 이름(OCR·UVR 등)을 문자로 표시합니다. 이 화면과 인쇄·PDF에 반영됩니다(도면 데이터에는 들어가지 않으며, 이 설정은 이 기기의 이 화면에서만 적용됩니다). 이름은 연결된 선의 반대쪽 옆에 놓이고, 겹치면 기호 바로 아래에 놓입니다. 도면 화면에서 기호를 선택한 뒤 이름을 끌어 옮길 수 있습니다.',
   'settings.lang': '언어 선택',
   'settings.langNote': '도면에 인쇄되는 글자(도면 미리보기와 인쇄·PDF)는 일본어 그대로입니다.',
   'settings.langRef': '<b>일본어 이외의 언어는 참고용 번역입니다.</b> 전문 번역가의 검수를 받지 않았습니다. 안전과 관련된 내용(도면, 규칙, 질문)은 일본어 화면에서 확인해 주세요.',
