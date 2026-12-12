@@ -212,6 +212,18 @@ export interface SheetOptions {
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
+ * 図面データの数を、図の属性に入れる前に、必ず数に直す。
+ * 画面を通さずに保存された図面データ（数の欄に文字が入っているもの）で、図の属性に、文字（"> など）が混ざって、
+ * 他の人の画面で悪い命令が動くのを防ぐ（最終デバッグ 後の安全点検）。正しい数は、そのままの文字になる（出力は変わらない）
+ */
+const num = (v: unknown): number => {
+  const x = typeof v === 'number' ? v : Number(v);
+  return Number.isFinite(x) ? x : 0;
+};
+/** 文字の寄せ方は、決まった3つだけ。ほかの値は start にする（同じ理由） */
+const anchorOf = (v: unknown): 'start' | 'middle' | 'end' => (v === 'middle' || v === 'end' ? v : 'start');
+
+/**
  * レイアウト結果をSVGにする。
  * 作図内容は必ず図枠の内側に収める（はみ出す場合は全体を縮小する）。
  */
@@ -250,19 +262,19 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
     // 複数エリアでは、エリアの枠線が外箱の線を兼ねるので、コの字は描かない（二重にしない）。ただし、枠線を「表示しない」にしたときは、外箱の線が無くなるので、コの字を描く
     if (!f.bare || frameStyle === 'off') {
       body.push(
-        `    <path d="M ${f.x} ${f.y} L ${f.x + f.w} ${f.y} M ${f.x} ${f.y} L ${f.x} ${f.y + 26} M ${f.x + f.w} ${f.y} L ${f.x + f.w} ${f.y + 26}" fill="none" stroke-width="1" />`,
+        `    <path d="M ${num(f.x)} ${num(f.y)} L ${num(f.x) + num(f.w)} ${num(f.y)} M ${num(f.x)} ${num(f.y)} L ${num(f.x)} ${num(f.y) + 26} M ${num(f.x) + num(f.w)} ${num(f.y)} L ${num(f.x) + num(f.w)} ${num(f.y) + 26}" fill="none" stroke-width="1" />`,
       );
     }
     if (f.label) {
       body.push(
-        `    <text x="${f.x}" y="${f.y - 6}" font-size="${LABEL_FONT}" font-family="${FONT_FAMILY}" fill="currentColor" stroke="none">${esc(f.label)}</text>`,
+        `    <text x="${num(f.x)}" y="${num(f.y) - 6}" font-size="${LABEL_FONT}" font-family="${FONT_FAMILY}" fill="currentColor" stroke="none">${esc(f.label)}</text>`,
       );
     }
   }
 
   for (const w of drawing.wires) {
     body.push(
-      `    <line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke-width="1"${
+      `    <line x1="${num(w.x1)}" y1="${num(w.y1)}" x2="${num(w.x2)}" y2="${num(w.y2)}" stroke-width="1"${
         w.interlock ? ' stroke-dasharray="12 5"' : w.dashed ? ' stroke-dasharray="5 4"' : ''
       } />`,
     );
@@ -275,7 +287,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
       .map((l, i) => `<tspan x="${round(t2.x)}" dy="${i === 0 ? 0 : round(LABEL_LINE * size)}">${esc(l)}</tspan>`)
       .join('');
     body.push(
-      `    <text x="${round(t2.x)}" y="${round(t2.y)}" font-size="${round(LABEL_FONT * size)}" text-anchor="${t2.anchor}"${t2.bold ? ' font-weight="700"' : ''} font-family="${FONT_FAMILY}" fill="${t2.red ? OVERLAY_RED : 'currentColor'}" ${t2.bold ? `stroke="${t2.red ? OVERLAY_RED : 'currentColor'}" stroke-width="${boldStrokeWidth(LABEL_FONT * size)}" stroke-linejoin="round"` : 'stroke="none"'}>${tspans}</text>`,
+      `    <text x="${round(t2.x)}" y="${round(t2.y)}" font-size="${round(LABEL_FONT * size)}" text-anchor="${anchorOf(t2.anchor)}"${t2.bold ? ' font-weight="700"' : ''} font-family="${FONT_FAMILY}" fill="${t2.red ? OVERLAY_RED : 'currentColor'}" ${t2.bold ? `stroke="${t2.red ? OVERLAY_RED : 'currentColor'}" stroke-width="${boldStrokeWidth(LABEL_FONT * size)}" stroke-linejoin="round"` : 'stroke="none"'}>${tspans}</text>`,
     );
   }
 
@@ -284,7 +296,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
     const cx = def.box.w / 2;
     const cy = def.box.h / 2;
     body.push(
-      `    <g transform="translate(${round(s.x)} ${round(s.y)})${s.rotate ? ` rotate(${s.rotate} ${cx} ${cy})` : ''}"${def.color ? ` stroke="${def.color}" color="${def.color}"` : ''}>`,
+      `    <g transform="translate(${round(s.x)} ${round(s.y)})${num(s.rotate) ? ` rotate(${num(s.rotate)} ${cx} ${cy})` : ''}"${def.color ? ` stroke="${def.color}" color="${def.color}"` : ''}>`,
       shapesToSvg(def.shapes, '      '),
       `    </g>`,
     );
@@ -293,7 +305,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
         .map((l, i) => `<tspan x="${round(s.labelAt.x)}" dy="${i === 0 ? 0 : LABEL_LINE}">${esc(l)}</tspan>`)
         .join('');
       body.push(
-        `    <text x="${round(s.labelAt.x)}" y="${round(s.labelAt.y)}" font-size="${LABEL_FONT}" text-anchor="${s.labelAt.anchor}" font-family="${FONT_FAMILY}" fill="${def.color ?? 'currentColor'}" stroke="none">${tspans}</text>`,
+        `    <text x="${round(s.labelAt.x)}" y="${round(s.labelAt.y)}" font-size="${LABEL_FONT}" text-anchor="${anchorOf(s.labelAt.anchor)}" font-family="${FONT_FAMILY}" fill="${def.color ?? 'currentColor'}" stroke="none">${tspans}</text>`,
       );
     }
   }

@@ -306,6 +306,24 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     check('写真・PDF以外の種類は、これまでどおり断る', exe.status === 400, `${exe.status}`);
   }
 
+  // 悪意のある図面（数の欄に、" や < を含む文字を仕込んだもの）は、保存も下書きも断る。ふつうの図面は、これまでどおり保存できる
+  {
+    const evil = { items: [{ kind: 'wire', id: 'w1', x1: '1" onmouseover="alert(1)', y1: 0, x2: 10, y2: 10 }] };
+    const evilAnchor = { items: [{ kind: 'text', id: 't1', x: 0, y: 0, lines: ['x'], anchor: 'middle" onmouseover="alert(1)' }] };
+    const good = { items: [{ kind: 'wire', id: 'w1', x1: 0, y1: 0, x2: 10, y2: 10 }, { kind: 'text', id: 't1', x: 0, y: 0, lines: ['<b>文字</b>'], anchor: 'start' }] };
+    const putDrawing = (drawing: unknown) => call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: {}, drawing }) });
+    const r1 = await putDrawing(evil);
+    check('悪意のある図面（数の欄に文字）は、保存を断る（400）', r1.status === 400, `${r1.status}`);
+    const r2 = await putDrawing(evilAnchor);
+    check('悪意のある図面（文字の寄せ方に命令）は、保存を断る（400）', r2.status === 400, `${r2.status}`);
+    const r3 = await call(a, `/api/projects/${created.id}/draft`, { method: 'PUT', body: JSON.stringify({ name: 'x', answers: {}, drawing: evil, sketchRead: false }) });
+    check('悪意のある図面は、下書きにも預けられない（400）', r3.status === 400, `${r3.status}`);
+    const kept = (await (await call(a, `/api/projects/${created.id}`)).json()) as { drawing: { items?: { x1?: unknown }[] } | null };
+    check('断った図面は、保存されていない', !JSON.stringify(kept.drawing ?? {}).includes('onmouseover'));
+    const r4 = await putDrawing(good);
+    check('ふつうの図面（文字に < を含む機器名つき）は、これまでどおり保存できる', r4.ok, `${r4.status}`);
+  }
+
   // 図面を複製して新しい案件を作る（本番のアカウント）：設備の内容と手直しは残し、名前・番号・メモは空にする
   {
     const J = (r: Response) => r.json() as Promise<any>;

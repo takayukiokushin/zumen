@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { Hono } from 'hono';
 import { FILES_DIR, db, inTransaction, now } from './db.ts';
 import { isPlainObject, parseObject, readBody, text } from './input.ts';
+import { checkDrawing } from './drawing-check.ts';
 import { keepOnlyLayers, summarizeLayers, wouldDropLayers } from './layers.ts';
 import { searchFields, searchTerms } from './search.ts';
 import { newId, requireAuth } from './auth.ts';
@@ -713,6 +714,14 @@ projects.put('/:id', async (c) => {
   if ((body.answers != null && !isPlainObject(body.answers)) || (body.drawing != null && !isPlainObject(body.drawing))) {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
+  // 数の欄に文字が入っているなど、画面が作らない形の図面は、断る（ほかの人の画面で悪い命令が動くのを防ぐ）
+  if (body.drawing != null) {
+    const bad = checkDrawing(body.drawing);
+    if (bad) {
+      console.error(`図面の形が正しくないため、保存を断りました（${bad}）`);
+      return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
+    }
+  }
   // バージョンアップ前の古い画面は、レイヤーを知らない。そのまま保存すると消えてしまうので、止める
   if (body.drawing != null) {
     const stored = (db.prepare('SELECT drawing FROM projects WHERE id = ?').get(id) as { drawing: string | null } | undefined)?.drawing ?? null;
@@ -844,6 +853,9 @@ projects.put('/:id/draft', async (c) => {
     | { name?: unknown; answers?: unknown; drawing?: unknown; sketchRead?: unknown; baseUpdatedAt?: unknown }
     | null;
   if (!body || typeof body.answers !== 'object' || body.answers === null || Array.isArray(body.answers)) {
+    return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
+  }
+  if (body.drawing != null && checkDrawing(body.drawing)) {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
   const t = now();
