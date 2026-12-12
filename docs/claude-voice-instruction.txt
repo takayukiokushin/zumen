@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1lr315h",
+  "version": "v138qjtd",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1lr315h）
+# 項目の一覧（版：v138qjtd）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -271,7 +271,7 @@
 
 【受電設備エリア】
 （か所ごとに繰り返す。件数は areaCount。2か所目以降は、項目IDの後ろに __2、__3 …（例：areaName__2））
-- areaCount：電気設備（受電設備）は何箇所に分かれていますか｜数（1〜10）
+- areaCount：電気設備（受電設備）は何か所に分かれていますか｜数（1〜10）
 - areaName：このエリアの名前（任意）｜文字
 - areaForm：形態は｜cubicle=キュービクル式 ／ room-cubicle=電気室（内にキュービクル） ／ room-open=オープンフレーム式 ／ apartment-pole=高圧マンション（電柱上構成） ／ dead-end=行き止まりの分岐（図面にない設備へ）
 - areaPlacement：設置場所は｜indoor=屋内 ／ rooftop=屋上 ／ outdoor=屋外（地上） ／ semi-outdoor=半屋外 ／ ほかの値も可

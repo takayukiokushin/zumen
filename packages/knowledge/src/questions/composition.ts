@@ -48,8 +48,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     label: 'PAS（区分開閉器）の有無',
     type: 'select',
     options: [
-      { value: 'yes', label: 'ある' },
-      { value: 'no', label: 'ない' },
+      { value: 'yes', label: 'あり', i18nContext: 'yesno' },
+      { value: 'no', label: 'なし', i18nContext: 'yesno' },
     ],
     defaultValue: 'no',
     // 2回線受電のB系（自分の引込を持つ）では、前のエリアから分岐してくる形ではないので、聞かない（第22弾 段階2）
@@ -63,8 +63,8 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     label: 'AS（気中開閉器）の有無',
     type: 'select',
     options: [
-      { value: 'yes', label: 'ある' },
-      { value: 'no', label: 'ない' },
+      { value: 'yes', label: 'あり', i18nContext: 'yesno' },
+      { value: 'no', label: 'なし', i18nContext: 'yesno' },
     ],
     defaultValue: 'no',
     // 2回線受電のB系（自分の引込を持つ）では、前のエリアから分岐してくる形ではないので、聞かない（第22弾 段階2）

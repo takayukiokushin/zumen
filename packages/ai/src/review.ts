@@ -224,12 +224,12 @@ export function checkConsistency(raw: Answers): ReviewItem[] {
     }
   }
 
-  // 受電設備が2箇所以上なら、エリアごとの形態・設置場所が要る
+  // 受電設備が2か所以上なら、エリアごとの形態・設置場所が要る
   if (num(a.areaCount) >= 2) {
     items.push({
       level: 'ask',
       label: '受電設備エリア',
-      message: `受電設備が${num(a.areaCount)}箇所あります。各エリアの形態と設置場所を入力してください（2箇所以上のときは各エリアを一点鎖線で囲います）。`,
+      message: `受電設備が${num(a.areaCount)}か所あります。各エリアの形態と設置場所を入力してください（2か所以上のときは各エリアを一点鎖線で囲います）。`,
     });
   }
 

@@ -596,7 +596,7 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
   // 2か所目以降の受電側：PASの有無・ASの有無（別々に「ある」「ない」を選ぶ。1か所目には出ない）
   ok(a2.has('areaPas') && a2.has('areaAs') && !a1.has('areaPas') && !a1.has('areaAs'), '2か所目だけに、PASの有無・ASの有無が出ていません');
   const optsOf = (id: string) => (QUESTIONS.find((q) => q.id === id)?.options ?? []).map((o) => `${o.value}:${o.label}`).join(',');
-  ok(optsOf('areaPas') === 'yes:ある,no:ない' && optsOf('areaAs') === 'yes:ある,no:ない', 'PAS・ASの選択肢が「ある／ない」になっていません');
+  ok(optsOf('areaPas') === 'yes:あり,no:なし' && optsOf('areaAs') === 'yes:あり,no:なし', 'PAS・ASの選択肢が「あり／なし」になっていません');
   const withAreaSwitch = (extra: Answers) =>
     buildComposition({ ...answers, areaCount: 2, 'a2:areaIntake': 'ds-vcb', ...extra }).filter((i) => i.area === 1);
   const none2 = withAreaSwitch({}).map((i) => i.role);

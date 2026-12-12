@@ -2154,7 +2154,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   const out: InputNotice[] = [];
   // 2回線受電なのに、電気設備が1か所のとき：A系（1か所目）・B系（2か所目）が揃わないので、知らせる（第22弾 段階2）
   if (String(view.dualFeed ?? 'no') === 'yes' && areaCountOf(view) < 2) {
-    out.push({ group: 'source', text: '2回線受電ですが、電気設備（受電設備）が1か所です。「電気設備（受電設備）は何箇所に分かれていますか？」を2か所以上にしてください（1か所目がA系、2か所目がB系になります）。' });
+    out.push({ group: 'source', text: '2回線受電ですが、電気設備（受電設備）が1か所です。「電気設備（受電設備）は何か所に分かれていますか？」を2か所以上にしてください（1か所目がA系、2か所目がB系になります）。' });
   }
   // 異系統なのに、B系の引込の入力が、まだ無いとき（第22弾 段階5）
   if (all && view.areaNo === undefined && isDualFeed(all) && String(all.dualSystem ?? 'same') === 'diff') {

@@ -717,7 +717,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         const save = await callF(u, `/api/projects/${pj.id}`, { method: 'PUT', body: JSON.stringify(big) });
         const saveBody = (await J(save)) as { error?: string; diskFull?: boolean };
         check('満杯のとき、保存は、サーバーのエラー（500）ではなく、「ディスクがいっぱい」と分かる状態（507）で断られる', save.status === 507 && saveBody.diskFull === true, `${save.status}`);
-        check('断るときの文が、原因（ディスクがいっぱい）・入力が残っていること・管理の方に伝えること、を伝える', /ディスクがいっぱい/.test(saveBody.error ?? '') && /残っています/.test(saveBody.error ?? '') && /管理の方/.test(saveBody.error ?? ''), saveBody.error ?? '');
+        check('断るときの文が、原因（ディスクがいっぱい）・入力が残っていること・管理者に伝えること、を伝える', /ディスクがいっぱい/.test(saveBody.error ?? '') && /残っています/.test(saveBody.error ?? '') && /管理者/.test(saveBody.error ?? ''), saveBody.error ?? '');
         const photo = await callF(u, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: Buffer.alloc(300_000, 7).toString('base64') }) });
         check('満杯のとき、写真を預かれない旨を、同じ言葉で伝える（507）', photo.status === 507, `${photo.status}`);
         check('写真の書き込みに失敗しても、書きかけのファイルが残らない', readdirSync(join(fdata, 'files')).length === filesBefore, `${filesBefore} → ${readdirSync(join(fdata, 'files')).length}`);

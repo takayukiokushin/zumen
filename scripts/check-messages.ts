@@ -202,7 +202,7 @@ else console.log(`  ${total}件の文言すべてに、次にすることが書�
   const dictText = /'srv\.diskFull': '([^']+)'/.exec(dict)?.[1];
   if (!serverText || serverText !== dictText) fail('ディスクがいっぱいのときの案内が、サーバー（errors.ts）と日本語の辞書（srv.diskFull）で、同じ文になっていません');
   else if (!/ディスクがいっぱい/.test(serverText) || !/残っています/.test(serverText) || !NEXT.test(serverText)) fail('ディスクがいっぱいのときの案内に、原因・入力が残ること・どうするか、のどれかが書かれていません');
-  else console.log('  ディスクがいっぱい：原因・入力が残ること・管理の方に伝えること、を伝え、他の言葉にも訳せる');
+  else console.log('  ディスクがいっぱい：原因・入力が残ること・管理者に伝えること、を伝え、他の言葉にも訳せる');
 }
 
 console.log(failed === 0 ? '\n✓ すべて確認できました' : `\n✗ ${failed}件の問題があります`);

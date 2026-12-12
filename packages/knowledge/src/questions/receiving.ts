@@ -414,7 +414,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
   {
     id: 'areaCount',
     group: 'area',
-    label: '電気設備（受電設備）は何箇所に分かれていますか？',
+    label: '電気設備（受電設備）は何か所に分かれていますか？',
     type: 'select',
     // 数字を打たなくても、押して選べる（11か所以上は「その他（手入力）」）
     options: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
