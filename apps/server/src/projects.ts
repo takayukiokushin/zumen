@@ -503,7 +503,7 @@ projects.post('/practice/copy', async (c) => {
         | undefined)
     : undefined;
   if (!src) {
-    return c.json({ error: 'コピーする案件が見つかりません。すでに消されたか、練習用の案件です。一覧を開き直して、選び直してください。' }, 404);
+    return c.json({ error: 'コピーする案件が見つかりません。すでに削除されたか、練習用の案件です。一覧を開き直して、選び直してください。' }, 404);
   }
 
   const id = newId();
@@ -593,7 +593,7 @@ projects.post('/:id/duplicate', async (c) => {
     | (ProjectRow & { answers: string; drawing: string | null })
     | undefined;
   if (!src || !canTouch(user, src.id)) {
-    return c.json({ error: '複製する案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」を開き直して、選び直してください。' }, 404);
+    return c.json({ error: '複製する案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」を開き直して、選び直してください。' }, 404);
   }
   let answers: Record<string, unknown> = {};
   try {
@@ -626,7 +626,7 @@ projects.post('/:id/restore', (c) => {
   const { where, args } = visibleTo(c.get('user'));
   const row = db.prepare(`SELECT p.id FROM projects p WHERE p.id = ? AND p.deleted_at IS NOT NULL AND ${where}`).get(id, ...args);
   if (!row) {
-    return c.json({ error: 'その案件は、「消した案件」にありません。30日を過ぎて完全に消えたか、すでに戻されています。「図面一覧」を見直してください。' }, 404);
+    return c.json({ error: 'その案件は、「削除した案件」にありません。30日を過ぎて完全に削除されたか、すでに戻されています。「図面一覧」を見直してください。' }, 404);
   }
   db.prepare('UPDATE projects SET deleted_at = NULL, deleted_by = NULL WHERE id = ?').run(id);
   return c.json({ ok: true });
@@ -659,15 +659,15 @@ projects.get('/:id/layers', (c) => {
     | { id: string; drawing: string | null }
     | undefined;
   if (!row || !canTouch(c.get('user'), row.id)) {
-    return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+    return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   }
   return c.json({ layers: summarizeLayers(row.drawing) });
 });
 
 projects.get('/:id', (c) => {
   const row = db.prepare('SELECT * FROM projects WHERE id = ? AND deleted_at IS NULL').get(c.req.param('id')) as ProjectRow | undefined;
-  if (!row) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
-  if (!canTouch(c.get('user'), row.id)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!row) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!canTouch(c.get('user'), row.id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const files = db
     .prepare('SELECT id, file_name, media_type, size, created_at FROM project_files WHERE project_id = ? ORDER BY created_at')
     .all(row.id);
@@ -693,12 +693,12 @@ projects.get('/:id', (c) => {
 projects.put('/:id', async (c) => {
   const id = c.req.param('id');
   const exists = db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(id);
-  if (!exists) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!exists) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
 
   // 他の人が編集中なら保存させない（あとから保存したほうで上書きされるのを防ぐ）。
   // ただし管理用のアカウントは、編集中でも上書きできる
   const user = c.get('user');
-  if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const lock = blocks(currentLock(id), user, clientOf(c));
   if (lock) {
     return c.json({ error: lockedMessage(lock, user, 'save'), lock }, 409);
@@ -799,7 +799,7 @@ projects.post('/:id/restore-previous', async (c) => {
   const id = c.req.param('id');
   const exists = db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(id);
   const user = c.get('user');
-  if (!exists || !canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!exists || !canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const lock = blocks(currentLock(id), user, clientOf(c));
   if (lock) {
     return c.json({ error: lockedMessage(lock, user, 'restore'), lock }, 423);
@@ -833,7 +833,7 @@ projects.post('/:id/restore-previous', async (c) => {
 projects.put('/:id/draft', async (c) => {
   const id = c.req.param('id');
   const user = c.get('user');
-  const NOT_FOUND = { error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' };
+  const NOT_FOUND = { error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' };
   if (!db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(id)) return c.json(NOT_FOUND, 404);
   if (!canTouch(user, id)) return c.json(NOT_FOUND, 404);
   const lock = blocks(currentLock(id), user, clientOf(c));
@@ -875,10 +875,10 @@ projects.put('/:id/draft', async (c) => {
 projects.post('/:id/lock', async (c) => {
   const id = c.req.param('id');
   if (!db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(id)) {
-    return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+    return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   }
   const user = c.get('user');
-  if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const { force, device } = (await c.req.json().catch(() => ({}))) as { force?: boolean; device?: unknown };
   const client = clientOf(c);
   // 別の人の印は、管理用のアカウントなら、確認なしで引き継げる（これまでどおり）。同じ人の別の場所の印は、force（「編集を引き継ぐ」）のときだけ
@@ -903,7 +903,7 @@ projects.delete('/:id/lock', (c) => {
 
 projects.delete('/:id', (c) => {
   const id = c.req.param('id');
-  if (!canTouch(c.get('user'), id)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!canTouch(c.get('user'), id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const held = blocks(currentLock(id), c.get('user'), clientOf(c));
   if (held) {
     return c.json({ error: lockedMessage(held, c.get('user'), 'delete'), lock: held }, 409);
@@ -912,7 +912,7 @@ projects.delete('/:id', (c) => {
   const r = db
     .prepare('UPDATE projects SET deleted_at = ?, deleted_by = ?, locked_by = NULL, locked_at = NULL, locked_client = NULL, locked_device = NULL WHERE id = ? AND deleted_at IS NULL')
     .run(now(), c.get('user').id, id);
-  if (Number(r.changes) === 0) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (Number(r.changes) === 0) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   return c.json({ ok: true });
 });
 
@@ -921,9 +921,9 @@ projects.delete('/:id', (c) => {
 projects.post('/:id/files', async (c) => {
   const projectId = c.req.param('id');
   if (!db.prepare('SELECT id FROM projects WHERE id = ? AND deleted_at IS NULL').get(projectId)) {
-    return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+    return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   }
-  if (!canTouch(c.get('user'), projectId)) return c.json({ error: '案件が見つかりません。すでに消されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
+  if (!canTouch(c.get('user'), projectId)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const held = blocks(currentLock(projectId), c.get('user'), clientOf(c));
   if (held) {
     return c.json({ error: lockedMessage(held, c.get('user'), 'add'), lock: held }, 409);
@@ -956,14 +956,14 @@ projects.post('/:id/files', async (c) => {
 });
 
 projects.get('/:id/files/:fileId', (c) => {
-  if (!canTouch(c.get('user'), c.req.param('id'))) return c.json({ error: '画像が見つかりません。すでに消されたようです。案件の画面を見直してください。' }, 404);
+  if (!canTouch(c.get('user'), c.req.param('id'))) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
   const row = db
     .prepare(
       `SELECT f.id, f.media_type FROM project_files f JOIN projects p ON p.id = f.project_id
        WHERE f.id = ? AND f.project_id = ? AND p.deleted_at IS NULL`,
     )
     .get(c.req.param('fileId'), c.req.param('id')) as { id: string; media_type: string } | undefined;
-  if (!row) return c.json({ error: '画像が見つかりません。すでに消されたようです。案件の画面を見直してください。' }, 404);
+  if (!row) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
   try {
     const buf = readFileSync(resolve(FILES_DIR, row.id));
     return c.body(buf as unknown as ArrayBuffer, 200, {
@@ -978,10 +978,10 @@ projects.get('/:id/files/:fileId', (c) => {
 });
 
 projects.delete('/:id/files/:fileId', (c) => {
-  if (!canTouch(c.get('user'), c.req.param('id'))) return c.json({ error: '画像が見つかりません。すでに消されたようです。案件の画面を見直してください。' }, 404);
+  if (!canTouch(c.get('user'), c.req.param('id'))) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
   const fileId = c.req.param('fileId');
   const r = db.prepare('DELETE FROM project_files WHERE id = ? AND project_id = ?').run(fileId, c.req.param('id'));
-  if (Number(r.changes) === 0) return c.json({ error: '画像が見つかりません。すでに消されたようです。案件の画面を見直してください。' }, 404);
+  if (Number(r.changes) === 0) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
   try {
     unlinkSync(resolve(FILES_DIR, fileId));
   } catch {

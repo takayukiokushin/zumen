@@ -111,7 +111,7 @@ export function normalizeAnswers(answers: Answers): Answers {
     const old = out.auxTrCount === undefined || out.auxTrCount === '' ? out.hasBattery === 'yes' : Number.isFinite(n) && n >= 1;
     if (old) out = { ...out, hasAuxTr: 'yes' };
   }
-  // 蓄電ユニット：以前は「蓄電ユニットの規模」（batteryCapacity）の文字だけだった。いまの「出力・容量」として読む
+  // 蓄電池ユニット：以前は「蓄電池ユニットの規模」（batteryCapacity）の文字だけだった。いまの「出力・容量」として読む
   if (out.batteryUnitRating === undefined && out.batteryCapacity !== undefined && out.batteryCapacity !== '') {
     out = { ...out, batteryUnitRating: out.batteryCapacity };
   }
@@ -481,7 +481,7 @@ export function withDerived(rawAnswers: Answers): Answers {
     d[to] = /^\d+(\.\d+)?$/.test(v) ? `${v}V` : v;
   }
 
-  // 蓄電池：蓄電ユニットの右に書く文字（出力・容量／台数）と、PCSの右に書く文字（容量ごとに1行。第14弾 項目2）
+  // 蓄電池：蓄電池ユニットの右に書く文字（出力・容量／台数）と、PCSの右に書く文字（容量ごとに1行。第14弾 項目2）
   d.batteryUnitCountText = answers.batteryUnitCount !== undefined && answers.batteryUnitCount !== '' && Number(answers.batteryUnitCount) >= 1 ? `×${countOf(answers.batteryUnitCount, 1, maxCountOf('batteryUnitCount'))}台` : '';
   {
     const kinds = countOf(answers.batteryPcsGroupCount);
@@ -1502,7 +1502,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
                 ...(String(view.linkMerge ?? 'no') === 'yes' ? { merge: true } : {}),
                 // 2段以上のとき、段ごとの線の様子（最後の段は、cable・dashed と同じ）
                 stages,
-                // 送り先名称は、ケーブルの端末があるときだけ（端末の近くに書くため）。空白だけなら、書かない
+                // 送り先名称は、ケーブル端末があるときだけ（端末の近くに書くため）。空白だけなら、書かない
                 name: lastStage.cable && String(view.linkName ?? '').trim() !== '' ? [String(view.linkName).trim()] : [],
               },
             }

@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v138qjtd",
+  "version": "vc3qr8m",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v138qjtd）
+# 項目の一覧（版：vc3qr8m）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -292,7 +292,7 @@
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
 - linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段
 - linkCable：この送り先へは、ケーブルでつなぎますか｜yes/no
-- linkMerge：この送り先は、つなぎ元と同じキュービクルの中ですか｜yes/no
+- linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no
 - linkCableInstallation：ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=種類を書かない｜条件：linkCable≠no
 - linkCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkCable≠no
 - linkCableVoltage：定格電圧は｜3300=3300V ／ 6600=6600V ／ 22000=22000V ／ 33000=33000V｜条件：linkCable≠no
@@ -475,10 +475,10 @@
 - vcbDrawout：VCBは、引き出し型ですか｜yes/no
 - busTieDrawout：母線連絡のVCBは、引き出し型ですか｜yes/no｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
 - hasInrush：励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか｜yes/no
-- inrushRatedVoltage：励突抑制開閉器の定格電圧｜7200=7200V ／ 6600=6600V｜条件：hasInrush=yes
-- inrushRatedCurrent：励突抑制開閉器の定格電流｜数字のみ（A）｜条件：hasInrush=yes
-- inrushFuseCount：励突抑制開閉器のヒューズ本数｜数字のみ（本）｜条件：hasInrush=yes
-- inrushFuseSpec：励突抑制開閉器のヒューズ定格｜文字｜条件：hasInrush=yes
+- inrushRatedVoltage：励磁突入電流抑制開閉器の定格電圧｜7200=7200V ／ 6600=6600V｜条件：hasInrush=yes
+- inrushRatedCurrent：励磁突入電流抑制開閉器の定格電流｜数字のみ（A）｜条件：hasInrush=yes
+- inrushFuseCount：励磁突入電流抑制開閉器のヒューズ本数｜数字のみ（本）｜条件：hasInrush=yes
+- inrushFuseSpec：励磁突入電流抑制開閉器のヒューズ定格｜文字｜条件：hasInrush=yes
 - hasZpd：ZPDはありますか｜yes/no
 - hasGc：接地コンデンサ（GC）はありますか｜yes/no
 - zpdTap：ZPDをつなぐ位置は｜ds-vcb=DSとVCBの間 ／ vcb-ct=VCBとCTの間 ／ lbs-ct=LBSの次（LBSとCTの間） ／ ct-bus=変圧器の手前（CTの下・高圧母線の上）｜条件：hasZpd=yes
@@ -682,8 +682,8 @@
 【蓄電池】
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:batteryUnitCount））
 （このまとまりを聞くのは hasBattery=yes）
-- batteryUnitCount：蓄電ユニットの台数｜数字のみ（台）
-- batteryUnitRating：蓄電ユニットの出力・容量｜文字
+- batteryUnitCount：蓄電池ユニットの台数｜数字のみ（台）
+- batteryUnitRating：蓄電池ユニットの出力・容量｜文字
 - batteryTransformer：蓄電池ユニットは、どの変圧器につなぎますか｜none=つながない（単独で置く） ／ 1=1台目 ／ 2=2台目 ／ 3=3台目 ／ 4=4台目 ／ 5=5台目 ／ 6=6台目 ／ 7=7台目 ／ 8=8台目
 
 【蓄電池のPCS】

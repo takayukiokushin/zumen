@@ -241,7 +241,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     options: YES_NO_Q,
     defaultValue: 'no',
     ask: 'ai-uncertain',
-    help: '「はい」のときは、引込点と責任分界点の図記号のあいだに、高圧ケーブルを1本描く（ケーブルの端末は、上に下向き、下に上向き）',
+    help: '「はい」のときは、引込点と責任分界点の図記号のあいだに、高圧ケーブルを1本描く（ケーブル端末は、上に下向き、下に上向き）',
   },
   {
     id: 'preCableInstallation',

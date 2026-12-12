@@ -210,7 +210,7 @@ export const miscSymbols: SymbolDef[] = [
     ports: [{ id: 'out', x: 28, y: 0, dir: 'up', role: 'line' }],
     fields: [
       { key: 'unitNo', label: 'ユニット番号', type: 'text', help: '図面の記載例: No.1' },
-      { key: 'capacity', label: '蓄電ユニット規模', type: 'number', unit: 'kWh' },
+      { key: 'capacity', label: '蓄電池ユニット規模', type: 'number', unit: 'kWh' },
     ],
     status: 'confirmed',
     statusNote: '長方形の中に「蓄電池」「ユニット」の2行を、真ん中に置く形にしました（第20弾 項目4。長方形の横幅は縮め、高さは変えていない）。',
@@ -297,7 +297,7 @@ export const miscSymbols: SymbolDef[] = [
   {
     id: 'substation-area',
     abbr: 'AREA',
-    nameJa: '受電設備エリアの区分枠',
+    nameJa: '受電設備エリアの枠',
     category: 'enclosure',
     tags: ['受電設備エリア', '複数か所'],
     box: { w: 150, h: 96 },

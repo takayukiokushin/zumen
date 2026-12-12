@@ -193,7 +193,7 @@ interface AreaTaps {
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
   trOut?: ({ x: number; y: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
-  devOut?: Record<string, { x: number; y: number; /** 送り出しの並び（開閉器・ケーブルの端末）を置く、縦線の位置 */ stackX: number }>;
+  devOut?: Record<string, { x: number; y: number; /** 送り出しの並び（開閉器・ケーブル端末）を置く、縦線の位置 */ stackX: number }>;
   /** 主回路のいちばん下 */
   end: number;
 }
@@ -214,7 +214,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let lastBranch: { role: string; dir: number; sym: PlacedSymbol; def: SymbolDef; unit?: number } | null = null;
   /** 直前までの分岐が占めている下端（文字を含む）。次の分岐をここより下に出す */
   let branchBottom = -Infinity;
-  /** 直前に置いたケーブルの端末の、文字が記号の下へ出る長さ */
+  /** 直前に置いたケーブル端末の、文字が記号の下へ出る長さ */
   let cableHeadOverhang = 0;
   /** 同じ機器（VT）の二次側につなぐ継電器の積み上げ：1つ目の位置と、いまの下端 */
   const stacks = new Map<string, { railX: number; x: number; bottom: number }>();
@@ -327,7 +327,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     const feedOf = new Map<number, string>();
     for (const p of parallels) if (p.feedFrom && hereKeys.has(p.feedFrom) && !feedOf.has(p.lane ?? 0)) feedOf.set(p.lane ?? 0, p.feedFrom);
     const rootLanes = lanes.filter((l) => !feedOf.has(l));
-    // ほかの機器の開閉器の二次側から、別のエリアへ出す線の、並び（開閉器・ケーブルの端末）を置く位置：
+    // ほかの機器の開閉器の二次側から、別のエリアへ出す線の、並び（開閉器・ケーブル端末）を置く位置：
     // 同じ開閉器の列から分かれて出る列のうち、より低い位置の開閉器から分かれる列の、さらに右（それより高い位置の開閉器から分かれる列の手前）。
     // 横に出る線が、ほかの列の縦の線と交わらない（低い所から出る線ほど、元の列の近く）。置く場所の分だけ、列のあいだを広げる
     const laneOfUnit = new Map(parallels.map((p) => [unitKey(p), p.lane ?? 0]));
@@ -885,7 +885,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         const placedSym = add(item, def, SPINE - ex, yy - ey, rotate, 'right');
         const [, oy] = exitPort ? flip(def, exitPort.x, exitPort.y, rotate) : [0, def.box.h];
         spineY = yy - ey + oy;
-        // ケーブルの端末は小さい（文字が何行か並ぶと、記号の下より文字のほうが下に出る）ので、文字の下端から、次の機器まで空ける
+        // ケーブル端末は小さい（文字が何行か並ぶと、記号の下より文字のほうが下に出る）ので、文字の下端から、次の機器まで空ける
         if (item.symbolId === 'cable-head' && item.label.length > 0) {
           cableHeadOverhang = Math.max(0, placedSym.labelAt.y + (item.label.length - 1) * LABEL_LINE + 4 - spineY);
         }
@@ -1675,7 +1675,7 @@ const STACK_STEP = 40;
 const DGR_OFFSET = 40;
 /** LAの上に開閉器が付くとき、開閉器の下端からLAの上端までの線の長さ */
 const HANG_GAP = 14;
-/** ケーブルの端末から、幹の縦線までの距離 */
+/** ケーブル端末から、幹の縦線までの距離 */
 const HEAD_MARGIN = 10;
 /** 送り出しの開閉器の前後・あいだの線の長さ */
 const SENDOUT_GAP = 16;
@@ -2135,12 +2135,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     if (g.kind === 'zpd') return PART_ZPD_X(g) + getSymbol('zpd').box.w + LABEL_GAP + labelWidth(['ZPD']);
     return PART_GC_DX + getSymbol('gc').box.w / 2 + LABEL_GAP + labelWidth(g.main.label);
   };
-  /** この幹に、送り出しの縦の並び（開閉器・ZCT・ケーブルの端末）を作るか。開閉器があるときのほか、ケーブルでつなぐだけのときも、端末は、必ず下向きにするため */
+  /** この幹に、送り出しの縦の並び（開閉器・ZCT・ケーブル端末）を作るか。開閉器があるときのほか、ケーブルでつなぐだけのときも、端末は、必ず下向きにするため */
   const stackedTrunk = (tr: Trunk): boolean => tr.devArea || sendoutsOfDest(destOf(tr)).length > 0 || partsOfDest(destOf(tr)).length > 0 || relaysOfDest(destOf(tr)).length > 0 || tr.cable || tr.links[0]!.stages.slice(0, -1).some((x) => x.cable);
   /** 送り出しの縦の並びを作る幹が、1本でもあるエリアか */
   const stackedArea = (area: number): boolean => trunks.some((x) => x.from === area && stackedTrunk(x));
   /**
-   * 変圧器の二次側から出す線は、変圧器の真下に、開閉器・ケーブルの端末の並びを置く（第18弾 F-③）。
+   * 変圧器の二次側から出す線は、変圧器の真下に、開閉器・ケーブル端末の並びを置く（第18弾 F-③）。
    * そのあと、ケーブルは、まわりの記号・文字・線の、いちばん下を通って、横へ出る（ほかのものと重ならない）。
    * 次のときは、これまでどおり、エリアのすきまに置く：その変圧器の下に、低圧の回線がある／地絡継電器・途中の部品・継電器がある／同じ変圧器から、2本以上出る／
    * 変圧器の真下（並びと文字が入る幅）に、すでに記号・文字・線がある（図面の下に置いた電動機・発電機など。重ならないように、避ける）。
@@ -2216,7 +2216,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const head = getSymbol('cable-head');
     const names = [
       ...trunks.filter((x) => x.from === area && x.cable).flatMap((x) => x.links.flatMap((l) => (l.name.length > 0 ? [labelWidth(l.name)] : []))),
-      // 途中の段のケーブルの注記（ケーブルの端末の右に書く）
+      // 途中の段のケーブルの注記（ケーブル端末の右に書く）
       ...trunks.filter((x) => x.from === area).flatMap((x) => x.links[0]!.stages.slice(0, -1).flatMap((st) => (st.cable && st.label.length > 0 ? [labelWidth(st.label)] : []))),
     ];
     const need = names.length > 0 ? head.box.w + LABEL_GAP + Math.max(...names) + 14 : 0;
@@ -2251,7 +2251,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const risers = STACK_LEFT + (mine.length - 1) * (w + STACK_STEP) + w + TRUNK_STEP + Math.max(0, mine.filter((x) => x.cable).length - 1) * GROUP_STEP + 24;
       return Math.max(AREA_GAP, STACK_LEFT + mine.length * (w + STACK_STEP) + TRUNK_STEP * mine.length + 40, risers);
     }
-    // ケーブルの端末（横向き）が、すきまの中に入る広さ
+    // ケーブル端末（横向き）が、すきまの中に入る広さ
     const run = getSymbol('cable-head').box.h + HEAD_MARGIN + SENDOUT_GAP + 12;
     return Math.max(AREA_GAP, 2 * run, 2 * (TRUNK_STEP * mine.length + 20));
   };
@@ -2339,7 +2339,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     for (const f of r.frames) frames.push({ ...f, x: f.x + dx, y: f.y + dy, bare: true });
     ext(r.bounds.x0 + dx, r.bounds.y0 + dy, r.bounds.x1 + dx, r.bounds.y1 + dy);
     // エリアの外枠：エリアの中身（記号・文字）を、少し余白をあけて囲む。送り出しの開閉器・ケーブルの線は、枠と枠のあいだ
-    // 上の端は、外箱を表す線（FrameMark）の高さ：電柱・責任分界点・PAS・その下のケーブルの端までは、枠の外（ケーブルの途中から、枠の中）
+    // 上の端は、外箱を表す線（FrameMark）の高さ：電柱・責任分界点・PAS・その下のケーブル端末までは、枠の外（ケーブルの途中から、枠の中）
     const bx0 = r.bounds.x0 + dx - FRAME_PAD;
     const boxTop = r.frames.length > 0 ? Math.min(...r.frames.map((f) => f.y)) + dy : r.bounds.y0 + dy - FRAME_PAD;
     const by0 = boxTop;
@@ -2581,7 +2581,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   /** 描いた幹の並び（記号・文字・線）の、いちばん下の端。左の幹ほど深く（長く）するために使う */
   const bottomOf = new Map<Trunk, number>();
   const stackLow = new Map<Trunk, number>();
-  /** 送り出し側のケーブルの端（三角の印）と、そのつなぎ元（parts の順ではなく、エリアの番号）。つなぎ元の枠に含めるために覚える */
+  /** 送り出し側のケーブル端末（三角の印）と、そのつなぎ元（parts の順ではなく、エリアの番号）。つなぎ元の枠に含めるために覚える */
   const sendHeads: { from: number; sym: PlacedSymbol }[] = [];
   /** 段をまたぐ線の、下へ下りる部分・通路の部分の線と文字。縦の並びが、これを避けて、下へ延びないように、除く */
   const interWires = new Set<Wire>();
@@ -2616,9 +2616,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const topY = Math.min(...tops);
     const lowY = Math.max(...tops);
 
-    // 送り出しの開閉器：母線から横に出た線を、90度曲げて、下向きに、ふつうの向きで、DS・VCB・ZCT・ケーブルの端末を並べる。そのあと、横へ
+    // 送り出しの開閉器：母線から横に出た線を、90度曲げて、下向きに、ふつうの向きで、DS・VCB・ZCT・ケーブル端末を並べる。そのあと、横へ
     const sends = sendoutsOfDest(destOf(tr));
-    // 縦の並びを作るか：開閉器があるとき、または、ケーブルの端末があるとき（端末は、必ず、下向きに置く）
+    // 縦の並びを作るか：開閉器があるとき、または、ケーブル端末があるとき（端末は、必ず、下向きに置く）
     const useStack = stackedTrunk(tr);
     // 並びの下の端（ここから、横へケーブルを引く）。縦の並びが無いときは、分岐の高さ
     let endY = sy;
@@ -2626,7 +2626,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const gr = groundOfDest(destOf(tr));
       // 変圧器の真下に置くときは、変圧器の列の位置（sx）。ほかは、エリアのすきま
       const xs = tr.devArea ? sx + (tr.links[0]!.stackDx ?? DEV_STACK_OFFSET) : tr.inArea ? sx : stackX(tr);
-      // 同じエリアから、高さの違う幹が複数あるときは、2本目からは、ケーブルの端末のIDに印を付ける（開閉器のIDは、送り先の番号つきなので、印は要らない）
+      // 同じエリアから、高さの違う幹が複数あるときは、2本目からは、ケーブル端末のIDに印を付ける（開閉器のIDは、送り先の番号つきなので、印は要らない）
       const sfx = tr.oid === 0 ? '' : `-${tr.links[0]!.n + 1}`;
       // 同じ位置から出る2本目以降のケーブルは、前の線の縦の並びの位置から、右へ分かれる（同じ線を、重ねて引かない）
       const prevCable = tr.cable && tr.gi > 0 ? trunks.find((x) => x.cable && x.from === tr.from && x.gi === tr.gi - 1) : undefined;
@@ -2664,7 +2664,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         ext(xs, entryY, xs, y);
         return sym;
       };
-      // ZCTの位置：primary＝開閉器（VCB・LBS）の一次側（手前）、secondary＝二次側（すぐ後ろ）、cable（初期値）＝ケーブルの端末の後ろ（ケーブル側）
+      // ZCTの位置：primary＝開閉器（VCB・LBS）の一次側（手前）、secondary＝二次側（すぐ後ろ）、cable（初期値）＝ケーブル端末の後ろ（ケーブル側）
       const zctPos = gr?.zct.pos === 'bus-primary' || gr?.zct.pos === 'bus-secondary' ? gr.zct.pos : 'cable';
       let zsym: PlacedSymbol | undefined;
       const putZct = () => {
@@ -2835,7 +2835,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         }
         if (hadSwitch) putParts(`sw${k}`);
         if (last) {
-          // 送り出し側のケーブルの端末：頂点が下（ケーブル側）を向く、ふつうの向き
+          // 送り出し側のケーブル端末：頂点が下（ケーブル側）を向く、ふつうの向き
           if (tr.cable) {
             const hid0 = `${base}cable-head-send${sfx}`;
             sendHeads.push({ from: tr.from, sym: stackPut(hid0, hid0, 'cable-head', tr.links[0]!.name) });
@@ -3133,7 +3133,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   }
 
   // 検査用：ケーブルの線どうし（幹が違うもの）が、端の点ではなく、途中で交わっている箇所の数
-  // 別のエリアへ送り出す開閉器・変成器・継電器（DS・VCB・VT・CT・GRなど）と、送り出し側のケーブルの端（三角の印）は、つなぎ元のキュービクルの中にあるので、つなぎ元の枠に含める
+  // 別のエリアへ送り出す開閉器・変成器・継電器（DS・VCB・VT・CT・GRなど）と、送り出し側のケーブル端末（三角の印）は、つなぎ元のキュービクルの中にあるので、つなぎ元の枠に含める
   // （送り出しの線そのものは、枠の外へ出る線なので、含めない）
   const boxed: { sym: PlacedSymbol; from: number }[] = [];
   for (const sym of symbols) {

@@ -108,7 +108,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     ask: 'ai-uncertain',
   },
   {
-    // 2か所目以降のPASから、外箱の線（キュービクル）までのケーブル。元の図面は、「PAS → ケーブルの端 → 埋ケ・CVT・電圧・断面積・長さ → 外箱の線 → ケーブルの端」
+    // 2か所目以降のPASから、外箱の線（キュービクル）までのケーブル。元の図面は、「PAS → ケーブル端末 → 埋ケ・CVT・電圧・断面積・長さ → 外箱の線 → ケーブル端末」
     id: 'areaPasCable',
     bothChoices: true,
     noTrend: true,
@@ -119,7 +119,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     defaultValue: 'yes',
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] },
     ask: 'ai-uncertain',
-    help: '「あり」のときは、PASの下に、ケーブルの端の印（下向き）と、ケーブルの文字（種類・構造・電圧・断面積・長さ）を書き、外箱の線をはさんで、キュービクル側にも、ケーブルの端の印（上向き）を描く（1か所目の引込ケーブルと同じ描き方）',
+    help: '「あり」のときは、PASの下に、ケーブル端末の印（下向き）と、ケーブルの文字（種類・構造・電圧・断面積・長さ）を書き、外箱の線をはさんで、キュービクル側にも、ケーブル端末の印（上向き）を描く（1か所目の引込ケーブルと同じ描き方）',
   },
   ...connectionCableQuestions({
     prefix: 'areaPas',
@@ -204,7 +204,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   {
     id: 'inrushRatedVoltage',
     group: 'receiving', section: 'DS・VCB',
-    label: '励突抑制開閉器の定格電圧',
+    label: '励磁突入電流抑制開閉器の定格電圧',
     type: 'select',
     options: [
       { value: '7200', label: '7200V' },
@@ -217,7 +217,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   {
     id: 'inrushRatedCurrent',
     group: 'receiving', section: 'DS・VCB',
-    label: '励突抑制開閉器の定格電流',
+    label: '励磁突入電流抑制開閉器の定格電流',
     type: 'number',
     unit: 'A',
     showIf: { all: [{ key: 'intakeVcb', eq: 'yes' }, { key: 'hasInrush', eq: 'yes' }] },
@@ -226,7 +226,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   {
     id: 'inrushFuseCount',
     group: 'receiving', section: 'DS・VCB',
-    label: '励突抑制開閉器のヒューズ本数',
+    label: '励磁突入電流抑制開閉器のヒューズ本数',
     type: 'number',
     unit: '本',
     defaultValue: 3,
@@ -236,7 +236,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   {
     id: 'inrushFuseSpec',
     group: 'receiving', section: 'DS・VCB',
-    label: '励突抑制開閉器のヒューズ定格',
+    label: '励磁突入電流抑制開閉器のヒューズ定格',
     type: 'text',
     placeholder: '7200V G75A 40kA',
     showIf: { all: [{ key: 'intakeVcb', eq: 'yes' }, { key: 'hasInrush', eq: 'yes' }] },

@@ -117,7 +117,7 @@ export const SITE_QUESTIONS: Question[] = [
     defaultValue: 'wire',
     showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }, { key: 'busTieCount', ne: '1' }] },
     ask: 'ai-uncertain',
-    help: '「ケーブル」にすると、2台のVCBのあいだに、ケーブルの端末（▽）を描いて、つなぐ（母線連絡の遮断器が2個のときだけ）',
+    help: '「ケーブル」にすると、2台のVCBのあいだに、ケーブル端末（▽）を描いて、つなぐ（母線連絡の遮断器が2個のときだけ）',
   },
   {
     id: 'sourceType',

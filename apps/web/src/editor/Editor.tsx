@@ -2042,7 +2042,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
                   <p className="hint">
                     {tx(getSymbol(selectedSymbol.symbolId).nameJa)}
                   </p>
-                  {/* 外箱・エリアの区分枠：端や角をつかんで、大きさを変えられる */}
+                  {/* 外箱の線・エリアの枠：端や角をつかんで、大きさを変えられる */}
                   {resizeInfoOf(selectedSymbol) && <p className="hint">{t('editor.resizeHint')}</p>}
                   {(() => {
                     const def = getSymbol(selectedSymbol.symbolId);

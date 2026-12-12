@@ -1574,7 +1574,7 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
           );
         })}
 
-        {/* 枠の端・角をつかんで、大きさを変える（外箱・エリアの区分枠）。端＝その向きだけ、角＝横と縦を同時に */}
+        {/* 枠の端・角をつかんで、大きさを変える（外箱の線・エリアの枠）。端＝その向きだけ、角＝横と縦を同時に */}
         {selectedId && mode === 'select' && (() => {
           const it = view.items.find((i) => i.id === selectedId);
           const info = it ? resizeInfoOf(it) : null;
