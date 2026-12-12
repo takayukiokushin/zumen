@@ -8,7 +8,7 @@ const NOT_NO_LOAD: Condition = { not: { key: 'dualNoLoad', eq: 'yes' } };
 
 export const QUESTION_GROUPS: QuestionGroup[] = [
   { id: 'customer', label: 'お客様・現場', description: '表題欄と図面の基本情報' },
-  { id: 'source', label: '引込元', description: '電力会社所有の電柱' },
+  { id: 'source', label: '引込元', description: '電力会社の電柱・地上キャビネット・2回線受電' },
   { id: 'boundary', label: '責任分界点' },
   { id: 'pas', label: '区分開閉器' },
   {

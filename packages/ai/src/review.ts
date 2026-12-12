@@ -202,7 +202,7 @@ export function checkConsistency(raw: Answers): ReviewItem[] {
       questionId: 'boundaryPattern',
       label: '責任分界点',
       value: '3点一致',
-      message: '区分開閉器も地上キャビネットも無い場合、3点一致ではない可能性が高いです（ナレッジベース3-1）。確認してください。',
+      message: '区分開閉器も地上キャビネットも無い場合、3点一致ではない可能性が高いです。確認してください。',
     });
   }
 
