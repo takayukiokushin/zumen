@@ -247,7 +247,8 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
   }
 
   for (const f of drawing.frames) {
-    if (!f.bare) {
+    // 複数エリアでは、エリアの枠線が外箱の線を兼ねるので、コの字は描かない（二重にしない）。ただし、枠線を「表示しない」にしたときは、外箱の線が無くなるので、コの字を描く
+    if (!f.bare || frameStyle === 'off') {
       body.push(
         `    <path d="M ${f.x} ${f.y} L ${f.x + f.w} ${f.y} M ${f.x} ${f.y} L ${f.x} ${f.y + 26} M ${f.x + f.w} ${f.y} L ${f.x + f.w} ${f.y + 26}" fill="none" stroke-width="1" />`,
       );

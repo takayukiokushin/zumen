@@ -6,7 +6,7 @@
  */
 import { buildComposition, dropHiddenChoices, effectiveAnswers } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
-import { layout } from '../../packages/layout/src/index.ts';
+import { layout, renderSvg } from '../../packages/layout/src/index.ts';
 import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/src/index.ts';
 import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
 import { fromLayout, makeWire } from '../../apps/web/src/editor/doc.ts';
@@ -246,4 +246,26 @@ console.log('\n■ 印刷前の最終点検（printCheck）');
   }
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  見本は確認なし・未入力は数える・つながらない線は点検に出る OK');
+}
+
+/**
+ * 複数エリアで、エリアの線を「表示しない」にしたとき：外箱のコの字の線を描く（最終デバッグ 整4）。
+ *   ・「鎖線」「灰色」では、これまでどおり、コの字は描かない（エリアの枠線が外箱の線を兼ねる）
+ *   ・「表示しない」のときだけ、エリアごとに、コの字を1つずつ描く
+ */
+console.log('\n■ エリアの線を「表示しない」とき、外箱のコの字を描く（整4）');
+{
+  const bad: string[] = [];
+  const e = effectiveAnswers(dropHiddenChoices({ ...base, areaCount: '2' } as Answers));
+  const L = layout(buildComposition(e), e);
+  const kou = /M [\d.-]+ [\d.-]+ L [\d.-]+ [\d.-]+ M [\d.-]+ [\d.-]+ L [\d.-]+ [\d.-]+ M [\d.-]+ [\d.-]+ L [\d.-]+ [\d.-]+/g;
+  const count = (style?: 'chain' | 'gray' | 'off') => (renderSvg(L, { site: '見本', name: '図' }, { paper: 'A3', orientation: 'landscape', ...(style ? { areaFrame: style } : {}) }).match(kou) ?? []).length;
+  const areas = L.frames.length;
+  if (areas < 2) bad.push(`見本の図面が、複数エリアになっていません（外箱の線 ${areas}）`);
+  if (count() !== 0) bad.push(`初期（鎖線）で、コの字が描かれています（${count()}）`);
+  if (count('chain') !== 0) bad.push('鎖線で、コの字が描かれています');
+  if (count('gray') !== 0) bad.push('灰色で、コの字が描かれています');
+  if (count('off') !== areas) bad.push(`「表示しない」で、コの字が、エリアの数（${areas}）だけ描かれません（${count('off')}）`);
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  鎖線・灰色ではコの字なし／「表示しない」ではエリアごとにコの字あり OK');
 }

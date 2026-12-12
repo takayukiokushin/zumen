@@ -937,8 +937,8 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
           if (it.kind === 'frame') {
             return (
               <g {...common}>
-                {/* エリアの枠線と同じ位置のとき（bare）は、コの字の線は描かず、名前の文字だけ（つかむための見えない線は残す） */}
-                {!it.bare && (
+                {/* エリアの枠線と同じ位置のとき（bare）は、コの字の線は描かず、名前の文字だけ（つかむための見えない線は残す）。ただし、エリアの枠線を「表示しない」にしたときは、外箱の線が無くなるので、コの字を描く */}
+                {(!it.bare || doc.areaFrame === 'off') && (
                   <path
                     d={`M ${it.x} ${it.y} L ${it.x + it.w} ${it.y} M ${it.x} ${it.y} L ${it.x} ${it.y + 26} M ${it.x + it.w} ${it.y} L ${it.x + it.w} ${it.y + 26}`}
                     strokeWidth={1}
