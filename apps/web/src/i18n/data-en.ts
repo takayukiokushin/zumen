@@ -780,7 +780,7 @@ const data: Record<string, string> = {
   "零相電圧検出装置": "Zero-phase voltage detector",
   "接地（種別つき）": "Grounding (with class)",
   "接地種別": "Grounding class",
-  "図面には、緑色で、EA・EB・EC・ED（大文字2文字）と書く": "The drawing shows it in green as EA, EB, EC or ED (two capital letters)",
+  "図面には、EA・EB・EC・ED（大文字2文字）と書く": "The drawing shows it as EA, EB, EC or ED (two capital letters)",
   "A種（EA）": "Class A (EA)",
   "B種（EB）": "Class B (EB)",
   "C種（EC）": "Class C (EC)",

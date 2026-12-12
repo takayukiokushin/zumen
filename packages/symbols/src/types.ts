@@ -14,8 +14,6 @@ export type SymbolCategory =
   | 'wiring'        // 母線・接続点など結線要素
   | 'other';        // その他図記号（図面とは関係の薄い、まれに使う記号）
 
-/** 接地の種別の記号（EA〜ED）の色（緑） */
-export const EARTH_GREEN = '#0a8a2a';
 
 export const CATEGORY_LABEL: Record<SymbolCategory, string> = {
   incoming: '引込元・引込点',
@@ -135,7 +133,7 @@ export interface SymbolDef {
    */
   markCenter?: { x: number; y: number };
   /**
-   * 線・記号・文字の色（無ければ、ほかの記号と同じ黒）。接地の種別の記号（EA〜ED）の緑のように、色で見分けたい記号だけ。
+   * 線・記号・文字の色（無ければ、ほかの記号と同じ黒）。相順の記号の緑・赤のように、色で見分けたい記号だけ。
    * 画面・印刷（PDF）のどちらにも、この色で出す
    */
   color?: string;

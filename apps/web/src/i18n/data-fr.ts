@@ -774,7 +774,7 @@ const data: Record<string, string> = {
   "零相電圧検出装置": "Détecteur de tension homopolaire",
   "接地（種別つき）": "Mise à la terre (avec catégorie)",
   "接地種別": "Catégorie de mise à la terre",
-  "図面には、緑色で、EA・EB・EC・ED（大文字2文字）と書く": "Le schéma l’indique en vert : EA, EB, EC ou ED (deux majuscules)",
+  "図面には、EA・EB・EC・ED（大文字2文字）と書く": "Le schéma l’indique : EA, EB, EC ou ED (deux majuscules)",
   "A種（EA）": "Classe A (EA)",
   "B種（EB）": "Classe B (EB)",
   "C種（EC）": "Classe C (EC)",

@@ -212,7 +212,7 @@ console.log('\n■ PCSの真下のPV（枠ごとに1つ）');
         if (before.length === 0 && !blocked && Math.abs(lr0.y0 - (bat.y + 10)) > 0.5 && Math.abs(lr0.y0 - (bat.y + 10)) < 40) problems.push(`蓄電池ユニットの文字の上端が、長方形の上の辺とそろっていません（差 ${(lr0.y0 - (bat.y + 10)).toFixed(1)}）`);
       }
     }
-    // 接地の種別の記号（EA〜ED。第13弾 項目55 修正17／B-7）：線・記号・文字は緑。位置・大きさ（幅だけ）・角度は自由。初期の図面には付かない
+    // 接地の種別の記号（EA〜ED。第13弾 項目55 修正17／B-7）：線・記号・文字は黒（以前は緑。最終デバッグ 8で黒に）。位置・大きさ（幅だけ）・角度は自由。初期の図面には付かない
     {
       const g = addSymbol({ items: [] } as Doc, 'earth', 100, 100);
       const es = g.doc.items.find((it): it is DocSymbol => it.kind === 'symbol')!;
@@ -226,9 +226,9 @@ console.log('\n■ PCSの真下のPV（枠ごとに1つ）');
       if (bd.box.w !== 56 || Math.abs(bd.box.h - 40) > 0.11 || bd.ports[0]!.x !== 28) problems.push(`接地の記号の大きさ変更が違います（${bd.box.w}×${bd.box.h}・接続点 ${bd.ports[0]!.x}）`);
       if (!resizeInfoOf(es)?.w2 || resizeInfoOf(es)?.h2) problems.push('接地の記号は、幅だけ変えられるはずです');
       const rot = { ...big, items: big.items.map((it) => (it.id === es.id && it.kind === 'symbol' ? { ...it, rotate: 90 } : it)) } as Doc;
-      // 印刷（PDFの元の図）：線・文字が緑。回した角度も入る
+      // 印刷（PDFの元の図）：線・文字が黒（緑ではない）。回した角度も入る
       const svgE = buildSheetSvg(rot, { site: '確認', name: '確認' } as never);
-      if (!/stroke="#0a8a2a" color="#0a8a2a"/.test(svgE) || !/fill="#0a8a2a" stroke="none">\s*<tspan[^>]*>EA</.test(svgE) || !/rotate\(90 /.test(svgE)) problems.push('接地の記号が、緑の線・緑の文字・回した角度で、印刷の図に出ていません');
+      if (/#0a8a2a/i.test(svgE) || !/fill="currentColor" stroke="none">\s*<tspan[^>]*>EA</.test(svgE) || !/rotate\(90 /.test(svgE)) problems.push('接地の記号が、黒の線・黒の文字・回した角度で、印刷の図に出ていません（緑が残っている、または文字・角度が出ていません）');
       // 初期の図面（自動で作る図面）には、付かない
       if (d.items.some((it) => it.kind === 'symbol' && it.symbolId === 'earth')) problems.push('自動で作った図面に、接地の種別の記号が付いています');
     }

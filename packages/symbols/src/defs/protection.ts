@@ -1,5 +1,4 @@
 import type { SymbolDef } from '../types.ts';
-import { EARTH_GREEN } from '../types.ts';
 import { CONTACT_R, arrowDown, circle, earth, hline, poly, rect, text, vline } from '../shape.ts';
 import type { Shape } from '../shape.ts';
 
@@ -264,7 +263,7 @@ export const protectionSymbols: SymbolDef[] = [
     note: 'PAS・PGSの外箱に出す接地の記号は、最大1つ。LAとZPDが両方あるときは、LAのものだけを描く。',
   },
   {
-    // 接地の種別の記号（第13弾 項目55 修正17／B-7）。線・記号・文字は、すべて緑。初期の図面には付かない（記号の一覧から、元の図面に直接足す）。
+    // 接地の種別の記号（第13弾 項目55 修正17／B-7）。線・記号・文字は、ほかの記号と同じ黒（以前は緑。白黒の印刷で薄くなるため、最終デバッグ 8で、利用者の判断で黒にした）。初期の図面には付かない（記号の一覧から、元の図面に直接足す）。
     // 位置は自由、大きさは、横の端をつかんで（幅だけで）変えられ、角度は、回して決める
     id: 'earth',
     labelLines: ['{earthType}'],
@@ -278,7 +277,6 @@ export const protectionSymbols: SymbolDef[] = [
     shapes: [vline(14, 0, 8), ...earth(14, 8)],
     ports: [{ id: 'in', x: 14, y: 0, dir: 'up', role: 'earth' }],
     resizable: { w: { min: 14, max: 112, step: 7 }, style: 'earth' },
-    color: EARTH_GREEN,
     fields: [
       {
         key: 'earthType',
@@ -291,11 +289,11 @@ export const protectionSymbols: SymbolDef[] = [
           { value: 'ED', label: 'D種（ED）' },
         ],
         defaultValue: 'EA',
-        help: '図面には、緑色で、EA・EB・EC・ED（大文字2文字）と書く',
+        help: '図面には、EA・EB・EC・ED（大文字2文字）と書く',
       },
     ],
     status: 'confirmed',
-    statusNote: '線・記号・文字は緑色。接地の種別（EA・EB・EC・ED）を、記号の右横に書きます。位置・大きさ・角度は自由に決められます。',
+    statusNote: '線・記号・文字は黒。接地の種別（EA・EB・EC・ED）を、記号の右横に書きます。位置・大きさ・角度は自由に決められます。',
     note: '初期の図面には付かない。記号の一覧から、必要なところへ足す。接地抵抗値は書かない。',
   },
 ];
