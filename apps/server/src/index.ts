@@ -112,7 +112,7 @@ app.post('/api/analyze', requireAuth, async (c) => {
         error:
           '「スケッチ読み取り」は、まだ使えるようになっていません。' +
           'サーバーに Claude の利用券（APIキー）を設定すると使えるようになります。' +
-          '設定のしかたは docs/install.md の「1-4. Claude APIキーを置く」を見てください。',
+          '設定は、サーバーの管理者が行います。管理者に、Claude の利用券（APIキー）の設定を頼んでください。',
       },
       503,
     );
