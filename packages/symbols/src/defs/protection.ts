@@ -39,7 +39,8 @@ export const RELAY_TYPES: RelayType[] = [
 /*
  * 継電器の箱の中の図記号（電気用図記号。JISの図を写さず、同じ意味で、自前で描く）。第23弾。
  *   OCR＝I >　　GR＝I ⏚ >　　OVR＝U >　　OVGR＝U ⏚ >　　UVR＝U <　　RPR＝P ←　　DGR＝I ⏚ > と、下に方向の線（矢印）
- * これ以外の継電器（UFR・OFR・UPR・DSR・2E・3E）は、これまでどおり、箱の中に文字で書く。
+ *   UFR＝f <　　OFR＝f >　　UPR＝P <（IEC 60617 の書き方の対応表にある組み合わせ。最終デバッグ 8）
+ * これ以外の継電器（DSR・2E・3E）は、これまでどおり、箱の中に文字で書く（DSR は、世の中の形を確かめられていないため）。
  * 名前の文字（OCRなど）は、箱の横には、添えない。
  */
 const letter = (x: number, y: number, c: string): Shape => text(x, y, c, { size: 10.5 });
@@ -65,6 +66,10 @@ const RELAY_MARKS: Record<string, Shape[]> = {
   OVGR: [letter(9, 12, 'U'), ...groundMark(19, 12), chevR(25.5, 12)],
   UVR: [letter(12.5, 12, 'U'), chevL(19.5, 12)],
   RPR: [letter(12, 12, 'P'), ...arrowLeft(18.5, 29, 12)],
+  // 周波数・電力：「f <」（不足周波数）・「f >」（過周波数）・「P <」（不足電力）
+  UFR: [letter(12.5, 12, 'f'), chevL(19.5, 12)],
+  OFR: [letter(12.5, 12, 'f'), chevR(20, 12)],
+  UPR: [letter(12.5, 12, 'P'), chevL(19.5, 12)],
   // 地絡方向：上の段に「I ⏚ >」、下の段に、方向を表す線（左の端の短い縦線と、右向きの矢印）
   DGR: [letter(9, 8, 'I'), ...groundMark(19, 8), chevR(25.5, 8, 3.6, 5), vline(4, 15.5, 21), hline(18.2, 4, 34), poly([30.6, 15.8, 34, 18.2, 30.6, 20.6])],
 };

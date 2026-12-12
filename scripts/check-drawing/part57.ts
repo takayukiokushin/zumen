@@ -1,7 +1,7 @@
 /**
  * 図面の検証（check-drawing）の57個目：保護継電器の図記号（第23弾）。
- *   ・OCR・GR・OVR・OVGR・UVR・RPR・DGR は、箱の中に、電気用図記号（I > など）を描く。種類の文字は書かない
- *   ・それ以外の継電器（UFR・OFR・UPR・DSR・2E・3E）は、これまでどおり、箱の中に文字
+ *   ・OCR・GR・OVR・OVGR・UVR・RPR・DGR・UFR・OFR・UPR は、箱の中に、電気用図記号（I > など）を描く。種類の文字は書かない
+ *   ・それ以外の継電器（DSR・2E・3E）は、これまでどおり、箱の中に文字
  *   ・箱の大きさ・接続点は、変えない（並びがずれない）
  */
 import { getSymbol } from '../../packages/symbols/src/index.ts';
@@ -10,11 +10,11 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { answers as base, fail } from './common.ts';
 
-console.log('\n■ 保護継電器の図記号（OCR・GR・OVR・OVGR・UVR・RPR・DGRは、箱の中が電気用図記号）');
+console.log('\n■ 保護継電器の図記号（OCR・GR・OVR・OVGR・UVR・RPR・DGR・UFR・OFR・UPRは、箱の中が電気用図記号）');
 {
   const bad: string[] = [];
-  const MARKED = ['OCR', 'GR', 'OVR', 'OVGR', 'UVR', 'RPR', 'DGR'];
-  const TEXT = ['UFR', 'OFR', 'UPR', 'DSR', '2E', '3E'];
+  const MARKED = ['OCR', 'GR', 'OVR', 'OVGR', 'UVR', 'RPR', 'DGR', 'UFR', 'OFR', 'UPR'];
+  const TEXT = ['DSR', '2E', '3E'];
   const textsOf = (id: string) => getSymbol(id).shapes.filter((s) => s.k === 'text').map((s) => (s.k === 'text' ? s.s : ''));
   for (const code of MARKED) {
     const d = getSymbol(`relay-${code.toLowerCase()}`);
@@ -26,7 +26,7 @@ console.log('\n■ 保護継電器の図記号（OCR・GR・OVR・OVGR・UVR・R
     if (p('l')?.x !== 0 || p('l')?.y !== 12 || p('r')?.x !== 38 || p('top')?.x !== 19) bad.push(`${code} の接続点が変わっています`);
   }
   // 文字を含む図記号：I・U・P
-  const letters: Record<string, string> = { OCR: 'I', GR: 'I', OVR: 'U', OVGR: 'U', UVR: 'U', RPR: 'P', DGR: 'I' };
+  const letters: Record<string, string> = { OCR: 'I', GR: 'I', OVR: 'U', OVGR: 'U', UVR: 'U', RPR: 'P', DGR: 'I', UFR: 'f', OFR: 'f', UPR: 'P' };
   for (const [code, ch] of Object.entries(letters)) if (!textsOf(`relay-${code.toLowerCase()}`).includes(ch)) bad.push(`${code} の図記号に、「${ch}」がありません`);
   for (const code of TEXT) if (!textsOf(`relay-${code.toLowerCase()}`).includes(code)) bad.push(`${code} が、箱の中に文字で書かれていません（これまでどおりのはず）`);
 
@@ -37,5 +37,5 @@ console.log('\n■ 保護継電器の図記号（OCR・GR・OVR・OVGR・UVR・R
   if (!ids.has('relay-ocr') || !ids.has('relay-dgr')) bad.push('図面に、OCR・DGRが出ません');
 
   if (bad.length) for (const m of bad) fail(m);
-  else console.log('  保護継電器：7種類は箱の中が電気用図記号・ほかは文字・箱の大きさと接続点は不変 OK');
+  else console.log('  保護継電器：10種類は箱の中が電気用図記号・ほかは文字・箱の大きさと接続点は不変 OK');
 }
