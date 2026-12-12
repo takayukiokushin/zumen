@@ -88,13 +88,13 @@ scripts/           カタログ生成などの補助スクリプト
 Node.js は **22 系（22.13 以上）** を使う（TypeScriptの型ストリップと、Node標準のSQLiteを使うため。`.nvmrc` に 22 と書いてある）。23 以上は、動作を確かめていないので、起動時に知らせが出る。pnpm も必要。
 
 `.env.example` を参考に `ANTHROPIC_API_KEY` を設定してサーバーを起動する
-（キーはサーバーにだけ置き、端末には配らない）。案件・回答・図面・現地写真は
-すべてサーバー側の SQLite（`~/zumen-data/zumen.db`）と `~/zumen-data/files/` に保管される（アプリのフォルダの外。環境変数 `DATA_DIR` で変えられる）。
+（キーはサーバーにだけ置き、端末には配らない）。案件・回答・図面は
+すべてサーバー側の SQLite（`~/zumen-data/zumen.db`）と `~/zumen-data/files/` に保管される（アプリのフォルダの外。環境変数 `DATA_DIR` で変えられる）。読み取りに使った現地写真・PDFは、アプリが保存しない（保存を押しても残らない）。
 
 利用者はサーバー側で登録する。
 
 ```sh
-pnpm --filter @zumen/server user:add <ID> <名前> <パスワード>   # 追加
+pnpm --filter @zumen/server user:add <ID> <名前> <パスワード> [admin|member|sandbox]   # 追加（4つ目は種類。省略すると member）
 pnpm --filter @zumen/server user:passwd <ID> <新しいパスワード> # パスワード変更
 pnpm --filter @zumen/server user:remove <ID>                   # 削除
 pnpm --filter @zumen/server user:list                          # 一覧
@@ -107,13 +107,18 @@ pnpm dev         # 画面を起動
 pnpm dev:server  # 解析サーバーを起動（別の端末で）
 pnpm typecheck   # 型チェック
 pnpm check       # 質問定義・構成ルールの検証（実図面との一致確認を含む）
-pnpm selftest    # 通しの動作確認（サーバーを一時的に立ち上げて93項目を確かめる）
+pnpm selftest    # 通しの動作確認（サーバーを一時的に立ち上げて、すべて確かめる）
+pnpm voice       # 音声入力の指示文（docs/claude-voice-instruction.txt）を再生成
+pnpm fuzz        # でたらめな入力・操作の大量テスト（ふだんの10倍）
+pnpm screens     # 画面の検査（はみ出し・押す部品の大きさ・文字切れ。先に pnpm build）
+pnpm golden      # 図面の見本（docs/golden/）を保存し直す（図面を意図して変えたときだけ）
 pnpm catalog     # docs/symbol-catalog.html を再生成
 pnpm sample      # docs/sample-drawing.svg を再生成
 pnpm start       # 画面をビルドしてサーバーを起動（実際に使うとき）
                  # ダブルクリックで起動するなら start-server.command / .bat
                  # ログイン時に自動で立ち上げるなら install-autostart.command / .bat
 pnpm --filter @zumen/server backup <保存先>   # 案件の控えを取る
+pnpm --filter @zumen/server photos:purge      # 古い方式で残った写真・PDFを数える（消すときは --yes）
 ```
 
 ## デスクトップ版（Electron）
