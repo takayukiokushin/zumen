@@ -1250,7 +1250,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
               >
                 {t('editor.sheetOpen')}
               </button>
-              <button type="button" onClick={() => void printNow()}>
+              <button type="button" title={t('editor.print.help')} onClick={() => void printNow()}>
                 {t('editor.print')}
               </button>
             </div>
