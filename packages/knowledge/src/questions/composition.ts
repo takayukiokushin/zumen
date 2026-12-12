@@ -693,7 +693,6 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     ask: 'always',
     help: '主回路からGCへ向かう線の途中（GCの上側）に付く開閉器。選ぶと、主回路から横に出た線が真下に折れて、開閉器、GC、アースの順に縦に並ぶ',
   },
-  { id: 'earthingNotes', group: 'receiving', section: 'ZPD・LA・接地', label: '接地方式・接地抵抗値等の特記事項', type: 'text', ask: 'always', clearOnDuplicate: true },
   /* ---------------- 機器番号・役割（任意。開閉器の名前の上に、1行だけ足す文字。第22弾 段階5） ---------------- */
   { id: 'pasTag', group: 'devtag', label: 'PAS（区分開閉器）の機器番号・役割', type: 'text', placeholder: '例：PAS-A', showIf: { key: 'sectionalizer', ne: 'none' }, ask: 'always' },
   { id: 'dsTag', group: 'devtag', label: 'DSの機器番号・役割', type: 'text', placeholder: '例：89RA', showIf: { key: 'intakeDs', eq: 'yes' }, ask: 'always' },

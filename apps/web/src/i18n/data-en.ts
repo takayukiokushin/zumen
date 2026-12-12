@@ -410,7 +410,6 @@ const data: Record<string, string> = {
   "DS（断路器）": "DS (disconnecting switch)",
   "PC（高圧カットアウト）": "PC (high-voltage cutout)",
   "LBS（高圧交流負荷開閉器）": "LBS (high-voltage AC load break switch)",
-  "接地方式・接地抵抗値等の特記事項": "Special notes such as grounding method and grounding resistance value",
   "変圧器の台数": "Number of transformers",
   "用途": "Application",
   "電灯": "Lighting",

@@ -408,10 +408,10 @@ console.log('\n■ ZPD・LAをつなぐ位置');
   {
     const src: Answers = {
       siteName: 'A工場', customerNameForTitleBlock: 'A工場（略称）', drawingName: 'A工場 単線結線図', poleName: '中電柱：猪子山（分）81', cabinetName: 'キャビネット番号：12',
-      earthingNotes: 'A種 10Ω', 'a2:poleName': 'x', areaCount: 2, mainBreakerForm: 'cb', trCapacity: 100, hasZpd: 'yes', mainGroundRelay: 'dgr', 'a2:areaIntake': 'ds-vcb', 'a2:trCapacity__2': 50,
+      'a2:poleName': 'x', areaCount: 2, mainBreakerForm: 'cb', trCapacity: 100, hasZpd: 'yes', mainGroundRelay: 'dgr', 'a2:areaIntake': 'ds-vcb', 'a2:trCapacity__2': 50,
     };
     const dup = clearForDuplicate(src);
-    for (const k of ['siteName', 'customerNameForTitleBlock', 'drawingName', 'poleName', 'cabinetName', 'earthingNotes', 'a2:poleName']) {
+    for (const k of ['siteName', 'customerNameForTitleBlock', 'drawingName', 'poleName', 'cabinetName', 'a2:poleName']) {
       ok(!(k in dup), `複製のとき、${k} が空になっていません`);
     }
     ok(dup.mainBreakerForm === 'cb' && dup.trCapacity === 100 && dup.hasZpd === 'yes' && dup.mainGroundRelay === 'dgr' && dup.areaCount === 2 && dup['a2:areaIntake'] === 'ds-vcb' && dup['a2:trCapacity__2'] === 50, '複製のとき、設備の内容が残っていません');

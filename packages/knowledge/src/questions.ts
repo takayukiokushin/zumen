@@ -43,7 +43,7 @@ for (const q of QUESTIONS) {
 
 /** 入力画面で、広めの欄にしたい質問（名前・場所・自由な書き込み）。ほかの欄は、中身の長さから、画面側で幅を決める（Field.tsx） */
 const WIDE_FIELDS = [
-  'siteName', 'customerNameForTitleBlock', 'poleName', 'cabinetName', 'ugsCabinetName', 'earthingNotes',
+  'siteName', 'customerNameForTitleBlock', 'poleName', 'cabinetName', 'ugsCabinetName',
   'drawingName', 'linkName', 'areaName', 'generatorPlace', 'areaDetail',
 ];
 for (const q of QUESTIONS) {

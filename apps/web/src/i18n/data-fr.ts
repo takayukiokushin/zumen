@@ -404,7 +404,6 @@ const data: Record<string, string> = {
   "DS（断路器）": "DS (sectionneur)",
   "PC（高圧カットアウト）": "PC (coupe-circuit haute tension)",
   "LBS（高圧交流負荷開閉器）": "LBS (interrupteur-sectionneur haute tension à coupure en charge)",
-  "接地方式・接地抵抗値等の特記事項": "Remarques particulières : régime de neutre, résistance de terre, etc.",
   "変圧器の台数": "Nombre de transformateurs",
   "用途": "Usage",
   "電灯": "Éclairage",
