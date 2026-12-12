@@ -77,6 +77,8 @@ export const en: Dict = {
   'project.duplicate.layersMessage': 'This drawing has layers (such as the outage range diagram). Tick the ones to duplicate. Anything left unticked is not copied (so that the ranges of another site do not get mixed in by mistake).',
   'project.duplicate.layerCount': '({n} items placed)',
   'project.duplicate.layersOk': 'Duplicate with these',
+  'project.duplicate.go': 'Duplicate',
+  'project.practice.go': 'Copy and practice',
   'project.name': 'Job name',
   'project.save': 'Save',
   'project.unsaved': 'Unsaved',

@@ -77,6 +77,8 @@ export const zh: Dict = {
   'project.duplicate.layersMessage': '此图纸有图层（如停电范围图）。请勾选要复制的图层。未勾选的不会被复制（以免其他现场的范围被误带入）。',
   'project.duplicate.layerCount': '（已放置 {n} 个）',
   'project.duplicate.layersOk': '按此内容复制',
+  'project.duplicate.go': '复制',
+  'project.practice.go': '复制并练习',
   'project.name': '项目名称',
   'project.save': '保存',
   'project.unsaved': '未保存',

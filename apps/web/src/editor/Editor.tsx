@@ -612,7 +612,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   };
   const removeLayerFlow = async (id: string) => {
     const cur = layerTitle(docRef.current, id) ?? '';
-    if (!(await ask({ title: t('layer.remove.title'), message: [t('layer.remove.confirm', { name: cur })], confirmLabel: t('layer.remove') }))) return;
+    if (!(await ask({ title: t('layer.remove.title'), message: [t('layer.remove.confirm', { name: cur })], confirmLabel: t('layer.remove'), danger: true }))) return;
     const next = removeLayer(docRef.current, id);
     if (!next) return;
     applyLayers(next);

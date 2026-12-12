@@ -77,6 +77,8 @@ export const ko: Dict = {
   'project.duplicate.layersMessage': '이 도면에는 레이어(정전 범위도 등)가 있습니다. 복제할 것에 체크하세요. 체크하지 않은 것은 복제되지 않습니다(다른 현장의 범위가 잘못 섞이지 않도록 하기 위해서입니다).',
   'project.duplicate.layerCount': '(놓은 것 {n}개)',
   'project.duplicate.layersOk': '이 내용으로 복제',
+  'project.duplicate.go': '복제하기',
+  'project.practice.go': '복사해서 연습하기',
   'project.name': '안건 이름',
   'project.save': '저장',
   'project.unsaved': '저장 안 됨',

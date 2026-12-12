@@ -21,6 +21,8 @@ export interface AskOptions {
   message: string[] | string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** 元に戻しにくい操作（削除・上書き・保存せずに移る など）。決定のボタンを、赤い枠にして、危険な操作だと分かるようにする */
+  danger?: boolean;
 }
 
 export interface InputOptions {
@@ -194,7 +196,7 @@ function AskDialog({ opts, onResult }: { opts: AskOptions; onResult: (v: boolean
           <button type="button" className="btn" ref={cancelRef} onClick={cancel}>
             {opts.cancelLabel ?? t('dialog.cancel')}
           </button>
-          <button type="button" className="btn primary" onClick={() => onResult(true)}>
+          <button type="button" className={opts.danger ? 'btn danger' : 'btn primary'} onClick={() => onResult(true)}>
             {opts.confirmLabel ?? t('dialog.confirm')}
           </button>
         </div>

@@ -452,6 +452,7 @@ export function App() {
         title: t('project.discardTitle'),
         message: [t('project.discardConfirm')],
         confirmLabel: t('project.discardYes'),
+        danger: true,
         cancelLabel: t('project.saveFailedStay'),
       });
     }
@@ -880,7 +881,7 @@ export function App() {
             type="button"
             disabled={saving}
             onClick={() => {
-              void ask({ title: t('stale.overwrite'), message: [t('stale.overwriteConfirm')], confirmLabel: t('stale.overwrite') }).then((yes) => {
+              void ask({ title: t('stale.overwrite'), message: [t('stale.overwriteConfirm')], confirmLabel: t('stale.overwrite'), danger: true }).then((yes) => {
                 if (yes) void save(true);
               });
             }}

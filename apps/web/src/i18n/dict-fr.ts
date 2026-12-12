@@ -77,6 +77,8 @@ export const fr: Dict = {
   'project.duplicate.layersMessage': 'Ce schéma comporte des calques (comme la zone hors tension). Cochez ceux à dupliquer. Ceux qui ne sont pas cochés ne sont pas copiés (pour éviter que les zones d’un autre site ne s’y glissent par erreur).',
   'project.duplicate.layerCount': '({n} éléments placés)',
   'project.duplicate.layersOk': 'Dupliquer avec ces choix',
+  'project.duplicate.go': 'Dupliquer',
+  'project.practice.go': 'Copier et s’entraîner',
   'project.name': 'Nom de l’affaire',
   'project.save': 'Enregistrer',
   'project.unsaved': 'Non enregistré',

@@ -78,6 +78,8 @@ export const ja = {
   'project.duplicate.layersMessage': 'この図面には、レイヤー（停電範囲図など）があります。複製するものに、チェックを入れてください。チェックを入れなければ、複製されません（別の現場の範囲が、紛れ込まないようにするためです）。',
   'project.duplicate.layerCount': '（置いたもの {n}個）',
   'project.duplicate.layersOk': 'この内容で複製する',
+  'project.duplicate.go': '複製する',
+  'project.practice.go': 'コピーして練習する',
   'project.name': '案件名',
   'project.save': '保存',
   'project.unsaved': '未保存',

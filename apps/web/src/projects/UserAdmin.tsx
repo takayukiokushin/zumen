@@ -137,7 +137,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   };
 
   const remove = async (u: User) => {
-    if (!(await ask({ title: t('users.removeTitle', { name: u.name, id: u.id }), message: [t('users.removeMsg', { name: u.name, id: u.id })], confirmLabel: t('users.remove') }))) return;
+    if (!(await ask({ title: t('users.removeTitle', { name: u.name, id: u.id }), message: [t('users.removeMsg', { name: u.name, id: u.id })], confirmLabel: t('users.remove'), danger: true }))) return;
     void run(() => api.removeUser(u.id), t('users.removed', { id: u.id }));
   };
 

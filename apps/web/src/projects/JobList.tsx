@@ -205,7 +205,7 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
 
   const remove = (p: ProjectSummary) =>
     once(async () => {
-      if (!(await ask({ title: t('project.delete'), message: [`「${p.name}」${t('project.deleteConfirm')}`], confirmLabel: t('project.delete') }))) return;
+      if (!(await ask({ title: t('project.delete'), message: [`「${p.name}」${t('project.deleteConfirm')}`], confirmLabel: t('project.delete'), danger: true }))) return;
       try {
         setError(null);
         await api.deleteProject(p.id);
@@ -220,7 +220,7 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
   /** 本番の案件を練習用にコピーして、そのまま開く。本番の案件は変わらない */
   const copyToPractice = (src: PracticeSource) =>
     once(async () => {
-      if (!(await ask({ message: [`${t('project.quote', { name: src.name })}${t('project.practice.confirm')}`] }))) return;
+      if (!(await ask({ title: t('project.practice'), message: [`${t('project.quote', { name: src.name })}${t('project.practice.confirm')}`], confirmLabel: t('project.practice.go') }))) return;
       if (!(await canLeave())) return;
       try {
         setError(null);
@@ -234,7 +234,7 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
   /** 過去の図面を複製して、新しい案件として開く。もとの案件は変わらない */
   const duplicate = (src: { id: string; name: string }) =>
     once(async () => {
-      if (!(await ask({ message: [`${t('project.quote', { name: src.name })}${t('project.duplicate.confirm')}`] }))) return;
+      if (!(await ask({ title: t('project.duplicate'), message: [`${t('project.quote', { name: src.name })}${t('project.duplicate.confirm')}`], confirmLabel: t('project.duplicate.go') }))) return;
       if (!(await canLeave())) return;
       try {
         setError(null);
