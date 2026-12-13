@@ -91,6 +91,12 @@ for (const [name, pat] of [
 ] as const) {
   check(name, pat.test(main));
 }
+// 5. メニューの言葉：印刷は、画面のボタンと同じ言葉（画面の言葉を変えたとき、こちらも変える）
+{
+  const dict = readFileSync(new URL('../apps/web/src/i18n/dict-ja.ts', import.meta.url), 'utf8');
+  const printLabel = /'editor\.print': '([^']+)'/.exec(dict)?.[1] ?? '';
+  check(`メニューの印刷の言葉が、画面のボタン（「${printLabel}」）と同じ`, printLabel !== '' && main.includes(`label: '${printLabel}'`));
+}
 check('shell.openExternal に、確かめていない住所を渡していない', !/openExternal\(\s*target\s*\)/.test(main));
 
 if (bad) {

@@ -125,7 +125,9 @@ function buildMenu(): void {
       label: 'ファイル',
       submenu: [
         {
-          label: '印刷 / PDFとして保存',
+          // 言葉は、画面のボタン（「印刷実行 / PDF化」）と同じにしてある（scripts/check-desktop-policy.ts が見張る）。
+          // 動きは、ブラウザで Ctrl+P を押したときと同じ：画面のボタンとちがい、印刷前の最終点検は通らない（README「デスクトップ版」に記録）
+          label: '印刷実行 / PDF化',
           accelerator: 'CmdOrCtrl+P',
           click: () => win?.webContents.print({}),
         },
@@ -146,6 +148,8 @@ function buildMenu(): void {
     {
       label: '編集',
       submenu: [
+        // 「元に戻す／やり直す」は、文字の入力欄の取り消し（OSの標準の動き）。図面の「操作を戻す／操作を進める」とは別のものなので、
+        // 名前は、そろえない（そろえると、押しても図面が戻らず、誤解を招く）。図面の操作は、画面のボタンか、Ctrl+Z で戻す
         { role: 'undo', label: '元に戻す' },
         { role: 'redo', label: 'やり直す' },
         { type: 'separator' },
