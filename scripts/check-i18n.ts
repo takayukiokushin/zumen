@@ -214,6 +214,25 @@ console.log('\n■ サーバーが返す日本語の文が、訳せるか');
   console.log(`  調べた文：${n}件 / 合わないもの：${miss}件`);
 }
 
+console.log('\n■ レイヤーの道具の案内：最初に出る文が、短いか');
+{
+  // 道具を使うあいだ、図面の上に出る案内は、1行目（まず何をするか）だけを出し、残りは「くわしく」で開く。
+  // 1行目が長くなると、また図面をふさぐので、長さを見張る（日本語で80字、ほかの言葉で200字まで）
+  const hintKeys = ['ground.hint', 'link.hint', 'area.hint', 'dot.hint', 'cross.hint', 'arrow.hint'];
+  let n = 0;
+  for (const lang of LANGS) {
+    const d = dictionaryOf(lang) as Record<string, string>;
+    const max = lang === 'ja' ? 80 : 200;
+    for (const k of hintKeys) {
+      const lines = (d[k] ?? '').split('\n');
+      n++;
+      if (lines.length !== 2) fail(`${lang}：「${k}」は、最初に出る文と、くわしい説明の、2つに分けます（いま ${lines.length}つ）`);
+      else if ([...lines[0]!].length > max) fail(`${lang}：「${k}」の、最初に出る文が長すぎます（${[...lines[0]!].length}字。${max}字まで）`);
+    }
+  }
+  console.log(`  調べた案内：${n}件`);
+}
+
 console.log('\n■ 言葉を切り替えたときの動き');
 {
   const sample = 'そのIDはすでに使われています: abc-1。別のIDにしてください。';

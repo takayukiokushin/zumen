@@ -7,6 +7,7 @@ import type { AreaFrameStyle, Orientation, PaperSize } from '@zumen/layout';
 import { AREA_KINDS, SECTIONALIZER_SETS, SET_CONTROLS, buildComposition, MAX_CUSTOM_LAYERS, MAX_LAYER_ITEMS_PER_KIND, MAX_TEXT_LENGTH, SET_LIST_LABEL, resolveDrawingName, setDisplayName, setShortName } from '@zumen/knowledge';
 import type { Answers } from '@zumen/knowledge';
 import { DrawingCanvas } from './DrawingCanvas.tsx';
+import { HintText } from './HintText.tsx';
 import { useT, useTx } from '../i18n/useT.ts';
 import { buildSheetSvg } from './exportSheet.ts';
 import { UndoIcon, ZoomIcon } from '../icons.tsx';
@@ -1403,7 +1404,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'area' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('area.hint')}</span>
+          <HintText text={t('area.hint')} />
           <span className="cross-size-pick">
             <span className="lbl">{t('area.kind')}</span>
             <span className="seg" role="group" aria-label={t('area.kind')}>
@@ -1422,7 +1423,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'dot' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('dot.hint')}</span>
+          <HintText text={t('dot.hint')} />
           <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('dot.done')}
           </button>
@@ -1431,7 +1432,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'link' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('link.hint')}</span>
+          <HintText text={t('link.hint')} />
           <span className="cross-size-pick">
             <span className="lbl">{t('link.shape')}</span>
             <span className="seg" role="group" aria-label={t('link.shape')}>
@@ -1450,7 +1451,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'arrow' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('arrow.hint')}</span>
+          <HintText text={t('arrow.hint')} />
           <button type="button" className="btn primary" onClick={() => setMode('select')}>
             {t('arrow.done')}
           </button>
@@ -1459,7 +1460,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'ground' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('ground.hint')}</span>
+          <HintText text={t('ground.hint')} />
           <span className="cross-size-pick">
             <span className="lbl">{t('ground.size')}</span>
             <span className="seg" role="group" aria-label={t('ground.size')}>
@@ -1478,7 +1479,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
 
       {mode === 'cross' && locked && !sheetView && (
         <p className="mode-hint cross-hint">
-          <span>{t('cross.hint')}</span>
+          <HintText text={t('cross.hint')} />
           <span className="cross-size-pick">
             <span className="lbl">{t('cross.size')}</span>
             <span className="seg" role="group" aria-label={t('cross.size')}>
