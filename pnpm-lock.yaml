@@ -31,7 +31,7 @@ importers:
         version: 0.126.0
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@4.13.26)
+        version: 2.1.11(hono@5.0.2)
       '@zumen/ai':
         specifier: workspace:*
         version: link:../../packages/ai
@@ -39,8 +39,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/knowledge
       hono:
-        specifier: ^4.13.26
-        version: 4.13.26
+        specifier: ^5.0.2
+        version: 5.0.2
 
   apps/web:
     dependencies:
@@ -1197,9 +1197,9 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.13.26:
-    resolution: {integrity: sha512-VHFrQfA69ha3J0bpxZ0P0GgoKVv6vMH6kmhYC5jmWfRrDt3z5GspR7UrCSyDAc63reI9VvsfdWvPUXjzNU3xYQ==}
-    engines: {node: '>=16.9.0'}
+  hono@5.0.2:
+    resolution: {integrity: sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==}
+    engines: {node: '>=22.12.0'}
 
   hosted-git-info@4.1.0:
     resolution: {integrity: sha512-kyCuEOWjJqZuDbRHzL8V93NzQhwIB71oFWSyzVo+KPZI+pnQPPxucdkrOZvkLRnrf5URsQM+IJ09Dw29cRALIA==}
@@ -2117,9 +2117,9 @@ snapshots:
   '@esbuild/win32-x64@0.25.12':
     optional: true
 
-  '@hono/node-server@2.1.11(hono@4.13.26)':
+  '@hono/node-server@2.1.11(hono@5.0.2)':
     dependencies:
-      hono: 4.13.26
+      hono: 5.0.2
 
   '@isaacs/fs-minipass@4.0.1':
     dependencies:
@@ -2974,7 +2974,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.13.26: {}
+  hono@5.0.2: {}
 
   hosted-git-info@4.1.0:
     dependencies:
