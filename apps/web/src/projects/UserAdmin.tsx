@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { api } from '../session/api.ts';
 import type { Role, User } from '../session/api.ts';
 import { useDialogs } from '../Dialogs.tsx';
+/** パスワードの最低の長さ。サーバーの決まり（apps/server/src/password-policy.ts の MIN_PASSWORD）と同じ数（scripts/check-i18n.ts が見張る） */
+export const MIN_PASSWORD = 8;
 import { useT } from '../i18n/useT.ts';
 import { MAX_TEXT_LENGTH } from '@zumen/knowledge';
 import { ServerStatusPanel } from './ServerStatusPanel.tsx';
@@ -79,6 +81,17 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>('member');
+
+  /**
+   * 「追加する」が押せない理由。押せるときは null。
+   * パスワードの長さは、サーバーの決まり（MIN_PASSWORD＝8文字）と同じ（以前は、画面だけ10文字になっていて、8・9文字の正しいパスワードで追加できなかった）。
+   * よくある言葉・連番などは、サーバーが確かめて、理由を返す（その理由は、追加を押したあと、上に出る）
+   */
+  const missing = [
+    ...(id.trim() === '' ? [t('users.need.id')] : []),
+    ...(name.trim() === '' ? [t('users.need.name')] : []),
+    ...([...password].length < MIN_PASSWORD ? [t('users.need.password', { n: MIN_PASSWORD })] : []),
+  ];
 
   const reload = () =>
     api
@@ -223,6 +236,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
                 placeholder="eigyo"
                 autoComplete="off"
               />
+              <span className="hint field-rule">{t('users.idRule')}</span>
             </label>
             <label>
               {t('users.name')}
@@ -237,6 +251,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
                 placeholder={t('users.passwordHint')}
                 autoComplete="new-password"
               />
+              <span className="hint field-rule">{t('users.passwordRule', { n: MIN_PASSWORD })}</span>
             </label>
             <label>
               {t('users.kind')}
@@ -247,9 +262,14 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
               </select>
             </label>
             <p className="hint role-help">{t(`users.help.${role}`)}</p>
-            <button type="submit" className="btn primary" disabled={!id || !name || password.length < 10}>
+            <button type="submit" className="btn primary" disabled={missing.length > 0}>
               {t('users.addButton')}
             </button>
+            {missing.length > 0 && (
+              <p className="hint add-why" role="status">
+                {t('users.addWhy', { items: missing.join(t('users.need.sep')) })}
+              </p>
+            )}
           </form>
         </section>
       </div>

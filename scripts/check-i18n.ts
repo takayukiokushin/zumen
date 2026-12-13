@@ -214,6 +214,14 @@ console.log('\n■ サーバーが返す日本語の文が、訳せるか');
   console.log(`  調べた文：${n}件 / 合わないもの：${miss}件`);
 }
 
+console.log('\n■ パスワードの最低の長さ：画面とサーバーで同じか');
+{
+  const web = /export const MIN_PASSWORD = (\d+)/.exec(readFileSync('apps/web/src/projects/UserAdmin.tsx', 'utf8'))?.[1];
+  const srv = /export const MIN_PASSWORD = (\d+)/.exec(readFileSync('apps/server/src/password-policy.ts', 'utf8'))?.[1];
+  if (!web || web !== srv) fail(`パスワードの最低の長さが、画面（${web}）とサーバー（${srv}）で違います`);
+  else console.log(`  どちらも ${web}文字`);
+}
+
 console.log('\n■ レイヤーの道具の案内：最初に出る文が、短いか');
 {
   // 道具を使うあいだ、図面の上に出る案内は、1行目（まず何をするか）だけを出し、残りは「くわしく」で開く。

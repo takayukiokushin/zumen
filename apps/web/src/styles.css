@@ -1766,3 +1766,9 @@ select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none;
 .joblist .jobs .c-act .btn.view:hover:not(:disabled) { border-color: var(--control-border); }
 .joblist .jobs .job-badge { display: inline-block; margin-right: 8px; padding: 1px 8px; border-radius: 10px; background: #b4470f; color: #ffffff; font-size: max(calc(12px * var(--text-scale)), var(--min-font)); font-weight: 700; vertical-align: 1px; white-space: nowrap; }
 .joblist .jobs .editing-who { color: var(--muted); font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); }
+
+/* 利用者の追加：入力欄の下の決まり（常に出す）と、「追加する」が押せない理由 */
+.add-user .field-rule { display: block; margin-top: 3px; font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); color: var(--muted); font-weight: normal; line-height: 1.6; }
+.add-user .add-why { grid-column: 1 / -1; margin: -4px 0 0; color: var(--need); }
+/* 決まりの説明がある欄と、ない欄を並べても、入力欄の上の名前の高さがそろうように、上でそろえる */
+.add-user { align-items: start; }
