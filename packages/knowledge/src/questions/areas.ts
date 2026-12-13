@@ -209,7 +209,7 @@ export const AREAS_QUESTIONS: Question[] = [
     unit: 'A',
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkSwitch', in: ['lbs', 'lbs-vcs'] }] },
     ask: 'always',
-    help: '送り出しがLBSのときだけ聞く。LBSには、パワーヒューズ（PF）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
+    help: '送り出しがLBSのときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
   },
   {
     // 送り出しの開閉器（VCB・LBS）に付く地絡継電器。DGRは、送り出す側のエリアにZPDがあるときだけ選べる
@@ -227,7 +227,7 @@ export const AREAS_QUESTIONS: Question[] = [
     ask: 'always',
     help:
       '送り出しの開閉器に、VCB・LBSが含まれるときだけ答える（DS・VCSだけでは遮断できない）。開閉器を追加したときは、はじめにVCB・LBSがある開閉器に付く。DGRは、送り出す側のエリアにZPDがあるときだけ描く。GRは、ZCTだけで動くので、ZPDは要らない。' +
-      'DGR・GRを選ぶと、送り出しの高圧ケーブルにZCTを付け、継電器をZCTの横に描き、継電器から送り出しの開閉器まで、TC（遮断の線）を描く',
+      'DGR・GRを選ぶと、送り出しの高圧ケーブルにZCTを付け、継電器をZCTの横に描き、継電器から、送り出しの開閉器のTC（トリップコイル）まで、線を描く',
   },
   {
     // 送り出しの開閉器のDGRのZCTを、どこに付けるか。ほとんどは、高圧ケーブル（送り出しの高圧ケーブル）
@@ -339,7 +339,7 @@ function stageQuestions(k: number): Question[] {
       id: `${p}FuseCurrent`, noTrend: true, group: 'link', section: sec,
       label: 'LBSのパワーヒューズの容量（定格電流）', type: 'select', options: FUSE_CURRENT_OPTIONS, allowFreeInput: true, dropdown: true, unit: 'A',
       showIf: { all: [when, { key: `${p}Switch`, in: ['lbs', 'lbs-vcs'] }] }, ask: 'always',
-      help: 'LBSのときだけ聞く。LBSには、パワーヒューズ（PF）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
+      help: 'LBSのときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
     },
     {
       id: `${p}Cable`, bothChoices: true, noTrend: true, group: 'link', section: sec,
@@ -439,7 +439,7 @@ function relayQuestions(): Question[] {
       id: linkRelayKey(r.code), group: 'link', section: sec, noTrend: true, ask: 'always', type: 'boolean', size: 'm',
       label: label(r.code, r.name),
       showIf: r.special ? { all: [base, { any: [{ key: LINK_RELAY_SPECIAL_KEY, eq: 'yes' }, anySpecialLinkRelay] }] } : base,
-      ...(r.code === 'OCR' ? { help: '付けるものにチェックを入れる。OCR・GR・DGRがVCB・LBSにつくときは、トリップコイル（TC）も描く。GR・DGRは、上の「送り出しの開閉器の地絡継電器は？」で答える' } : {}),
+      ...(r.code === 'OCR' ? { help: '付けるものにチェックを入れる。OCR・GR・DGRがVCB・LBSにつくときは、TC（トリップコイル）も描く。GR・DGRは、上の「送り出しの開閉器の地絡継電器は？」で答える' } : {}),
     });
     if (r.code === 'RPR') {
       out.push({

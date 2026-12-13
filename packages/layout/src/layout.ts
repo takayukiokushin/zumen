@@ -542,7 +542,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   );
 
   /**
-   * トリップコイル（TC）の列のいちばん左の位置。TCより上にある GR・DGR の右の端子から、右へ、下へ、の2本だけでTCの上の端子へ引けるよう、
+   * TC（トリップコイル）の列のいちばん左の位置。TCより上にある GR・DGR の右の端子から、右へ、下へ、の2本だけでTCの上の端子へ引けるよう、
    * その高さの範囲にある記号・文字の、いちばん右より、さらに右に取る（曲がりを増やさない）。
    * 上にある GR・DGR が無ければ、-Infinity。OCRの置き場所を決めるときと、TCを置くときの、両方で使う（同じ値になる）
    */
@@ -1301,7 +1301,7 @@ function keepLabelAbove(sym: PlacedSymbol, lineY: number, avoid?: Rect): void {
   if (sym.label.length === 0) return;
   const r = labelRect(sym.labelAt, sym.label);
   if (r.y0 < lineY + 4 && r.y1 > lineY - 4) sym.labelAt = { ...sym.labelAt, y: sym.labelAt.y - (r.y1 - (lineY - 6)) };
-  // 点線の先のトリップコイル（TC）の箱にも、かからないようにする（定格の文字が長いと、TCの上までのびる）
+  // 点線の先のTC（トリップコイル）の箱にも、かからないようにする（定格の文字が長いと、TCの上までのびる）
   if (avoid) {
     const r2 = labelRect(sym.labelAt, sym.label);
     if (r2.x0 < avoid.x1 + 4 && avoid.x0 - 4 < r2.x1 && r2.y0 < avoid.y1 && avoid.y0 - 4 < r2.y1) sym.labelAt = { ...sym.labelAt, y: sym.labelAt.y - (r2.y1 - (avoid.y0 - 4)) };
@@ -2673,7 +2673,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       let breaker: PlacedSymbol | undefined;
       // 段ごと（1段目から順に）：開閉器 → 線（ケーブルなら、端末）。最後の段のケーブルは、送り先のエリアへ向かう（端末は下向きの1つだけ。もう一方は、送り先の側）
       const stages = tr.links[0]!.stages;
-      // 遮断できる開閉器（VCB・LBS）が、はじめにある段。地絡継電器・OCRのトリップコイル（TC）は、この段の開閉器につく
+      // 遮断できる開閉器（VCB・LBS）が、はじめにある段。地絡継電器・OCRのTC（トリップコイル）は、この段の開閉器につく
       const isBreaking = (id: string) => id === 'vcb' || id === 'vcb-draw' || id === 'lbs' || id === 'lbs-pf';
       const firstBreaking = stages.findIndex((_, si) => sends.some((x) => (x.stage ?? 1) === si + 1 && isBreaking(x.symbolId))) + 1;
       const groundStage = gr?.zct.stage ?? (firstBreaking || 1);
@@ -2925,7 +2925,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           place(r.it, xs + 20, yy, 0, [], { x: xs + 20, y: yy });
         });
       }
-      // OCRのトリップコイル（TC）：OCRがVCB・LBSにつくとき。地絡継電器（GR・DGR）のTCがあるときは、同じTCにつなぐ
+      // OCRのTC（トリップコイル）：OCRがVCB・LBSにつくとき。地絡継電器（GR・DGR）のTCがあるときは、同じTCにつなぐ
       const ocrRelays = partRelays.filter((r) => /relay-ocr$/.test(r.it.role));
       const ocrRight = ocrRelays.length > 0 ? Math.max(...ocrRelays.map((r) => r.sym.x + getSymbol(r.sym.symbolId).box.w)) : -Infinity;
       const tcItemAny = allItems.find((i) => i.kind === 'sendout' && i.dest === dest0 && i.role.endsWith('sendout-trip-coil'));

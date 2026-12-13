@@ -14,7 +14,7 @@ import { inspectDrawing, nudgeSymbolLabel, tidyDrawing } from '../../apps/web/sr
 import { fail, answers, spreadUnits } from './common.ts';
 
 /* ---------- 14. 高圧進相設備（SC・SR）の図記号 ---------- */
-console.log('\n■ 高圧コンデンサ（SC）と直列リアクトル（SR）の図記号');
+console.log('\n■ 高圧コンデンサ（SC）とSR（直列リアクトル）の図記号');
 {
   const sc = getSymbolDef('sc').shapes;
   const sr = getSymbolDef('sr').shapes;
@@ -603,7 +603,7 @@ console.log('\n■ 区分開閉器の場所に描くもの（PAS・PGS・地上�
     else if (!r.cab) fail(`${name}：区分開閉器の場所に、断路器が描かれていません`);
     else if (r.cab.symbolId !== 'ds') fail(`${name}：描かれたのが断路器（ds）ではありません（${r.cab.symbolId}）`);
     else if (r.cab.label[0] !== '地上キャビネット' || r.cab.label[1] !== typeName) fail(`${name}：文字が「${r.cab.label.join(' / ')}」です`);
-    else console.log(`  なし・${name}：断路器（DS）に「${r.cab.label.join('」「')}」と書く`);
+    else console.log(`  なし・${name}：DS（断路器）に「${r.cab.label.join('」「')}」と書く`);
     // PASが描かれる場所（引込点の下、ケーブル端末の上）に来ていること
     if (r.cab && r.incoming && !(r.cab.y > r.incoming.y)) fail(`${name}：断路器が引込点より下に描かれていません`);
     if (r.cab && r.cable && !(r.cab.y < r.cable.y)) fail(`${name}：断路器が、ケーブル端末より上に描かれていません`);

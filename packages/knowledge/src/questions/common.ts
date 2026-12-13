@@ -225,7 +225,7 @@ export function breakerRatings(
       help: 'ふつうは200A。図面には「200A」のように、記号なしで書く',
     },
     {
-      id: P('PfG'), group, label: 'パワーヒューズ（PF）の定格電流（G）', type: 'select',
+      id: P('PfG'), group, label: 'PF（パワーヒューズ）の定格電流（G）', type: 'select',
       options: PF_RATINGS, allowFreeInput: true, showIf: hasLbs, ask: 'always',
       help: '図面には「G50A」のように、先頭にGを付けて書く',
     },

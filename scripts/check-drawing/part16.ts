@@ -1,5 +1,5 @@
 /**
- * 図面の検証（check-drawing）の16個目：構内柱の外づけの避雷器（LA）（第20弾 項目1）。
+ * 図面の検証（check-drawing）の16個目：構内柱の外づけのLA（避雷器）（第20弾 項目1）。
  * PAS・PGSの二次側から、左へ線を出して、真下に折れ、上から、PC（あれば）、LA、接地の順に縦に並ぶ。
  * PAS内蔵のLAとは、別々に選べる（4通り）。UGSには出さない。
  */
@@ -11,7 +11,7 @@ import { findLabelCollisions, layout } from '../../packages/layout/src/index.ts'
 import { PAS_SCALE, getSymbol } from '../../packages/symbols/src/index.ts';
 import { answersSpread, fail } from './common.ts';
 
-console.log('\n■ 構内柱の外づけの避雷器（LA）：PASの左に縦に並び、PAS内蔵のLAとは別に選べる');
+console.log('\n■ 構内柱の外づけのLA（避雷器）：PASの左に縦に並び、PAS内蔵のLAとは別に選べる');
 {
   let checked = 0;
   const bad: string[] = [];

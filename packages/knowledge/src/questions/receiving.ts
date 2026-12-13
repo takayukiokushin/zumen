@@ -78,7 +78,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     defaultValue: 'yes',
     showIf: { key: 'sectionalizer', eq: 'none' },
     ask: 'ai-uncertain',
-    help: '区分開閉器が無いのは、電力会社のキャビネットで受電する場合がほとんど。ありなら、区分開閉器の場所に断路器（DS）を描く',
+    help: '区分開閉器が無いのは、電力会社のキャビネットで受電する場合がほとんど。ありなら、区分開閉器の場所にDS（断路器）を描く',
   },
   {
     id: 'groundCabinetType',
@@ -93,7 +93,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     ],
     showIf: { all: [{ key: 'sectionalizer', eq: 'none' }, { key: 'groundCabinet', eq: 'yes' }] },
     ask: 'ai-uncertain',
-    help: '断路器（DS）の図記号の横に、「地上キャビネット」と、この種類の名前を書く',
+    help: 'DS（断路器）の図記号の横に、「地上キャビネット」と、この種類の名前を書く',
   },
   {
     id: 'pasControl',
@@ -136,7 +136,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     // 構内柱（PAS・PGSのある電柱）に、PASの外に、別に取り付ける避雷器（第20弾 項目1）。PAS内蔵のLAとは別々に選べる
     id: 'pasExtLa',
     group: 'pas',
-    label: '構内柱上に、外づけの避雷器（LA）はありますか？',
+    label: '構内柱上に、外づけのLA（避雷器）はありますか？',
     type: 'select',
     options: YES_NO,
     defaultValue: 'no',

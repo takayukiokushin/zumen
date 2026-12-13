@@ -2106,7 +2106,7 @@ function placeByTap(items: PlacedItem[]): PlacedItem[] {
  * 入力画面に出す、注意の文（図面は、そのまま描く。直すかどうかは、人が決める）。
  * group：どの入力のまとまり（グループ）に出すか。view：そのエリアの答え（初期値を足したもの）
  *
- * - 接地コンデンサ（GC）があるのに、地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す
+ * - GC（接地コンデンサ）があるのに、地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す
  * - CTが0組（または、CTが入らない構成）なのに、CTにつなぐ継電器（OCRなど）があるとき：
  *   継電器の箱は、つなぐ先が無いので、主回路につながらないまま、図面の下に置かれる。CTの組数を1以上にするか、継電器を0個にするよう知らせる
  */
@@ -2176,7 +2176,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
       out.push({ group: 'ctset', text }, { group: 'relay', text });
     }
   }
-  // 接地コンデンサ（GC）があるのに、主遮断装置の地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す（第13弾 項目21）
+  // GC（接地コンデンサ）があるのに、主遮断装置の地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す（第13弾 項目21）
   const dv = withDerived(view);
   // VCTの置き場所が、主遮断装置より下になっているのに、区分開閉器なし＋電力会社のケーブルのとき（古い案件）：その位置には置けないので、「ケーブルの次」として描いている
   if (evaluate({ key: 'vctLocation', eq: 'indoor' }, dv) && evaluate(PROPERTY_AT_DS, dv) && (VCT_BELOW_BREAKER as readonly string[]).includes(String(view.vctTap ?? ''))) {
@@ -2188,7 +2188,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   if (dv.hasGc === 'yes' && (evaluate({ key: 'intakeVcb', eq: 'yes' }, dv) || evaluate({ key: 'intakeLbs', eq: 'yes' }, dv)) && !evaluate(MAIN_GROUND_ON, dv)) {
     out.push({
       group: 'receiving',
-      text: '接地コンデンサ（GC）がありますが、主遮断装置の地絡継電器（GR・DGR）が「なし」です（DGRは、ZPDが「あり」のときだけ描きます）。GCは、ZCTの電源側につなぐ機器なので、地絡継電器とZCTの有無を確かめてください（図面は、このまま描きます）。',
+      text: 'GC（接地コンデンサ）がありますが、主遮断装置の地絡継電器（GR・DGR）が「なし」です（DGRは、ZPDが「あり」のときだけ描きます）。GCは、ZCTの電源側につなぐ機器なので、地絡継電器とZCTの有無を確かめてください（図面は、このまま描きます）。',
     });
   }
   // 太陽光発電設備があるのに、ZPD・OVGR が無いとき（ZPDとOVGRはセットで必要。第13弾 項目55 修正9／B-9）。読み取りのときの確認と同じ内容を、手入力でも出す
@@ -2239,7 +2239,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
     const n = linkStageCountOf(dv);
     const sw = Array.from({ length: n }, (_, i) => String(dv[linkSwitchKey(i + 1)] ?? 'none'));
     if (on('OCR') && Number(dv.linkGroundStage ?? 0) === 0) {
-      out.push({ group: 'link', text: 'OCRは、VCB・LBSと組み合わせて使います。送り出しの開閉器に、VCB・LBSが無いので、トリップコイル（TC）は描きません。開閉器を確かめてください（図面は、このまま描きます）。' });
+      out.push({ group: 'link', text: 'OCRは、VCB・LBSと組み合わせて使います。送り出しの開閉器に、VCB・LBSが無いので、TC（トリップコイル）は描きません。開閉器を確かめてください（図面は、このまま描きます）。' });
     }
     if ((on('2E') || on('3E')) && !sw.some((v) => /vcb|lbs|vcs/.test(v))) {
       out.push({ group: 'link', text: '2E・3Eは、VCB・LBS・VCSと組み合わせて使うことがあります。送り出しの開閉器に、どれも無いので、確かめてください（図面は、このまま描きます）。' });

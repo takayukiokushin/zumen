@@ -478,7 +478,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     unit: 'A',
     showIf: { key: 'motorSwitch', eq: 'lbs' },
     ask: 'always',
-    help: 'LBS（PF付）のときだけ聞く。LBSには、パワーヒューズ（PF）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
+    help: 'LBS（PF付）のときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
   },
 
   /* ---------------- 太陽光（PCS。容量ごとのまとまりで入力） ---------------- */

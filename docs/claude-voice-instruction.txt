@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vc3qr8m",
+  "version": "v19anmz0",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -169,7 +169,7 @@
   hasPv が yes のときは、メモに ZPD・OVGR の記載が無くても、hasZpd を yes、hasOvgr を yes にして答えてください（「太陽光があるので必須」と evidence に書きます）。
   太陽光が無いときは、書かれているときだけ yes にします。
 - **RPR（逆電力継電器）は、太陽光があるとき、現場によって、必要かどうかが変わります。** メモに書かれていれば、継電器として読み取ってください（relayType は RPR）。
-  太陽光があるのに、RPR が書かれていないときは、推測で入れず、questions に「逆電力継電器（RPR）は必要ですか」と入れて、確認してください。
+  太陽光があるのに、RPR が書かれていないときは、推測で入れず、questions に「RPR（逆電力継電器）は必要ですか」と入れて、確認してください。
 - **ZPD・OVGR・RPR のように、図やメモから読み取れない機器は、推測で答えず、questions で確認します**（上の「太陽光があるときの ZPD・OVGR」は、読み取れなくても yes にします）。
 - **変圧器の用途の書き方は、人によって違います。** 次のように読み替えてください（trUsage）。
   - 「カ」「力」「動」「動力」「カTr」「動Tr」 → 動力
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vc3qr8m）
+# 項目の一覧（版：v19anmz0）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -224,7 +224,7 @@
 - pasControl：GR・DGR（制御装置）は｜none=なし ／ gr=GR（無方向性） ／ dgr=DGR（方向性）｜条件：sectionalizer=pas/ugs/pgs
 - pasBuiltinVt：VTは内蔵されていますか｜yes/no｜条件：sectionalizer=pas/ugs/pgs かつ pasControl=gr/dgr
 - pasBuiltinLa：PAS内蔵のLAはありますか｜yes/no｜条件：sectionalizer=pas/ugs/pgs
-- pasExtLa：構内柱上に、外づけの避雷器（LA）はありますか｜yes/no｜条件：sectionalizer=pas/pgs
+- pasExtLa：構内柱上に、外づけのLA（避雷器）はありますか｜yes/no｜条件：sectionalizer=pas/pgs
 - pasExtLaPc：外づけのLAの電源側に、PC（高圧カットアウト）はありますか｜yes/no｜条件：sectionalizer=pas/pgs かつ pasExtLa=yes
 - pasRatedVoltage：定格電圧は｜数（3300〜34500）｜条件：sectionalizer=pas/ugs/pgs
 - pasRatedCurrent：定格電流は｜100=100A ／ 200=200A ／ 300=300A ／ 400=400A｜条件：sectionalizer=pas/ugs/pgs
@@ -468,7 +468,7 @@
 - lbsRatedVoltage：LBSの定格電圧｜7200=7200V ／ 6600=6600V
 - lbsRatedCurrent：LBSの定格電流｜数字のみ（A）
 - lbsFuseCount：LBSのヒューズ本数｜数字のみ（本）
-- lbsPfG：パワーヒューズ（PF）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可
+- lbsPfG：PF（パワーヒューズ）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可
 - lbsPfKa：PFの許容できる短絡電流｜12.5kA ／ 20kA ／ 31.5kA ／ 40kA ／ ほかの値も可
 - dsRating：DSの定格｜文字
 - vcbRating：VCBの定格｜文字
@@ -480,7 +480,7 @@
 - inrushFuseCount：励磁突入電流抑制開閉器のヒューズ本数｜数字のみ（本）｜条件：hasInrush=yes
 - inrushFuseSpec：励磁突入電流抑制開閉器のヒューズ定格｜文字｜条件：hasInrush=yes
 - hasZpd：ZPDはありますか｜yes/no
-- hasGc：接地コンデンサ（GC）はありますか｜yes/no
+- hasGc：GC（接地コンデンサ）はありますか｜yes/no
 - zpdTap：ZPDをつなぐ位置は｜ds-vcb=DSとVCBの間 ／ vcb-ct=VCBとCTの間 ／ lbs-ct=LBSの次（LBSとCTの間） ／ ct-bus=変圧器の手前（CTの下・高圧母線の上）｜条件：hasZpd=yes
 - hasOvgr：OVGRはありますか｜yes/no｜条件：hasZpd=yes
 - mainGroundRelay：主遮断装置の地絡継電器は｜none=なし ／ dgr=DGR（方向性）※ZPDが「あり」のときだけ描く ／ gr=GR（無方向性）
@@ -573,7 +573,7 @@
 - trPcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：transformerCount>0 かつ trHasPc=yes
 - trLbsVoltage：LBS本体の定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
 - trLbsRating：LBS本体の定格電流｜100A ／ 200A ／ 300A ／ 400A ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
-- trPfG：パワーヒューズ（PF）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
+- trPfG：PF（パワーヒューズ）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
 - trPfLoad：PFの負荷側につなぐもの｜T=T（変圧器） ／ C=C（コンデンサ） ／ M=M（モーター）｜条件：transformerCount>0 かつ trHasLbs=yes かつ trPfLoadに答えあり かつ trPfLoad≠T
 - trPfLoadAmp：パワーヒューズの用途ごとの定格電流（T）｜5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
 - trPfKa：PFの許容できる短絡電流｜12.5kA ／ 20kA ／ 31.5kA ／ 40kA ／ ほかの値も可｜条件：transformerCount>0 かつ trHasLbs=yes
@@ -614,7 +614,7 @@
 - capPcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：hasCapacitor=yes かつ capHasPc=yes
 - capLbsVoltage：LBS本体の定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes
 - capLbsRating：LBS本体の定格電流｜100A ／ 200A ／ 300A ／ 400A ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes
-- capPfG：パワーヒューズ（PF）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes
+- capPfG：PF（パワーヒューズ）の定格電流（G）｜5A ／ 7.5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes
 - capPfLoad：PFの負荷側につなぐもの｜T=T（変圧器） ／ C=C（コンデンサ） ／ M=M（モーター）｜条件：hasCapacitor=yes かつ capHasLbs=yes かつ capPfLoadに答えあり かつ capPfLoad≠C
 - capPfLoadAmp：パワーヒューズの用途ごとの定格電流（C）｜5A ／ 10A ／ 15A ／ 20A ／ 30A ／ 40A ／ 50A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes
 - capPfKa：PFの許容できる短絡電流｜12.5kA ／ 20kA ／ 31.5kA ／ 40kA ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasLbs=yes

@@ -194,7 +194,7 @@ console.log('\n■ ZPD・LAをつなぐ位置');
   ok(dgrItem?.symbolId === 'relay-dgr' && dgrItem.connectFrom?.join() === 'main-zct', 'DGRが、ZCTだけにつながる（ZPDにはつながない）形になっていません');
   ok(relayRoles({ ...cbBase, hasZpd: 'no', hasOvgr: 'yes', mainGroundRelay: 'dgr' }).length === 0, 'ZPDが「ない」のとき、答えが残っていても、OVGR・DGRを描いています');
   ok(buildComposition({ ...cbBase, mainBreakerForm: 'pfs', mainGroundRelay: 'dgr' }).some((i) => i.role === 'main-ground-relay'), 'PFS形（LBS）でも、DGRが入るはずです');
-  // TC（遮断の線）：開閉器ごとに1つ。OCR・DGRのうち付いているものを、すべて、この1つにつなぐ
+  // TC（トリップコイル）への線：開閉器ごとに1つ。OCR・DGRのうち付いているものを、すべて、この1つにつなぐ
   const coilOf = (a: Answers) => buildComposition(a).find((i) => i.role === 'trip-coil');
   const ocrId = buildComposition({ ...cbBase }).find((i) => i.symbolId === 'relay-ocr' && i.role === 'relay')?.id;
   ok(coilOf(cbBase)?.connectFrom?.join() === ocrId, 'OCRだけのとき、TCがOCRにつながっていません');
@@ -440,7 +440,7 @@ console.log('\n■ ZPD・LAをつなぐ位置');
     ok(seq({ laTap: 'ds-source', laSwitch: 'pc' }) === 'la-switch>site-la>ds>main-breaker', `LAの位置 ds-source ＋上位PCのとき、PC→LA→DSの順のはずです（${seq({ laTap: 'ds-source', laSwitch: 'pc' })}）`);
   }
   ok(buildComposition({ ...answers, areaCount: 2, mainBreakerForm: 'cb', 'a2:areaIntake': 'ds-vcb', 'a2:hasLa': 'yes', 'a2:laSwitch': 'lbs' }).filter((i) => i.area === 1).map((i) => i.role.replace('a2:', '')).filter((r) => r === 'la-switch' || r === 'site-la').join() === 'la-switch,site-la', '2か所目のLAの上位の開閉器が入っていません');
-  // 接地コンデンサ（GC）：ZCTの電源側が初期値。ZCTが無いときは、DSとVCBの間。位置・上位の開閉器はLAと同じ作り（第13弾 項目21）
+  // GC（接地コンデンサ）：ZCTの電源側が初期値。ZCTが無いときは、DSとVCBの間。位置・上位の開閉器はLAと同じ作り（第13弾 項目21）
   {
     const gcBase: Answers = { ...laBase, hasLa: 'no', hasGc: 'yes' };
     const shown2 = (a: Answers) => new Set(visibleQuestions(a, {}).map((q) => q.id));
@@ -740,12 +740,12 @@ console.log('\n■ 変圧器の初期値の自動入力（用途→結線方式�
   if (raw.trConnection !== undefined || raw.trVoltage !== undefined) fail('自動で入れた値が、元の回答に書き込まれています');
   // 項目名：LBSの手前・後ろのパワーヒューズの項目
   const lab = (id: string) => QUESTIONS.find((q) => q.id === id)?.label;
-  if (lab('trPfG') !== 'パワーヒューズ（PF）の定格電流（G）') fail(`変圧器のPFの項目名が違います（${lab('trPfG')}）`);
+  if (lab('trPfG') !== 'PF（パワーヒューズ）の定格電流（G）') fail(`変圧器のPFの項目名が違います（${lab('trPfG')}）`);
   if (lab('trPfLoadAmp') !== 'パワーヒューズの用途ごとの定格電流（T）') fail(`変圧器のPFの用途ごとの項目名が違います（${lab('trPfLoadAmp')}）`);
   // コンデンサの手前（用途ごとの定格電流には、「（C）」を付ける）
-  if (lab('capPfG') !== 'パワーヒューズ（PF）の定格電流（G）') fail(`コンデンサのPFの項目名が違います（${lab('capPfG')}）`);
+  if (lab('capPfG') !== 'PF（パワーヒューズ）の定格電流（G）') fail(`コンデンサのPFの項目名が違います（${lab('capPfG')}）`);
   if (lab('capPfLoadAmp') !== 'パワーヒューズの用途ごとの定格電流（C）') fail(`コンデンサのPFの用途ごとの項目名が違います（${lab('capPfLoadAmp')}）`);
-  console.log('  項目名：パワーヒューズ（PF）の定格電流（G）／パワーヒューズの用途ごとの定格電流');
+  console.log('  項目名：PF（パワーヒューズ）の定格電流（G）／パワーヒューズの用途ごとの定格電流');
 }
 
 console.log('\n■ VT・CTの組／保護継電器／トリップコイル／補助変圧器／分界点の文言');
@@ -970,7 +970,7 @@ console.log('\n■ 読み取りの指示文：現場で決まっていること'
   const p = buildSystemPrompt();
   const must: [string, string][] = [
     ['太陽光があるときの ZPD・OVGR（必須）', '太陽光発電設備（PCS・PV。「太陽」「太陽光」「発電」などの書き方もあります）があるときは、ZPD と OVGR が必ず必要です'],
-    ['RPR は、書かれていなければ質問で確認', '逆電力継電器（RPR）は必要ですか'],
+    ['RPR は、書かれていなければ質問で確認', 'RPR（逆電力継電器）は必要ですか'],
     ['読み取れない機器は質問で確認', 'ZPD・OVGR・RPR のように、図やメモから読み取れない機器は、推測で答えず、questions で確認します'],
     ['中電柱の名前は、カナ・漢字を変換しない', '漢字とカタカナを、互いに変換しないでください'],
     ['CV・CVT は、書いてあるとおり', '別の資料（以前の図面など）と食い違っていても、補正しないでください'],

@@ -268,7 +268,7 @@ const switchgearRaw: SymbolDef[] = [
     note: '記載例「屋側 / AS / 7200V 200A」。電柱パターンのとき、引込元〜責任分界点の間に入る場合がある。',
   },
   {
-    // 気中開閉器（AS）のガス絶縁版。絵は、ASと同じ形で、名前だけ「GS」と書く（第20弾・図面再現の診断から）
+    // AS（気中開閉器）のガス絶縁版。絵は、ASと同じ形で、名前だけ「GS」と書く（第20弾・図面再現の診断から）
     id: 'gs',
     // 定格は、1行に「7200V 200A」の形（電圧と電流のあいだは半角スペース1つ）
     labelLines: ['GS', '{ratedVoltage}V {ratedCurrent}A'],
@@ -290,7 +290,7 @@ const switchgearRaw: SymbolDef[] = [
     ],
     fields: [RATED_VOLTAGE, RATED_CURRENT, { key: 'place', label: '設置場所', type: 'text', help: '図面の記載例: 屋側' }],
     status: 'confirmed',
-    statusNote: '気中開閉器（AS）と同じ絵。ガス絶縁の開閉器なので、名前だけ「GS」にしました。',
+    statusNote: 'AS（気中開閉器）と同じ絵。ガス絶縁の開閉器なので、名前だけ「GS」にしました。',
     note: '柱の上に付けるものは PGS（PASのガス版）。柱に付けないものは GS と書く。',
   },
   {
@@ -462,8 +462,8 @@ const switchgearRaw: SymbolDef[] = [
     note: '変圧器の手前に入るパターン、PAS〜VCT間のLAの上部に入るパターンがある。記載例「PC 7200V 50A F×2」。',
   },
   {
-    // 構内柱（PAS・PGS）の外づけの避雷器（LA）の手前に付くPC専用（第20弾 項目1）。ふつうのPCを、70%に縮めた形。
-    // 避雷器（LA）の図記号が小さめなので、つり合うように小さくしてある。変圧器・コンデンサなどの手前のPC（pc）は、変えない
+    // 構内柱（PAS・PGS）の外づけのLA（避雷器）の手前に付くPC専用（第20弾 項目1）。ふつうのPCを、70%に縮めた形。
+    // LA（避雷器）の図記号が小さめなので、つり合うように小さくしてある。変圧器・コンデンサなどの手前のPC（pc）は、変えない
     id: 'pc-pas-la',
     labelLines: ['PC', '{ratedVoltage}V', '{ratedCurrent}A', 'F:{fuseCurrent}A'],
     abbr: 'PC',
@@ -640,7 +640,7 @@ const withDrawout = (d: SymbolDef, id: string, nameJa: string): SymbolDef => {
  * 付ける位置は、記号の中央（PAS・UGS・PGS は、pasDef で、外枠の中央に決めてある）。
  */
 // 引き出し型の記号（VCB・VCS・VMC）。標準は、すべて固定式（引き出し型は、選んだときだけ）。
-// VMC（真空電磁接触器）は、VCSに、パワーヒューズ（PF）が付いた形。固定式 vmc・引き出し型 vmc-draw
+// VMC（真空電磁接触器）は、VCSに、PF（パワーヒューズ）が付いた形。固定式 vmc・引き出し型 vmc-draw
 const vcsDef = switchgearRaw.find((d) => d.id === 'vcs')!;
 const VMC_PF_H = 36;
 const vmcDef: SymbolDef = {
@@ -659,7 +659,7 @@ const vmcDef: SymbolDef = {
     ...shift(vcsDef.shapes, 0, VMC_PF_H),
   ],
   ports: vcsDef.ports.map((p) => ({ ...p, y: p.y <= 0.01 ? 0 : p.y + VMC_PF_H })),
-  statusNote: 'VCSの上に、パワーヒューズ（PF）が付いた形。標準は固定式。',
+  statusNote: 'VCSの上に、PF（パワーヒューズ）が付いた形。標準は固定式。',
   note: '電動機の始動などに使う、ヒューズ付きの真空電磁接触器。',
 };
 switchgearRaw.push(

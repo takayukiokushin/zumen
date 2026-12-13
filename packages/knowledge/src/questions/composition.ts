@@ -184,7 +184,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   { id: 'lbsRatedCurrent', group: 'receiving', section: 'LBS', label: 'LBSの定格電流', type: 'number', unit: 'A', showIf: { key: 'intakeLbs', eq: 'yes' }, ask: 'always' },
   { id: 'lbsFuseCount', group: 'receiving', section: 'LBS', label: 'LBSのヒューズ本数', type: 'number', unit: '本', defaultValue: 3, showIf: { key: 'intakeLbsPf', eq: 'yes' }, ask: 'always' },
   // 受電側のLBSのヒューズは、PFの定格電流（G）と、許容できる短絡電流だけを書く（T・C・Mの電流は書かない）
-  { id: 'lbsPfG', group: 'receiving', section: 'LBS', label: 'パワーヒューズ（PF）の定格電流（G）', type: 'select', options: PF_RATINGS, allowFreeInput: true, showIf: { key: 'intakeLbsPf', eq: 'yes' }, ask: 'always' },
+  { id: 'lbsPfG', group: 'receiving', section: 'LBS', label: 'PF（パワーヒューズ）の定格電流（G）', type: 'select', options: PF_RATINGS, allowFreeInput: true, showIf: { key: 'intakeLbsPf', eq: 'yes' }, ask: 'always' },
   { id: 'lbsPfKa', group: 'receiving', section: 'LBS', label: 'PFの許容できる短絡電流', type: 'select', options: SHORT_CIRCUIT, allowFreeInput: true, defaultValue: '40kA', showIf: { key: 'intakeLbsPf', eq: 'yes' }, ask: 'always' },
   { id: 'dsRating', group: 'receiving', section: 'DS・VCB', label: 'DSの定格', type: 'text', placeholder: '7200V 400A', showIf: { key: 'intakeDs', eq: 'yes' }, ask: 'always' },
   { id: 'vcbRating', group: 'receiving', section: 'DS・VCB', label: 'VCBの定格', type: 'text', placeholder: '7200V 600A 12.5kA', showIf: { key: 'intakeVcb', eq: 'yes' }, ask: 'always' },
@@ -485,10 +485,10 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     help: '受電設備側に零相電圧検出装置を置く場合',
   },
   {
-    // 接地コンデンサ（GC）。ZPDの「あり／なし」の、すぐ隣に並べる（第13弾 項目21）
+    // GC（接地コンデンサ）。ZPDの「あり／なし」の、すぐ隣に並べる（第13弾 項目21）
     id: 'hasGc',
     group: 'receiving', section: 'ZPD・LA・接地',
-    label: '接地コンデンサ（GC）はありますか？',
+    label: 'GC（接地コンデンサ）はありますか？',
     type: 'select',
     options: YES_NO,
     defaultValue: 'no',

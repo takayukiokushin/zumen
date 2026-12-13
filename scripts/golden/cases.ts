@@ -336,12 +336,12 @@ export const GOLDEN_CASES: GoldenCase[] = [
     ctSetCount: '0',
     relayCount: '0',
   }),
-  mk('33-gc', '接地コンデンサ（GC）：GR・ZCTがあるとき、ZCTの電源側（すぐ上）に、GCを描く（ZPDも入る）', ['vcb=1', 'gc=1', 'zpd=1'], CB, {
+  mk('33-gc', 'GC（接地コンデンサ）：GR・ZCTがあるとき、ZCTの電源側（すぐ上）に、GCを描く（ZPDも入る）', ['vcb=1', 'gc=1', 'zpd=1'], CB, {
     hasZpd: 'yes',
     mainGroundRelay: 'gr',
     hasGc: 'yes',
   }),
-  mk('34-gc-switch', '接地コンデンサ（GC）：DSの一次側に、上位のPC＋GCを縦につなぐ', ['vcb=1', 'gc=1', 'pc=1'], CB, {
+  mk('34-gc-switch', 'GC（接地コンデンサ）：DSの一次側に、上位のPC＋GCを縦につなぐ', ['vcb=1', 'gc=1', 'pc=1'], CB, {
     hasGc: 'yes',
     gcTap: 'ds-source',
     gcSwitch: 'pc',

@@ -1192,7 +1192,7 @@ console.log('\n■ 範囲選択・複数選択');
   else console.log('  2か所目のLAの上位の開閉器：描かれる。線・文字が重ならない');
 }
 
-/* ---------- 接地コンデンサ（GC）：ZCTの電源側が初期値。上位の開閉器の真下に縦につながる（第13弾 項目21） ---------- */
+/* ---------- GC（接地コンデンサ）：ZCTの電源側が初期値。上位の開閉器の真下に縦につながる（第13弾 項目21） ---------- */
 {
   const base: Answers = { ...answers, mainBreakerForm: 'cb', hasZpd: 'yes', hasLa: 'no', hasGc: 'yes', transformerCount: 1, trCapacity: 100, trConnection: 'tr-3p-dy' };
   const problems = (d: ReturnType<typeof layout>) => findLabelCollisions(d).length > 0 ? '文字が重なっています' : inspectDrawing(fromLayout(d), 'A3', 'landscape').filter((i) => ['floating', 'through', 'overlap'].includes(i.kind)).length > 0 ? '編集用に取り込むと、問題が出ます' : '';

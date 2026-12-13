@@ -714,7 +714,7 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
     ok(Object.keys(refs({})).length === 0, '継電器にチェックが無いときは、1つも描かないはずです');
     const tt = (a: Answers) => rd({ 'a2:linkRelayUVR': 'yes', 'a2:linkRelayOVR': 'yes', ...a }).items.filter((i) => /sendout-relay-tt-/.test(i.role)).length;
     ok(tt({}) === 1 && tt({ 'a2:linkRelayNoTest': 'yes' }) === 0, '試験端子は、VTにつなぐ継電器が2つあっても1つ。「付けない」で0のはずです');
-    // トリップコイル（TC）：OCR・GR・DGRがVCB・LBSにつくときだけ。DS・VCSだけ、UVRなどには付けない
+    // TC（トリップコイル）：OCR・GR・DGRがVCB・LBSにつくときだけ。DS・VCSだけ、UVRなどには付けない
     const tc = (a: Answers) => rd(a).items.filter((i) => /sendout-trip-coil$/.test(i.role)).length;
     ok(tc({ 'a2:linkRelayOCR': 'yes' }) === 1 && tc({ 'a2:linkRelayOCR': 'yes', 'a2:linkGroundRelay': 'gr' }) === 1 && tc({ 'a2:linkGroundRelay': 'gr' }) === 1, 'OCR・GRがVCBにつくとき、TCは1つのはずです');
     ok(tc({ 'a2:linkRelayUVR': 'yes' }) === 0 && tc({ 'a2:linkRelayOCR': 'yes', 'a2:linkSwitch': 'ds' }) === 0 && tc({ 'a2:linkRelayOCR': 'yes', 'a2:linkPartCount': '0' }) === 0, 'UVRだけ・DSだけ・名前だけのOCRには、TCは付かないはずです');

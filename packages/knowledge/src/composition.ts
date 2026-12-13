@@ -354,7 +354,7 @@ export const UPSTREAM: Placement[] = [
   },
   {
     // 区分開閉器が無いとき、電力会社の地上キャビネットで受電する。
-    // 区分開閉器が描かれる場所に、断路器（DS）の図記号と「地上キャビネット／種類の名前」を書く
+    // 区分開閉器が描かれる場所に、DS（断路器）の図記号と「地上キャビネット／種類の名前」を書く
     role: 'ground-cabinet',
     symbolId: 'ds',
     kind: 'series',
@@ -1137,7 +1137,7 @@ export const SENDOUT: Placement[] = [
       { role: `sendout-vcb${suffix}`, symbolId: `{${p}VcbSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcb}', '{linkVcbLine}', `{${p}VcbRating}`] : ['VCB', `{${p}VcbRating}`] },
       {
         role: `sendout-lbs${suffix}`, symbolId: 'lbs-pf', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['lbs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelLbs}', 'LBS', fuse] : ['LBS', fuse],
-        ...(k === 1 ? { note: '送り出しのLBS。パワーヒューズ（PF）の定格電流が分かっていれば、「PF 30A」のように書く' } : {}),
+        ...(k === 1 ? { note: '送り出しのLBS。PF（パワーヒューズ）の定格電流が分かっていれば、「PF 30A」のように書く' } : {}),
       },
       { role: `sendout-as${suffix}`, symbolId: 'as', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'as' }] }, labelTemplate: k === 1 ? ['{linkPanelAs}', 'AS'] : ['AS'] },
       { role: `sendout-gs${suffix}`, symbolId: 'gs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'gs' }] }, labelTemplate: k === 1 ? ['{linkPanelGs}', 'GS', `{${p}GsRatingText}`] : ['GS', `{${p}GsRatingText}`] },
@@ -1167,7 +1167,7 @@ export const SENDOUT: Placement[] = [
     when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundRelay', eq: 'gr' }, { key: 'linkGroundStage', gt: 0 }] },
   },
   {
-    // トリップコイル（TC）：VCB・LBSがある段（linkGroundStage）の開閉器に付く。地絡継電器（GR・DGR）がつくとき、または、OCRがつくとき（OCRは、途中のCTにつなぐものだけ。名前だけのものには付けない）
+    // TC（トリップコイル）：VCB・LBSがある段（linkGroundStage）の開閉器に付く。地絡継電器（GR・DGR）がつくとき、または、OCRがつくとき（OCRは、途中のCTにつなぐものだけ。名前だけのものには付けない）
     role: 'sendout-trip-coil',
     symbolId: 'trip-coil',
     kind: 'sendout',
@@ -1335,7 +1335,7 @@ export const FEEDERS: Placement[] = Array.from({ length: COUNT_LIMITS.transforme
     laneBase: 200 + t,
   },
   {
-    // PCSの枠の真下に、太陽電池パネル（PV）の図記号を1つだけ、線でつないで置く。PCSの台数に関わらず、枠ごとに1つ
+    // PCSの枠の真下に、PV（太陽電池パネル）の図記号を1つだけ、線でつないで置く。PCSの台数に関わらず、枠ごとに1つ
     // （PCSの項目のすぐ後ろに並べるので、同じ列の2つ目として、PCSの下に入る）
     role: `pv-tr${t + 1}`,
     symbolId: 'pv',
