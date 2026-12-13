@@ -86,3 +86,11 @@ export function runNode(args: string[], env: NodeJS.ProcessEnv): Promise<{ code:
 /** 試験用の一時フォルダ（データ置き場・控えの置き場）。終わったら、本編が消す */
 export const dataDir = mkdtempSync(join(tmpdir(), 'zumen-test-'));
 export const backupDir = mkdtempSync(join(tmpdir(), 'zumen-backup-'));
+
+/**
+ * 試験用の「写真のふり」。サーバーは、ファイルの中身（先頭の印）から種類を見分けて、写真・PDFでないものは断るので、
+ * 試験で預けるものにも、本物と同じ先頭の印を付ける。
+ */
+export const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
+export const asPng = (body: Buffer | string): Buffer => Buffer.concat([PNG_HEAD, Buffer.from(body)]);
+export const asType = (type: string, body: string): Buffer => (type === 'application/pdf' ? Buffer.from(`%PDF-1.4\n${body}`) : asPng(body));

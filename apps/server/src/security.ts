@@ -126,3 +126,65 @@ export const httpsOnly: MiddlewareHandler = async (c, next) => {
   }
   return c.json({ error: 'この住所は、暗号化されていない通信のため、使えません。https で始まる住所から、開き直してください。' }, 403);
 };
+
+/**
+ * 受け取ったファイルの「中身」から、本当の種類を見分ける（名乗っている種類は信用しない）。
+ * 写真（JPEG・PNG・GIF・WebP・BMP・TIFF・HEIC/HEIF・AVIF）か PDF なら、その種類を返す。どれでもなければ null。
+ * 「HEIC/HEIF/AVIF」は、見た目の違いが小さいので、名乗っていた種類がその仲間ならそのまま使う。
+ */
+export function sniffPhotoType(buf: Uint8Array, declared = ''): string | null {
+  const at = (i: number, ...bytes: number[]) => bytes.every((b, k) => buf[i + k] === b);
+  const ascii = (i: number, s: string) => s.split('').every((ch, k) => buf[i + k] === ch.charCodeAt(0));
+  if (buf.length < 12) return null;
+  if (at(0, 0xff, 0xd8, 0xff)) return 'image/jpeg';
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return 'image/png';
+  if (ascii(0, 'GIF87a') || ascii(0, 'GIF89a')) return 'image/gif';
+  if (ascii(0, 'RIFF') && ascii(8, 'WEBP')) return 'image/webp';
+  if (ascii(0, 'BM')) return 'image/bmp';
+  if (at(0, 0x49, 0x49, 0x2a, 0x00) || at(0, 0x4d, 0x4d, 0x00, 0x2a)) return 'image/tiff';
+  if (ascii(4, 'ftyp')) {
+    const brand = String.fromCharCode(buf[8]!, buf[9]!, buf[10]!, buf[11]!);
+    if (brand === 'avif' || brand === 'avis') return 'image/avif';
+    if (/^(heic|heix|hevc|hevx|heim|heis|heif|mif1|msf1)$/.test(brand)) {
+      return declared === 'image/heif' || declared === 'image/heic' || declared === 'image/avif' ? declared : 'image/heic';
+    }
+    return null;
+  }
+  // PDF は、先頭の1KB以内に %PDF- があればよい（先頭に少し余計なものが付くことがある）
+  const head = Buffer.from(buf.subarray(0, 1024)).toString('latin1');
+  if (head.includes('%PDF-')) return 'application/pdf';
+  return null;
+}
+
+/**
+ * 別のサイトから、ログイン中の利用者になりすまして送らせる攻撃（CSRF）への備え。
+ * ブラウザが付ける「どこから来たか」の印（Sec-Fetch-Site / Origin）を見て、
+ * 変更を伴う操作（GET・HEAD・OPTIONS 以外）が、別のサイトから来たものなら断る。
+ * - 印が無い通信（ブラウザ以外の道具・自動の試験）は、そのまま通す。なりすましはブラウザ経由でしか起きないため
+ * - ログインの印（クッキー）の SameSite=Lax と合わせた、二重の守り
+ */
+export const sameSiteOnly: MiddlewareHandler = async (c, next) => {
+  const m = c.req.method;
+  if (m === 'GET' || m === 'HEAD' || m === 'OPTIONS') return next();
+  const site = c.req.header('sec-fetch-site')?.toLowerCase();
+  let ok: boolean;
+  if (site) {
+    // same-origin＝この画面から／none＝アドレス欄などから直接。same-site（同じ会社の別の名前）・cross-site は断る
+    ok = site === 'same-origin' || site === 'none';
+  } else {
+    const origin = c.req.header('origin');
+    if (!origin) ok = true;
+    else {
+      let host = '';
+      try {
+        host = new URL(origin).host;
+      } catch {
+        host = '';
+      }
+      const mine = [c.req.header('host'), c.req.header('x-forwarded-host')?.split(',')[0]?.trim()].filter(Boolean);
+      ok = host !== '' && mine.includes(host);
+    }
+  }
+  if (ok) return next();
+  return c.json({ error: 'この操作は、別のサイトからは受け付けられません。もとの画面を開き直してから、もう一度お試しください。' }, 403);
+};

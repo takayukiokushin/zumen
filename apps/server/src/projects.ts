@@ -1,4 +1,4 @@
-import { closeSync, fsyncSync, openSync, readdirSync, readFileSync, statSync, unlinkSync, writeSync } from 'node:fs';
+import { closeSync, fsyncSync, openSync, readdirSync, readFileSync, statfsSync, statSync, unlinkSync, writeSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { Hono } from 'hono';
 import { FILES_DIR, db, inTransaction, now } from './db.ts';
@@ -8,7 +8,7 @@ import { keepOnlyLayers, summarizeLayers, wouldDropLayers } from './layers.ts';
 import { searchFields, searchTerms } from './search.ts';
 import { newId, requireAuth } from './auth.ts';
 import type { User } from './auth.ts';
-import { FILE_CSP, isPhotoType } from './security.ts';
+import { FILE_CSP, isPhotoType, sniffPhotoType } from './security.ts';
 import { clearForDuplicate, MAX_TEXT_LENGTH, openStartMode } from '@zumen/knowledge';
 import { customPolePrefix } from './company.ts';
 import { keepPrevious, previousOf, previousSavedAt } from './previous.ts';
@@ -49,6 +49,11 @@ const OLD_SCREEN_LAYERS =
 const MAX_FILE_BYTES = 12 * 1024 * 1024;
 /** PDF（スキャンした図面など）は、写真より大きくなりやすいので、上限を広げる */
 const MAX_PDF_BYTES = 20 * 1024 * 1024;
+/** 1つの案件に溜められるファイルの数と、合計の大きさ */
+const MAX_FILES_PER_PROJECT = 200;
+const MAX_BYTES_PER_PROJECT = 1024 * 1024 * 1024;
+/** これより空きが少ないときは、ファイルを受け付けない（案件のデータを書けなくなる前に止める） */
+const MIN_FREE_BYTES = (Number(process.env.ZUMEN_MIN_FREE_MB) >= 0 && process.env.ZUMEN_MIN_FREE_MB ? Number(process.env.ZUMEN_MIN_FREE_MB) : 1024) * 1024 * 1024;
 
 /**
  * 編集中の印がこの時間更新されなければ、その人はもう見ていないとみなして解除する。
@@ -949,16 +954,35 @@ projects.post('/:id/files', async (c) => {
   }
 
   const buf = Buffer.from(body.data, 'base64');
-  const maxBytes = body.mediaType === 'application/pdf' ? MAX_PDF_BYTES : MAX_FILE_BYTES;
+  // 名乗っている種類は信用せず、中身から本当の種類を見分ける（写真・PDFとして読めないものは、受け付けない）
+  const realType = sniffPhotoType(buf, body.mediaType);
+  if (!realType) {
+    return c.json({ error: 'ファイルの中身が、写真・PDFとして読み取れませんでした。壊れているか、別の種類のファイルかもしれません。別のファイルでお試しください。' }, 400);
+  }
+  const maxBytes = realType === 'application/pdf' ? MAX_PDF_BYTES : MAX_FILE_BYTES;
   if (buf.byteLength > maxBytes) {
     return c.json({ error: `ファイルが大きすぎます（1つ${maxBytes / 1024 / 1024}MBまで）。小さくするか、別のファイルでお試しください。` }, 413);
+  }
+  // 1つの案件に溜められる量（間違い・暴走で、ディスクがいっぱいにならないように）
+  const used = db.prepare('SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS bytes FROM project_files WHERE project_id = ?').get(projectId) as { n: number; bytes: number };
+  if (Number(used.n) >= MAX_FILES_PER_PROJECT || Number(used.bytes) + buf.byteLength > MAX_BYTES_PER_PROJECT) {
+    return c.json({ error: `この案件に追加できるファイルは、${MAX_FILES_PER_PROJECT}個まで、合わせて${MAX_BYTES_PER_PROJECT / 1024 / 1024}MBまでです。不要なファイルを削除してから、もう一度お試しください。` }, 413);
+  }
+  // サーバーの空きが少ないときは、受け付けない（案件のデータを書けなくなる前に止める）
+  try {
+    const fsStat = statfsSync(FILES_DIR);
+    if (Number(fsStat.bavail) * Number(fsStat.bsize) < MIN_FREE_BYTES + buf.byteLength) {
+      return c.json({ error: 'サーバーの空き容量が少なくなっているため、いまは追加できません。管理者に伝えてください。' }, 507);
+    }
+  } catch {
+    // 空きを調べられない環境では、確認を飛ばす
   }
   const id = newId();
   writeWhole(resolve(FILES_DIR, id), buf);
   try {
     db.prepare(
       'INSERT INTO project_files (id, project_id, file_name, media_type, size, created_at) VALUES (?, ?, ?, ?, ?, ?)',
-    ).run(id, projectId, String(body.fileName ?? '写真').slice(0, 200), body.mediaType, buf.byteLength, now());
+    ).run(id, projectId, String(body.fileName ?? '写真').slice(0, 200), realType, buf.byteLength, now());
   } catch (e) {
     // 記録できなかったときは、書いたファイルも残さない（持ち主の分からないファイルになるため）
     unlinkSync(resolve(FILES_DIR, id));

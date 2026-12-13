@@ -9,7 +9,7 @@ import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { DatabaseSync } from 'node:sqlite';
 import { KEEP, dayOf, msUntilMidnight, pickToDelete, stamp } from '../../apps/server/src/backup-rules.ts';
-import { ROOT, say, ok, ng, check, runNode, dataDir, backupDir } from './common.ts';
+import { ROOT, say, ok, ng, check, runNode, dataDir, backupDir, asPng, asType, PNG_HEAD } from './common.ts';
 import type { part2 } from './part2.ts';
 
 export async function part3(c: Awaited<ReturnType<typeof part2>>) {
@@ -21,7 +21,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
   {
     const pj = (await (await call(a, '/api/projects', { method: 'POST', body: JSON.stringify({ name: '写真を消す試験' }) })).json()) as { id: string };
     const up = async (type: string) =>
-      (await (await call(a, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x', mediaType: type, data: Buffer.from('dummy').toString('base64') }) })).json()) as { id: string };
+      (await (await call(a, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x', mediaType: type, data: asType(type, 'dummy').toString('base64') }) })).json()) as { id: string };
     const p1 = await up('image/png');
     const p2 = await up('application/pdf');
     const detail = async () => (await (await call(a, `/api/projects/${pj.id}`)).json()) as { files: unknown[]; sketchRead: boolean };
@@ -518,7 +518,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     };
     const ids = [await mk('復元の試験①（日本語・記号 ＆ <>）', 1), await mk('復元の試験②', 2), await mk('復元の試験③', 3)];
     // ①には、読み取りの写真を1枚預けておく（控えには、写真のファイルは写さない決まり。記録だけが写る）
-    const photo = (await J(await call(a, `/api/projects/${ids[0]}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x.png', mediaType: 'image/png', data: Buffer.from('dummy-restore').toString('base64') }) }))) as { id: string };
+    const photo = (await J(await call(a, `/api/projects/${ids[0]}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x.png', mediaType: 'image/png', data: asPng('dummy-restore').toString('base64') }) }))) as { id: string };
 
     // 2. 控えを作る。作っている最中にも、別の人が保存し続けている（控えが、書き込み中でも壊れないこと）
     const writers = Array.from({ length: 24 }, (_, i) => call(b, '/api/projects', { method: 'POST', body: JSON.stringify({ name: `書き込み中の案件 ${i}` }) }).then((r) => J(r)).then((pj: { id: string }) => call(b, `/api/projects/${pj.id}`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: `書き込み ${i}` }, drawing: richDrawing }) })));
@@ -646,7 +646,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
       const fdata = join(mnt, 'data');
       const fbackups = join(mnt, 'backups');
       mkdirSync(fdata);
-      const fenv = { DATA_DIR: fdata, ANTHROPIC_API_KEY: '' };
+      const fenv = { DATA_DIR: fdata, ANTHROPIC_API_KEY: '', ZUMEN_MIN_FREE_MB: '0' };
       let srv: ReturnType<typeof spawn> | null = null;
       try {
         await runNode(['apps/server/src/cli.ts', 'add', 'full1', '満杯試験', 'testpass123'], fenv);
@@ -718,7 +718,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         const saveBody = (await J(save)) as { error?: string; diskFull?: boolean };
         check('満杯のとき、保存は、サーバーのエラー（500）ではなく、「ディスクがいっぱい」と分かる状態（507）で断られる', save.status === 507 && saveBody.diskFull === true, `${save.status}`);
         check('断るときの文が、原因（ディスクがいっぱい）・入力が残っていること・管理者に伝えること、を伝える', /ディスクがいっぱい/.test(saveBody.error ?? '') && /残っています/.test(saveBody.error ?? '') && /管理者/.test(saveBody.error ?? ''), saveBody.error ?? '');
-        const photo = await callF(u, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: Buffer.alloc(300_000, 7).toString('base64') }) });
+        const photo = await callF(u, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: asPng(Buffer.alloc(300_000, 7)).toString('base64') }) });
         check('満杯のとき、写真を預かれない旨を、同じ言葉で伝える（507）', photo.status === 507, `${photo.status}`);
         check('写真の書き込みに失敗しても、書きかけのファイルが残らない', readdirSync(join(fdata, 'files')).length === filesBefore, `${filesBefore} → ${readdirSync(join(fdata, 'files')).length}`);
         const lg = await loginF('full1');
@@ -752,7 +752,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         const usual = { answers: { siteName: '空きを作ったあとに保存した' }, drawing: { items: Array.from({ length: 300 }, (_, i) => ({ kind: 'text', id: `t${i}`, x: i, y: i, lines: ['あ'.repeat(30)], anchor: 'start' })) } };
         const save2 = await callF(lg2.cookie, `/api/projects/${pj.id}`, { method: 'PUT', body: JSON.stringify(usual) });
         check('空きを作ると、起動し直さなくても、保存できる', save2.ok, `${save2.status}`);
-        const photo2 = await callF(lg2.cookie, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: Buffer.alloc(300_000, 7).toString('base64') }) });
+        const photo2 = await callF(lg2.cookie, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: asPng(Buffer.alloc(300_000, 7)).toString('base64') }) });
         check('空きを作ると、写真も預かれる', photo2.status === 201, `${photo2.status}`);
         const bk2b = await runNode(['apps/server/src/cli.ts', 'backup', fbackups], fenv);
         check('空きを作ると、控えも作れる', bk2b.code === 0);
@@ -1425,9 +1425,9 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         let k = 0;
         while (!stop) {
           const size = 5000 + (k++ % 7) * 20000;
-          const r = await fetch(`${base}/api/projects/${projectId}/files`, { method: 'POST', headers: H, body: JSON.stringify({ fileName: 'p.png', mediaType: 'image/png', data: Buffer.alloc(size, 7).toString('base64') }) }).catch(() => null);
+          const r = await fetch(`${base}/api/projects/${projectId}/files`, { method: 'POST', headers: H, body: JSON.stringify({ fileName: 'p.png', mediaType: 'image/png', data: asPng(Buffer.alloc(size, 7)).toString('base64') }) }).catch(() => null);
           if (!r) break;
-          if (r.status === 201) ackedFiles.push({ id: ((await r.json()) as { id: string }).id, size });
+          if (r.status === 201) ackedFiles.push({ id: ((await r.json()) as { id: string }).id, size: size + PNG_HEAD.length });
         }
       })();
       await sleep(250 + Math.floor(Math.random() * 900));
@@ -1655,7 +1655,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     check('一覧の検索も、最後の保存の内容になっている（検索用の文字が、混ざらない）', (found.projects as { id: string }[]).some((p) => p.id === target));
 
     // 写真を同時に預ける：全部、別々のファイルとして、中身も欠けずに預かる
-    const png = (k: number) => Buffer.alloc(3000 + k * 1000, k + 1);
+    const png = (k: number) => asPng(Buffer.alloc(3000 + k * 1000, k + 1));
     const ups = await many(8, (k) => call(a, `/api/projects/${ids[3]}/files`, { method: 'POST', body: JSON.stringify({ fileName: `p${k}.png`, mediaType: 'image/png', data: png(k).toString('base64') }) }));
     const fids = await Promise.all(ups.map(async (r) => ((await J(r)) as { id: string }).id));
     let intact = true;
@@ -1797,7 +1797,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     const pj = (await (await call(a, '/api/projects', { method: 'POST', body: JSON.stringify({ name: '一括削除の試験' }) })).json()) as { id: string };
     const ids: string[] = [];
     for (const type of ['image/png', 'application/pdf']) {
-      const r = (await (await call(a, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x', mediaType: type, data: Buffer.from('dummy-purge').toString('base64') }) })).json()) as { id: string };
+      const r = (await (await call(a, `/api/projects/${pj.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x', mediaType: type, data: asType(type, 'dummy-purge').toString('base64') }) })).json()) as { id: string };
       ids.push(r.id);
     }
     // 持ち主の分からないファイル（記録が無いのに残っているもの）

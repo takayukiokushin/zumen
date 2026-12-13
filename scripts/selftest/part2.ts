@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pdfPageCount } from '../../apps/server/src/analyze.ts';
-import { say, check, dataDir, backupDir } from './common.ts';
+import { say, check, dataDir, backupDir, asPng } from './common.ts';
 import type { part1 } from './part1.ts';
 
 export async function part2(c: Awaited<ReturnType<typeof part1>>) {
@@ -93,7 +93,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const photo = (await (
       await call(a, `/api/projects/${mine.id}/files`, {
         method: 'POST',
-        body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: Buffer.from('dummy-image').toString('base64') }),
+        body: JSON.stringify({ fileName: 'a.png', mediaType: 'image/png', data: asPng('dummy-image').toString('base64') }),
       })
     ).json()) as { id: string };
     await call(a, `/api/projects/${mine.id}/lock`, { method: 'DELETE' });
@@ -306,6 +306,70 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     check('写真・PDF以外の種類は、これまでどおり断る', exe.status === 400, `${exe.status}`);
   }
 
+  // アップロードされたファイルは、名乗っている種類ではなく、中身で確かめる。1つの案件に溜められる量にも上限がある
+  {
+    const up = (mediaType: string, bytes: Buffer, projectId: string = created.id) =>
+      call(a, `/api/projects/${projectId}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x', mediaType, data: bytes.toString('base64') }) });
+    const mime = async (r: Response, projectId: string = created.id) => {
+      const j = (await r.json()) as { id?: string };
+      if (!j.id) return null;
+      const got = await call(a, `/api/projects/${projectId}/files/${j.id}`);
+      await call(a, `/api/projects/${projectId}/files/${j.id}`, { method: 'DELETE' });
+      return got.headers.get('content-type');
+    };
+    const exeAsPng = await up('image/png', Buffer.concat([Buffer.from('MZ'), Buffer.alloc(200, 1)]));
+    check('実行ファイル（MZ…）を「写真」と名乗っても、中身で見破って断る', exeAsPng.status === 400, `${exeAsPng.status}`);
+    const htmlAsJpeg = await up('image/jpeg', Buffer.from('<html><script>alert(1)</script></html>'));
+    check('HTML（スクリプト入り）を「写真」と名乗っても、断る', htmlAsJpeg.status === 400, `${htmlAsJpeg.status}`);
+    const svgAsPng = await up('image/png', Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>'));
+    check('SVG（スクリプトを書ける）を「写真」と名乗っても、断る', svgAsPng.status === 400, `${svgAsPng.status}`);
+    const emptyish = await up('image/png', Buffer.from('abc'));
+    check('小さすぎて種類が分からないものは、断る', emptyish.status === 400, `${emptyish.status}`);
+    const pngAsJpeg = await up('image/jpeg', asPng('x'));
+    check('PNGを「JPEG」と名乗っても、本当の種類（PNG）で預かる（拡張子の付け違いは、通す）', pngAsJpeg.status === 201 && (await mime(pngAsJpeg)) === 'image/png');
+    const jpeg = await up('image/jpeg', Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(100, 1)]));
+    check('JPEGは預かれる', jpeg.status === 201 && (await mime(jpeg)) === 'image/jpeg');
+    const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from('ftypheic'), Buffer.alloc(30, 1)]);
+    check('HEIC（iPhone の写真）は預かれる', (await up('image/heic', heic)).status === 201);
+    const pdfAsPng = await up('image/png', Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\n%%EOF'));
+    check('中身がPDFなら、PDFとして預かる', pdfAsPng.status === 201 && (await mime(pdfAsPng)) === 'application/pdf');
+
+    // 1つの案件に溜められる数（200個）
+    const many = (await (await call(a, '/api/projects', { method: 'POST', body: JSON.stringify({ name: '写真の上限の試験' }) })).json()) as { id: string };
+    let lastOk = 0;
+    let firstNg = 0;
+    for (let i = 1; i <= 202; i++) {
+      const r = await up('image/png', asPng(`p${i}`), many.id);
+      if (r.status === 201) lastOk = i;
+      else if (!firstNg) firstNg = i;
+      if (firstNg) break;
+    }
+    check('1つの案件に預けられるのは200個まで', lastOk === 200 && firstNg === 201, `${lastOk}個まで成功、${firstNg}個目で断られた`);
+    await call(a, `/api/projects/${many.id}`, { method: 'DELETE' });
+  }
+
+  // 別のサイトからの操作（CSRF）：ブラウザが付ける「どこから来たか」の印が、別のサイトなら断る。印が無い道具は通す
+  {
+    const put = (headers: Record<string, string>) =>
+      call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ name: curName }), headers });
+    const host = new URL(base).host;
+    const curName = ((await (await call(a, `/api/projects/${created.id}`)).json()) as { name: string }).name;
+    check('別のサイト（cross-site）からの変更は断る', (await put({ 'sec-fetch-site': 'cross-site', origin: 'https://evil.example' })).status === 403);
+    check('同じ会社の別の名前（same-site）からの変更も断る', (await put({ 'sec-fetch-site': 'same-site' })).status === 403);
+    check('この画面から（same-origin）の変更は通る', (await put({ 'sec-fetch-site': 'same-origin', origin: `http://${host}` })).ok);
+    check('アドレス欄などから直接（none）は通る', (await put({ 'sec-fetch-site': 'none' })).ok);
+    check('印が古い形（Origin だけ）のとき、別のサイトなら断る', (await put({ origin: 'https://evil.example' })).status === 403);
+    check('印が古い形（Origin だけ）のとき、自分の住所なら通る', (await put({ origin: `http://${host}` })).ok);
+    check('Origin が null（枠の中・ファイルから）のときも断る', (await put({ origin: 'null' })).status === 403);
+    check('印が無い道具（curl など）は通る', (await put({})).ok);
+    const del = await call(a, `/api/projects/${created.id}/files/zzz`, { method: 'DELETE', headers: { 'sec-fetch-site': 'cross-site' } });
+    check('削除も、別のサイトからは断る', del.status === 403);
+    const read = await call(a, `/api/projects/${created.id}`, { headers: { 'sec-fetch-site': 'cross-site' } });
+    check('読むだけの操作は、これまでどおり', read.ok);
+    const login = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' }, body: JSON.stringify({ userId: 'tester1', password: 'testpass123' }) });
+    check('ログインの送信も、別のサイトからは断る', login.status === 403);
+  }
+
   // 悪意のある図面（数の欄に、" や < を含む文字を仕込んだもの）は、保存も下書きも断る。ふつうの図面は、これまでどおり保存できる
   {
     const evil = { items: [{ kind: 'wire', id: 'w1', x1: '1" onmouseover="alert(1)', y1: 0, x2: 10, y2: 10 }] };
@@ -341,7 +405,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: srcAnswers, drawing }) });
     const up = await call(a, `/api/projects/${created.id}/files`, {
       method: 'POST',
-      body: JSON.stringify({ fileName: '現地.png', mediaType: 'image/png', data: Buffer.from('dummy-image').toString('base64') }),
+      body: JSON.stringify({ fileName: '現地.png', mediaType: 'image/png', data: asPng('dummy-image').toString('base64') }),
     });
     const before = await J(await call(a, `/api/projects/${created.id}`));
     const r = await call(a, `/api/projects/${created.id}/duplicate`, { method: 'POST' });
@@ -460,7 +524,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     check('（練習のコピー元）本番の案件に回答と図面を入れられる', srcSave.ok, `${srcSave.status}`);
     const up = await call(a, `/api/projects/${created.id}/files`, {
       method: 'POST',
-      body: JSON.stringify({ fileName: '現地.png', mediaType: 'image/png', data: Buffer.from('dummy-image').toString('base64') }),
+      body: JSON.stringify({ fileName: '現地.png', mediaType: 'image/png', data: asPng('dummy-image').toString('base64') }),
     });
     check('（練習のコピー元）本番の案件に写真を入れられる', up.status === 201, `${up.status}`);
     const before = await J(await call(a, `/api/projects/${created.id}`));
@@ -479,7 +543,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     check('コピーの名前に「（練習）」が付く', String(copyDetail.name).startsWith('（練習）'), String(copyDetail.name));
     check('コピーに写真も入っている（別のファイルとして）', copyDetail.files.length === 1 && copyDetail.files[0].id !== before.files[0].id, `${copyDetail.files.length}枚`);
     const copyPhoto = await call(renshu, `/api/projects/${copy.id}/files/${copyDetail.files[0].id}`);
-    check('コピーの写真が開ける', copyPhoto.ok && Buffer.from(await copyPhoto.arrayBuffer()).toString() === 'dummy-image');
+    check('コピーの写真が開ける', copyPhoto.ok && Buffer.from(await copyPhoto.arrayBuffer()).equals(asPng('dummy-image')));
     check('コピーは、練習用にだけ見える（標準の一覧に出ない）', !((await J(await call(a, '/api/projects'))).projects as { id: string }[]).some((x) => x.id === copy.id));
     check('コピーは、標準が直接開こうとしても開けない', (await call(a, `/api/projects/${copy.id}`)).status === 404);
 
