@@ -62,7 +62,7 @@ app.post('/api/auth/login', async (c) => {
   const userId = text(body.userId);
   const password = text(body.password);
   if (!userId || !password) return c.json({ error: 'IDとパスワードを入力してください。' }, 400);
-  const r = login(c, userId, password);
+  const r = await login(c, userId, password);
   if (!r.ok && r.reason === 'locked') {
     return c.json(
       {

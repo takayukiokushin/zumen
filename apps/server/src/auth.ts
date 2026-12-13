@@ -1,8 +1,8 @@
-import { createHash, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, scrypt, scryptSync, timingSafeEqual } from 'node:crypto';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Context, Next } from 'hono';
 import { db, now } from './db.ts';
-import { isHttps } from './security.ts';
+import { clientIp, isHttps } from './security.ts';
 
 /** ログインの仕組み。社内数名を想定し、ID＋パスワードとセッションだけの最小構成 */
 
@@ -31,17 +31,89 @@ export function currentTokenKey(c: Context): string | null {
 
 /* ---------------- 総当たり対策 ---------------- */
 
-/** 何回まちがえたら止めるか */
+/**
+ * 「同じ人（同じ住所）が、同じIDを」何回まちがえたら止めるか。
+ * 止まるのは、まちがえた本人の住所からだけ。ほかの人が、そのIDで入るのは止めない
+ * （他人にわざとまちがえ続けられて、管理用のIDを使えなくされるのを防ぐため）
+ */
 export const MAX_FAILS = 10;
 /** 何回目から「あと○回」と知らせるか */
 export const WARN_FROM = 5;
 /** 止める時間（ミリ秒） */
 export const LOCK_MS = 30 * 60_000;
+/** 同じ住所から、IDを問わず何回まちがえたら、その住所からのログインを止めるか（いろいろなIDを順に試す攻撃への備え） */
+export const MAX_FAILS_PER_IP = 50;
+export const LOCK_MS_PER_IP = 10 * 60_000;
+/**
+ * 1つのIDに、いろいろな住所から合わせて何回まちがえたら、少しだけ止めるか（住所を変えながら試す攻撃への備え）。
+ * 止める時間は短くして、わざと止められても、すぐ戻れるようにしてある
+ */
+export const MAX_FAILS_PER_ID = 100;
+export const LOCK_MS_PER_ID = 5 * 60_000;
 /** この時間まちがえなければ、失敗の数を忘れる */
 const FORGET_MS = 30 * 60_000;
+/** 失敗の記録に残す数の上限（でたらめなIDを大量に送られても、記憶が増え続けないように） */
+const MAX_TRACKED = 5000;
 
-/** IDごとの失敗の記録。再起動すると消えるが、社内数名の運用ではこれで足りる */
-const fails = new Map<string, { count: number; last: number; until: number }>();
+/** 失敗の数え方。再起動すると消えるが、社内数名の運用ではこれで足りる */
+class FailTable {
+  private map = new Map<string, { count: number; last: number; until: number }>();
+  private threshold: number;
+  private lockMs: number;
+  constructor(threshold: number, lockMs: number) {
+    this.threshold = threshold;
+    this.lockMs = lockMs;
+  }
+
+  /** いま止められているか。止められていれば、あと何秒か */
+  lockedFor(key: string): number {
+    const f = this.map.get(key);
+    if (!f) return 0;
+    if (Date.now() - f.last > FORGET_MS && f.until <= Date.now()) {
+      this.map.delete(key);
+      return 0;
+    }
+    return f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0;
+  }
+
+  /** まちがえた回数を1つ増やし、いま何回目かを返す */
+  record(key: string): number {
+    if (this.map.size >= MAX_TRACKED && !this.map.has(key)) {
+      for (const [k, v] of this.map) if (Date.now() - v.last > FORGET_MS && v.until <= Date.now()) this.map.delete(k);
+      // それでも多ければ、いちばん古く記録されたものから忘れる
+      for (const k of this.map.keys()) {
+        if (this.map.size < MAX_TRACKED) break;
+        this.map.delete(k);
+      }
+    }
+    const f = this.map.get(key) ?? { count: 0, last: 0, until: 0 };
+    // 前回から時間があいていたら、数え直す
+    if (Date.now() - f.last > FORGET_MS && f.until <= Date.now()) f.count = 0;
+    f.count += 1;
+    f.last = Date.now();
+    if (f.count >= this.threshold) {
+      f.until = Date.now() + this.lockMs;
+      f.count = 0;
+    }
+    this.map.set(key, f);
+    return f.count;
+  }
+
+  clear(key: string): void {
+    this.map.delete(key);
+  }
+
+  /** 条件に合うものをまとめて消す */
+  clearWhere(test: (key: string) => boolean): void {
+    for (const k of [...this.map.keys()]) if (test(k)) this.map.delete(k);
+  }
+}
+
+/** 「ID＋住所」ごと／住所ごと／IDごと、の3つで数える */
+const failsByPair = new FailTable(MAX_FAILS, LOCK_MS);
+const failsByIp = new FailTable(MAX_FAILS_PER_IP, LOCK_MS_PER_IP);
+const failsById = new FailTable(MAX_FAILS_PER_ID, LOCK_MS_PER_ID);
+const pairKey = (id: string, ip: string): string => `${id}\n${ip}`;
 
 /**
  * IDの決まり：新しく作るIDは、半角の英数字と . _ - @ で、2〜25文字。
@@ -63,42 +135,6 @@ const DUMMY_HASH = hashPassword(randomBytes(16).toString('hex'));
 /** 期限が切れたログインの記録を消す（使われないまま、たまり続けないように）。消した件数を返す */
 export function purgeExpiredSessions(): number {
   return Number(db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(new Date().toISOString()).changes);
-}
-
-/** いま止められているか。止められていれば、あと何秒かを返す */
-function lockedFor(id: string): number {
-  const f = fails.get(id);
-  if (!f) return 0;
-  if (Date.now() - f.last > FORGET_MS) {
-    fails.delete(id);
-    return 0;
-  }
-  return f.until > Date.now() ? Math.ceil((f.until - Date.now()) / 1000) : 0;
-}
-
-/** まちがえた回数を1つ増やし、いま何回目かを返す */
-/** 失敗の記録に残すIDの数の上限（でたらめなIDを大量に送られても、記憶が増え続けないように） */
-const MAX_TRACKED = 5000;
-
-function recordFail(id: string): number {
-  if (fails.size >= MAX_TRACKED && !fails.has(id)) {
-    for (const [k, v] of fails) if (Date.now() - v.last > FORGET_MS) fails.delete(k);
-    // それでも多ければ、いちばん古く記録されたものから忘れる
-    for (const k of fails.keys()) {
-      if (fails.size < MAX_TRACKED) break;
-      fails.delete(k);
-    }
-  }
-  const f = fails.get(id) ?? { count: 0, last: 0, until: 0 };
-  f.count += 1;
-  f.last = Date.now();
-  if (f.count >= MAX_FAILS) f.until = Date.now() + LOCK_MS;
-  fails.set(id, f);
-  return f.count;
-}
-
-function clearFails(id: string): void {
-  fails.delete(id);
 }
 
 /** アカウントの種類 */
@@ -137,6 +173,40 @@ export function verifyPassword(password: string, stored: string): boolean {
   const a = Buffer.from(hash, 'hex');
   const b = scryptSync(password, salt, 64);
   return a.length === b.length && timingSafeEqual(a, b);
+}
+
+/** パスワードの照合を、同時に何件まで進めるか。重い計算なので、ほかの処理（ファイルの読み書きなど）の邪魔にならないよう絞る */
+const MAX_PARALLEL_HASH = 2;
+let hashRunning = 0;
+const hashWaiting: Array<() => void> = [];
+
+async function withHashSlot<T>(job: () => Promise<T>): Promise<T> {
+  if (hashRunning >= MAX_PARALLEL_HASH) await new Promise<void>((resolve) => hashWaiting.push(resolve));
+  hashRunning += 1;
+  try {
+    return await job();
+  } finally {
+    hashRunning -= 1;
+    hashWaiting.shift()?.();
+  }
+}
+
+/**
+ * verifyPassword と同じ答えを返すが、計算の間、サーバー全体を止めない。
+ * （ログインをまちがえ続けられても、ほかの人の操作が固まらないように）
+ */
+export function verifyPasswordAsync(password: string, stored: string): Promise<boolean> {
+  const [salt, hash] = stored.split(':');
+  if (!salt || !hash) return Promise.resolve(false);
+  const a = Buffer.from(hash, 'hex');
+  return withHashSlot(
+    () =>
+      new Promise<boolean>((resolve) => {
+        scrypt(password, salt, 64, (err, derived) => {
+          resolve(!err && a.length === derived.length && timingSafeEqual(a, derived));
+        });
+      }),
+  );
 }
 
 export function createUser(id: string, name: string, password: string, role: Role = 'member'): void {
@@ -180,7 +250,9 @@ export function adminCount(): number {
 
 /** 止まっているログインを、管理者が手で解除する */
 export function unlockUser(id: string): void {
-  fails.delete(id);
+  // そのIDについての、どの住所からの記録も消す（住所ごとの記録は、そのまま）
+  failsByPair.clearWhere((k) => k.startsWith(`${id}\n`));
+  failsById.clear(id);
 }
 
 export type LoginResult =
@@ -189,13 +261,16 @@ export type LoginResult =
   | { ok: false; reason: 'bad'; remaining: number }
   | { ok: false; reason: 'locked'; retryAfterSec: number };
 
-export function login(c: Context, userId: string, password: string): LoginResult {
+export async function login(c: Context, userId: string, password: string): Promise<LoginResult> {
   // IDとして、ありえない長さ：失敗の記録には残さず（メモリを食わせない）、同じだけ時間をかけて、「ちがう」と返す
   if ([...userId].length > MAX_LOGIN_ID) {
-    verifyPassword(password, DUMMY_HASH);
+    await verifyPasswordAsync(password, DUMMY_HASH);
     return { ok: false, reason: 'bad', remaining: MAX_FAILS };
   }
-  const retryAfterSec = lockedFor(userId);
+  const ip = clientIp(c);
+  const pair = pairKey(userId, ip);
+  // どれか1つでも止まっていれば、パスワードの計算に入る前に断る（計算で、サーバーに負担をかけさせない）
+  const retryAfterSec = Math.max(failsByPair.lockedFor(pair), failsByIp.lockedFor(ip), failsById.lockedFor(userId));
   if (retryAfterSec > 0) return { ok: false, reason: 'locked', retryAfterSec };
 
   const row = db.prepare('SELECT id, name, role, password_hash FROM users WHERE id = ?').get(userId) as
@@ -204,12 +279,16 @@ export function login(c: Context, userId: string, password: string): LoginResult
 
   // 存在しないIDでも同じだけ時間をかける。
   // そうしないと、返ってくる速さで「このIDは実在する」と分かってしまう
-  const okPassword = verifyPassword(password, row?.password_hash ?? DUMMY_HASH);
+  const okPassword = await verifyPasswordAsync(password, row?.password_hash ?? DUMMY_HASH);
   if (!row || !okPassword) {
-    const count = recordFail(userId);
-    return { ok: false, reason: 'bad', remaining: Math.max(0, MAX_FAILS - count) };
+    const count = failsByPair.record(pair);
+    failsByIp.record(ip);
+    failsById.record(userId);
+    // 止まった直後の1回は、「あと0回」と知らせる
+    return { ok: false, reason: 'bad', remaining: Math.max(0, MAX_FAILS - (count === 0 ? MAX_FAILS : count)) };
   }
-  clearFails(userId);
+  // 入れたら、その人（その住所）の失敗の数だけ忘れる。IDごと・住所ごとの数は、攻撃の記録として残す
+  failsByPair.clear(pair);
 
   const token = randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);

@@ -1,5 +1,6 @@
 import { bodyLimit } from 'hono/body-limit';
 import type { Context, MiddlewareHandler } from 'hono';
+import { getConnInfo } from '@hono/node-server/conninfo';
 
 /** 通信まわりの安全対策。ここに集めておく（index.ts から使う） */
 
@@ -67,4 +68,26 @@ export function isHttps(c: Context): boolean {
   if (proto) return proto === 'https';
   if (c.req.header('cf-visitor')?.includes('"scheme":"https"')) return true;
   return new URL(c.req.url).protocol === 'https:';
+}
+
+/**
+ * 通信してきた相手の住所（IPアドレス）。ログインの総当たり対策で、「だれが」まちがえたかを見分けるのに使う。
+ * - 会社の外から Cloudflare 経由で来たときは、同じ Mac の中の中継役から届くので、
+ *   Cloudflare が付けた本当の相手の住所（cf-connecting-ip）を使う。
+ * - この Mac の中の中継役から届いたときだけ、その札を信じる。社内の別のパソコンが同じ札を付けても、信じない（偽装できない）
+ * - 分からないときは 'unknown'
+ */
+export function clientIp(c: Context): string {
+  let peer = '';
+  try {
+    peer = getConnInfo(c).remote.address ?? '';
+  } catch {
+    peer = '';
+  }
+  const fromThisMac = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+  if (fromThisMac) {
+    const v = c.req.header('cf-connecting-ip')?.trim().toLowerCase();
+    if (v && v.length <= 45 && /^[0-9a-f:.]+$/.test(v)) return v;
+  }
+  return peer ? peer.toLowerCase() : 'unknown';
 }

@@ -246,10 +246,11 @@ export async function part1() {
   check('細工したIDやパスワードで入れない（SQLインジェクション）', broke === 0, `${attacks.length}通り試して全部拒否`);
 
   // 総当たり対策：まちがえ続けると、しばらく受け付けなくなるか
-  const tryLogin = (userId: string, password: string) =>
-    fetch(`${base}/api/auth/login`, {
+  // fromIp を渡すと、「Cloudflare 経由で、その住所から来た」ことにする（同じ Mac の中からの通信なので、サーバーはこの札を信じる）
+  const tryLogin = (userId: string, password: string, fromIp?: string, baseUrl: string = base) =>
+    fetch(`${baseUrl}/api/auth/login`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json' },
+      headers: { 'content-type': 'application/json', ...(fromIp ? { 'cf-connecting-ip': fromIp } : {}) },
       body: JSON.stringify({ userId, password }),
     });
   let locked = 0;
@@ -272,6 +273,71 @@ export async function part1() {
   );
   const other = await tryLogin('tester1', 'testpass123');
   check('止まるのはそのIDだけ（他の人は使える）', other.ok, `${other.status}`);
+
+  // 他人に、わざとまちがえ続けられても、本人は入れる（止まるのは、まちがえた側の住所だけ）
+  const fromElsewhere = await tryLogin('tester3', 'testpass123', '203.0.113.50');
+  check('止められたIDでも、別の住所の本人は正しいパスワードで入れる', fromElsewhere.ok, `${fromElsewhere.status}`);
+
+  // 住所ごとの制限：いろいろなIDを順に試す攻撃は、住所ごと止まる
+  {
+    const attacker = '198.51.100.7';
+    let blockedAt = 0;
+    for (let i = 1; i <= 52; i++) {
+      const r = await tryLogin(`guess${i}`, 'でたらめ', attacker);
+      if (r.status === 429 && !blockedAt) blockedAt = i;
+    }
+    check('同じ住所から50回まちがえると、その住所からのログインが止まる', blockedAt === 51, `${blockedAt}回目で止まった`);
+    const attackerRight = await tryLogin('tester1', 'testpass123', attacker);
+    check('止まった住所からは、正しいパスワードでも入れない', attackerRight.status === 429, `${attackerRight.status}`);
+    const otherPerson = await tryLogin('tester1', 'testpass123', '203.0.113.51');
+    check('ほかの住所の人には影響しない', otherPerson.ok, `${otherPerson.status}`);
+  }
+
+  // IDごとの制限：住所を変えながら試す攻撃は、短い間だけ止める（わざと止められても、すぐ戻れる）
+  {
+    const ghost = 'ghost-target';
+    for (let i = 1; i <= 100; i++) await tryLogin(ghost, 'でたらめ', `10.9.${Math.floor(i / 250)}.${(i % 250) + 1}`);
+    const r = await tryLogin(ghost, 'でたらめ', '10.9.200.1');
+    const j = (await r.json()) as { lockedSec?: number };
+    check(
+      '住所を変えながら100回まちがえると、そのIDを5分だけ止める',
+      r.status === 429 && Math.abs((j.lockedSec ?? 0) - 300) < 10,
+      `${r.status} あと${j.lockedSec}秒`,
+    );
+  }
+
+  // 住所の札は、社内の別のパソコンが付けても信じない（偽装して、制限をすり抜けられない）
+  {
+    const { networkInterfaces } = await import('node:os');
+    const lan = Object.values(networkInterfaces())
+      .flat()
+      .find((n) => n && !n.internal && n.family === 'IPv4')?.address;
+    if (lan) {
+      const lanBase = base.replace('127.0.0.1', lan).replace('localhost', lan);
+      let lockedAt = 0;
+      for (let i = 1; i <= 12; i++) {
+        const r = await tryLogin('tester2', `でたらめ${i}`, `203.0.113.${100 + i}`, lanBase).catch(() => null);
+        if (!r) break;
+        if (r.status === 429 && !lockedAt) lockedAt = i;
+      }
+      check('別のパソコンから「住所の札」を偽っても、制限をすり抜けられない', lockedAt === 11, `${lockedAt}回目で止まった`);
+    } else {
+      say('  - 別のパソコンからの偽装の試験：この環境には社内向けの住所が無いため、飛ばしました');
+    }
+  }
+
+  // ログインの計算中も、サーバーが固まらない（まちがえ続けられても、ほかの人の操作は止まらない）
+  {
+    const t0 = Date.now();
+    const burst = Promise.all(Array.from({ length: 16 }, (_, i) => tryLogin('tester2', 'でたらめ', `10.8.0.${i + 1}`)));
+    await sleep(30);
+    const h0 = Date.now();
+    await fetch(`${base}/api/health`);
+    const healthMs = Date.now() - h0;
+    await burst;
+    const burstMs = Date.now() - t0;
+    check('ログインの計算の最中でも、ほかの操作は止まらない', healthMs < burstMs / 2, `他の操作 ${healthMs}ms / ログイン16件 ${burstMs}ms`);
+  }
 
   // 存在しないIDと、実在するIDで、返ってくる速さに差が出ないか
   const timeOf = async (userId: string): Promise<number> => {
