@@ -385,6 +385,7 @@ export const ko: Dict = {
   'srv.pwCommon': '흔한 단어(password 등)나 회사·앱 이름을 포함한 비밀번호는 사용할 수 없습니다. 다른 비밀번호로 하세요.',
   'srv.pwDigits': '숫자만으로 된 비밀번호는 사용할 수 없습니다. 영문자 등도 섞어 주세요.',
   'srv.tooLarge': '데이터가 너무 큽니다. 줄인 뒤 다시 시도하세요.',
+  'srv.httpsOnly': '이 주소는 암호화되지 않은 통신이라 사용할 수 없습니다. https로 시작하는 주소에서 다시 여세요.',
   'srv.needIdPw': 'ID와 비밀번호를 입력하세요.',
   'srv.loginLocked': '여러 번 틀려서 이 ID는 한동안 로그인할 수 없습니다. 시간을 두고 다시 시도하세요.',
   'srv.loginWrong': 'ID 또는 비밀번호가 다릅니다. 확인한 뒤 다시 입력하세요.',

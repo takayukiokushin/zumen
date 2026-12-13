@@ -114,6 +114,67 @@ export async function part1() {
     s2.kill();
   }
 
+  /* ---------- 3c. https しか受け付けない設定 ---------- */
+  say('\n■ https しか受け付けない設定（HTTPS_ONLY）');
+  {
+    const { request } = await import('node:http');
+    const raw = (
+      portNo: number,
+      opts: { method?: string; path?: string; headers?: Record<string, string>; hostname?: string; body?: string },
+    ) =>
+      new Promise<{ status: number; location: string; body: string }>((resolve, reject) => {
+        const req = request(
+          { host: opts.hostname ?? '127.0.0.1', port: portNo, method: opts.method ?? 'GET', path: opts.path ?? '/', headers: opts.headers, timeout: 5000 },
+          (res) => {
+            let body = '';
+            res.on('data', (d) => (body += String(d)));
+            res.on('end', () => resolve({ status: res.statusCode ?? 0, location: String(res.headers.location ?? ''), body }));
+          },
+        );
+        req.on('error', reject);
+        req.on('timeout', () => req.destroy(new Error('timeout')));
+        req.end(opts.body);
+      });
+    const port3 = await freePort();
+    const s3 = spawn(
+      process.execPath,
+      ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'apps/server/src/index.ts'],
+      { cwd: ROOT, env: { ...process.env, ...env, PORT: String(port3), HTTPS_ONLY: '1' } },
+    );
+    let up3 = false;
+    for (let i = 0; i < 40 && !up3; i++) {
+      await sleep(500);
+      up3 = await raw(port3, { path: '/api/health' }).then((r) => r.status === 200).catch(() => false);
+    }
+    check('HTTPS_ONLY=1 でも、このパソコンの中から直接つなぐ分には開ける', up3);
+    const viaHttp = { 'x-forwarded-proto': 'http', 'cf-connecting-ip': '203.0.113.9' };
+    const viaHttps = { 'x-forwarded-proto': 'https', 'cf-connecting-ip': '203.0.113.9' };
+    const red = await raw(port3, { path: '/projects?a=1', headers: { ...viaHttp, host: 'zumen.example.com' } });
+    check('会社の外から http で来た「見るだけ」の通信は、https の住所へ案内し直す', red.status === 308 && red.location === 'https://zumen.example.com/projects?a=1', `${red.status} ${red.location}`);
+    const evil = await raw(port3, { headers: { ...viaHttp, host: 'evil.example:80' } });
+    check('想定外の形の住所のときは、案内し直さない（外へ飛ばされない）', evil.status === 403 && !evil.location, `${evil.status} ${evil.location}`);
+    const post = await raw(port3, {
+      method: 'POST',
+      path: '/api/auth/login',
+      headers: { ...viaHttp, 'content-type': 'application/json', host: 'zumen.example.com' },
+      body: JSON.stringify({ userId: 'tester1', password: 'testpass123' }),
+    });
+    check('http でのログインの送信は、パスワードを見ずに断る', post.status === 403 && post.body.includes('https'), `${post.status}`);
+    const okHttps = await raw(port3, { path: '/api/health', headers: viaHttps });
+    check('https で届いた通信は、そのまま通る', okHttps.status === 200, `${okHttps.status}`);
+    const lan2 = Object.values((await import('node:os')).networkInterfaces())
+      .flatMap((l) => l ?? [])
+      .find((n) => n.family === 'IPv4' && !n.internal)?.address;
+    if (lan2) {
+      const viaLan = await raw(port3, { hostname: lan2, path: '/api/health' }).catch(() => null);
+      check('社内の別のパソコンからの http は、断る', viaLan?.status === 403, `${viaLan?.status}`);
+    }
+    // 設定が無いときは、何も変わらない
+    const plain = await raw(port, { path: '/api/health', headers: viaHttp });
+    check('設定が無いときは、これまでどおり（社内の http は通る）', plain.status === 200, `${plain.status}`);
+    s3.kill();
+  }
+
   /* ---------- 4. 画面の配信 ---------- */
   say('\n■ 画面の配信');
   for (const [path, type] of [

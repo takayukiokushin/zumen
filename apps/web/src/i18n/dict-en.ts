@@ -386,6 +386,7 @@ export const en: Dict = {
   'srv.pwCommon': 'A password containing a common word (such as password) or the name of the company or app cannot be used. Please choose a different password.',
   'srv.pwDigits': 'A password made only of digits cannot be used. Please mix in letters as well.',
   'srv.tooLarge': 'The data is too large. Please make it smaller and try again.',
+  'srv.httpsOnly': 'This address is not encrypted, so it can\'t be used. Please reopen the app from the address that starts with https.',
   'srv.needIdPw': 'Please enter your ID and password.',
   'srv.loginLocked': 'Because of too many wrong attempts, this ID cannot sign in for a while. Please wait a little and try again.',
   'srv.loginWrong': 'The ID or password is incorrect. Please check and enter them again.',

@@ -91,3 +91,38 @@ export function clientIp(c: Context): string {
   }
   return peer ? peer.toLowerCase() : 'unknown';
 }
+
+/**
+ * 「https しか受け付けない」設定（.env の HTTPS_ONLY=1。書かなければ、何も変わらない）。
+ * 運用開始日に、Cloudflare の https の住所で開けると確かめたあと、LISTEN_HOST の行の隣に足す。
+ * - Cloudflare の設定で「http を https に直す」が入っていなくても、パスワードが暗号化されずに流れないようにする最後の網
+ * - https で届いたものは、そのまま通す
+ * - 同じ Mac の中から直接つないだけのもの（この Mac のブラウザの localhost、起動の確認など）は、通す
+ * - 会社の外から http で届いた「見るだけ」の通信（GET）は、https の住所へ案内し直す。それ以外（ログインの送信など）は、断る
+ */
+export const httpsOnly: MiddlewareHandler = async (c, next) => {
+  if (process.env.HTTPS_ONLY?.trim() !== '1') return next();
+  if (isHttps(c)) return next();
+  const viaProxy = Boolean(
+    c.req.header('x-forwarded-proto') ||
+      c.req.header('cf-visitor') ||
+      c.req.header('cf-connecting-ip') ||
+      c.req.header('x-forwarded-for'),
+  );
+  let peer = '';
+  try {
+    peer = getConnInfo(c).remote.address ?? '';
+  } catch {
+    peer = '';
+  }
+  const fromThisMac = peer === '127.0.0.1' || peer === '::1' || peer === '::ffff:127.0.0.1';
+  if (fromThisMac && !viaProxy) return next();
+  const host = c.req.header('host') ?? '';
+  // 住所に使えない文字が入っていたら、案内し直さない（外へ飛ばされないように）
+  const hostOk = /^[A-Za-z0-9.-]{1,253}$/.test(host);
+  if (viaProxy && hostOk && (c.req.method === 'GET' || c.req.method === 'HEAD')) {
+    const u = new URL(c.req.url);
+    return c.redirect(`https://${host}${u.pathname}${u.search}`, 308);
+  }
+  return c.json({ error: 'この住所は、暗号化されていない通信のため、使えません。https で始まる住所から、開き直してください。' }, 403);
+};

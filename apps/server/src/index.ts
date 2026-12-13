@@ -22,7 +22,7 @@ import { listUsers } from './auth.ts';
 import { DATA_DIR } from './data-dir.ts';
 import type { Answers } from '@zumen/knowledge';
 import { SERVER_VERSION } from './version.ts';
-import { bodyLimits, securityHeaders } from './security.ts';
+import { bodyLimits, httpsOnly, securityHeaders } from './security.ts';
 import { installProcessHandlers, logError, onUnexpectedError, rotateByCopy, SERVER_LOG } from './errors.ts';
 import { readBody, text } from './input.ts';
 
@@ -37,6 +37,7 @@ installProcessHandlers();
 app.onError(onUnexpectedError);
 
 app.use('*', securityHeaders);
+app.use('*', httpsOnly);
 app.use('/api/*', bodyLimits);
 
 app.get('/api/health', (c) =>

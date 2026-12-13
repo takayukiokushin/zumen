@@ -383,6 +383,7 @@ export const zh: Dict = {
   'srv.pwCommon': '不能使用常见词（如 password）或包含公司、应用名称的密码。请换一个密码。',
   'srv.pwDigits': '不能使用纯数字密码。请混入英文字母等。',
   'srv.tooLarge': '数据过大。请缩小后重试。',
+  'srv.httpsOnly': '此地址的通信未加密，无法使用。请从以 https 开头的地址重新打开。',
   'srv.needIdPw': '请输入 ID 和密码。',
   'srv.loginLocked': '因多次输错，此 ID 暂时无法登录。请过一段时间后重试。',
   'srv.loginWrong': 'ID 或密码不正确。请确认后重新输入。',

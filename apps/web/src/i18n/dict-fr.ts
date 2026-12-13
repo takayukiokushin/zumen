@@ -387,6 +387,7 @@ export const fr: Dict = {
   'srv.pwCommon': 'Les mots de passe contenant un mot courant (comme password) ou le nom de l’entreprise ou de l’application sont refusés. Choisissez-en un autre.',
   'srv.pwDigits': 'Un mot de passe composé uniquement de chiffres est refusé. Ajoutez des lettres, par exemple.',
   'srv.tooLarge': 'Les données sont trop volumineuses. Réduisez-les, puis réessayez.',
+  'srv.httpsOnly': 'Cette adresse n\'est pas chiffrée et ne peut pas être utilisée. Rouvrez l\'application depuis l\'adresse qui commence par https.',
   'srv.needIdPw': 'Saisissez l’identifiant et le mot de passe.',
   'srv.loginLocked': 'Après plusieurs erreurs, cet identifiant est bloqué pour un moment. Patientez un peu, puis réessayez.',
   'srv.loginWrong': 'Identifiant ou mot de passe incorrect. Vérifiez, puis saisissez-les de nouveau.',
