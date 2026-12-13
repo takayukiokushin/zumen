@@ -78,6 +78,10 @@ for (const lang of LANGS) {
       vmis++;
       if (vmis <= 5) fail(`${lang}：「${k}」の {名前} が日本語と合いません（${vars(ja[k]!)} ／ ${vars(v)}）`);
     }
+    // 箇条書きの数（文の中の改行の数）は、日本語と同じ（言葉を切り替えても、見え方がそろうように）
+    if (v.split('\n').length !== ja[k]!.split('\n').length) {
+      fail(`${lang}：「${k}」の箇条書きの数（改行の数）が、日本語と合いません（日本語 ${ja[k]!.split('\n').length} ／ ${lang} ${v.split('\n').length}）`);
+    }
     if (v === ja[k] && KANA.test(ja[k]!)) same++;
   }
   if (missing > 5) fail(`${lang}：ほか ${missing - 5}件、訳がありません`);

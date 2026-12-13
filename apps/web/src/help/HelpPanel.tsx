@@ -90,11 +90,30 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
               }}
             >
               <h3>{t(`help.${n}.t` as Key)}</h3>
-              <p>{t(`help.${n}.b` as Key)}</p>
+              <HelpBody text={t(`help.${n}.b` as Key)} />
             </div>
           ))}
         </section>
       </div>
     </div>
+  );
+}
+
+/**
+ * 項目の本文。文の中に改行があれば、1行を1つの「・」として、箇条書きで出す（長い説明を、ひとかたまりにしないため）。
+ * 改行が無い短い説明は、これまでどおり、1つの段落で出す。
+ */
+function HelpBody({ text }: { text: string }) {
+  const lines = text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line !== '');
+  if (lines.length <= 1) return <p>{text}</p>;
+  return (
+    <ul className="help-points">
+      {lines.map((line, i) => (
+        <li key={i}>{line}</li>
+      ))}
+    </ul>
   );
 }

@@ -518,6 +518,11 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 .modal .help-item { padding: 12px 0; border-top: 1px solid var(--rule-soft); }
 .modal .help-item h3 { margin: 0 0 6px; font-size: calc(14px * var(--text-scale)); }
 .modal .help-item p { margin: 0; font-size: max(calc(13px * var(--text-scale)), var(--min-font)); line-height: 1.8; color: var(--ink-2); }
+/* 長い説明は、箇条書きで出す（1つの「・」が、1つの話題） */
+.modal .help-item .help-points { margin: 0; padding: 0 0 0 1.3em; font-size: max(calc(13px * var(--text-scale)), var(--min-font)); line-height: 1.8; color: var(--ink-2); }
+.modal .help-item .help-points li { margin: 0 0 6px; padding-left: 2px; }
+.modal .help-item .help-points li:last-child { margin-bottom: 0; }
+.modal .help-item .help-points li::marker { color: var(--muted); }
 
 /* ---- 利用者の一覧 ---- */
 table.users { width: 100%; border-collapse: collapse; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); }
