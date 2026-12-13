@@ -2543,6 +2543,15 @@ try {
         await sleep(500);
         await page.locator('button', { hasText: 'おすすめの設定に戻す' }).first().evaluate((e: HTMLElement) => e.click());
         await sleep(400);
+        // 押すと、確認が出る（最終デバッグ 使19）。確認の前は、まだ戻っていないこと
+        const pending = await readSaved(page);
+        if (!pending || pending.textScale === 1) {
+          failed++;
+          problems.push('おすすめの大きさの検査：「おすすめの設定に戻す」を押しただけで（確認の前に）、設定が戻っています');
+        }
+        // 確認の「おすすめの設定に戻す」（あとから出た、もう1つのボタン）を押すと、戻る
+        await page.locator('button', { hasText: 'おすすめの設定に戻す' }).last().evaluate((e: HTMLElement) => e.click());
+        await sleep(400);
         const after = await readSaved(page);
         if (!after || after.textScale !== 1 || after.uiScale !== 0.8) {
           failed++;

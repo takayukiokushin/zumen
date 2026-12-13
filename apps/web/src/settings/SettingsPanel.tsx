@@ -4,6 +4,7 @@ import { Rich } from '../i18n/Rich.tsx';
 import { api } from '../session/api.ts';
 import { APP_VERSION, BUILD_DATE } from '../version.ts';
 import { useEscapeToClose } from '../useEscapeToClose.ts';
+import { useDialogs } from '../Dialogs.tsx';
 import { LangSelect } from './LangSelect.tsx';
 import { SCROLLBAR_SIZES, TEXT_STEPS, UI_STEPS, effectiveUiScale, isPhoneSized, uiScaleLimit, useSettings } from './settings.tsx';
 import type { Theme } from './settings.tsx';
@@ -84,6 +85,14 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   // 開くたびに「基本設定」から始める
   const [tab, setTab] = useState<SettingsTab>('basic');
   const { settings, set, reset } = useSettings();
+  const { ask } = useDialogs();
+  /**
+   * 「おすすめの設定に戻す」：文字・画面の大きさ・明るさ・言語など、表示の設定を、すべて戻す。
+   * うっかり押すと、自分で合わせた大きさ・言語が、一度に変わってしまうので、先に確かめる（最終デバッグ 使19）
+   */
+  const confirmReset = async () => {
+    if (await ask({ title: t('settings.reset.title'), message: [t('settings.reset.message'), t('settings.reset.safe')], confirmLabel: t('settings.reset') })) reset();
+  };
   useEscapeToClose(onClose);
 
   // サーバーの版も見せる（画面とサーバーの版が違えば、画面が古いと分かる）
@@ -213,7 +222,7 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
         )}
 
         <section>
-          <button type="button" className="btn" onClick={reset}>
+          <button type="button" className="btn" onClick={() => void confirmReset()}>
             {t('settings.reset')}
           </button>
           <p className="hint version">
