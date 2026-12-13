@@ -1,8 +1,10 @@
-import { app, BrowserWindow, Menu, dialog, shell } from 'electron';
+import { app, BrowserWindow, Menu, dialog, session, shell } from 'electron';
+import type { WebContents } from 'electron';
 import type { MenuItemConstructorOptions } from 'electron';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSettings, normalizeServerUrl, saveSettings } from './settings.js';
+import { allowPermission, decideNavigation, httpsUpgradeOrigin, safeExternalUrl } from './policy.js';
 
 /**
  * デスクトップ版の外側。
@@ -12,6 +14,52 @@ import { loadSettings, normalizeServerUrl, saveSettings } from './settings.js';
  */
 
 let win: BrowserWindow | null = null;
+
+/** いま表示している接続先のサーバーの住所（https://… のうち、場所の部分）。決まるまでは null */
+let appOrigin: string | null = null;
+const originOf = (url: string): string | null => {
+  try {
+    return new URL(url).origin;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * 画面（ウィンドウ）の安全の決まり。接続先の設定画面にも、図面の画面にも、同じように付ける。
+ * - 画面の中の移動は、接続先のサーバーと同じ場所だけ許す。別のサイトは、既定のブラウザで開く（http・https だけ）
+ * - 新しい窓を開く要求も、同じ扱い。パソコン内のファイル（file:）や、ほかのアプリを呼び出す形式（ms-msdt: など）は、開かない
+ * - 画面の部品の中に、別のページを埋め込ませない
+ * allowedOrigin が null の画面（接続先の設定画面）は、画面の中の移動を、すべて断る。
+ */
+function lockDown(contents: WebContents, allowedOrigin: () => string | null): void {
+  const handle = (event: { preventDefault: () => void }, target: string): void => {
+    const d = decideNavigation(target, allowedOrigin());
+    if (d === 'allow') return;
+    event.preventDefault();
+    if (d === 'external') {
+      const safe = safeExternalUrl(target);
+      if (safe) void shell.openExternal(safe);
+    }
+  };
+  contents.on('will-navigate', (event, target) => handle(event, target));
+  contents.on('will-redirect', (event, target) => {
+    // http で設定した接続先が、同じ名前の https へ案内し直してきたときは、安全な方への切り替えなので許す
+    const upgraded = httpsUpgradeOrigin(target, allowedOrigin());
+    if (upgraded && contents === win?.webContents) {
+      appOrigin = upgraded;
+      return;
+    }
+    handle(event, target);
+  });
+  contents.on('will-attach-webview', (event) => event.preventDefault());
+  contents.setWindowOpenHandler(({ url: target }) => {
+    const safe = safeExternalUrl(target);
+    // 接続先と同じ場所への新しい窓は、開かずに、この画面の中で開き直す必要はないので、断る。別のサイトだけ、既定のブラウザへ
+    if (safe && decideNavigation(target, allowedOrigin()) === 'external') void shell.openExternal(safe);
+    return { action: 'deny' };
+  });
+}
 
 /** 初回起動時に接続先を聞く */
 async function askServerUrl(parent?: BrowserWindow): Promise<string | null> {
@@ -35,14 +83,17 @@ async function askServerUrl(parent?: BrowserWindow): Promise<string | null> {
     icon: windowIcon,
     parent,
     modal: Boolean(parent),
-    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true },
+    webPreferences: { preload: join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
+  lockDown(input.webContents, () => null);
   await input.loadFile(join(__dirname, '../static/setup.html'));
 
   return new Promise<string | null>((resolve) => {
     const { ipcMain } = require('electron') as typeof import('electron');
-    const handler = (_e: unknown, value: string) => {
-      const url = normalizeServerUrl(value);
+    const handler = (e: { sender: WebContents }, value: string) => {
+      // この設定画面から届いたものだけ受け付ける
+      if (e.sender !== input.webContents) return;
+      const url = normalizeServerUrl(typeof value === 'string' ? value : '');
       if (!url) {
         void dialog.showMessageBox(input, {
           type: 'warning',
@@ -144,7 +195,10 @@ async function savePdf(): Promise<void> {
 
 async function changeServer(): Promise<void> {
   const url = await askServerUrl(win ?? undefined);
-  if (url && win) await win.loadURL(url);
+  if (url && win) {
+    appOrigin = originOf(url);
+    await win.loadURL(url);
+  }
 }
 
 /** ウィンドウ用のアイコン。mac/Windowsは同梱のアイコンが使われるので、主にLinuxと開発時のため。 */
@@ -162,17 +216,22 @@ function createWindow(url: string): void {
     minHeight: 600,
     title: '単線結線図作成',
     icon: windowIcon,
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      // 画面を、パソコンの機能から隔離した状態で動かす（画面の中で何かが動いても、ファイルやほかのアプリに手を出せない）
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
+      webviewTag: false,
+    },
   });
   if (saved?.maximized) win.maximize();
 
+  appOrigin = originOf(url);
+  // 外部のリンク・画面の中の移動・権限は、lockDown の決まりに従う（別のサイトは、既定のブラウザで開く）
+  lockDown(win.webContents, () => appOrigin);
   void win.loadURL(url);
-
-  // 外部のリンクは既定のブラウザで開く
-  win.webContents.setWindowOpenHandler(({ url: target }) => {
-    void shell.openExternal(target);
-    return { action: 'deny' };
-  });
 
   // PNG/SVGの保存は、保存先を聞いてから書き出す
   win.webContents.session.on('will-download', (_event, item) => {
@@ -207,6 +266,13 @@ function createWindow(url: string): void {
 
 app.whenReady().then(async () => {
   buildMenu();
+  // 画面が求める権限（マイク・カメラ・位置情報・通知など）は、断る。使うのは、接続先の画面での、図面の文字のコピーだけ。
+  // （設定画面と図面の画面は、同じ受付を使うので、ここで1回だけ決める）
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+    callback(allowPermission(permission, details.requestingUrl, appOrigin));
+  });
+  ses.setPermissionCheckHandler((_wc, permission, requestingOrigin) => allowPermission(permission, requestingOrigin, appOrigin));
   const url = loadSettings().serverUrl ?? process.env.ZUMEN_SERVER_URL ?? (await askServerUrl());
   if (!url) {
     app.quit();
