@@ -79,6 +79,9 @@ mkdir -p "$BEFORE/app" || die "控えの場所を作れませんでした。何�
 EXT_DATA="$HOME/zumen-data"
 if [ -f "$EXT_DATA/zumen.db" ]; then ACTIVE_DATA="$EXT_DATA"; ACTIVE_ENV="$EXT_DATA/.env"; else ACTIVE_DATA="$DIR/data"; ACTIVE_ENV="$DIR/.env"; fi
 [ -f "$ACTIVE_ENV" ] && cp "$ACTIVE_ENV" "$BEFORE/" 2>/dev/null
+# 控えには APIキー（.env）と案件が入るので、このパソコンの、ほかの利用者が開けないようにする（本人だけ）
+chmod 700 "$COPIES_DIR" 2>/dev/null
+[ -f "$BEFORE/.env" ] && chmod 600 "$BEFORE/.env" 2>/dev/null
 [ -d "$ACTIVE_DATA" ] && cp -R "$ACTIVE_DATA" "$BEFORE/data" 2>/dev/null
 mirror_app "$DIR" "$BEFORE/app" || die "戻す前の状態を控えられませんでした。何も変えていません。"
 say "[2/5] 戻す前の状態を控えました"

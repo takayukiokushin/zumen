@@ -114,6 +114,11 @@ const failsByPair = new FailTable(MAX_FAILS, LOCK_MS);
 const failsByIp = new FailTable(MAX_FAILS_PER_IP, LOCK_MS_PER_IP);
 const failsById = new FailTable(MAX_FAILS_PER_ID, LOCK_MS_PER_ID);
 const pairKey = (id: string, ip: string): string => `${id}\n${ip}`;
+/**
+ * まちがえた時点の、そのIDのパスワード（保存用の形）。あとで変えられたかを見分けるために覚えておく。
+ * 実在するIDの分だけなので、数は、利用者の人数まで
+ */
+const hashWhenFailed = new Map<string, string>();
 
 /**
  * IDの決まり：新しく作るIDは、半角の英数字と . _ - @ で、2〜25文字。
@@ -250,9 +255,12 @@ export function adminCount(): number {
 
 /** 止まっているログインを、管理者が手で解除する */
 export function unlockUser(id: string): void {
-  // そのIDについての、どの住所からの記録も消す（住所ごとの記録は、そのまま）
+  // そのIDについての、どの住所からの記録も消す
   failsByPair.clearWhere((k) => k.startsWith(`${id}\n`));
   failsById.clear(id);
+  // 住所ごとの止めも、いっしょに解く。本人が、いろいろなIDを試して、端末ごと止まっていた場合にも、
+  // 画面の案内（「管理者に頼めば、すぐに入れる」）のとおりになるように。管理者が、わざわざ解除を押したときだけの動き
+  failsByIp.clearWhere(() => true);
 }
 
 export type LoginResult =
@@ -269,13 +277,23 @@ export async function login(c: Context, userId: string, password: string): Promi
   }
   const ip = clientIp(c);
   const pair = pairKey(userId, ip);
-  // どれか1つでも止まっていれば、パスワードの計算に入る前に断る（計算で、サーバーに負担をかけさせない）
-  const retryAfterSec = Math.max(failsByPair.lockedFor(pair), failsByIp.lockedFor(ip), failsById.lockedFor(userId));
-  if (retryAfterSec > 0) return { ok: false, reason: 'locked', retryAfterSec };
-
   const row = db.prepare('SELECT id, name, role, password_hash FROM users WHERE id = ?').get(userId) as
     | { id: string; name: string; role: Role; password_hash: string }
     | undefined;
+
+  // まちがえたあとで、パスワードが変えられていたら（ターミナルの user:passwd など、このサーバーの外から変えたときも含む）、
+  // そのIDの止めと、この端末の止めを解く。「パスワードを再設定すれば、すぐ入れる」という案内のとおりにするため
+  const seen = hashWhenFailed.get(userId);
+  if (row && seen !== undefined && seen !== row.password_hash) {
+    failsByPair.clearWhere((k) => k.startsWith(`${userId}\n`));
+    failsById.clear(userId);
+    failsByIp.clear(ip);
+    hashWhenFailed.delete(userId);
+  }
+
+  // どれか1つでも止まっていれば、パスワードの計算に入る前に断る（計算で、サーバーに負担をかけさせない）
+  const retryAfterSec = Math.max(failsByPair.lockedFor(pair), failsByIp.lockedFor(ip), failsById.lockedFor(userId));
+  if (retryAfterSec > 0) return { ok: false, reason: 'locked', retryAfterSec };
 
   // 存在しないIDでも同じだけ時間をかける。
   // そうしないと、返ってくる速さで「このIDは実在する」と分かってしまう
@@ -284,11 +302,13 @@ export async function login(c: Context, userId: string, password: string): Promi
     const count = failsByPair.record(pair);
     failsByIp.record(ip);
     failsById.record(userId);
+    if (row) hashWhenFailed.set(userId, row.password_hash);
     // 止まった直後の1回は、「あと0回」と知らせる
     return { ok: false, reason: 'bad', remaining: Math.max(0, MAX_FAILS - (count === 0 ? MAX_FAILS : count)) };
   }
   // 入れたら、その人（その住所）の失敗の数だけ忘れる。IDごと・住所ごとの数は、攻撃の記録として残す
   failsByPair.clear(pair);
+  hashWhenFailed.delete(userId);
 
   const token = randomBytes(32).toString('hex');
   const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);

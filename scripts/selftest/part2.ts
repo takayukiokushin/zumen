@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { pdfPageCount } from '../../apps/server/src/analyze.ts';
-import { say, check, dataDir, backupDir, asPng } from './common.ts';
+import { say, check, dataDir, backupDir, asPng, runNode } from './common.ts';
 import type { part1 } from './part1.ts';
 
 export async function part2(c: Awaited<ReturnType<typeof part1>>) {
@@ -692,5 +692,22 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
   check('管理用は止まったログインを解除できる', unlocked.ok, `${unlocked.status}`);
   const afterUnlock = await tryLogin('tester3', 'testpass123');
   check('解除すると、すぐ入れる', afterUnlock.ok, `${afterUnlock.status}`);
+  // ターミナルからパスワードを再設定したとき（サーバーの外からの変更）も、止めが解けて、すぐ入れる（手順書の案内のとおり）
+  {
+    const env2 = c.env;
+    await runNode(['apps/server/src/cli.ts', 'add', 'tomeru', '止まる人', 'Kx9#mQ2$vL'], env2);
+    const dev = '203.0.113.77';
+    for (let i = 0; i < 10; i++) await tryLogin('tomeru', `でたらめ${i}`, dev);
+    const stuck = await tryLogin('tomeru', 'Kx9#mQ2$vL', dev);
+    await runNode(['apps/server/src/cli.ts', 'passwd', 'tomeru', 'Mizu-Kawa-7391'], env2);
+    const oldPw = await tryLogin('tomeru', 'Kx9#mQ2$vL', dev);
+    const newPw = await tryLogin('tomeru', 'Mizu-Kawa-7391', dev);
+    check('止まっていても、ターミナルでパスワードを再設定すると、新しいパスワードで、すぐ入れる', stuck.status === 429 && newPw.ok, `止まり ${stuck.status} → 再設定後 ${newPw.status}`);
+    check('再設定のあと、古いパスワードでは入れない', oldPw.status === 401, `${oldPw.status}`);
+    await runNode(['apps/server/src/cli.ts', 'remove', 'tomeru'], env2);
+  }
+  // 端末（住所）ごと止まっていた場合も、管理者の解除で、すぐ入れる（画面の案内のとおりになる）
+  const fromLockedDevice = await tryLogin('tester1', 'testpass123', '198.51.100.7');
+  check('端末ごと止まっていた場合も、管理者が解除すると、すぐ入れる', fromLockedDevice.ok, `${fromLockedDevice.status}`);
   return { ...c, created, answers, kanri };
 }

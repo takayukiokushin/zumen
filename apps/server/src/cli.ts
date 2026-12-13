@@ -7,12 +7,15 @@ import { backup, sourceDir } from './backup.ts';
 import { purgeAllPhotos } from './projects.ts';
 import { checkPassword } from './password-policy.ts';
 import { checkApiKey, explainApiError } from './apikey.ts';
+import { createInterface } from 'node:readline';
 
 /**
  * 利用者を追加・変更するための小さなコマンド。
  *
  *   pnpm --filter @zumen/server user:add <ID> <名前> <パスワード> [admin|member|sandbox]
  *   pnpm --filter @zumen/server user:passwd <ID> <新しいパスワード>
+ *     ※ パスワードを書かずに実行すると（例：user:add tanaka 田中 member ／ user:passwd tanaka）、あとから聞かれる。
+ *       打った文字は画面に出ず、コマンドの履歴にも残らない
  *   pnpm --filter @zumen/server user:remove <ID>
  *   pnpm --filter @zumen/server user:list
  *   pnpm --filter @zumen/server backup <保存先フォルダ>
@@ -22,13 +25,53 @@ import { checkApiKey, explainApiError } from './apikey.ts';
  */
 const [command, ...args] = process.argv.slice(2);
 
+/**
+ * パスワードを、コマンドに書かせずに、あとから聞く（コマンドの履歴や、ほかの人から見える「動いているコマンドの一覧」に残さないため）。
+ * ターミナルで打つときは、打った文字を画面に出さず、打ちまちがいに気づけるよう2回聞く。
+ * ほかの道具から流し込まれたとき（ターミナルではないとき）は、1行目をそのまま使う。
+ */
+async function askPassword(id: string): Promise<string> {
+  if (!process.stdin.isTTY) {
+    const rl = createInterface({ input: process.stdin });
+    for await (const line of rl) {
+      rl.close();
+      return line;
+    }
+    return '';
+  }
+  const once = (label: string) =>
+    new Promise<string>((done) => {
+      const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+      let hide = false;
+      // 聞く文は出して、そのあと打った文字は出さない
+      (rl as unknown as { _writeToOutput: (text: string) => void })._writeToOutput = (text) => {
+        if (!hide) process.stdout.write(text);
+      };
+      rl.question(label, (answer) => {
+        rl.close();
+        process.stdout.write('\n');
+        done(answer);
+      });
+      hide = true;
+    });
+  const first = await once(`「${id}」のパスワードを入力してください（打った文字は、画面に出ません）: `);
+  const second = await once('確認のため、もう一度入力してください: ');
+  if (first !== second) throw new Error('2回の入力が、一致しませんでした。もう一度、やり直してください。');
+  return first;
+}
+
 try {
   switch (command) {
     case 'add': {
-      const [id, name, password, role = 'member'] = args;
-      if (!id || !name || !password) {
-        throw new Error('使い方: add <ID> <名前> <パスワード> [種類: admin / member / sandbox]');
+      const [id, name, third, fourth] = args;
+      if (!id || !name) {
+        throw new Error('使い方: add <ID> <名前> <パスワード> [種類: admin / member / sandbox]（パスワードを書かなければ、あとから聞きます）');
       }
+      // パスワードを書かなかったとき（3つ目が無い、または、3つ目が種類だけのとき）は、あとから聞く
+      const omitted = third === undefined || (fourth === undefined && ROLES.includes(third as Role));
+      const role = omitted ? (third ?? 'member') : (fourth ?? 'member');
+      const password = omitted ? await askPassword(id) : third;
+      if (!password) throw new Error('パスワードが入力されませんでした。');
       {
         const badId = checkNewId(id);
         if (badId) throw new Error(badId);
@@ -43,8 +86,10 @@ try {
       break;
     }
     case 'passwd': {
-      const [id, password] = args;
-      if (!id || !password) throw new Error('使い方: passwd <ID> <新しいパスワード>');
+      const [id, given] = args;
+      if (!id) throw new Error('使い方: passwd <ID> <新しいパスワード>（パスワードを書かなければ、あとから聞きます）');
+      const password = given ?? (await askPassword(id));
+      if (!password) throw new Error('パスワードが入力されませんでした。');
       {
         const weak = checkPassword(password, id);
         if (weak) throw new Error(weak);

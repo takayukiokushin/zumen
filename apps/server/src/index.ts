@@ -249,6 +249,9 @@ serve({ fetch: app.fetch, port, ...(listenHost ? { hostname: listenHost } : {}) 
       console.log(`  社内の他のパソコンからは: http://${address}:${info.port}`);
     }
   }
+  if (process.env.HTTPS_ONLY?.trim() === '1') {
+    console.log('  https しか受け付けない設定（HTTPS_ONLY=1）が有効です。http で届いた通信は、https の住所へ案内し直すか、断ります（このパソコンの中からの直接のつなぎ方は、これまでどおり）。');
+  }
   if (listUsers().length === 0) {
     console.warn('※ 利用者が登録されていません。`pnpm --filter @zumen/server user:add <ID> <名前> <パスワード>` で追加してください。');
   }

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { chmodSync, existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { APP_ROOT, dataHome, migrateLegacy } from './data-home.ts';
@@ -38,6 +38,19 @@ export function checkNodeVersion(version: string = process.versions.node): 'ok' 
   }
 }
 
+/**
+ * .env（APIキーが入っている）を、このパソコンの、ほかの利用者が読めないようにする（本人だけが読み書きできる形＝600）。
+ * すでにそうなっていれば、何もしない。Windows と、権限を変えられない場所では、何もしない（起動は止めない）。
+ */
+export function tightenEnvFile(file: string): void {
+  if (process.platform === 'win32') return;
+  try {
+    if (statSync(file).mode & 0o077) chmodSync(file, 0o600);
+  } catch {
+    // 変えられなくても、起動は続ける
+  }
+}
+
 export function loadEnv(): void {
   if (!process.env.DATA_DIR) {
     try {
@@ -53,6 +66,7 @@ export function loadEnv(): void {
     } catch (e) {
       console.warn(`※ .env を読み込めませんでした（${file}）:`, e instanceof Error ? e.message : e);
     }
+    tightenEnvFile(file);
   }
 }
 

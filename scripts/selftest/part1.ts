@@ -57,6 +57,36 @@ export async function part1() {
   const short = await runNode(['apps/server/src/cli.ts', 'add', 'tester3', '短い', 'abc'], env);
   check('短すぎるパスワードは断る', short.code !== 0);
 
+  // パスワードを、コマンドに書かずに、あとから渡す（履歴に残さない）。.env は、本人だけが読める形に直る
+  {
+    const { spawnSync } = await import('node:child_process');
+    const { mkdtempSync, writeFileSync, statSync, chmodSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const tmp = mkdtempSync(join(tmpdir(), 'zumen-cli-'));
+    writeFileSync(join(tmp, '.env'), 'PORT=8787\n');
+    chmodSync(join(tmp, '.env'), 0o644);
+    const cli = (args: string[], input: string) =>
+      spawnSync(process.execPath, ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'apps/server/src/cli.ts', ...args], {
+        cwd: ROOT,
+        env: { ...process.env, DATA_DIR: tmp, ANTHROPIC_API_KEY: '' },
+        input,
+        encoding: 'utf8',
+        timeout: 60_000,
+      });
+    const a1 = cli(['add', 'ato1', 'あとから', 'admin'], 'Kx9#mQ2$vL\n');
+    check('パスワードを書かずに登録すると、あとから渡せる（種類も指定できる）', a1.status === 0 && /管理用/.test(a1.stdout), a1.stdout.trim() || a1.stderr.trim());
+    const a2 = cli(['add', 'ato2', 'あとから2'], 'abc\n');
+    check('あとから渡したパスワードも、弱ければ断る', a2.status !== 0);
+    const a3 = cli(['passwd', 'ato1'], 'Mizu-Kawa-7391\n');
+    check('パスワードの変更も、あとから渡せる', a3.status === 0, a3.stdout.trim() || a3.stderr.trim());
+    const a4 = cli(['add', 'ato3', 'これまでどおり', 'Kx9#mQ2$vL', 'sandbox'], '');
+    check('これまでどおり、コマンドに書いても登録できる', a4.status === 0 && /練習用/.test(a4.stdout));
+    if (process.platform !== 'win32') {
+      check('.env は、本人だけが読める形（600）に直る', (statSync(join(tmp, '.env')).mode & 0o777) === 0o600, (statSync(join(tmp, '.env')).mode & 0o777).toString(8));
+    }
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
   /* ---------- 3. サーバーの起動 ---------- */
   say('\n■ サーバーの起動');
   const port = await freePort();
@@ -141,6 +171,8 @@ export async function part1() {
       ['--experimental-strip-types', '--disable-warning=ExperimentalWarning', 'apps/server/src/index.ts'],
       { cwd: ROOT, env: { ...process.env, ...env, PORT: String(port3), HTTPS_ONLY: '1' } },
     );
+    let log3 = '';
+    s3.stdout?.on('data', (d) => (log3 += String(d)));
     let up3 = false;
     for (let i = 0; i < 40 && !up3; i++) {
       await sleep(500);
@@ -168,10 +200,13 @@ export async function part1() {
     if (lan2) {
       const viaLan = await raw(port3, { hostname: lan2, path: '/api/health' }).catch(() => null);
       check('社内の別のパソコンからの http は、断る', viaLan?.status === 403, `${viaLan?.status}`);
+      const viaLanPage = await raw(port3, { hostname: lan2, path: '/' }).catch(() => null);
+      check('画面を開こうとした人には、読める文で断る（記号だらけの形で返さない）', viaLanPage?.status === 403 && /https で始まる住所/.test(viaLanPage.body) && !viaLanPage.body.trim().startsWith('{'), `${viaLanPage?.status} ${viaLanPage?.body.slice(0, 30)}`);
     }
     // 設定が無いときは、何も変わらない
     const plain = await raw(port, { path: '/api/health', headers: viaHttp });
     check('設定が無いときは、これまでどおり（社内の http は通る）', plain.status === 200, `${plain.status}`);
+    check('https しか受け付けない設定が有効なことを、起動のときの表示で知らせる', log3.includes('HTTPS_ONLY=1'));
     s3.kill();
   }
 

@@ -159,6 +159,21 @@ console.log('\n■ サーバーの点検：画面が作る図面は通し、悪�
   d2.items.find((i) => i.kind === 'symbol')!.labelDx = null;
   delete d2.items.find((i) => i.kind === 'wire')!.x1;
   if (checkDrawing(d2)) fail('空（null）や無い欄は、通るはずです');
+  // 数字の形をした文字（古いデータにありうる。記号を含まないので害が無い）は通る。数字に記号が続くものは断る
+  const d3 = JSON.parse(JSON.stringify(doc)) as typeof doc;
+  d3.items.find((i) => i.kind === 'symbol')!.rotate = '90';
+  d3.items.find((i) => i.kind === 'wire')!.x1 = '-12.5';
+  if (checkDrawing(d3)) fail('数字の形をした文字（"90"・"-12.5"）は、通るはずです');
+  for (const bad of ['90"', '9 0', '1e9', '0x10', '90<', '', ' 90', '１２']) {
+    const d4 = JSON.parse(JSON.stringify(doc)) as typeof doc;
+    d4.items.find((i) => i.kind === 'wire')!.x1 = bad;
+    if (!checkDrawing(d4)) fail(`数字の形でない文字が、通ります：「${bad}」`);
+  }
+  // 数字の形をした文字を通しても、印刷用の図に、実行できる形は出ない
+  {
+    const svg = buildSheetSvg(d3 as never, { site: '見本', name: '図' }, 'A3', 'landscape');
+    if (dangerous(svg)) fail('数字の形をした文字を入れた図面で、実行できる形が出ます');
+  }
   // 深すぎる入れ子
   let deep: unknown = 1;
   for (let i = 0; i < 100; i++) deep = { a: deep };

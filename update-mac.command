@@ -73,6 +73,9 @@ mkdir -p "$SAFE/app" || die "控えの場所を作れませんでした。"
 EXT_DATA="$HOME/zumen-data"
 if [ -f "$EXT_DATA/zumen.db" ]; then ACTIVE_DATA="$EXT_DATA"; ACTIVE_ENV="$EXT_DATA/.env"; else ACTIVE_DATA="$DIR/data"; ACTIVE_ENV="$DIR/.env"; fi
 [ -f "$ACTIVE_ENV" ] && cp "$ACTIVE_ENV" "$SAFE/" 2>/dev/null
+# 控えには APIキー（.env）と案件が入るので、このパソコンの、ほかの利用者が開けないようにする（本人だけ）
+chmod 700 "$HOME/zumen-更新前の控え" 2>/dev/null
+[ -f "$SAFE/.env" ] && chmod 600 "$SAFE/.env" 2>/dev/null
 [ -d "$ACTIVE_DATA" ] && cp -R "$ACTIVE_DATA" "$SAFE/data" 2>/dev/null
 # 更新がうまくいかなかったとき、元の版に戻せるように、いまのアプリ本体も控える（rollback-mac.command が使う）
 mirror_app "$DIR" "$SAFE/app" || die "いまのアプリ本体を控えられませんでした。何も変えていません。"

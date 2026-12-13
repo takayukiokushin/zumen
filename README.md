@@ -111,6 +111,7 @@ pnpm selftest    # 通しの動作確認（サーバーを一時的に立ち上�
 pnpm voice       # 音声入力の指示文（docs/claude-voice-instruction.txt）を再生成
 pnpm fuzz        # でたらめな入力・操作の大量テスト（ふだんの10倍）
 pnpm screens     # 画面の検査（はみ出し・押す部品の大きさ・文字切れ。先に pnpm build）
+pnpm e2e         # 通しの操作の確認（実際のブラウザで、ログイン→作図→保存→印刷プレビュー→利用者の管理→ログアウト。先に pnpm build）
 pnpm golden      # 図面の見本（docs/golden/）を保存し直す（図面を意図して変えたときだけ）
 pnpm catalog     # docs/symbol-catalog.html を再生成
 pnpm sample      # docs/sample-drawing.svg を再生成

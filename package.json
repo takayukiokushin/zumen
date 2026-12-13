@@ -21,7 +21,8 @@
     "desktop": "pnpm --filter @zumen/desktop start",
     "dist:mac": "pnpm --filter @zumen/desktop dist:mac",
     "dist:win": "pnpm --filter @zumen/desktop dist:win",
-    "screens": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-screens.ts"
+    "screens": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-screens.ts",
+    "e2e": "node --experimental-strip-types --disable-warning=ExperimentalWarning scripts/check-e2e.ts"
   },
   "engines": {
     "node": ">=22.13.0 <23"

@@ -122,7 +122,7 @@ pnpm --filter @zumen/server apikey
 
 ## いまは保留
 
-運用開始日の作業（`LISTEN_HOST=127.0.0.1`、利用者への案内文）は、`docs/setup-memo.md` のとおり、今はやらない。
+運用開始日の作業（`LISTEN_HOST=127.0.0.1` と `HTTPS_ONLY=1`、利用者への案内文）は、`docs/setup-memo.md` のとおり、今はやらない。
 
 ## あとで聞かれたら教えること
 

@@ -124,7 +124,12 @@ export const httpsOnly: MiddlewareHandler = async (c, next) => {
     const u = new URL(c.req.url);
     return c.redirect(`https://${host}${u.pathname}${u.search}`, 308);
   }
-  return c.json({ error: 'この住所は、暗号化されていない通信のため、使えません。https で始まる住所から、開き直してください。' }, 403);
+  const message = 'この住所は、暗号化されていない通信のため、使えません。https で始まる住所から、開き直してください。';
+  // 画面を開こうとした人（ブラウザのアドレス欄）には、そのまま読める文で返す。画面の中からの通信（/api/）には、決まった形（JSON）で返す
+  if (!new URL(c.req.url).pathname.startsWith('/api/') && (c.req.method === 'GET' || c.req.method === 'HEAD')) {
+    return c.text(message, 403);
+  }
+  return c.json({ error: message }, 403);
 };
 
 /**
