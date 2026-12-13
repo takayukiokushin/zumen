@@ -15,9 +15,29 @@ LABEL="jp.co.fuji-elex.zumen"
 ZIP_URL="${ZUMEN_ZIP_URL:-https://github.com/takayukiokushin/zumen/archive/refs/heads/claude/single-line-diagram-app-h1mp73.zip}"
 
 say() { printf '%s\n' "$1"; }
-# ファイルの日付。macOS（BSD）とそれ以外の両方に合わせる
-when_of() { stat -f '%Sm' -t '%Y/%m/%d %H:%M' "$1" 2>/dev/null || date -r "$1" '+%Y/%m/%d %H:%M' 2>/dev/null; }
+# ファイルの更新時刻（秒）。macOS（BSD）とそれ以外（GNU）の両方に合わせる
+mtime_of() { stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null; }
+# ファイルの日付（見せる用）
+when_of() { local t; t="$(mtime_of "$1")"; date -r "$t" '+%Y/%m/%d %H:%M' 2>/dev/null || date -d "@$t" '+%Y/%m/%d %H:%M' 2>/dev/null; }
 die() { say ""; say "[×] $1"; say ""; read -r -p "Enterキーで閉じます"; exit 1; }
+
+# ZIPを開く前の点検。問題があれば、理由を1行で返して、失敗（0以外）で終わる。
+#   ・中のファイルの名前が、/ で始まる・.. を含む・\ を含むものは、アプリのフォルダの外に書き込もうとする細工なので、断る
+#   ・ファイルの数や大きさが、ふつうのアプリの何十倍もあるものは、断る（開いたらディスクをいっぱいにする細工への備え）
+check_zip() {
+  local list n bytes
+  command -v unzip >/dev/null 2>&1 || { say "ZIPの中身を確かめる道具（unzip）が見つかりません。"; return 1; }
+  list="$(unzip -Z1 "$1" 2>/dev/null)" || { say "ZIPとして読めませんでした（壊れているか、ZIPではないものです）。"; return 1; }
+  [ -n "$list" ] || { say "ZIPの中身が空でした。"; return 1; }
+  if printf '%s\n' "$list" | LC_ALL=C grep -Eq '(^/|(^|/)\.\.(/|$)|\\)'; then
+    say "ZIPの中に、アプリのフォルダの外へ書き込もうとするファイル名がありました。"; return 1
+  fi
+  n="$(printf '%s\n' "$list" | wc -l | tr -d ' ')"
+  [ "$n" -le 50000 ] || { say "ZIPの中のファイルの数が、ふつうの何十倍もありました（${n}個）。"; return 1; }
+  bytes="$(unzip -Zt "$1" 2>/dev/null | awk '{print $3}' | head -1)"
+  case "$bytes" in ''|*[!0-9]*) ;; *) [ "$bytes" -le 1073741824 ] || { say "ZIPを開いた大きさが、ふつうの何十倍もありました。"; return 1; } ;; esac
+  return 0
+}
 
 # アプリの中身（.env・data・node_modules・.git 以外）を、$1 から $2 へ写す。$2 にだけあるファイルは消す。
 # rsync があればそれを使い、無ければ find と tar で同じことをする。
@@ -65,8 +85,13 @@ TMP="$(mktemp -d)" || die "作業用の場所を作れませんでした。"
 trap 'rm -rf "$TMP"' EXIT
 
 GOT=""
+FROM_DOWNLOADS=""
+# 取ってくるときは、暗号化された通信（https）だけを使う（途中で別の場所へ案内されても、https 以外には従わない）。
+# 自動の試験のために ZUMEN_ZIP_URL を指定したときだけ、file:// も通す
+PROTO="=https"
+[ -n "${ZUMEN_ZIP_URL:-}" ] && PROTO="=https,file"
 # まず直接ダウンロードしてみる（リポジトリが「公開」のときはこれで通る）
-if curl -fsL --retry 2 --retry-delay 2 -o "$TMP/zumen.zip" "$ZIP_URL" 2>/dev/null; then
+if curl -fsL --proto "$PROTO" --proto-redir "=https" --max-filesize 1073741824 --retry 2 --retry-delay 2 -o "$TMP/zumen.zip" "$ZIP_URL" 2>/dev/null; then
   GOT="インターネットから取ってきた中身"
 else
   # リポジトリを「非公開」にしてあると、ここは通らない。
@@ -75,6 +100,7 @@ else
   if [ -n "$ZIP_LOCAL" ]; then
     cp "$ZIP_LOCAL" "$TMP/zumen.zip" || die "ZIPを読めませんでした。"
     GOT="ダウンロードフォルダの $(basename "$ZIP_LOCAL")（$(when_of "$ZIP_LOCAL")）"
+    FROM_DOWNLOADS="$ZIP_LOCAL"
   fi
 fi
 [ -n "$GOT" ] || die "新しい中身を取ってこられませんでした。
@@ -89,6 +115,38 @@ fi
     （ZIPはダウンロードフォルダに置いたままで構いません。
       古いZIPが残っていると間違えるので、先に捨てておくこと）"
 say "      $GOT を使います"
+
+# ZIPを開く前の点検
+ZIP_PROBLEM="$(check_zip "$TMP/zumen.zip")" || die "この中身では更新できません。何も変えていません。
+
+    ${ZIP_PROBLEM}
+    心当たりのないZIPのときは、使わずに捨てて、GitHubから落とし直してください。"
+
+# ダウンロードフォルダから拾ったZIPは、本当にそれでよいか、利用者に確かめる
+# （フォルダに入れられたものを、黙って使わない。古いZIPで更新して、古い版に戻ってしまう事故も防ぐ）
+if [ -n "$FROM_DOWNLOADS" ] && [ "${ZUMEN_YES:-}" != "yes" ]; then
+  ZIP_AGE_DAYS=$(( ( $(date +%s) - $(mtime_of "$FROM_DOWNLOADS") ) / 86400 ))
+  ZIP_MB=$(( $(wc -c < "$FROM_DOWNLOADS") / 1048576 ))
+  ZIP_COMMIT="$(unzip -z "$FROM_DOWNLOADS" 2>/dev/null | sed -n '2p' | tr -d '[:space:]')"
+  say ""
+  say "  このZIPで更新します。さっき、ブラウザで落としたものですか？"
+  say "    ファイル　　: $(basename "$FROM_DOWNLOADS")"
+  say "    落とした日時: $(when_of "$FROM_DOWNLOADS")（${ZIP_AGE_DAYS}日前）"
+  say "    大きさ　　　: 約${ZIP_MB}MB"
+  case "$ZIP_COMMIT" in
+    [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) say "    中身の印　　: ${ZIP_COMMIT:0:12}（GitHub が付けた、版の印）" ;;
+  esac
+  if [ "$ZIP_AGE_DAYS" -ge 3 ]; then
+    say "  [注意] 落としてから${ZIP_AGE_DAYS}日たっています。古いZIPで更新すると、アプリが古い版に戻ります。"
+  fi
+  say ""
+  read -r -p "  このZIPで進めるときは y を入れて Enter。やめるときは、そのまま Enter: " ANSWER
+  case "$ANSWER" in
+    y|Y|yes|YES) ;;
+    *) die "やめました。何も変えていません。
+    新しいZIPを落とし直してから、もう一度ダブルクリックしてください。" ;;
+  esac
+fi
 # Mac の標準の ditto は、日本語のファイル名も正しく開ける（unzip は、日本語の名前で止まることがある）。無ければ unzip
 mkdir -p "$TMP/out"
 if command -v ditto >/dev/null 2>&1; then
@@ -97,10 +155,21 @@ else
   unzip -q "$TMP/zumen.zip" -d "$TMP/out" || die "ZIPを開けませんでした。"
 fi
 
+# 開いたものが、作業用の場所の外にはみ出していないか
+[ "$(ls -A "$TMP" | sort | tr '\n' ' ')" = "out zumen.zip " ] || die "ZIPを開いたとき、想定外の場所にファイルができました。何も変えていません。"
+
 # 展開すると zumen-なんとか/ という1段深いフォルダになる
 NEW="$(find "$TMP/out" -maxdepth 2 -name package.json -print -quit)"
 [ -n "$NEW" ] || die "ダウンロードした中身が見つかりませんでした。"
 NEW="$(dirname "$NEW")"
+
+# このアプリのものかを確かめる（別のものを入れて、いまのアプリを消してしまわないように）。何も変える前に止まる
+for must in package.json pnpm-workspace.yaml apps/server/src/index.ts update-mac.command; do
+  [ -f "$NEW/$must" ] || die "このZIPは、このアプリのものではないようです（$must がありません）。何も変えていません。"
+done
+grep -q '"name": "zumen"' "$NEW/package.json" || die "このZIPは、このアプリのものではないようです。何も変えていません。"
+# ショートカット（シンボリックリンク）は、アプリのフォルダの外を指して悪用できるので、入っていたら断る
+[ -z "$(find "$NEW" -type l -print -quit)" ] || die "ZIPの中に、ショートカット（シンボリックリンク）が入っていました。何も変えていません。"
 
 # ---- 3. 入れ替える（.env と data と node_modules は触らない） ----
 say "[3/6] 入れ替えています…"

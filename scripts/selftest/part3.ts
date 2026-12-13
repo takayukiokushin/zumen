@@ -2,7 +2,7 @@
  * 自己診断（selftest）の3つ目：現地写真・案件の一覧・検索・並び替え・案件名・想定外の入力・控え・作図・片付け。
  * 共有する道具は common.ts。scripts/selftest.ts から、part1 → part2 → part3 の順に呼ばれる。
  */
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -792,6 +792,11 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         writeFileSync(path, text);
       };
       const text = (path: string) => (ex(path) ? rf(path, 'utf8') : null);
+      // 「このアプリのZIPか」の点検に通るための、最低限のファイル
+      const reqFiles = (dir: string) => {
+        put(join(dir, 'pnpm-workspace.yaml'), 'packages:\n  - apps/*\n');
+        put(join(dir, 'apps/server/src/index.ts'), '// stub\n');
+      };
       const COPIES = '更新前の控え'; // 「zumen-更新前の控え」の後ろ
       for (const v of variants) {
         const tag = `［${v.label}］`;
@@ -817,6 +822,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         put(join(src, 'app-file.txt'), 'v2');
         put(join(src, 'new-only.txt'), '新しい版にだけあるファイル');
         put(join(src, 'dir/sub.txt'), 'new');
+        reqFiles(src);
         for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(src, f));
         const zip = join(base, 'new.zip');
         spawnSync('zip', ['-qr', zip, 'zumen-main'], { cwd: join(base, 'zip-src') });
@@ -894,6 +900,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         const src = join(base, 'zip-src', 'zumen-main');
         put(join(src, 'package.json'), '{\n  "name": "zumen",\n  "version": "2.0.0"\n}\n');
         put(join(src, 'app-file.txt'), 'v2');
+        reqFiles(src);
         for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(src, f));
         const zip = join(base, 'new.zip');
         spawnSync('zip', ['-qr', zip, 'zumen-main'], { cwd: join(base, 'zip-src') });
@@ -912,6 +919,101 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
           put(join(ext, 'zumen.db'), 'EXT3');
           const rb2 = run('rollback-mac.command', { ZUMEN_YES: 'yes', ZUMEN_RESTORE_DATA: 'yes', ZUMEN_STAMP: '20261201-130000' });
           check('［データが外にあるとき］データも戻すと、外のデータが、控えの時点に戻り、戻す前のデータも控えに残る', rb2.status === 0 && text(join(ext, 'zumen.db')) === 'EXT2' && text(join(home, `zumen-${COPIES}`, '20261201-130000-戻す前', 'data/zumen.db')) === 'EXT3' && !ex(join(app, 'data')));
+        } finally {
+          rm2(base, { recursive: true, force: true });
+        }
+      }
+      // 更新ZIPの確認（細工されたZIP・別のZIP・拾ったZIPを、黙って使わない）
+      {
+        const base = mkdtempSync(join(tmpdir(), 'zumen-upd-'));
+        const home = join(base, 'home');
+        const app = join(base, 'app');
+        const dl = join(home, 'Downloads');
+        mkdirSync(dl, { recursive: true });
+        put(join(app, 'package.json'), '{\n  "name": "zumen",\n  "version": "1.0.0"\n}\n');
+        put(join(app, 'app-file.txt'), 'v1');
+        put(join(app, 'data/zumen.db'), 'DATA');
+        cpSync(join(ROOT, 'update-mac.command'), join(app, 'update-mac.command'));
+        const mk = (name: string, build: (src: string) => void, zipArgs: string[] = ['-qr']) => {
+          const dir = join(base, `src-${name}`);
+          const src = join(dir, 'zumen-main');
+          build(src);
+          const z = join(base, `${name}.zip`);
+          spawnSync('zip', [...zipArgs, z, 'zumen-main'], { cwd: dir });
+          return z;
+        };
+        const good = (src: string) => {
+          put(join(src, 'package.json'), '{\n  "name": "zumen",\n  "version": "2.0.0"\n}\n');
+          put(join(src, 'app-file.txt'), 'v2');
+          reqFiles(src);
+          cpSync(join(ROOT, 'update-mac.command'), join(src, 'update-mac.command'));
+        };
+        const run = (extra: Record<string, string>, input = '\n') =>
+          spawnSync('bash', [join(app, 'update-mac.command')], {
+            env: { ...process.env, HOME: home, ZUMEN_SKIP_INSTALL: '1', ZUMEN_NO_RSYNC: '1', ...extra },
+            input,
+            encoding: 'utf8',
+            timeout: 60_000,
+          });
+        const unchanged = () => text(join(app, 'app-file.txt')) === 'v1' && text(join(app, 'data/zumen.db')) === 'DATA';
+        let n = 0;
+        const nextStamp = () => `2027010${++n}-100000`;
+        try {
+          // 別のアプリのZIP（名前がちがう）
+          const other = mk('other', (src) => {
+            good(src);
+            put(join(src, 'package.json'), '{\n  "name": "other-app"\n}\n');
+          });
+          const r1 = run({ ZUMEN_ZIP_URL: `file://${other}`, ZUMEN_STAMP: nextStamp() });
+          check('別のアプリのZIPでは、更新しない（何も変わらない）', r1.status !== 0 && unchanged() && /このアプリのものではない/.test(r1.stdout), r1.stdout.split('\n').slice(-5).join(' / '));
+          // 必要なファイルが足りないZIP
+          const thin = mk('thin', (src) => {
+            put(join(src, 'package.json'), '{\n  "name": "zumen"\n}\n');
+            put(join(src, 'app-file.txt'), 'v2');
+            cpSync(join(ROOT, 'update-mac.command'), join(src, 'update-mac.command'));
+          });
+          const r2 = run({ ZUMEN_ZIP_URL: `file://${thin}`, ZUMEN_STAMP: nextStamp() });
+          check('中身が足りないZIP（アプリの本体が入っていない）では、更新しない', r2.status !== 0 && unchanged(), r2.stdout.split('\n').slice(-4).join(' / '));
+          // ショートカット入りのZIP
+          const link = mk('link', (src) => {
+            good(src);
+            symlinkSync('/etc', join(src, 'etc-link'));
+          }, ['-qry']);
+          const r3 = run({ ZUMEN_ZIP_URL: `file://${link}`, ZUMEN_STAMP: nextStamp() });
+          check('ショートカット（シンボリックリンク）が入ったZIPでは、更新しない', r3.status !== 0 && unchanged() && /ショートカット/.test(r3.stdout), r3.stdout.split('\n').slice(-4).join(' / '));
+          // フォルダの外へ書き込もうとするZIP（zip-slip）：Pythonで、名前に ../ を入れたZIPを作る
+          const slip = join(base, 'slip.zip');
+          const py = spawnSync('python3', ['-I', '-c', [
+            'import zipfile,sys',
+            'z=zipfile.ZipFile(sys.argv[1],"w")',
+            'z.writestr("zumen-main/package.json",\'{"name": "zumen"}\')',
+            'z.writestr("zumen-main/../../escaped.txt","escaped")',
+            'z.close()',
+          ].join('\n'), slip]);
+          if (py.status === 0) {
+            const r4 = run({ ZUMEN_ZIP_URL: `file://${slip}`, ZUMEN_STAMP: nextStamp() });
+            check('フォルダの外へ書き込もうとする名前（../）が入ったZIPは、開かずに断る', r4.status !== 0 && unchanged() && /外へ書き込もう/.test(r4.stdout) && !ex(join(base, 'escaped.txt')) && !ex(join(home, 'escaped.txt')), r4.stdout.split('\n').slice(-4).join(' / '));
+          } else {
+            ok('（この環境には python3 が無いため、../ の入ったZIPの確認は省略します）');
+          }
+          // ZIPではないもの
+          const bogus = join(base, 'bogus.zip');
+          writeFileSync(bogus, 'これはZIPではありません');
+          const r5 = run({ ZUMEN_ZIP_URL: `file://${bogus}`, ZUMEN_STAMP: nextStamp() });
+          check('ZIPではないファイルでは、更新しない', r5.status !== 0 && unchanged(), r5.stdout.split('\n').slice(-3).join(' / '));
+          // ダウンロードフォルダのZIP：確認を取る
+          const dlZip = join(dl, 'zumen-main.zip');
+          cpSync(mk('dl', good), dlZip);
+          const none = `file://${base}/nai.zip`;
+          const r6 = run({ ZUMEN_ZIP_URL: none, ZUMEN_STAMP: nextStamp() }, '\n');
+          check('ダウンロードフォルダのZIPは、確認を取る（何も入れずに Enter なら、やめる）', r6.status !== 0 && unchanged() && /さっき、ブラウザで落としたもの/.test(r6.stdout) && /やめました/.test(r6.stdout), r6.stdout.split('\n').slice(-6).join(' / '));
+          check('確認の画面に、ファイル名・日時・中身の印（commit）の欄が出る', /ファイル\s*: zumen-main\.zip/.test(r6.stdout) && /落とした日時/.test(r6.stdout));
+          // 古いZIPには、注意を出す
+          utimesSync(dlZip, new Date(Date.now() - 10 * 86400_000), new Date(Date.now() - 10 * 86400_000));
+          const r7 = run({ ZUMEN_ZIP_URL: none, ZUMEN_STAMP: nextStamp() }, '\n');
+          check('古いZIP（3日以上前）には、「古い版に戻ります」と注意する', /落としてから10日たっています/.test(r7.stdout), r7.stdout.split('\n').slice(-6).join(' / '));
+          const r8 = run({ ZUMEN_ZIP_URL: none, ZUMEN_STAMP: nextStamp() }, 'y\n');
+          check('y を入れると、そのZIPで更新できる', r8.status === 0 && text(join(app, 'app-file.txt')) === 'v2' && text(join(app, 'data/zumen.db')) === 'DATA', `${r8.status} ${r8.stdout.split('\n').slice(-4).join(' / ')}`);
         } finally {
           rm2(base, { recursive: true, force: true });
         }
