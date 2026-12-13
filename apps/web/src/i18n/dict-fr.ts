@@ -133,6 +133,10 @@ export const fr: Dict = {
   'login.password': 'Mot de passe',
   'login.show': 'Afficher le mot de passe',
   'login.hide': 'Masquer le mot de passe',
+  'field.range.positive': 'Saisissez un nombre supérieur à 0.',
+  'field.range.integer': 'Saisissez un nombre entier (1, 2, 3…), pas un décimal.',
+  'field.range.min': 'Cette valeur est inférieure à {n}{unit}. Est-ce correct ?',
+  'field.range.max': 'Cette valeur dépasse {n}{unit}. Est-ce correct ?',
   'login.submit': 'Se connecter',
   'login.busy': 'Connexion…',
 

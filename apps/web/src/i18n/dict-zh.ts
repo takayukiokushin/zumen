@@ -132,6 +132,10 @@ export const zh: Dict = {
   'login.password': '密码',
   'login.show': '显示密码',
   'login.hide': '隐藏密码',
+  'field.range.positive': '请输入大于0的数。',
+  'field.range.integer': '请输入整数（1、2、3…），不要输入小数。',
+  'field.range.min': '小于{n}{unit}。是否正确？',
+  'field.range.max': '超过了{n}{unit}。是否正确？',
   'login.submit': '登录',
   'login.busy': '登录中…',
 

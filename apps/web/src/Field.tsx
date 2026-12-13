@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Question, TrendEntry } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
-import { evaluate, isBlankStart, limitCountText, MAX_TEXT_LENGTH, startsWithYesOnly } from '@zumen/knowledge';
+import { evaluate, isBlankStart, limitCountText, MAX_TEXT_LENGTH, rangeIssueOf, startsWithYesOnly } from '@zumen/knowledge';
 import { useT, useTx } from './i18n/useT.ts';
 import { useSettings } from './settings/settings.tsx';
 import { TrendHint } from './TrendHint.tsx';
@@ -105,6 +105,17 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
   // まだ答えていないときは、いま効いている値を見せる（例：引込元がキャビネットなら、区分開閉器は既定でUGS）
   // （白紙で始めた案件は、質問の既定値も見せない。答えるまで、空のまま。第14弾 項目3）
   const current = value ?? context?.[question.id] ?? (context && isBlankStart(context) && !q.blankDefault ? undefined : q.defaultValue) ?? '';
+  // 数の欄：ふつうの範囲から外れていたら、欄の下に注意を出す（保存は止めない。使17）。入力した値（value）だけを見る
+  const issue = q.type === 'number' ? rangeIssueOf(q.range, value) : null;
+  const unitText = q.unit ? tx(q.unit) : '';
+  const issueText =
+    issue === null
+      ? null
+      : issue.kind === 'positive'
+        ? t('field.range.positive')
+        : issue.kind === 'integer'
+          ? t('field.range.integer')
+          : t(issue.kind === 'min' ? 'field.range.min' : 'field.range.max', { n: issue.n, unit: unitText });
   // 一覧に無い値がすでに入っているか、利用者が「その他」を選んだときだけ手入力欄を出す
   const free =
     q.allowFreeInput === true &&
@@ -219,6 +230,11 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
         />
       )}
 
+      {issueText && (
+        <p className="field-range" role="status">
+          {issueText}
+        </p>
+      )}
       {q.help && !hideHelp && <p className="help" title={tx(q.help)}>{tx(q.help)}</p>}
       {/* 過去の傾向：まだ答えていないときだけ。押すと、その答えになる（自動では入れない） */}
       {/* 過去の傾向は、慣れていない人向けの手がかり。設定で説明文を隠しているときは、出さない */}

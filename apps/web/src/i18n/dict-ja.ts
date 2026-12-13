@@ -134,6 +134,10 @@ export const ja = {
   'login.password': 'パスワード',
   'login.show': 'パスワードを表示する',
   'login.hide': 'パスワードを隠す',
+  'field.range.positive': '0より大きい数を入れてください。',
+  'field.range.integer': '小数ではなく、整数（1、2、3…）で入れてください。',
+  'field.range.min': '{n}{unit}より小さい値です。合っていますか？',
+  'field.range.max': '{n}{unit}を超えています。合っていますか？',
   'login.submit': 'ログイン',
   'login.busy': 'ログイン中…',
 

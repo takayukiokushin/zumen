@@ -133,6 +133,10 @@ export const ko: Dict = {
   'login.password': '비밀번호',
   'login.show': '비밀번호 보이기',
   'login.hide': '비밀번호 숨기기',
+  'field.range.positive': '0보다 큰 수를 입력하세요.',
+  'field.range.integer': '소수가 아닌 정수(1, 2, 3…)로 입력하세요.',
+  'field.range.min': '{n}{unit}보다 작은 값입니다. 맞습니까?',
+  'field.range.max': '{n}{unit}을(를) 넘었습니다. 맞습니까?',
   'login.submit': '로그인',
   'login.busy': '로그인 중…',
 

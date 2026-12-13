@@ -11,6 +11,7 @@ import { AREAS_QUESTIONS } from './questions/areas.ts';
 import { DEADEND_QUESTIONS } from './questions/deadend.ts';
 import { BREAKER_QUESTIONS } from './questions/breakers.ts';
 import { withDeviceCableQuestions } from './questions/devcable.ts';
+import { withNumberRanges } from './questions/ranges.ts';
 
 /**
  * ヒアリングの質問定義。
@@ -19,11 +20,13 @@ import { withDeviceCableQuestions } from './questions/devcable.ts';
  * ここに1本化している。質問はデータなので、機器や分岐が増えても1件追加するだけでよい。
  */
 
-export type { QuestionType, Choice, AskWhen, Question, QuestionGroup } from './questions/types.ts';
+export type { QuestionType, Choice, AskWhen, Question, QuestionGroup, NumberRange } from './questions/types.ts';
+export { NUMBER_RANGES, rangeIssueOf } from './questions/ranges.ts';
+export type { RangeIssue } from './questions/ranges.ts';
 export { QUESTION_GROUPS } from './questions/groups.ts';
 
 /** すべての質問（この順番が、入力画面の並び順になる）。種類ごとの定義は、`questions/` の中にある */
-export const QUESTIONS: Question[] = withDeviceCableQuestions([
+export const QUESTIONS: Question[] = withNumberRanges(withDeviceCableQuestions([
   ...SITE_QUESTIONS,
   ...RECEIVING_QUESTIONS,
   ...MIDSWITCH_QUESTIONS,
@@ -33,7 +36,7 @@ export const QUESTIONS: Question[] = withDeviceCableQuestions([
   ...AREAS_QUESTIONS,
   ...DEADEND_QUESTIONS,
   ...BREAKER_QUESTIONS,
-]);
+]));
 
 /** AIに渡す説明（詳しい文章）を、各項目に付ける。内容は ai-hints.ts にある */
 for (const q of QUESTIONS) {

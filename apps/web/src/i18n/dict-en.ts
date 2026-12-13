@@ -133,6 +133,10 @@ export const en: Dict = {
   'login.password': 'Password',
   'login.show': 'Show password',
   'login.hide': 'Hide password',
+  'field.range.positive': 'Enter a number greater than 0.',
+  'field.range.integer': 'Enter a whole number (1, 2, 3…), not a decimal.',
+  'field.range.min': 'This is less than {n}{unit}. Is it correct?',
+  'field.range.max': 'This is more than {n}{unit}. Is it correct?',
   'login.submit': 'Sign in',
   'login.busy': 'Signing in…',
 

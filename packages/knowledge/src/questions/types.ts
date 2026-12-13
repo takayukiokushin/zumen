@@ -49,6 +49,11 @@ export interface Question {
    */
   size?: 'xs' | 's' | 'm' | 'l';
   unit?: string;
+  /**
+   * 数の欄（type: 'number'）の、ふつうの範囲。外れていたら、欄の下に注意を出す（保存も作図も止めない。確かめてもらうだけ）。
+   * 値は、questions/ranges.ts の表で、まとめて付ける
+   */
+  range?: NumberRange;
   defaultValue?: Value;
   /**
    * 白紙で始めた案件でも、既定値（defaultValue）を入れておく項目（第14弾 項目3では、初期値を入れないが、
@@ -152,4 +157,16 @@ export interface QuestionGroup {
    */
   stepWith?: string;
   showIf?: Condition;
+}
+
+/** 数の欄の、ふつうの範囲（Question.range）。どれも省略できる */
+export interface NumberRange {
+  /** 0より大きいこと（0・マイナスは注意） */
+  positive?: boolean;
+  /** これより小さいと注意 */
+  min?: number;
+  /** これより大きいと注意 */
+  max?: number;
+  /** 整数であること（小数は注意） */
+  integer?: boolean;
 }

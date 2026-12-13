@@ -2,7 +2,7 @@
  * ナレッジベースの検証（check-knowledge）の3つ目：複数エリアの構成・設備容量・励磁突入電流抑制開閉器・ZPD・LA・変圧器の初期値・継電器・説明文の整理・読み取りの指示文。
  * 共有するものは common.ts。scripts/check-knowledge.ts から、part1 → part2 → part3 の順に呼ばれる。
  */
-import { QUESTION_GROUPS, exactKwTotal, inputNotices, areaCountOf, countOf, limitCountText, maxCountOf, MAX_COUNT, buildComposition, evaluate, missingRequired, QUESTIONS, areaView, normalizeAnswers, dropHiddenChoices, visibleQuestions, withAutoValues, clearForDuplicate, effectiveAnswers, openStartMode, isStepStart, QUESTION_DEFAULTS, missingRequiredFields, rowsContext, allInputRows, withDerived, isYesNoQuestion, startsWithYesOnly, keysToUnset, TREND_MIN_COUNT, TREND_QUESTION_IDS, baseQuestionId, isTrendQuestion, tallyTrends } from '../../packages/knowledge/src/index.ts';
+import { QUESTION_GROUPS, exactKwTotal, inputNotices, areaCountOf, countOf, limitCountText, maxCountOf, MAX_COUNT, buildComposition, evaluate, missingRequired, QUESTIONS, areaView, normalizeAnswers, dropHiddenChoices, visibleQuestions, withAutoValues, clearForDuplicate, effectiveAnswers, openStartMode, isStepStart, QUESTION_DEFAULTS, missingRequiredFields, rowsContext, allInputRows, withDerived, isYesNoQuestion, startsWithYesOnly, keysToUnset, TREND_MIN_COUNT, TREND_QUESTION_IDS, baseQuestionId, isTrendQuestion, tallyTrends, rangeIssueOf } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { DOWNSTREAM, EXTRAS, UPSTREAM } from '../../packages/knowledge/src/composition.ts';
 import * as COMPOSITION_DATA from '../../packages/knowledge/src/composition.ts';
@@ -1245,4 +1245,30 @@ console.log('\n■ PCSの合計（kW）：丸めずに、きっちり書く（�
   const bat = (extra: Answers) => buildComposition({ ...answers, hasBattery: 'yes', ...extra } as Answers).find((i) => i.role === 'battery-pcs')?.label.join('|');
   ok(bat({ batteryPcsGroupCount: '1', batteryPcsKw: '12.499', batteryPcsUnits: '3' }) === '12.499kW×3台|(合計:37.497kW)', `蓄電池のPCSの文字が違います（${bat({ batteryPcsGroupCount: '1', batteryPcsKw: '12.499', batteryPcsUnits: '3' })}）`);
   ok(bat({ batteryPcsGroupCount: '1', batteryPcsKw: '100', batteryPcsUnits: '1' }) === '100kW×1台', '蓄電池のPCSが1台のとき、合計を書いています');
+}
+
+// 数の欄の、ふつうの範囲（使17・6-9）。外れた値には注意を出す（保存は止めない）。範囲は questions/ranges.ts の表（利用者が決めた値）
+console.log('\n■ 数の欄の、ふつうの範囲（外れたら注意）');
+{
+  const bad: string[] = [];
+  const numbers = QUESTIONS.filter((q) => q.type === 'number');
+  const noRange = numbers.filter((q) => !q.range).map((q) => q.id);
+  if (noRange.length) bad.push(`範囲の無い数の欄があります：${noRange.join('、')}`);
+  const q = (id: string) => QUESTIONS.find((x) => x.id === id)!;
+  const cases: [string, number, string | null][] = [
+    ['cableLength', 5000, null], ['cableLength', 5001, 'max'], ['cableLength', 0, 'positive'], ['cableLength', -5, 'positive'],
+    ['trCapacity', 10000, null], ['trCapacity', 10001, 'max'], ['auxTrCapacity', 10001, 'max'],
+    ['lbsFuseCount', 3, null], ['lbsFuseCount', 4, 'max'], ['lbsFuseCount', 2.5, 'integer'],
+    ['pcsToTr1', 0, null], ['pcsToTr1', 1.5, 'integer'], ['batteryUnitCount', 0, 'min'],
+    ['pcsCapacity', 3001, 'max'], ['motorCapacity', 5001, 'max'], ['motorPowerFactor', 0.8, null], ['motorPowerFactor', 80, 'max'],
+    ['lbsRatedCurrent', 1001, 'max'],
+  ];
+  for (const [id, v, want] of cases) {
+    const got = rangeIssueOf(q(id).range, v)?.kind ?? null;
+    if (got !== want) bad.push(`${id}=${v}：注意が「${want ?? 'なし'}」のはずが「${got ?? 'なし'}」`);
+  }
+  // 文字や未入力には、注意を出さない
+  if (rangeIssueOf(q('cableLength').range, undefined) !== null || rangeIssueOf(q('cableLength').range, '12') !== null) bad.push('未入力・文字に、注意が出ています');
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log(`  数の欄 ${numbers.length}個すべてに範囲あり・ケーブル5,000m／変圧器10,000kVA などの境目 OK`);
 }

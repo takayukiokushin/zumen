@@ -146,6 +146,9 @@ section.group > header .badge { margin-left: auto; font-size: max(calc(11px * va
   padding: 7px 10px; background: var(--field); border: 1px solid var(--control-border); border-radius: 2px; width: 100%; }
 .field input:focus-visible, .field select:focus-visible, .toggle:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
 .field .help { font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); }
+/* 数の欄の値が、ふつうの範囲から外れているときの注意（保存は止めない） */
+.field .field-range { margin: 0; font-size: max(calc(12px * var(--text-scale)), var(--min-font)); color: var(--need); font-weight: 600; }
+.field .field-range::before { content: "\26A0\FE0E"; content: "\26A0\FE0E" / ""; margin-right: 4px; }
 /* 過去の傾向（第13弾 項目51）：入力欄の下の、小さな参考表示。押すと、その答えになる */
 .trend { margin: 2px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); }
 .trend-title { white-space: nowrap; }
