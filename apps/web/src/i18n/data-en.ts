@@ -2,6 +2,7 @@
 // キーは、質問（packages/knowledge）と記号（packages/symbols）にある日本語の文そのもの。
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
+  "財産・責任分界点／財産分界点／責任分界点": "Property/responsibility, property, and responsibility demarcation points",
   "どこから接続しますか？": "Where is it connected from?",
   "ふつうは「母線から」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線から」だけが出る": "Normally “From the busbar”. Choose a switch only when this equipment branches off from the secondary side of another equipment’s switch (only switches of equipment entered before this one can be chosen; for example, three transformers branching by cable from the secondary side of one VCB). When there is no switch to choose (for example, the first unit), only “From the busbar” appears.",
   "母線から": "From the busbar",

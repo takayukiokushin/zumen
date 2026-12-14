@@ -125,8 +125,8 @@ export const GOLDEN_CASES: GoldenCase[] = [
     groundCabinet: 'yes',
     groundCabinetType: 'mold-discon',
   }), 'pas'),
-  mk('07-split-boundary-lbs', '責任分界点を分ける（保安用LBS）', ['boundary-property'], { boundaryPattern: 'split', boundarySafetyDevice: 'lbs' }),
-  mk('08-split-boundary-vcb', '責任分界点を分ける（保安用VCB）・CB形', ['boundary-property', 'vcb'], CB, {
+  mk('07-split-boundary-lbs', '財産分界点と責任分界点を分ける（責任分界点はLBS）', ['boundary-property'], { boundaryPattern: 'split', boundarySafetyDevice: 'lbs' }),
+  mk('08-split-boundary-vcb', '財産分界点と責任分界点を分ける（責任分界点はVCB）・CB形', ['boundary-property', 'vcb'], CB, {
     boundaryPattern: 'split',
     boundarySafetyDevice: 'vcb',
   }),

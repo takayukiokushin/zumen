@@ -17,7 +17,8 @@ export type SymbolCategory =
 
 export const CATEGORY_LABEL: Record<SymbolCategory, string> = {
   incoming: '引込元・引込点',
-  boundary: '責任分界点',
+  // 分界点の言葉は、3つ（財産・責任分界点／財産分界点／責任分界点）だけを使う決まり（CLAUDE.md）。この分類には、3つとも入っているので、3つを並べる
+  boundary: '財産・責任分界点／財産分界点／責任分界点',
   switchgear: '開閉器・遮断器',
   instrument: '計器用変成器・計器',
   protection: '保護継電器・避雷器・接地',
