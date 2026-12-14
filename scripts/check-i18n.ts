@@ -143,6 +143,8 @@ for (const lang of LANGS) {
   // 「なし@yesno」のような、場面で使い分ける訳（質問の選択肢の i18nContext）は、使われているものとして数える
   const stale = Object.keys(d).filter((s) => !need.has(s) && !s.includes('@'));
   if (missing.length > 0) fail(`${lang}：訳が無い文が ${missing.length}件あります（例：${missing.slice(0, 3).join(' / ')}）`);
+  // 使われていない訳（質問を消した・言い方を変えたあとに、残ったもの）は、残さない。辞書が育つうちに、どれが生きているか分からなくなるため（最終デバッグ 画35）
+  if (stale.length > 0) fail(`${lang}：使われていない訳が ${stale.length}件あります。訳のデータから消してください（例：${stale.slice(0, 3).join(' / ')}）`);
   if (wrong.length > 0) fail(`${lang}：文字の誤りが ${wrong.length}件あります（例：${wrong[0]} → ${d[wrong[0]!]}）`);
   console.log(`  ${lang}：訳なし ${missing.length} / 文字の誤り ${wrong.length} / 使われていない訳 ${stale.length}${stale.length > 0 ? `（例：${stale.slice(0, 2).map((x) => x.slice(0, 30)).join(' / ')}）` : ''}`);
 }
