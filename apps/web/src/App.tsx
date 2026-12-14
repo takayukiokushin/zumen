@@ -351,6 +351,11 @@ export function App() {
   const [wb, setWb] = useState<{ result: WritebackResult; undo: { answers: Answers; drawing: Doc } | null } | null>(null);
   /** 「取り消す」を押した、書き戻しの内容の印。同じ内容は、もう一度は自動で書き戻さない */
   const wbIgnored = useRef('');
+  /** 「入力には出ないもの」の知らせを、最後に出したときの件数と種類（同じなら、くり返し出さない）。案件を開き直したら、空に戻す */
+  const wbLeftSeen = useRef('');
+  useEffect(() => {
+    wbLeftSeen.current = '';
+  }, [projectId]);
   const toEffective = (a: Answers): Answers => effectiveAnswers(a);
 
   /** 図面の画面から、「設備を入力して作成」の画面へ移るとき、図面で直した内容を、入力に書き戻す（手で直した図面を優先する） */
@@ -375,6 +380,14 @@ export function App() {
     }
     // 書き戻すものが無い（または、取り消した内容と同じ）。図面にだけ残る内容を知らせる
     const leftovers = r.applied.length > 0 ? leftoversOf(collectOverrides(drawing), drawing.base) : r.leftovers;
+    // 「入力には出ないものが N件」だけの知らせは、前と同じ件数・種類なら、くり返し出さない（毎回出ると見慣れて、大事な帯を見落とすため）。
+    // 件数が変わったとき・案件を開き直したときは、また出す
+    const leftSig = JSON.stringify(leftovers.map((l) => [l.kind, l.n]));
+    if (r.rejected.length === 0 && leftovers.length > 0 && leftSig === wbLeftSeen.current) {
+      setWb(null);
+      return;
+    }
+    if (leftovers.length > 0) wbLeftSeen.current = leftSig;
     setWb(r.rejected.length > 0 || leftovers.length > 0 ? { result: { ...r, applied: [], leftovers }, undo: null } : null);
   };
 
@@ -966,6 +979,7 @@ export function App() {
               meId={user.id}
               role={user.role}
               currentId={projectId}
+              currentDirty={dirty}
               onOpen={(id) => {
                 // 開いている案件に戻るだけなら、読み直さずにそのまま見せる。
                 // 読み直すと、保存していない変更が消えてしまう

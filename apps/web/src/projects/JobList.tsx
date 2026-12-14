@@ -19,6 +19,8 @@ interface Props {
   /** ログインしている人の種類。練習用のときだけ、本番の案件をコピーする欄を出す */
   role: Role;
   currentId: string | null;
+  /** 開いている案件に、保存していない変更があるか（削除の確認で、その変更は戻らないことを伝える） */
+  currentDirty?: boolean;
   onOpen: (id: string) => void;
   /** useAsSite：名前を決めて作ったか（標準の名前のままなら false）。事業場名称の初期値にするかの判断に使う */
   onNew: (name: string, useAsSite: boolean) => void;
@@ -91,7 +93,7 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   return <>{out}</>;
 }
 
-export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemoved }: Props) {
+export function JobList({ meId, role, currentId, currentDirty = false, onOpen, onNew, canLeave, onRemoved }: Props) {
   const t = useT();
   const { ask, input, pick } = useDialogs();
   const lang = useLang();
@@ -205,7 +207,9 @@ export function JobList({ meId, role, currentId, onOpen, onNew, canLeave, onRemo
 
   const remove = (p: ProjectSummary) =>
     once(async () => {
-      if (!(await ask({ title: t('project.delete'), message: [`「${p.name}」${t('project.deleteConfirm')}`], confirmLabel: t('project.delete'), danger: true }))) return;
+      // 開いている案件に保存していない変更があるときは、戻せるのは最後に保存した内容だけ、と伝える
+      const message = [`「${p.name}」${t('project.deleteConfirm')}`, ...(p.id === currentId && currentDirty ? [t('project.deleteUnsaved')] : [])];
+      if (!(await ask({ title: t('project.delete'), message, confirmLabel: t('project.delete'), danger: true }))) return;
       try {
         setError(null);
         await api.deleteProject(p.id);
