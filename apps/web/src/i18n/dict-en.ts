@@ -672,6 +672,8 @@ export const en: Dict = {
   'voice.r.confirmCount': '{done} of {total} checked',
   'voice.r.what': 'Details',
   'voice.r.cardNo': '{n}/{total}',
+  'voice.r.kindFix': 'Must fix',
+  'voice.r.kindCheck': 'Check',
   'voice.r.readTitle': 'What was read ({n} items)',
   'voice.r.readHint': '  Open to see where each item was read from',
   'voice.evidence': 'What was said',

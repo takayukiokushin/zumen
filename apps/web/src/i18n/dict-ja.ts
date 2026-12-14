@@ -673,6 +673,8 @@ export const ja = {
   'voice.r.confirmCount': '全{total}件中 {done}件 確認済み',
   'voice.r.what': '内容',
   'voice.r.cardNo': '{n}／{total}',
+  'voice.r.kindFix': '要修正',
+  'voice.r.kindCheck': '確認',
   'voice.r.readTitle': '読み取った内容（{n}件）',
   'voice.r.readHint': '　どこから読み取ったかを確かめたいときに、開きます',
   'voice.evidence': '話された言葉',

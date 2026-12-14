@@ -673,6 +673,8 @@ export const fr: Dict = {
   'voice.r.confirmCount': '{done} sur {total} vérifiés',
   'voice.r.what': 'Détail',
   'voice.r.cardNo': '{n}/{total}',
+  'voice.r.kindFix': 'À corriger',
+  'voice.r.kindCheck': 'À vérifier',
   'voice.r.readTitle': 'Ce qui a été lu ({n} éléments)',
   'voice.r.readHint': '  Ouvrir pour voir d’où vient chaque élément',
   'voice.evidence': 'Paroles prononcées',

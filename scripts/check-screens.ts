@@ -1581,6 +1581,26 @@ try {
       await page.fill('textarea.voice-paste >> nth=0', pasted);
       await page.locator('.voice-row button.primary').click();
       await page.waitForSelector('button.primary:has-text("設備入力に反映")', { timeout: 6000 });
+      // 確認カードには、色だけでなく「要修正」「確認」の札が付く。スマホの幅でも、カードが枠からはみ出さない（使24・6-14）
+      {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await sleep(400);
+        const cards = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('.ai-q')).map((c) => {
+            const r = c.getBoundingClientRect();
+            const ol = (c.closest('ol') as HTMLElement).getBoundingClientRect();
+            return { kind: c.querySelector('.ai-q-kind')?.textContent ?? '', over: Math.round(r.right - ol.right) };
+          }),
+        );
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await sleep(300);
+        const noKind = cards.filter((c: { kind: string; over: number }) => c.kind !== '要修正' && c.kind !== '確認').length;
+        const over = Math.max(0, ...cards.map((c: { kind: string; over: number }) => c.over));
+        if (cards.length === 0 || noKind > 0 || over > 1) {
+          failed++;
+          problems.push(`音声入力の確認カード：カード ${cards.length}枚・札の無いカード ${noKind}枚・スマホの幅で枠からはみ出し ${over}px`);
+        }
+      }
       // 別のタブに移って、戻る
       await tabBtn(2).click({ force: true, timeout: 1500 });
       await sleep(500);

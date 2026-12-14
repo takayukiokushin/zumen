@@ -669,6 +669,8 @@ export const zh: Dict = {
   'voice.r.confirmCount': '共 {total} 项，已确认 {done} 项',
   'voice.r.what': '内容',
   'voice.r.cardNo': '{n}／{total}',
+  'voice.r.kindFix': '需修改',
+  'voice.r.kindCheck': '需确认',
   'voice.r.readTitle': '读取的内容（{n} 项）',
   'voice.r.readHint': '　想确认每项是从哪里读取的时候，请展开',
   'voice.evidence': '口述的原话',

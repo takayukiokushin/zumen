@@ -671,6 +671,8 @@ export const ko: Dict = {
   'voice.r.confirmCount': '전체 {total}개 중 {done}개 확인',
   'voice.r.what': '내용',
   'voice.r.cardNo': '{n}/{total}',
+  'voice.r.kindFix': '수정 필요',
+  'voice.r.kindCheck': '확인',
   'voice.r.readTitle': '읽은 내용 ({n}개)',
   'voice.r.readHint': '  각 항목을 어디에서 읽었는지 확인하고 싶을 때 여세요',
   'voice.evidence': '말한 내용',

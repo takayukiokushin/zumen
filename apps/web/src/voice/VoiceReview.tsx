@@ -101,6 +101,9 @@ export function VoiceReview({
     return (
       <li key={`${tag ?? 'c'}${i}`} className={`ai-q${done ? ' done' : ''}${r.level === 'error' ? ' error' : ''}`}>
         <header>
+          <span className={`ai-q-kind ${r.level === 'error' ? 'fix' : 'check'}`}>
+            {t(r.level === 'error' ? 'voice.r.kindFix' : 'voice.r.kindCheck')}
+          </span>
           <b>{title}</b>
           {tag && <span className="no">{tag}</span>}
           {done && <span className="ok">{t('sketch.confirm.checked')}</span>}
