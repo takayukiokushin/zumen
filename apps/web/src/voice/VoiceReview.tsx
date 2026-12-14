@@ -174,6 +174,15 @@ export function VoiceReview({
             )}
           </div>
         )}
+        {/* 反映の前：知らせのすぐ下にも、反映のボタンを置く（下のボタンは、何画面か下にあり、「読み取りました」で終わったと思いやすいため。決4） */}
+        {!applied && (
+          <div className="sketch-actions voice-apply-top">
+            <button type="button" className="primary" onClick={apply}>
+              {t('voice.r.apply')}
+            </button>
+            {need > 0 && <span className="hint">{t('voice.r.applyTopNeed', { m: need })}</span>}
+          </div>
+        )}
         {applied ? (
           <div className="sketch-actions">
             <button type="button" className="primary" onClick={onGoToHearing}>

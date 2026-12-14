@@ -4,7 +4,8 @@ import { VOICE_VERSION, buildReview, buildVoiceInstruction, parseVoiceResult } f
 import type { ReviewItem, VoiceParse } from '@zumen/ai';
 import type { AiApplied } from '../analyze/applied.ts';
 import { VoiceReview } from './VoiceReview.tsx';
-import { useT } from '../i18n/useT.ts';
+import { useT, useTx } from '../i18n/useT.ts';
+import { keyTitle } from '../missingLabel.ts';
 import { Rich } from '../i18n/Rich.tsx';
 import { translateByTemplate } from '../session/serverMessages.ts';
 import { getCurrentLang } from '../i18n/index.ts';
@@ -57,6 +58,7 @@ const vp = (m: string): string => (getCurrentLang() === 'ja' ? m : (translateByT
 
 export function Voice({ answers, onApply, onUndo, onSetAnswer, onGoToHearing, onGoToDrawing }: Props) {
   const t = useT();
+  const tx = useTx();
   const [text, setText] = useState('');
   const [parsed, setParsed] = useState<{ id: number; parse: VoiceParse; review: ReviewItem[] } | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
@@ -126,11 +128,15 @@ export function Voice({ answers, onApply, onUndo, onSetAnswer, onGoToHearing, on
           <div className="rejected">
             <Rich text={t('voice.rejected', { n: parsed.parse.rejected.length })} />
             <ul>
-              {parsed.parse.rejected.map((r) => (
-                <li key={r.key}>
-                  <code>{r.key}</code>　{vp(r.reason)}
-                </li>
-              ))}
+              {/* 項目は、入力画面と同じ呼び名で出す（「a2:trCapacity__2」のようなプログラム用の名前は、アプリに無い項目のときだけ出す。決8） */}
+              {parsed.parse.rejected.map((r) => {
+                const title = keyTitle(r.key, t, tx);
+                return (
+                  <li key={r.key}>
+                    {title ?? <code>{r.key}</code>}　{vp(r.reason)}
+                  </li>
+                );
+              })}
             </ul>
             <p className="hint">{t('voice.rejectedHint')}</p>
           </div>

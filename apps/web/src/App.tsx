@@ -455,19 +455,13 @@ export function App() {
     // 保存しようとして、案件が消されていると分かったとき（別の端末・別の人が消していた）は、保存できないが、移れるようにする
     if (saved || goneRef.current) return true;
     // 通信が切れたなどで、保存できなかったとき：通信が戻るまで、この画面から離れられなくなるので、「保存せずに移る」を選べるようにする。
-    // 移ると、編集中の内容は消えるので、もう一度、確かめる（競合・他の人が編集中のときは、それぞれの案内があるので、出さない）
+    // 移ると、編集中の内容は消えるので、赤いボタンで、1回だけ確かめる（以前は、同じことを2回続けて聞いていた。決7）
+    // （競合・他の人が編集中のときは、それぞれの案内があるので、出さない）
     if (saveFailRef.current === 'other') {
-      const go = await ask({
+      return ask({
         title: t('project.saveFailedTitle'),
         message: [t('project.saveFailedLeave')],
         confirmLabel: t('project.saveFailedGo'),
-        cancelLabel: t('project.saveFailedStay'),
-      });
-      if (!go) return false;
-      return ask({
-        title: t('project.discardTitle'),
-        message: [t('project.discardConfirm')],
-        confirmLabel: t('project.discardYes'),
         danger: true,
         cancelLabel: t('project.saveFailedStay'),
       });

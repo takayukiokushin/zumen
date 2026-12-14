@@ -118,6 +118,8 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
         : issue.kind === 'integer'
           ? t('field.range.integer')
           : t(issue.kind === 'min' ? 'field.range.min' : 'field.range.max', { n: issue.n, unit: unitText });
+  // 押しボタンの答えを消す「×」を出すか（必須でなく、答えを選んであるとき。「あり」から始まる項目は、「なし」で足りるので出さない）
+  const clearable = !q.required && value !== undefined && value !== '' && !startsWithYesOnly(question);
   // 一覧に無い値がすでに入っているか、利用者が「その他」を選んだときだけ手入力欄を出す
   const free =
     q.allowFreeInput === true &&
@@ -143,17 +145,26 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
         </div>
       ) : q.type === 'select' && asButtons(q, tx) ? (
         <div className="radio-row" id={fieldKey}>
+          {/* 選んであるボタンを、もう一度押しても、答えは消さない（指が2回当たって、気づかずに空になるのを防ぐ。決12） */}
           {q.options?.map((o) => (
             <button
               key={o.value}
               type="button"
               aria-pressed={current === o.value}
-              onClick={() => set(current === o.value ? undefined : o.value)}
+              onClick={() => {
+                if (current !== o.value) set(o.value);
+              }}
             >
               {tx(o.label, o.i18nContext)}
               {o.share && <span className="share">　{tx(o.share)}</span>}
             </button>
           ))}
+          {/* 選んだ答えを消して、まだ選んでいない状態に戻す（必須でない項目だけ。「あり」から始まる項目は、「なし」を押せばよいので出さない） */}
+          {clearable && (
+            <button type="button" className="radio-clear" aria-label={t('field.clear')} title={t('field.clear')} onClick={() => set(undefined)}>
+              ×
+            </button>
+          )}
         </div>
       ) : q.type === 'select' ? (
         <>

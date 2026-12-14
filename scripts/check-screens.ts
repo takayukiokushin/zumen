@@ -1617,7 +1617,7 @@ try {
       await sleep(500);
       const kept = await page.locator('textarea.voice-paste').first().inputValue();
       const stillResult = await page.locator('button.primary:has-text("に反映する")').count();
-      if (kept !== pasted || stillResult !== 1) {
+      if (kept !== pasted || stillResult < 1) {
         failed++;
         problems.push(`音声入力の検査：別のタブに移って戻ると、貼り付けた文章か読み取った結果が消えています（文章 ${kept === pasted ? '残っている' : '消えた'}・結果 ${stillResult ? '残っている' : '消えた'}）`);
       }

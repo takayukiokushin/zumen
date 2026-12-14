@@ -76,6 +76,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   const [users, setUsers] = useState<User[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  /** 知らせを出す場所。「追加する」の結果は、そのボタンのすぐ下に出す（窓のいちばん上だと、下で押した人に見えない。決5） */
+  const [noticeAt, setNoticeAt] = useState<'top' | 'add'>('top');
 
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -114,9 +116,10 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   }, [onClose]);
 
   /** 画面の操作をまとめて行う。成功したら一覧を読み直す */
-  const run = async (work: () => Promise<unknown>, message: string) => {
+  const run = async (work: () => Promise<unknown>, message: string, at: 'top' | 'add' = 'top') => {
     setError(null);
     setDone(null);
+    setNoticeAt(at);
     try {
       await work();
       setDone(message);
@@ -134,7 +137,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
       setName('');
       setPassword('');
       setRole('member');
-    }, t('users.added', { id: id.trim() }));
+    }, t('users.added', { id: id.trim() }), 'add');
   };
 
   const resetPassword = async (u: User) => {
@@ -166,8 +169,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
           </button>
         </header>
 
-        {error && <p className="err">{error}</p>}
-        {done && <p className="ok-note">{done}</p>}
+        {noticeAt === 'top' && error && <p className="err" role="alert">{error}</p>}
+        {noticeAt === 'top' && done && <p className="ok-note" role="status">{done}</p>}
 
         <ServerStatusPanel />
 
@@ -267,6 +270,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
             <button type="submit" className="btn primary" disabled={missing.length > 0}>
               {t('users.addButton')}
             </button>
+            {noticeAt === 'add' && error && <p className="err add-result" role="alert">{error}</p>}
+            {noticeAt === 'add' && done && <p className="ok-note add-result" role="status">{done}</p>}
             {missing.length > 0 && (
               <p className="hint add-why" role="status">
                 {t('users.addWhy', { items: missing.join(t('users.need.sep')) })}

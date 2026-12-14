@@ -664,6 +664,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
         <p className="sub">
           {t('hearing.target', { total: QUESTIONS.length, n: totalQuestions })}
         </p>
+        {/* まだ開いていない項目（🔒）があるときだけ、印の意味を1行で添える（押してみるまで分からなかった。決11） */}
+        {stepwise && sections.some((s) => !isOpen(`g-${s.group.id}`)) && <p className="sub nav-lock-note">{t('hearing.lockNote')}</p>}
         {sections.flatMap((s) => [
           isOpen(`g-${s.group.id}`) ? (
             <a
