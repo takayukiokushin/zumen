@@ -1570,7 +1570,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
         />
       )}
 
-      <div className={`editor-body${(touchDevice || locked) && !viewOnly && !sheetView ? ' editing-frame' : ''}${sideOpen && !viewOnly ? ' sheet-open' : ''}`} style={{ ...sideVars(sideW), '--sheet-pct': String(sheetPct) } as React.CSSProperties}>
+      <div className={`editor-body${(touchDevice || locked) && !viewOnly && !sheetView ? ' editing-frame' : ''}${sideOpen && !viewOnly ? ' sheet-open' : ''}${viewOnly && viewDoc.items.length > 0 ? ' view-only' : ''}`} style={{ ...sideVars(sideW), '--sheet-pct': String(sheetPct) } as React.CSSProperties}>
         {/* レイヤー（停電範囲図など）を編集しているあいだは、光る枠の左上の隅に、どのレイヤーを編集中かを、四角で囲んで出す（枠と同じ色が、同じように流れる） */}
         {locked && !viewOnly && !sheetView && activeId !== null && (
           <div className="layer-edit-badge" role="status">
@@ -1587,6 +1587,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
           ) : (
           <>
           {activeId === null && viewDoc.items.length === 0 && (viewOnly ? <p className="canvas-blank-note"><span>{t('editor.blankNoteView')}</span></p> : <p className="canvas-blank-note"><span className="wide-only">{t('editor.blankNote')}</span><span className="narrow-only">{t('editor.blankNoteNarrow')}</span></p>)}
+          {/* 指で触る端末で、見るだけのとき：そのことを、図面の下に文字で出しておく（説明の吹き出しは、指では見えないため。なぞっても記号が動かない理由が分かるように。図面の操作のじゃまをしない） */}
+          {viewOnly && viewDoc.items.length > 0 && <p className="view-only-note" role="status">{t('editor.viewOnlyNote')}</p>}
           <DrawingCanvas
             doc={viewDoc}
             selectedIds={selection}

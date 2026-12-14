@@ -726,6 +726,7 @@ export const en: Dict = {
   'editor.editStart': 'Start editing',
   'editor.editDone': 'Finish editing',
   'editor.editStartHelp': 'Until you press this, the drawing is view-only (pinch with two fingers to zoom, drag to move the screen). After pressing, you can move, add and delete symbols.',
+  'editor.viewOnlyNote': 'View only. Tap “Start editing” to move or add symbols.',
   'editor.blankNoteView': 'There are no parts yet. Press “Start editing” to add symbols.',
   'editor.fan': 'Connect',
   'editor.fanHelp': 'Connect: click the upper symbol once, then the lower devices in order, then “Confirm connection” to join them all with a vertical line and a bus bar (symbols do not move)',

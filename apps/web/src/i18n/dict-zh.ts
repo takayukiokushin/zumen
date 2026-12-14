@@ -723,6 +723,7 @@ export const zh: Dict = {
   'editor.editStart': '开始编辑',
   'editor.editDone': '结束编辑',
   'editor.editStartHelp': '按下之前只能查看（双指可缩放，拖动可移动画面）。按下后，可以移动、添加、删除符号等。',
+  'editor.viewOnlyNote': '现在只能查看。要移动或添加符号，请按“开始编辑”。',
   'editor.blankNoteView': '还没有部件。按“开始编辑”后，可以添加符号。',
   'editor.fan': '结线',
   'editor.fanHelp': '结线：先点一次上方的符号，再按顺序点下方的设备，然后点“确定结线”，即用竖线和母线一次连好（符号位置不动）',

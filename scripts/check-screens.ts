@@ -1914,8 +1914,23 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click();
       await sleep(1200);
+      // 「編集を開始」を押す前は、図面の下に「いまは見るだけです」が出ていて、画面の幅に収まる。押すと消える（使14・6-11）
+      const note = await page.evaluate(() => {
+        const n = document.querySelector('.view-only-note') as HTMLElement | null;
+        if (!n) return null;
+        const r = n.getBoundingClientRect();
+        return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), vw: innerWidth, vh: innerHeight };
+      });
+      if (!note || note.left < 0 || note.right > note.vw || note.bottom > note.vh) {
+        failed++;
+        problems.push(`スマホの「見るだけ」の案内（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：${note ? `画面からはみ出しています（${JSON.stringify(note)}）` : '出ていません'}`);
+      }
       await page.locator('.edit-toggle').click({ timeout: 2000 });
       await sleep(600);
+      if ((await page.locator('.view-only-note').count()) > 0) {
+        failed++;
+        problems.push(`スマホの「見るだけ」の案内（幅 ${w}px）：「編集を開始」を押しても、消えません`);
+      }
       const rows = await page.evaluate(() => {
         const vis = Array.from(document.querySelectorAll('.editor-bar .tools button')).filter((b) => b.getBoundingClientRect().width > 0);
         return new Set(vis.map((b) => Math.round(b.getBoundingClientRect().top / 6))).size;

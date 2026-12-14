@@ -226,6 +226,11 @@ button.trend-chip:hover { text-decoration: underline; }
 
 .canvas-wrap.is-blank { position: relative; }
 .canvas-blank-note .narrow-only { display: none; }
+/* 見るだけのときの、ひとこと（図面の下の真ん中。指の操作は、下の図面に通す） */
+.editor-body.view-only { position: relative; }
+.view-only-note { position: absolute; left: calc((100% - min(var(--side-w, 280px), max(240px, calc(100% - 368px))) - 8px) / 2); bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - min(var(--side-w, 280px), max(240px, calc(100% - 368px))) - 8px - 24px); margin: 0; padding: 6px 14px; text-align: center; line-height: 1.5; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); color: var(--ink); background: var(--panel, #fff); border: 1px solid var(--control-border); border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); pointer-events: none; z-index: 2; }
+/* 狭い画面では、右の枠が無いので、真ん中に置く */
+:where(html[data-uw~="700"]) .view-only-note { left: 50%; max-width: calc(100% - 24px); }
 :where(html[data-uw~="700"]) .canvas-blank-note .wide-only { display: none; }
 :where(html[data-uw~="700"]) .canvas-blank-note .narrow-only { display: inline; }
 .canvas-blank-note { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); width: min(360px, 80%); margin: 0; text-align: center; line-height: 1.7; color: var(--muted, #666); background: var(--panel, #fff); border: 1px dashed var(--rule, #bbb); border-radius: 8px; padding: 10px 14px; pointer-events: none; z-index: 1; }
