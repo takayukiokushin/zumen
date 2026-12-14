@@ -1,3 +1,4 @@
+import { flushSync } from 'react-dom';
 import { pushPast } from './history.ts';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { CATEGORY_LABEL, SYMBOLS, getSymbol, labelFields, paletteCategories, sortForPalette, symbolToSvg } from '@zumen/symbols';
@@ -193,7 +194,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
    * 各レイヤーに置いたものの、昔の状態を覚えておく
    */
   const [layerHist, setLayerHist] = useState<Record<string, { past: LayerItem[][]; future: LayerItem[][] }>>({});
-  const { ask, input } = useDialogs();
+  const { ask, input, pick } = useDialogs();
   /** スマホ（幅の狭い画面）で、ほかの操作のボタン列・記号パレットを開いているか */
   const [moreOpen, setMoreOpen] = useState(false);
   const [sideOpen, setSideOpen] = useState(false);
@@ -238,6 +239,15 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
     // 設定で「継電器の名前を表示」のとき、名前の文字を足した図面にする（保存する図面は変えない）
     return withRelayNames(base, showRelayNames);
   }, [doc, layerDocItems, showRelayNames]);
+  /**
+   * 印刷する図面（印刷プレビューも、この図面）。継電器の名前は、作るときに記号の意味を分かりやすくするための、画面の補助なので、
+   * 標準では印刷しない。名前を表示している人が、印刷の前に「印刷する」を選んだときだけ、名前を入れて印刷する（利用者が決めた）
+   */
+  const [printRelay, setPrintRelay] = useState(false);
+  const printDoc = useMemo<Doc>(() => {
+    const base = layerDocItems.length > 0 ? { ...doc, items: [...doc.items, ...layerDocItems] } : doc;
+    return withRelayNames(base, showRelayNames && printRelay);
+  }, [doc, layerDocItems, showRelayNames, printRelay]);
   /** レイヤーに付けた赤い×印（付けた開閉器が図面にあるもの） */
   const layerCrosses = useMemo(() => (activeId !== null ? resolveCrosses(doc, activeId) : []), [doc, activeId]);
   /** レイヤーに置いた赤い接地のマーク */
@@ -272,18 +282,18 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   /** 印刷・保存用の1枚のSVG（図枠と表題欄つき） */
   // 向きは、利用者が選んだもの（なければ、図面の形に合わせた自動の判定）。
   // 図面を描く台紙の大きさ（A4・A3）は、図面の大きさで内部的に決まる（画面には出さない。実際の用紙は、印刷の設定画面で選ぶ）
-  const auto = useMemo(() => chooseSheet(viewDoc, sheetTitle), [viewDoc, sheetTitle.site, sheetTitle.name, sheetTitle.footer]);
+  const auto = useMemo(() => chooseSheet(printDoc, sheetTitle), [printDoc, sheetTitle.site, sheetTitle.name, sheetTitle.footer]);
   // 向きは、元の図面と、レイヤーごとに別々に決める
   const wantOrientation = activeId !== null ? layerOf(doc, activeId)?.orientation : doc.orientation;
   const chosen = useMemo(
-    () => (wantOrientation ? chooseSheet(viewDoc, sheetTitle, wantOrientation) : auto),
-    [viewDoc, auto, wantOrientation, sheetTitle.site, sheetTitle.name, sheetTitle.footer],
+    () => (wantOrientation ? chooseSheet(printDoc, sheetTitle, wantOrientation) : auto),
+    [printDoc, auto, wantOrientation, sheetTitle.site, sheetTitle.name, sheetTitle.footer],
   );
   const paper: PaperSize = chosen.paper;
   const orientation: Orientation = chosen.orientation;
   const sheetSvg = useMemo(
-    () => buildSheetSvg(viewDoc, sheetTitle, paper, orientation, sheetCrosses, sheetGrounds, sheetAreas, sheetPoints),
-    [viewDoc, sheetCrosses, sheetGrounds, sheetAreas, sheetPoints, sheetTitle.site, sheetTitle.name, sheetTitle.footer, paper, orientation],
+    () => buildSheetSvg(printDoc, sheetTitle, paper, orientation, sheetCrosses, sheetGrounds, sheetAreas, sheetPoints),
+    [printDoc, sheetCrosses, sheetGrounds, sheetAreas, sheetPoints, sheetTitle.site, sheetTitle.name, sheetTitle.footer, paper, orientation],
   );
   /** 図面を描く台紙の縦横の比（印刷プレビューの形）。実際の用紙の大きさは、印刷の設定画面で決まる */
   const sheetMm = sheetSize(paper, orientation);
@@ -368,7 +378,19 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
       lines.push(t('print.check.ask'));
       if (!(await ask({ title: t('print.check.title'), message: lines, confirmLabel: t('print.check.go'), cancelLabel: t('print.check.back') }))) return;
     }
+    // 継電器の名前を表示している人には、名前も印刷するかを聞く（最初は「印刷しない」。標準では印刷しない文字であることを添える）
+    if (showRelayNames) {
+      const r = await pick({
+        title: t('print.relay.title'),
+        message: [t('print.relay.msg1'), t('print.relay.msg2')],
+        options: [{ id: 'relay', label: t('print.relay.opt') }],
+        confirmLabel: t('print.relay.go'),
+      });
+      if (r === null) return;
+      if (r.includes('relay')) flushSync(() => setPrintRelay(true));
+    }
     window.print();
+    setPrintRelay(false);
   };
   const selectLayer = (id: string | null) => {
     // 元の図面が変わっていて、まだ確認していないレイヤーを開くとき：一度だけ、知らせる（帯は、「確認した」を押すまで残る）

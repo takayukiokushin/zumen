@@ -45,7 +45,7 @@ import { START_MODE_KEY, effectiveAnswers, isBlankStart, isStepStart, keysToUnse
 
 export function App() {
   const t = useT();
-  const { ask } = useDialogs();
+  const { ask, choose } = useDialogs();
   const lang = useLang();
   const [user, setUser] = useState<User | null | undefined>(undefined);
   /**
@@ -447,7 +447,10 @@ export function App() {
     if (readOnly) {
       return ask({ title: t('project.unsavedTitle'), message: [`「${projectName}」${t('project.unsavedLeave')}`], confirmLabel: t('project.unsavedGo') });
     }
-    if (!(await ask({ title: t('project.autoSaveTitle'), message: [t('project.autoSaveLeave')], confirmLabel: t('project.autoSaveGo') }))) return false;
+    // 「保存して移る」が主なボタン。試しに動かしただけのときのために、「保存しないで移る」も選べる（その変更は消える。20秒ごとの下書きは残る）
+    const how = await choose({ title: t('project.autoSaveTitle'), message: [t('project.autoSaveLeave')], confirmLabel: t('project.autoSaveGo'), alt: { label: t('project.leaveNoSave'), danger: true } });
+    if (how === 'no') return false;
+    if (how === 'alt') return true;
     const saved = await save();
     // 保存しようとして、案件が消されていると分かったとき（別の端末・別の人が消していた）は、保存できないが、移れるようにする
     if (saved || goneRef.current) return true;
@@ -775,6 +778,7 @@ export function App() {
         // 一覧を開いているときも、タブは押せる（押すと一覧を閉じて、そのタブの画面に戻る）
         enabled={projectId !== null}
         dirty={dirty}
+        canSave={!readOnly}
         analyzeStatus={analyzeStatus}
         onSettings={() => setSettingsOpen(true)}
         onHelp={() => {
@@ -783,10 +787,14 @@ export function App() {
           setFirstHint(false);
         }}
         onUsers={() => setUsersOpen(true)}
-        onLogout={() => {
-          void leaveCurrent();
-          void api.logout();
-          setUser(null);
+        onLogout={(withSave) => {
+          void (async () => {
+            // 「保存してログアウト」：保存できなかったら、ログアウトしない（エラーの帯が出て、画面に残る）
+            if (withSave && !(await save()) && !goneRef.current) return;
+            void leaveCurrent();
+            void api.logout();
+            setUser(null);
+          })();
         }}
       />
 

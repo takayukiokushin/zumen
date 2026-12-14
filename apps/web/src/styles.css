@@ -552,7 +552,9 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 .role-sandbox { border-color: var(--ok); color: var(--ok); background: var(--ok-soft); }
 
 .confirm .confirm-line { margin: 0 0 8px; font-size: max(calc(13.5px * var(--text-scale)), var(--min-font)); line-height: 1.7; }
-.confirm .confirm-actions { display: flex; justify-content: flex-end; gap: calc(10px * var(--text-scale)); padding: 16px 20px 0; }
+.confirm .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: calc(10px * var(--text-scale)); padding: 16px 20px 0; }
+/* ボタンの文字は折り返さない（3つ並ぶとき、入りきらなければ、ボタンごと次の行に回す） */
+.confirm .confirm-actions .btn { white-space: nowrap; }
 
 /* ---- 重ねて出す窓 ---- */
 .modal-back { position: fixed; inset: 0; background: var(--shade); z-index: 100;

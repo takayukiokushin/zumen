@@ -23,6 +23,8 @@ export interface AskOptions {
   cancelLabel?: string;
   /** 元に戻しにくい操作（削除・上書き・保存せずに移る など）。決定のボタンを、赤い枠にして、危険な操作だと分かるようにする */
   danger?: boolean;
+  /** 3つ目の選び方（例：「保存しないで移る」）。choose で使う。キャンセルと決定のあいだに出す */
+  alt?: { label: string; danger?: boolean };
 }
 
 export interface InputOptions {
@@ -50,6 +52,8 @@ export interface PickOptions {
 
 interface Ctx {
   ask: (o: AskOptions) => Promise<boolean>;
+  /** 3つから選ぶ窓（決定・3つ目・キャンセル）。'yes'＝決定、'alt'＝3つ目、'no'＝キャンセル */
+  choose: (o: AskOptions) => Promise<'yes' | 'alt' | 'no'>;
   input: (o: InputOptions) => Promise<string | null>;
   /** チェックを入れて選ぶ窓。選んだものの id の一覧を返す（1つも選ばなくてよい）。キャンセルなら null */
   pick: (o: PickOptions) => Promise<string[] | null>;
@@ -58,7 +62,7 @@ interface Ctx {
 const DialogsContext = createContext<Ctx | null>(null);
 
 type Pending =
-  | { id: number; kind: 'ask'; opts: AskOptions; done: (v: boolean) => void }
+  | { id: number; kind: 'ask'; opts: AskOptions; done: (v: boolean | 'alt') => void }
   | { id: number; kind: 'input'; opts: InputOptions; done: (v: string | null) => void }
   | { id: number; kind: 'pick'; opts: PickOptions; done: (v: string[] | null) => void };
 
@@ -111,7 +115,12 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<Pending[]>([]);
 
   const ask = useCallback(
-    (opts: AskOptions) => new Promise<boolean>((done) => setQueue((q) => [...q, { id: nextId++, kind: 'ask', opts, done }])),
+    (opts: AskOptions) => new Promise<boolean>((done) => setQueue((q) => [...q, { id: nextId++, kind: 'ask', opts: { ...opts, alt: undefined }, done: (v) => done(v === true) }])),
+    [],
+  );
+  const choose = useCallback(
+    (opts: AskOptions) =>
+      new Promise<'yes' | 'alt' | 'no'>((done) => setQueue((q) => [...q, { id: nextId++, kind: 'ask', opts, done: (v) => done(v === true ? 'yes' : v === 'alt' ? 'alt' : 'no') }])),
     [],
   );
   const input = useCallback(
@@ -122,7 +131,7 @@ export function DialogsProvider({ children }: { children: ReactNode }) {
     (opts: PickOptions) => new Promise<string[] | null>((done) => setQueue((q) => [...q, { id: nextId++, kind: 'pick', opts, done }])),
     [],
   );
-  const value = useMemo(() => ({ ask, input, pick }), [ask, input, pick]);
+  const value = useMemo(() => ({ ask, choose, input, pick }), [ask, choose, input, pick]);
 
   const current = queue[0];
   const close = () => setQueue((q) => q.slice(1));
@@ -170,7 +179,7 @@ export function useDialogs(): Ctx {
   return c;
 }
 
-function AskDialog({ opts, onResult }: { opts: AskOptions; onResult: (v: boolean) => void }) {
+function AskDialog({ opts, onResult }: { opts: AskOptions; onResult: (v: boolean | 'alt') => void }) {
   const t = useT();
   const cancel = () => onResult(false);
   const boxRef = useRef<HTMLDivElement>(null);
@@ -181,7 +190,7 @@ function AskDialog({ opts, onResult }: { opts: AskOptions; onResult: (v: boolean
 
   return (
     <div className="modal-back dialog-back" onClick={cancel}>
-      <div ref={boxRef} className="modal confirm" role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+      <div ref={boxRef} className="modal confirm" role="alertdialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} style={{ maxWidth: opts.alt ? 620 : 520 }}>
         <header>
           <h2>{title}</h2>
         </header>
@@ -196,6 +205,11 @@ function AskDialog({ opts, onResult }: { opts: AskOptions; onResult: (v: boolean
           <button type="button" className="btn" ref={cancelRef} onClick={cancel}>
             {opts.cancelLabel ?? t('dialog.cancel')}
           </button>
+          {opts.alt && (
+            <button type="button" className={opts.alt.danger ? 'btn danger' : 'btn'} onClick={() => onResult('alt')}>
+              {opts.alt.label}
+            </button>
+          )}
           <button type="button" className={opts.danger ? 'btn danger' : 'btn primary'} onClick={() => onResult(true)}>
             {opts.confirmLabel ?? t('dialog.confirm')}
           </button>

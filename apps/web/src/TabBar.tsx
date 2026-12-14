@@ -57,9 +57,12 @@ interface Props {
   onSettings: () => void;
   onHelp: () => void;
   onUsers: () => void;
-  onLogout: () => void;
+  /** ログアウトする。save が true なら、保存してからログアウトする（保存できなかったら、ログアウトしない） */
+  onLogout: (save: boolean) => void;
   /** 開いている案件に、保存していない変更があるか（ログアウトの確認に使う） */
   dirty?: boolean;
+  /** 保存できる状態か（他の人が編集中で閲覧のみのときは、保存できない） */
+  canSave?: boolean;
   /** 別のタブを見ているあいだの、スケッチ読み取りの状態（タブの名前の横に出す） */
   analyzeStatus?: 'idle' | 'busy' | 'done';
 }
@@ -74,9 +77,9 @@ function loadOpen(): boolean {
   }
 }
 
-export function TabBar({ user, tab, onTab, enabled, onSettings, onHelp, onUsers, onLogout, dirty = false, analyzeStatus = 'idle' }: Props) {
+export function TabBar({ user, tab, onTab, enabled, onSettings, onHelp, onUsers, onLogout, dirty = false, canSave = true, analyzeStatus = 'idle' }: Props) {
   const t = useT();
-  const { ask } = useDialogs();
+  const { ask, choose } = useDialogs();
   const [rightOpen, setRightOpen] = useState(loadOpen);
   // 使える高さが小さい画面（コンパクト表示）では、「使い方〜ログアウト」の行は、最初は畳む。開いた状態は、覚えない（開き直すと、また畳む）
   const short = useShortScreen();
@@ -151,9 +154,16 @@ export function TabBar({ user, tab, onTab, enabled, onSettings, onHelp, onUsers,
       <button
         type="button"
         onClick={() => {
-          // 保存していない変更があるときは、それが消えることを先に伝える
+          // 保存していない変更があるときは、「保存してログアウト」を主なボタンにする（別の案件へ移るときと同じく、保存してから出られる）。
+          // 「保存せずにログアウト」も選べる（その変更は消える）。保存できない状態（閲覧のみ）のときは、これまでどおり、消えることを伝える
+          if (dirty && canSave) {
+            void choose({ title: t('nav.logout'), message: [t('nav.logout.confirmUnsavedSave')], confirmLabel: t('nav.logout.save'), alt: { label: t('nav.logout.discard'), danger: true } }).then((v) => {
+              if (v !== 'no') onLogout(v === 'yes');
+            });
+            return;
+          }
           void ask({ title: t('nav.logout'), message: [t(dirty ? 'nav.logout.confirmUnsaved' : 'nav.logout.confirm')], confirmLabel: t('nav.logout') }).then((yes) => {
-            if (yes) onLogout();
+            if (yes) onLogout(false);
           });
         }}
       >
