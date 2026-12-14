@@ -1272,3 +1272,30 @@ console.log('\n■ 数の欄の、ふつうの範囲（外れたら注意）');
   if (bad.length) for (const m of bad) fail(m);
   else console.log(`  数の欄 ${numbers.length}個すべてに範囲あり・ケーブル5,000m／変圧器10,000kVA などの境目 OK`);
 }
+
+// エリアの枠の名前に書く質問（名前・設置場所・階層・場所の補足）は、枠の名前を描かないエリアでは、聞かない（画6・6-10）。
+// 入力画面と同じ仕組み（allInputRows）で確かめる。行き止まりの分岐は、箱の横に名前を描くので、聞く
+console.log('\n■ 図面に書かれないエリアの名前・場所は、聞かない');
+{
+  const bad: string[] = [];
+  const LABEL_IDS = ['areaName', 'areaPlacement', 'areaFloor', 'areaDetail'];
+  const asked = (a: Answers, area: number) => {
+    const keys = new Set(allInputRows(rowsContext(effectiveAnswers(a))).map((r) => r.key));
+    return LABEL_IDS.filter((id) => keys.has(area === 0 ? id : `${id}__${area + 1}`));
+  };
+  const base2 = { areaCount: '2', areaForm: 'cubicle', areaForm__2: 'cubicle' } as Answers;
+  const cases: [string, Answers, number, string[]][] = [
+    ['2か所目・別のキュービクル', { ...base2, 'a2:linkMerge': 'no' }, 1, LABEL_IDS],
+    ['2か所目・同じキュービクルの中（はい）', { ...base2, 'a2:linkMerge': 'yes' }, 1, []],
+    ['2か所目・行き止まりの分岐', { ...base2, areaForm__2: 'dead-end' }, 1, LABEL_IDS],
+    ['2か所目・高圧マンション', { ...base2, areaForm__2: 'apartment-pole' }, 1, []],
+    ['1か所目・キュービクル', { areaCount: '1', areaForm: 'cubicle' }, 0, ['areaPlacement', 'areaFloor', 'areaDetail']],
+    ['1か所目・高圧マンション', { areaCount: '1', areaForm: 'apartment-pole' }, 0, []],
+  ];
+  for (const [name, a, area, want] of cases) {
+    const got = asked(a, area);
+    if (got.join() !== want.join()) bad.push(`${name}：聞く質問が［${got.join('、')}］（正しくは［${want.join('、')}］）`);
+  }
+  if (bad.length) for (const m of bad) fail(m);
+  else console.log('  同じキュービクルの中・高圧マンションでは聞かない、ほかは聞く OK');
+}

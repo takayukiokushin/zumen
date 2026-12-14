@@ -163,7 +163,8 @@ export function areaRows(ctx: RowsContext, n: number): InputRow[] {
   // （2か所目以降だけに出す質問があるので、2か所目以降は、1か所目で出ている質問からではなく、全部の質問から選ぶ）
   return (n === 0 ? ctx.visibleByArea[0]! : QUESTIONS)
     .filter((q) => q.group === 'area' && q.id !== areaGroup.repeatCountKey)
-    .filter((q) => n === 0 || evaluate(q.showIf, viewAt(ctx.effective, n)))
+    // 表示の条件は、そのエリアの答え（views[n]：送り出しの答え「同じキュービクルの中か」なども入る）で見る
+    .filter((q) => n === 0 || evaluate(q.showIf, viewAt(ctx.views[n] ?? ctx.effective, n)))
     .map((q) => ({ key: indexedKey(q.id, n), question: q, unit: n, area: 0 }));
 }
 

@@ -1,7 +1,21 @@
+import type { Condition } from '../condition.ts';
 import type { Question } from './types.ts';
 import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
 
 /** 質問の定義：PAS、VCT、引込ケーブル、受電設備エリア */
+/**
+ * エリアの枠の名前（名前・形態・階・設置場所・補足）を、図面に描かないエリア。
+ * ・送り出す側と同じキュービクルの中（linkMerge＝はい）：送り出す側の枠の中に描くので、自分の枠も名前も無い
+ * ・高圧マンション（電柱上構成）：枠を描かない
+ * （行き止まりの分岐は、箱の横に名前を描くので、ここに入れない）
+ */
+const AREA_WITHOUT_LABEL: Condition = {
+  any: [
+    { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkMerge', eq: 'yes' }] },
+    { key: 'areaForm', eq: 'apartment-pole' },
+  ],
+};
+
 export const RECEIVING_QUESTIONS: Question[] = [
   /* ---------------- PAS ---------------- */
   {
@@ -434,7 +448,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'このエリアの名前（任意）',
     type: 'text',
     placeholder: '第2変電所 / 第2電気室 / 第3キュービクル',
-    showIf: { key: 'unitNo', gt: 1 },
+    // 送り出す側と同じキュービクルの中（linkMerge＝はい）・高圧マンション（電柱上構成）のときは、エリアの枠も名前も描かないので、聞かない
+    showIf: { all: [{ key: 'unitNo', gt: 1 }, { not: AREA_WITHOUT_LABEL }] },
     ask: 'always',
     help: '2か所目以降のエリアに付ける名前。図面のエリアの枠の名前に、いちばん前に書く（例：「第2電気室　キュービクル式（1階、屋内）」）。空欄なら、形態・階・場所だけを書く',
   },
@@ -459,8 +474,9 @@ export const RECEIVING_QUESTIONS: Question[] = [
     group: 'area',
     label: '設置場所は？',
     type: 'select',
-    // 高圧マンション（電柱上構成）のときは、設置場所は電柱上に決まっているので聞かない
-    showIf: { not: { key: 'areaForm', eq: 'apartment-pole' } },
+    // 高圧マンション（電柱上構成）のときは、設置場所は電柱上に決まっているので聞かない。
+    // 送り出す側と同じキュービクルの中（linkMerge＝はい）のときも、エリアの枠の名前を描かないので聞かない
+    showIf: { not: AREA_WITHOUT_LABEL },
     options: [
       { value: 'indoor', label: '屋内' },
       { value: 'rooftop', label: '屋上' },
@@ -470,6 +486,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     allowFreeInput: true,
     ask: 'always'
   },
-  { id: 'areaFloor', group: 'area', label: '階層', type: 'text', placeholder: '1階 / 中2階', ask: 'always' },
-  { id: 'areaDetail', group: 'area', label: '場所の補足', type: 'text', placeholder: '駐車場横', ask: 'always' },
+  // 階層・場所の補足も、エリアの枠の名前に書くもの。枠の名前を描かないとき（上の AREA_WITHOUT_LABEL）は、聞かない
+  { id: 'areaFloor', group: 'area', label: '階層', type: 'text', placeholder: '1階 / 中2階', showIf: { not: AREA_WITHOUT_LABEL }, ask: 'always' },
+  { id: 'areaDetail', group: 'area', label: '場所の補足', type: 'text', placeholder: '駐車場横', showIf: { not: AREA_WITHOUT_LABEL }, ask: 'always' },
 ];
