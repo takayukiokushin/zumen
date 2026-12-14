@@ -40,7 +40,7 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -81,8 +81,12 @@ interface EditorProps {
   answers: Answers;
   /** 保存してあった図面（無ければ回答から自動生成する） */
   initialDoc?: Doc | null;
-  /** 図面が変わったときに知らせる（保存のため） */
-  onDocChange?: (doc: Doc) => void;
+  /**
+   * 図面が変わったときに知らせる（保存のため）。
+   * auto が true のときは、図面を開いたときに、いまの回答・作図の決まりで自動で作り直しただけ（利用者は何も変えていない）。
+   * そのときは、「未保存の変更」の印を付けない（開いただけで未保存になり、移るたびに確認が出るのを防ぐ。決14）
+   */
+  onDocChange?: (doc: Doc, auto?: boolean) => void;
   /** 時間のかかる処理（結線を整える・縮小・拡大）を、別の流れで動かす窓口（App が持つ。ほかの画面に移っても、続く） */
   heavy: HeavyApi;
 }
@@ -148,6 +152,11 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   const [zoom, setZoom] = useState(1);
   /** 拡大・縮小のボタンは、図面を見ている枠の真ん中を中心に、拡大・縮小する（DrawingCanvas が窓口を入れる） */
   const zoomApi = useRef<((next: number, at?: { x: number; y: number }) => void) | null>(null);
+  /** 図面の中の範囲を、画面に入れる窓口（DrawingCanvas が入れる） */
+  const revealApi = useRef<((box: { x0: number; y0: number; x1: number; y1: number }) => void) | null>(null);
+  /** 足した記号を、描き直しが終わってから、画面に入れる（図面が広がるので、描き直す前には測れない） */
+  const revealSoon = (box: { x0: number; y0: number; x1: number; y1: number }) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => revealApi.current?.(box)));
   const stepZoom = (delta: number) => {
     const next = Math.round(Math.max(0.4, Math.min(3, zoom + delta)) * 100) / 100;
     if (zoomApi.current) zoomApi.current(next);
@@ -648,13 +657,13 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
    * （直前の図面は履歴に残るので、「操作を戻す」で戻せる）。
    * 手で直した内容を取り出せない古い図面（自動で作った図面の控えが無いもの）は、残せない。
    */
-  const regenerate = () => {
+  const regenerate = (auto = false) => {
     const legacy = doc.edited === true && !doc.base;
     const { doc: fresh, report } = legacy ? { doc: generated, report: { kept: false, dormant: 0, overlaps: 0, overlapIds: [], alignedIds: [] } } : rebuildWithOverrides(generated, doc);
     // 印刷の向きとレイヤーは、作り直しても、引き継ぐ
     const withOrientation: Doc = carryOver(fresh, doc);
     setHistory((h) => commit(h, withOrientation));
-    onDocChange?.(withOrientation);
+    onDocChange?.(withOrientation, auto);
     setSelection([]);
     return { ...report, lost: legacy };
   };
@@ -715,10 +724,17 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
    * 動くのは、この画面を開いたときと、回答が変わったときだけ。「操作を戻す」で古い図面に戻したときは、
    * 戻した図面をそのまま見せる（すぐに作り直さない）。
    */
+  /** 図面を開いてから、まだ一度も、回答から作り直していないか */
+  const firstRebuild = useRef(true);
   useEffect(() => {
-    if (doc.basis === undefined || doc.basis === basis) return;
+    if (doc.basis === undefined || doc.basis === basis) {
+      firstRebuild.current = false;
+      return;
+    }
     const edited = doc.edited === true;
-    const r = regenerate();
+    // 図面を開いた直後の作り直しは、自動（回答が変わっていれば、回答の変更で、すでに未保存の印が付いている）
+    const r = regenerate(firstRebuild.current);
+    firstRebuild.current = false;
     if (edited) setRebuiltNote(r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [basis]);
@@ -858,6 +874,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
     apply(next);
     setSelectedId(id);
     setSetNote(t('editor.set.added', { name: setDisplayName(set, tx) }));
+    // 足したセットまで、画面を動かす（決14）
+    const it = next.items.find((i) => i.id === id);
+    if (it) revealSoon(itemBounds(it));
   };
 
   const onPaletteClick = (symbolId: string) => {
@@ -876,8 +895,12 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
     } else {
       const b = docBounds(doc);
       const { doc: next, id } = addSymbol(doc, symbolId, (b.x0 + b.x1) / 2, b.y1 + 60);
-      apply(nudgeSymbolLabel(next, id));
+      const placed = nudgeSymbolLabel(next, id);
+      apply(placed);
       setSelectedId(id);
+      // 図面のいちばん下に置くので、拡大して見ているときは、画面の外になる。足した記号まで、画面を動かす（決14）
+      const it = placed.items.find((i) => i.id === id);
+      if (it) revealSoon(itemBounds(it));
     }
   };
 
@@ -1706,6 +1729,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
             zoom={zoom}
             onZoom={setZoom}
             zoomRef={zoomApi}
+            revealRef={revealApi}
             issues={[...(issues ?? []), ...(cableAlert ?? [])]}
             overlapIds={rebuiltNote?.overlapIds}
           />

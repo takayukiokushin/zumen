@@ -98,6 +98,8 @@ interface Props {
   onZoom?: (zoom: number) => void;
   /** 拡大縮小のボタンが、枠の真ん中を中心に拡大縮小するための窓口（描き直すたびに、ここに入る） */
   zoomRef?: React.MutableRefObject<((next: number, at?: { x: number; y: number }) => void) | null>;
+  /** 図面の中の範囲（図面の座標）が、見えている枠の中に入るよう、画面を動かす窓口（描き直すたびに、ここに入る） */
+  revealRef?: React.MutableRefObject<((box: { x0: number; y0: number; x1: number; y1: number }) => void) | null>;
   /** 枠の端・角をつかんで、大きさを変え終わったとき（左上の位置と大きさ） */
   onResizeEnd?: (id: string, rect: { x: number; y: number; w: number; h: number }) => void;
   /** 「結線を整える」で直しきれなかったところ。赤い印で知らせる */
@@ -171,7 +173,7 @@ function scrollWithOuter(sc: HTMLElement, dx: number, dy: number) {
   if (Math.abs(restX) >= 0.5) outerScroller(sc, 'x').scrollLeft += restX;
 }
 
-export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
+export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
   const selectedId = selectedIds.length === 1 ? selectedIds[0]! : null;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -317,6 +319,36 @@ export function DrawingCanvas({ zoomRef, doc, selectedIds, onSelect, onFanPick, 
   };
 
   if (zoomRef) zoomRef.current = zoomAround;
+
+  /**
+   * 図面の座標の範囲 box を、見えている枠の中に入れる（すでに見えていれば、動かさない）。
+   * 記号を足したとき、図面のいちばん下に置くので、拡大して見ていると、画面の外に出てしまう（決14）
+   */
+  const revealBox = (box: { x0: number; y0: number; x1: number; y1: number }) => {
+    const sc = scroller();
+    const sv = svgRef.current;
+    const m = sv?.getScreenCTM();
+    if (!sc || !sv || !m) return;
+    const l = m.a * box.x0 + m.e;
+    const r = m.a * box.x1 + m.e;
+    const t = m.d * box.y0 + m.f;
+    const b = m.d * box.y1 + m.f;
+    // 見えている範囲＝図面の枠と、ブラウザの画面の、重なっているところ
+    const rs = sc.getBoundingClientRect();
+    const vl = Math.max(rs.left, 0);
+    const vr = Math.min(rs.right, window.innerWidth);
+    const vt = Math.max(rs.top, 0);
+    const vb = Math.min(rs.bottom, window.innerHeight);
+    const pad = 40;
+    const need = (lo: number, hi: number, vlo: number, vhi: number) =>
+      lo < vlo + pad ? lo - (vlo + pad) : hi > vhi - pad ? Math.min(hi - (vhi - pad), lo - (vlo + pad)) : 0;
+    const dx = need(l, r, vl, vr);
+    const dy = need(t, b, vt, vb);
+    if (dx === 0 && dy === 0) return;
+    const k = sc.offsetWidth > 0 && rs.width > 0 ? rs.width / sc.offsetWidth : 1;
+    scrollWithOuter(sc, dx / k, dy / k);
+  };
+  if (revealRef) revealRef.current = revealBox;
 
   const centerOf = () => {
     const pts = [...touches.current.values()];

@@ -1002,10 +1002,11 @@ export function App() {
             <Editor
               answers={effective}
               initialDoc={drawing}
-              onDocChange={(doc) => {
+              onDocChange={(doc, auto) => {
                 docVersion.current++;
                 setDrawing(doc);
-                setDirty(true);
+                // 開いただけで、自動で作り直したとき（アプリの更新で、作図の決まりが変わったときなど）は、未保存の印を付けない（決14）
+                if (!auto) setDirty(true);
               }}
               heavy={heavyJob.api}
             />
