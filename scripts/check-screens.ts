@@ -598,6 +598,9 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
+      // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
+      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await sleep(400);
       const second = await page.locator('select[id="trFrom__2"]').count();
       const first = await page.locator('select[id="trFrom"]').count();
       const opts = second > 0 ? await page.locator('select[id="trFrom__2"] option').allInnerTexts() : [];
@@ -649,6 +652,9 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
+      // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
+      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await sleep(400);
       const sel = page.locator('select[id$="linkDevice"]');
       const n = await sel.count();
       const opts = n > 0 ? await sel.first().locator('option').allInnerTexts() : [];
@@ -738,6 +744,9 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
+      // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
+      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await sleep(400);
       const blk = page.locator('.send-block').first();
       const stage = page.getByText('追加の開閉器・ケーブル（1つ目）');
       const more = blk.getByText('選んだ送り出しの開閉器以外に、さらに開閉器やケーブル（電線）はありますか？');
@@ -2471,6 +2480,105 @@ try {
     } catch (e) {
       failed++;
       problems.push(`「使い方」の検索の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
+    }
+    await ctx.close();
+  }
+  // 設備入力の項目の開け閉め：開いた直後は、必須が全部入った項目は閉じ（緑の✓）、未入力のある項目は開いている（橙の！）。
+  // 見出しを押すと開け閉めでき、次の項目に入力を始めると、すぐ前の入力済みの項目が閉じる。押した場所は、画面の上で動かない
+  for (const [w, h, touch] of [[1280, 800, false], [390, 844, true]] as const) {
+    freeLocks();
+    screens++;
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch });
+    try {
+      await ctx.addInitScript(() => {
+        try {
+          localStorage.setItem('zumen.helpSeen', '1');
+          localStorage.setItem('zumen.phoneBarOpen', 'off');
+          localStorage.setItem('zumen.display', JSON.stringify({ lang: 'ja', theme: 'light', textScale: 1, uiScale: 1, bold: false }));
+        } catch {}
+      });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(8000);
+      await page.goto(base);
+      await sleep(400);
+      await page.fill('#login-id', USER);
+      await page.fill('#login-pw', PASS);
+      await page.click('button[type=submit]');
+      await sleep(1200);
+      await page.locator('button', { hasText: /閉じる|Close|Fermer/ }).first().click({ timeout: 400 }).catch(() => {});
+      await page.locator('tr', { hasText: '画面検査の案件' }).first().locator('button.job-open').click({ timeout: 2000, force: true });
+      await sleep(900);
+      await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
+      await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click();
+      await sleep(1200);
+      const bad: string[] = [];
+      // 開いた直後：印と、閉じているかどうかが、合っている
+      type Head = { id: string; closed: boolean; ok: boolean; need: boolean; fields: number };
+      const heads: Head[] = await page.evaluate(() =>
+        Array.from(document.querySelectorAll('main.form section[id]')).filter((s) => s.querySelector(':scope > header .sec-toggle')).map((s) => ({
+          id: s.id,
+          closed: s.classList.contains('sec-closed'),
+          ok: !!s.querySelector(':scope > header .sec-mark.ok'),
+          need: !!s.querySelector(':scope > header .sec-mark.need'),
+          fields: s.querySelectorAll('.field').length,
+        })),
+      );
+      if (heads.length < 5) bad.push(`開け閉めできる見出しが少なすぎます（${heads.length}）`);
+      const wrong = heads.filter((x) => !(x.ok || x.need) || (x.need && x.closed) || (x.closed && x.fields > 0));
+      if (wrong.length) bad.push(`印・開け閉めが合わない見出し：${wrong.map((x) => x.id).join('、')}`);
+      if (!heads.some((x) => x.closed && x.ok)) bad.push('入力済みの項目が、閉じた状態になっていません');
+      // 見出しを押すと開く・もう一度押すと閉じる
+      const first = heads.find((x) => x.closed)!;
+      const toggle = page.locator(`#${first.id} > header .sec-toggle`);
+      await toggle.click();
+      await sleep(300);
+      const opened = await page.evaluate((id: string) => !document.getElementById(id)!.classList.contains('sec-closed') && document.getElementById(id)!.querySelectorAll('.field').length > 0, first.id);
+      await toggle.click();
+      await sleep(300);
+      const reclosed = await page.evaluate((id: string) => document.getElementById(id)!.classList.contains('sec-closed'), first.id);
+      if (!opened || !reclosed) bad.push(`見出しを押しても、開け閉めできません（開く ${opened}・閉じる ${reclosed}）`);
+      // すべて広げる → 次の項目に入力すると、すぐ前の項目が閉じる。押したボタンは動かない
+      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click();
+      await sleep(500);
+      const target = await page.evaluate(() => {
+        // すぐ前の段が入力済みで、自分の中にボタンの選択肢がある項目を探す
+        const secs = Array.from(document.querySelectorAll('main.form > section.group[id]')) as HTMLElement[];
+        // 画面のいちばん上の近くでは、閉じると押した場所がずれるので、閉じない決まり。下のほうの組で試す
+        let found: { prev: string; here: string } | null = null;
+        for (let i = 1; i < secs.length; i++) {
+          const prev = secs[i - 1]!;
+          if (!prev.querySelector(':scope > header .sec-mark.ok') || prev.querySelector('.group-warn')) continue;
+          const b = secs[i]!.querySelector('.field .radio-row button:not([aria-pressed="true"])') as HTMLElement | null;
+          if (b) found = { prev: prev.id, here: secs[i]!.id };
+        }
+        return found;
+      });
+      if (!target) bad.push('自動で閉じる動きを試せる項目が見つかりません');
+      else {
+        const btn = page.locator(`#${target.here} .field .radio-row button:not([aria-pressed="true"])`).first();
+        await btn.evaluate((e: HTMLElement) => e.scrollIntoView({ block: 'center' }));
+        await sleep(400);
+        const before = await btn.evaluate((e: HTMLElement) => e.getBoundingClientRect().top);
+        const label = (await btn.textContent())?.trim() ?? '';
+        await btn.click();
+        await sleep(600);
+        const after = await page.locator(`#${target.here} .field .radio-row button`, { hasText: label }).first().evaluate((e: HTMLElement) => e.getBoundingClientRect().top);
+        const prevClosed = await page.evaluate((id: string) => document.getElementById(id)!.classList.contains('sec-closed'), target.prev);
+        if (!prevClosed) bad.push(`次の項目（${target.here}）に入力しても、すぐ前の項目（${target.prev}）が閉じません`);
+        if (Math.abs(after - before) > 2) bad.push(`前の項目が閉じたとき、押したボタンが ${Math.round(after - before)}px 動きました`);
+      }
+      // すべてたたむ → 見出しだけになる
+      await page.locator('button', { hasText: /^\s*すべてたたむ\s*$/ }).filter({ visible: true }).first().click();
+      await sleep(400);
+      const leftFields = await page.locator('main.form .field').count();
+      if (leftFields > 0) bad.push(`「すべてたたむ」のあとも、入力欄が ${leftFields}個 出ています`);
+      if (bad.length > 0) {
+        failed++;
+        problems.push(`設備入力の項目の開け閉めの検査（幅 ${w}px）：${bad.join('／')}`);
+      }
+    } catch (e) {
+      failed++;
+      problems.push(`設備入力の項目の開け閉めの検査（幅 ${w}px）：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
     }
     await ctx.close();
   }

@@ -131,6 +131,38 @@ section.group > header h3 { margin: 0; font-size: calc(14.5px * var(--text-scale
 section.group > header .desc { font-size: max(calc(11.5px * var(--text-scale)), var(--min-font)); color: var(--muted); }
 section.group > header .badge { margin-left: auto; font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); font-variant-numeric: tabular-nums; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px 18px; padding: 16px; }
+/* ---- 項目の見出し：押すと、中身が開く・閉じる。頭に、必須の入力の状態の印（緑の✓＝入力済み／橙の！＝未入力あり） ---- */
+section.group > header:has(.sec-toggle), .area-block > header.area-head:has(.sec-toggle) { padding: 0; display: block; }
+.sec-title { margin: 0; flex: 1 1 auto; min-width: 0; }
+.sec-toggle { all: unset; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--text-scale)) calc(10px * var(--text-scale)); width: 100%; min-height: 44px;
+  padding: calc(10px * var(--text-scale)) calc(16px * var(--text-scale)); cursor: pointer; font: inherit; color: inherit; text-align: left; }
+.area-block > header.area-head .sec-toggle { padding: calc(8px * var(--text-scale)) calc(14px * var(--text-scale)); }
+.sec-toggle:hover { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.sec-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sec-chev { flex: 0 0 auto; width: 1em; font-size: 0.8em; color: var(--muted); }
+.sec-mark { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; width: calc(20px * var(--text-scale)); height: calc(20px * var(--text-scale)); border-radius: 50%;
+  font-size: max(calc(12px * var(--text-scale)), var(--min-font)); font-weight: 700; line-height: 1; color: #fff; }
+.sec-mark.ok { background: #1a7f37; }
+.sec-mark.need { background: #b35c00; }
+.sec-name { font-weight: var(--weight-strong, 700); }
+.sec-toggle .desc { font-weight: normal; }
+.sec-state { margin-left: auto; display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0 calc(8px * var(--text-scale)); font-size: max(calc(12px * var(--text-scale)), var(--min-font)); font-weight: 600; }
+.sec-state.ok { color: var(--ok); }
+.sec-state.need { color: var(--need); }
+.sec-open-hint { font-weight: normal; color: var(--muted); }
+.sec-notice { color: var(--need); font-weight: 600; }
+.sec-notice::before { content: "\26A0\FE0E"; content: "\26A0\FE0E" / ""; margin-right: 3px; }
+.sec-toggle .badge { margin-left: 0; font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--muted); font-variant-numeric: tabular-nums; font-weight: normal; }
+/* 閉じているときは、見出しの下の線を消して、1行の帯にする */
+section.group.sec-closed > header { border-bottom: 0; }
+.area-block.sec-closed { padding-bottom: 0; }
+.area-block.sec-closed > header.area-head { margin-bottom: 0; border-bottom: 0; }
+/* 閉じたとき、ブラウザの自動のスクロール合わせを止める（画面のほうで、いま触っている欄の位置を合わせる） */
+main.form { overflow-anchor: none; }
+/* 閉じた項目どうしは、間を詰めて、見出しの一覧として見渡せるようにする */
+section.group.sec-closed { margin-bottom: calc(8px * var(--text-scale)); }
+/* 狭い画面（スマホ）では、入力済みの数（1/3 など）を出さない（印で分かる。見出しが2行に折れないように） */
+:where(html[data-uw~="700"]) .sec-toggle .badge { display: none; }
 .repeat-head:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
 
 .field { display: flex; flex-direction: column; gap: 5px; }

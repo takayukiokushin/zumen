@@ -36,7 +36,7 @@ interface Props {
   stepwise?: boolean;
   /** 見出しの行に添えるもの（使える高さが小さい画面で、目次・いまの構成の切り替えを置く） */
   headExtra?: React.ReactNode;
-  /** 「全部の項目を開く」を押したとき */
+  /** 「この先の項目もまとめて出す」を押したとき */
   onOpenAll?: () => void;
   /** 「図面を開く」を押したとき（すべての必須項目が終わったときの案内から） */
   onOpenDrawing?: () => void;
@@ -125,7 +125,10 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       return;
     }
     apply(key, value);
+    // 次の項目に入力を始めたら、すぐ前の（入力済みの）項目を閉じる（下の closePrevious）
+    inputHook.current?.(key);
   };
+  const inputHook = useRef<((key: string) => void) | null>(null);
 
   /**
    * グループ1つぶんの入力欄を組み立てる。
@@ -157,6 +160,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       answered: all.filter((r) => effective[r.key] !== undefined).length,
       total: all.length,
       need: all.some(miss),
+      /** 必須で、まだ入っていない数（見出しの「未入力 n」） */
+      missing: all.filter(miss).length,
     };
   };
   type Section = NonNullable<ReturnType<typeof buildSection>>;
@@ -211,9 +216,11 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           // 1つずつ開くときの、小さな段ごとの「入力が残っているか」
           areaNeed: areaRowList.some(miss),
           sendNeed: dests.filter((d) => d.owned).some((d) => d.rows.some(miss)),
+          sendMissing: dests.filter((d) => d.owned).reduce((a, d) => a + d.rows.filter(miss).length, 0),
           answered: all.filter((r) => effective[r.key] !== undefined).length,
           total: all.length,
           need: all.some(miss),
+          missing: all.filter(miss).length,
         };
       })
     : [];
@@ -274,8 +281,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       setPadH(0);
       return;
     }
-    // スクロールするのは、ふつうは入力欄の枠。幅の狭い画面では、その外側（全体）
-    const scroller = (): HTMLElement => (/(auto|scroll)/.test(getComputedStyle(form).overflowY) ? form : (form.closest<HTMLElement>('.app') ?? form));
+    const scroller = (): HTMLElement => scrollerOf(form);
     // 枠の高さの半分から、入力欄の枠の、もとからある下の余白を引く（内容のいちばん下が、ちょうど真ん中に来る）
     const measure = () => setPadH(Math.max(0, Math.round(scroller().clientHeight / 2 - (parseFloat(getComputedStyle(form).paddingBottom) || 0))));
     measure();
@@ -289,7 +295,139 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   }, [wantPad]);
   const pressLocked = (label: string) => {
     setLockedHint(label);
-    if (currentId) document.getElementById(currentId)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (currentId) {
+      openSec(currentId);
+      document.getElementById(currentId)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  };
+
+  /* ------------------------------------------------------------------ */
+  /* 項目（見出しの下の入力欄）の開け閉め                                    */
+  /*   見出しを押すと、中身が閉じる・開く（項目は消えない。見出しは残る）。       */
+  /*   見出しの頭の印：必須がすべて入っている＝緑の✓、未入力がある＝橙の「!」と数  */
+  /* ------------------------------------------------------------------ */
+  /** 項目ごとの、必須の未入力の数（id：g-〜・area-〜・send-〜） */
+  const missingOf = new Map<string, number>();
+  /** 入力欄（答えのキー）が、どの項目にあるか */
+  const keyStep = new Map<string, string>();
+  /** 項目ごとの、注意書き（直したほうがよいところの知らせ）の数。注意書きのある項目は、自動では閉じない（閉じると、知らせが見えなくなるため） */
+  const noticesOf = new Map<string, number>();
+  const rowsOfSec = (sec: Section) => [...sec.lead, ...sec.blocks.flatMap((b) => b.rows)];
+  /** 画面に並ぶ順の、項目の id（「すぐ前の項目」を決めるため。エリアのブロックは、受電設備エリアのすぐあと） */
+  const secOrder: string[] = [];
+  for (const sec of sections) {
+    missingOf.set(`g-${sec.group.id}`, sec.missing);
+    noticesOf.set(`g-${sec.group.id}`, sec.notices.length);
+    for (const r of rowsOfSec(sec)) keyStep.set(r.key, `g-${sec.group.id}`);
+    secOrder.push(`g-${sec.group.id}`);
+    if (sec.group.id === 'area') {
+      for (const ab of areaBlocks) {
+        const n = ab.index + 1;
+        secOrder.push(`area-${n}`, ...[...ab.inlet, ...ab.groups].map((g) => `g-${g.group.id}-a${n}`));
+        if (ab.dests.length > 0) secOrder.push(`send-${n}`);
+      }
+    }
+  }
+  for (const ab of areaBlocks) {
+    const n = ab.index + 1;
+    missingOf.set(`area-${n}`, ab.missing);
+    // エリアの枠を閉じると、中の知らせも見えなくなるので、中の注意書きを合わせて数える
+    const sendNotices = ab.dests.filter((d) => d.owned).reduce((a, d) => a + d.notices.length, 0);
+    noticesOf.set(`area-${n}`, [...ab.inlet, ...ab.groups].reduce((a, g) => a + g.notices.length, 0) + sendNotices);
+    if (ab.dests.length > 0) noticesOf.set(`send-${n}`, sendNotices);
+    for (const r of ab.areaRows) keyStep.set(r.key, `area-${n}`);
+    for (const g of [...ab.inlet, ...ab.groups]) {
+      missingOf.set(`g-${g.group.id}-a${n}`, g.missing);
+      noticesOf.set(`g-${g.group.id}-a${n}`, g.notices.length);
+      for (const r of rowsOfSec(g)) keyStep.set(r.key, `g-${g.group.id}-a${n}`);
+    }
+    if (ab.dests.length > 0) {
+      missingOf.set(`send-${n}`, ab.sendMissing);
+      for (const d of ab.dests) if (d.owned) for (const r of d.rows) keyStep.set(r.key, `send-${n}`);
+    }
+  }
+  /** 閉じている項目。画面を開いたときは、必須がすべて入っている項目（いま出ている段のうち）を、閉じた状態にする */
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set([...missingOf].filter(([id, m]) => m === 0 && !noticesOf.get(id) && isOpen(id)).map(([id]) => id)));
+  const isClosed = (id: string) => closed.has(id);
+  function openSec(id: string) {
+    setClosed((prev) => {
+      if (!prev.has(id)) return prev;
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+  }
+  const toggleSec = (id: string) =>
+    setClosed((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  /** 自動で閉じたことのある項目（一度だけ。そのあと、利用者が開いた項目は、自動では閉じない） */
+  const autoClosed = useRef(new Set<string>());
+  /** 閉じたあと、いま触っている入力欄を、画面の同じ位置に保つための目印 */
+  const anchor = useRef<{ key: string; top: number } | null>(null);
+  /**
+   * 次の項目に入力を始めたら、すぐ前の項目を、自動で閉じる（必須がすべて入っているときだけ）。
+   * 「すぐ前」は、画面で、すぐ上に見えている項目（いま出ていない段は飛ばす）。
+   * いま触っている入力欄は、画面の上で動かさない（閉じて縮んだぶん、スクロールを合わせる。合わせられないときは、閉じない）。
+   * エリアそのものの枠（area-〜）は、中の項目ごと閉じてしまうので、対象にしない
+   */
+  inputHook.current = (key: string) => {
+    const here = keyStep.get(key);
+    if (!here) return;
+    const shown = secOrder.filter((id) => isOpen(id));
+    const i = shown.indexOf(here);
+    if (i <= 0) return;
+    const prev = { id: shown[i - 1]!, need: (missingOf.get(shown[i - 1]!) ?? 0) > 0 };
+    if (prev.need || noticesOf.get(prev.id) || prev.id.startsWith('area-') || closed.has(prev.id) || autoClosed.current.has(prev.id)) return;
+    const form = formRef.current;
+    const field = form?.querySelector(`[data-key="${CSS.escape(key)}"]`);
+    const box = document.getElementById(prev.id);
+    if (!form || !field || !box) return;
+    // 閉じると、見出しの下の中身の高さぶん、上の内容が縮む。そのぶん上へスクロールできないとき（画面のいちばん上の近く）は、閉じない
+    const head = box.querySelector(':scope > header') as HTMLElement | null;
+    const shrink = box.getBoundingClientRect().height - (head?.getBoundingClientRect().height ?? 0);
+    if (box.getBoundingClientRect().top > field.getBoundingClientRect().top || scrollerOf(form).scrollTop < shrink) return;
+    anchor.current = { key, top: field.getBoundingClientRect().top };
+    autoClosed.current.add(prev.id);
+    setClosed((p) => new Set([...p, prev.id]));
+  };
+  useLayoutEffect(() => {
+    const a = anchor.current;
+    anchor.current = null;
+    const form = formRef.current;
+    if (!a || !form) return;
+    const field = form.querySelector(`[data-key="${CSS.escape(a.key)}"]`);
+    if (!field) return;
+    const delta = field.getBoundingClientRect().top - a.top;
+    if (Math.abs(delta) >= 1) scrollerOf(form).scrollTop += delta;
+  }, [closed]);
+
+  /** 項目の見出し（押すと、開く・閉じる）。印・名前・説明・未入力の数・入力済みの数を、1つのボタンにまとめる（どこを押しても開け閉めできる） */
+  const secHead = (id: string, title: ReactNode, level: 'h3' | 'h4', opts: { desc?: ReactNode; count?: string; className?: string } = {}) => {
+    const c = isClosed(id);
+    const m = missingOf.get(id) ?? 0;
+    const H = level;
+    return (
+      <header className={opts.className}>
+        <H className={level === 'h4' ? 'grouphead sec-title' : 'sec-title'}>
+          <button type="button" className="sec-toggle" aria-expanded={!c} onClick={() => toggleSec(id)}>
+            <span className="sec-chev" aria-hidden="true">{c ? '▶' : '▼'}</span>
+            <span className={`sec-mark ${m > 0 ? 'need' : 'ok'}`} aria-hidden="true">{m > 0 ? '!' : '✓'}</span>
+            <span className="sec-name">{title}</span>
+            {opts.desc && !c && <span className="desc">{opts.desc}</span>}
+            <span className={`sec-state ${m > 0 ? 'need' : 'ok'}`}>
+              {m > 0 ? t('hearing.sec.missing', { n: m }) : t('hearing.sec.done')}
+              {(noticesOf.get(id) ?? 0) > 0 && <span className="sec-notice">{t('hearing.sec.notice')}</span>}
+              {c && <span className="sec-open-hint">{t('hearing.sec.openHint')}</span>}
+            </span>
+            {opts.count && <span className="badge">{opts.count}</span>}
+          </button>
+        </H>
+      </header>
+    );
   };
 
   /**
@@ -389,14 +527,9 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
 
   /** グループ1つぶん（見出し・件数の質問・件ごとのまとまり）を描く。inner：エリアのブロックの中か */
   const renderSection = (sec: Section, id: string, inner = false) => !isOpen(id) ? null : (
-    <section className={`group${inner ? ' inner' : ''}`} id={id} key={id}>
-      <header>
-        {inner ? <h4 className="grouphead">{tx(sec.group.label)}</h4> : <h3>{tx(sec.group.label)}</h3>}
-        {sec.group.description && <span className="desc">{tx(sec.group.description)}</span>}
-        <span className="badge">
-          {sec.answered}/{sec.total}
-        </span>
-      </header>
+    <section className={`group${inner ? ' inner' : ''}${isClosed(id) ? ' sec-closed' : ''}`} id={id} key={id}>
+      {secHead(id, tx(sec.group.label), inner ? 'h4' : 'h3', { desc: sec.group.description ? tx(sec.group.description) : undefined, count: `${sec.answered}/${sec.total}` })}
+      {!isClosed(id) && <>
       {sec.lead.length > 0 && <div className="fields">{sec.lead.map(field)}</div>}
       {sec.notices.map((text) => (
         <p className="group-warn" role="status" key={text}>
@@ -420,19 +553,16 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           </div>
         ),
       )}
+      </>}
     </section>
   );
 
   /** エリアのブロック（2か所以上のとき）を、受電設備エリアのグループの直後に出す */
   const renderAreaBlocks = () =>
     areaBlocks.filter((ab) => isOpen(`area-${ab.index + 1}`)).map((ab) => (
-      <section className={`area-block ${areaColorClass(ab.index)}`} id={`area-${ab.index + 1}`} key={`area-${ab.index}`}>
-        <header className="area-head">
-          <h3>{t('hearing.areaNth', { n: ab.index + 1 })}</h3>
-          <span className={ab.need ? 'need' : ab.answered === ab.total ? 'done' : ''}>
-            {ab.need ? t('hearing.needInput') : `${ab.answered}/${ab.total}`}
-          </span>
-        </header>
+      <section className={`area-block ${areaColorClass(ab.index)}${isClosed(`area-${ab.index + 1}`) ? ' sec-closed' : ''}`} id={`area-${ab.index + 1}`} key={`area-${ab.index}`}>
+        {secHead(`area-${ab.index + 1}`, `${t('hearing.areaNth', { n: ab.index + 1 })}${nameTag(ab.index)}`, 'h3', { className: 'area-head', count: `${ab.answered}/${ab.total}` })}
+        {!isClosed(`area-${ab.index + 1}`) && <>
         {ab.areaRows.length > 0 && <div className="fields">{ab.areaRows.map(field)}</div>}
         {ab.from >= 0 && (
           <p className="link-from">
@@ -454,12 +584,9 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
         )}
         {ab.groups.map((g) => renderSection(g, `g-${g.group.id}-a${ab.index + 1}`, true))}
         {ab.dests.length > 0 && isOpen(`send-${ab.index + 1}`) && (
-          <section className="group inner send-group" id={`send-${ab.index + 1}`}>
-            <header>
-              <h4 className="grouphead">{t('hearing.sendTitle')}</h4>
-              <span className="desc">{t('hearing.sendDesc')}</span>
-            </header>
-            {ab.dests.map((d) => (
+          <section className={`group inner send-group${isClosed(`send-${ab.index + 1}`) ? ' sec-closed' : ''}`} id={`send-${ab.index + 1}`}>
+            {secHead(`send-${ab.index + 1}`, t('hearing.sendTitle'), 'h4', { desc: t('hearing.sendDesc') })}
+            {!isClosed(`send-${ab.index + 1}`) && ab.dests.map((d) => (
               <div className={`repeat-block send-block${d.owned ? '' : ' off'}`} id={`send-${ab.index + 1}-${d.to + 1}`} key={d.to}>
                 <div className="repeat-head">
                   <b>{t('hearing.sendNth', { n: d.to + 1, name: nameTag(d.to) })}</b>
@@ -488,6 +615,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
             ))}
           </section>
         )}
+        </>}
       </section>
     ));
 
@@ -504,6 +632,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
             <a
               key={s.group.id}
               href={`#g-${s.group.id}`}
+              onClick={() => openSec(`g-${s.group.id}`)}
               className={s.need ? 'need' : s.answered === s.total ? 'done' : ''}
             >
               <span>{tx(s.group.label)}</span>
@@ -533,6 +662,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
                   <a
                     key={`area-${ab.index}`}
                     href={`#area-${ab.index + 1}`}
+                    onClick={() => openSec(`area-${ab.index + 1}`)}
                     className={`sub-link ${areaColorClass(ab.index)} ${ab.need ? 'need' : ab.answered === ab.total ? 'done' : ''}`}
                   >
                     <span>{t('hearing.areaNth', { n: ab.index + 1 })}</span>
@@ -567,6 +697,15 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           {headExtra && <div className="panel-toggles">{headExtra}</div>}
           {/* 狭い画面（スマホ）では、上の帯（目次・いまの構成）が出ないので、見出しの行に置く。広い画面では、上の帯にある */}
           {!headExtra && <HelpToggle className="panel-toggle help-toggle-narrow" />}
+          {/* 項目の中身を、まとめて閉じる・開く（見出しだけの一覧にして、全体を見渡せる） */}
+          <div className="sec-all">
+            <button type="button" className="btn" onClick={() => setClosed(new Set([...missingOf.keys()].filter(isOpen)))}>
+              {t('hearing.closeAll')}
+            </button>
+            <button type="button" className="btn" onClick={() => setClosed(new Set())}>
+              {t('hearing.openAll')}
+            </button>
+          </div>
           {stepwise && onOpenAll && (
             <button type="button" className="btn" title={t('hearing.stepOpenAllNote')} onClick={onOpenAll}>
               {t('hearing.stepOpenAll')}
@@ -614,4 +753,9 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       </main>
     </>
   );
+}
+
+/** 入力欄をスクロールする枠。ふつうは入力欄の枠。幅の狭い画面では、その外側（全体） */
+function scrollerOf(form: HTMLElement): HTMLElement {
+  return /(auto|scroll)/.test(getComputedStyle(form).overflowY) ? form : (form.closest<HTMLElement>('.app') ?? form);
 }

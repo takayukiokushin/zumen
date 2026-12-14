@@ -122,7 +122,7 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
     (pickedOther || (current !== '' && !q.options?.some((o) => o.value === String(current))));
 
   return (
-    <div className="field" data-size={fieldSize(q, tx)} data-kind={q.type === 'select' && asButtons(q, tx) ? 'buttons' : undefined} data-helpw={hideHelp ? undefined : helpWidth(q.help, tx)}>
+    <div className="field" data-key={fieldKey} data-size={fieldSize(q, tx)} data-kind={q.type === 'select' && asButtons(q, tx) ? 'buttons' : undefined} data-helpw={hideHelp ? undefined : helpWidth(q.help, tx)}>
       <label htmlFor={fieldKey} title={hideHelp && q.help ? tx(q.help) : undefined}>
         {q.type === 'boolean' ? '' : tx(q.label)}
         {q.required && <span className="req">{t('field.required')}</span>}
