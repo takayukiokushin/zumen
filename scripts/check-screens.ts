@@ -2452,6 +2452,18 @@ try {
       if (hit.items < 1 || hit.items >= all.items || hit.toc !== hit.items) bad.push(`「印刷」で探しても、絞り込まれません（${hit.items}件）`);
       if (!none.none || none.items !== 0) bad.push('見つからないときの知らせが出ません');
       if (back.items !== all.items) bad.push('探す言葉を消しても、全部に戻りません');
+      // 目次から飛んだ先の項目の見出しが、窓の上に残る見出し（「使い方」「閉じる」）の下に隠れない。続けて2回飛んでも同じ
+      for (const n of [5, 9]) {
+        await page.locator('.help-toc button').nth(n - 1).click();
+        await sleep(1200);
+        const pos = await page.evaluate((k: number) => {
+          const head = document.querySelector('.modal > header')!.getBoundingClientRect();
+          const h3 = document.querySelectorAll('.help-item h3')[k - 1]!.getBoundingClientRect();
+          return { head: Math.round(head.bottom), title: Math.round(h3.top), headTop: Math.round(head.top) };
+        }, n);
+        if (pos.title < pos.head) bad.push(`目次で ${n} を押すと、見出しが上の部分の下に隠れます（見出しの上端 ${pos.title}px・上の部分の下端 ${pos.head}px）`);
+        if (pos.headTop > 1) bad.push(`スクロールしたとき、上の部分が画面のいちばん上に付いていません（${pos.headTop}px 下。上のすき間に本文が透けて見えます）`);
+      }
       if (bad.length > 0) {
         failed++;
         problems.push(`「使い方」の検索の検査：${bad.join('／')}`);

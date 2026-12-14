@@ -39,7 +39,12 @@ export function HelpPanel({ onClose }: { onClose: () => void }) {
 
   const jump = (n: number) => {
     const el = refs.current.get(n);
-    if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    if (!el) return;
+    // 窓の上の見出し（「使い方」と「閉じる」）は、スクロールしても上に残る。その高さぶん、少し手前で止める
+    // （止めないと、飛んだ先の項目の見出しが、上の見出しの下に隠れる。高さは、文字の大きさ・画面の幅で変わるので、その場で測る）
+    const head = el.closest('.modal')?.querySelector(':scope > header') as HTMLElement | null;
+    el.style.scrollMarginTop = `${(head?.offsetHeight ?? 0) + 8}px`;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
   };
 
   return (

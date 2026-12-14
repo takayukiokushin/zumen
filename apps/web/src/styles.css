@@ -521,8 +521,10 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 
 /* ---- 重ねて出す窓 ---- */
 .modal-back { position: fixed; inset: 0; background: var(--shade); z-index: 100;
-  display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; }
-.modal { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px;
+  display: flex; align-items: flex-start; justify-content: center; padding: 0 16px 40px; overflow-y: auto; }
+/* 窓の上の余白は、外側の余白（padding）ではなく、窓の margin で取る。外側の余白にすると、スクロールしたとき、
+   上に残る見出しが余白の下で止まり、その余白の中に、本文が透けて見えていた */
+.modal { background: var(--panel); border: 1px solid var(--rule); border-radius: 4px; margin-top: 40px;
   width: 100%; max-width: 820px; padding: 0 0 20px; box-shadow: 0 8px 32px rgba(0,0,0,.18); }
 .modal > header { display: flex; align-items: center; justify-content: space-between;
   padding: 14px 20px; border-bottom: 1px solid var(--rule); position: sticky; top: 0; background: var(--panel); }
@@ -1147,7 +1149,8 @@ html:not([data-uw~="700"]) .editor-bar .tools:not(#_) { column-gap: calc(14px * 
 
 /* ---- 窓（設定・使い方・利用者の管理など）：スマートフォン（幅の狭い画面）では、画面いっぱいに近く広げて、はみ出しをなくす ---- */
 /* 画面の実効幅（画面の幅 ÷ 画面全体の倍率）が 700px 以下のとき（html の data-uw に 700 が入る） */
-  :where(html[data-uw~="700"]) .modal-back { padding: calc(10px * var(--text-scale)) calc(8px * var(--text-scale)); }
+  :where(html[data-uw~="700"]) .modal-back { padding: 0 calc(8px * var(--text-scale)) calc(10px * var(--text-scale)); }
+  :where(html[data-uw~="700"]) .modal { margin-top: calc(10px * var(--text-scale)); }
   :where(html[data-uw~="700"]) .modal > header { padding: calc(10px * var(--text-scale)) calc(14px * var(--text-scale)); }
   :where(html[data-uw~="700"]) .modal section { padding: calc(14px * var(--text-scale)) calc(14px * var(--text-scale)) 0; }
   :where(html[data-uw~="700"]) .modal .err, :where(html[data-uw~="700"]) .modal .ok-note { margin: 12px calc(14px * var(--text-scale)) 0; }
