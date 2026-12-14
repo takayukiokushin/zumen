@@ -59,6 +59,9 @@ const TEXT: [string, string[]][] = [
   ['need', ['paper', 'panel', 'need-soft']],
   ['danger', ['paper', 'panel', 'field', 'alt', 'danger-soft']],
   ['ok', ['paper', 'panel', 'ok-soft', 'accent-soft']],
+  // お知らせの帯（ⓘ・青）：印の色（info）と、本文（ink）を、青い背景（info-soft）に重ねる（6-13）
+  ['info', ['info-soft']],
+  ['ink', ['info-soft', 'accent-soft', 'need-soft', 'danger-soft']],
 ];
 /** 枠線の色と、その両側にある背景 */
 const BORDER: [string, string[]][] = [['control-border', ['paper', 'panel', 'field']], ['danger', ['paper', 'panel', 'field']]];

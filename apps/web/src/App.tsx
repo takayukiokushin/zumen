@@ -796,8 +796,8 @@ export function App() {
       />
 
       {firstHint && !statusBannerShown && (
-        <p className="bar-lock">
-          {t('help.firstTime')}
+        <p className="bar-lock bar-info">
+          <span className="bar-msg">{t('help.firstTime')}</span>
           <button
             type="button"
             onClick={() => {
@@ -822,7 +822,7 @@ export function App() {
       )}
 
       {newVersion && (
-        <p className="bar-update" role="status">
+        <p className="bar-update bar-info" role="status">
           <b>{t('update.title')}</b>
           {t('update.msg')}
           <button
@@ -865,7 +865,11 @@ export function App() {
         </p>
       )}
 
-      {error && <p className="bar-error">{error}</p>}
+      {error && (
+        <p className="bar-error" role="alert">
+          {error}
+        </p>
+      )}
       {warning && !error && !listing && (
         <p className="bar-warn" role="status">
           {warning}

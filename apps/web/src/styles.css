@@ -27,6 +27,8 @@
   --danger: #b3261e;
   --danger-soft: #fbe9e7;
   --need-soft: #f7e6de;
+  /* お知らせの帯（使い方の案内・新しい版）。注意（金色・赤茶）とエラー（赤）と見分けるための青。文字との差は 7倍以上 */
+  --info: #1f5a8a; --info-soft: #e3eef7;
   /* エリアの枠の色（第14弾 項目5）。1か所目から順に、オレンジ・水色・ピンク・黄緑・薄い紫（青紫寄り）。6か所目以降は、1か所目に戻って繰り返す。
      色を変えるときは、ここ（ライト）と、下のダーク2か所だけを直す。-line＝枠・選んだボタンの枠、-fill＝見出し・選んだボタンの塗り */
   --area1-line: #E8890C; --area1-fill: #FCE3C2;
@@ -62,13 +64,13 @@
 :root[data-theme="dark"] { --tip-bg: #ffffff; --tip-fg: #111111; --paper: #151817; --panel: #1f2423; --field: #171b1a; --alt: #232827;
   --placeholder: #8a9490; --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
   --rule-soft: #2b3130; --accent: #d9b96c; --accent-soft: #3b331d; --accent-text: #d9b96c; --pri-bg: #d9b96c; --pri-fg: #161a18; --control-border: #8a9692; --ok: #85c7a0; --ok-soft: #1f3228;
-  --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
+  --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --info: #9cc8ec; --info-soft: #1c2b38; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
   --area1-line: #F5A030; --area1-fill: #5A3A10; --area2-line: #4DBCF0; --area2-fill: #12445F; --area3-line: #F58AB8; --area3-fill: #5E2540; --area4-line: #9BD23A; --area4-fill: #3A4F12; --area5-line: #9A8CF5; --area5-fill: #2E2A66; }
 @media (prefers-color-scheme: dark) {
   :root[data-theme="auto"] { --tip-bg: #ffffff; --tip-fg: #111111; --paper: #151817; --panel: #1f2423; --field: #171b1a; --alt: #232827;
     --placeholder: #8a9490; --alt-head: #2b3130; --ink: #e8ecea; --ink-2: #c3ccc8; --muted: #a8b2ae; --rule: #48524f;
     --rule-soft: #2b3130; --accent: #d9b96c; --accent-soft: #3b331d; --accent-text: #d9b96c; --pri-bg: #d9b96c; --pri-fg: #161a18; --control-border: #8a9692; --ok: #85c7a0; --ok-soft: #1f3228;
-    --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
+    --need: #e9a384; --need-soft: #3b2a21; --danger: #ff9a90; --danger-soft: #3d2220; --info: #9cc8ec; --info-soft: #1c2b38; --shade: rgba(0, 0, 0, .55); color-scheme: dark;
   --area1-line: #F5A030; --area1-fill: #5A3A10; --area2-line: #4DBCF0; --area2-fill: #12445F; --area3-line: #F58AB8; --area3-fill: #5E2540; --area4-line: #9BD23A; --area4-fill: #3A4F12; --area5-line: #9A8CF5; --area5-fill: #2E2A66; }
 }
 
@@ -445,6 +447,20 @@ table.picked tr.uncertain { background: var(--accent-soft); }
 .bar-lock .warn { color: var(--need); }
 .bar-lock button { padding: 4px 11px; background: var(--field); border: 1px solid var(--accent); border-radius: 2px;
   cursor: pointer; font-size: max(calc(12.5px * var(--ctl-scale)), var(--min-font)); }
+/* 帯の種類を、色だけでなく、先頭の印でも分ける（ⓘ お知らせ・⚠ 注意・✕ エラー）。印は飾りなので、読み上げない */
+.bar-info, .bar-lock, .bar-warn, .bar-error { --bar-mark: ""; }
+.bar-info::before, .bar-lock::before, .bar-warn::before, .bar-error::before { content: var(--bar-mark); content: var(--bar-mark) / ""; font-weight: 700; margin-right: 6px; }
+.bar-lock, .bar-warn { --bar-mark: "\26A0\FE0E"; }
+.bar-error { --bar-mark: "\2715"; }
+.bar-info { --bar-mark: "\24D8"; }
+.bar-lock.bar-info, .bar-update.bar-info { background: var(--info-soft); border-bottom-color: var(--info); }
+.bar-info::before { color: var(--info); }
+.bar-lock.bar-info button { border-color: var(--info); }
+/* 狭い画面でも、印と文章を同じ行に置く（文章が長いと、印だけが1行目に残るのを防ぐ） */
+.bar-msg, .bar-lock > b { max-width: calc(100% - 2em - 20px); }
+.bar-lock:not(.bar-info)::before { color: var(--accent-text); }
+/* エラーは、注意（赤茶）より強い赤にして、左に太い線を付ける */
+.bar-error { background: var(--danger-soft); color: var(--danger); border-left: 4px solid var(--danger); border-bottom: 1px solid var(--danger); }
 /* 中身の並びを変えずに、入力欄とボタンだけまとめて止める */
 .shield { display: contents; }
 .shield .canvas, .shield .canvas-wrap { pointer-events: none; }
