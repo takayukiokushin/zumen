@@ -104,6 +104,11 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
             onClick={() => setShowPassword((v) => !v)}
           >
             {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+            {/* 「表示」「隠す」の両方を重ねて置き、いまの方だけ見せる（押しても、ボタンの幅が変わらない） */}
+            <span className="pw-eye-text">
+              <span className={showPassword ? 'off' : undefined}>{t('login.showShort')}</span>
+              <span className={showPassword ? undefined : 'off'}>{t('login.hideShort')}</span>
+            </span>
           </button>
         </div>
 

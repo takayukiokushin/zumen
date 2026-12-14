@@ -136,6 +136,8 @@ export const zh: Dict = {
   'field.range.integer': '请输入整数（1、2、3…），不要输入小数。',
   'field.range.min': '小于{n}{unit}。是否正确？',
   'field.range.max': '超过了{n}{unit}。是否正确？',
+  'login.showShort': '显示',
+  'login.hideShort': '隐藏',
   'login.submit': '登录',
   'login.busy': '登录中…',
 

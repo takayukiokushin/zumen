@@ -1179,6 +1179,8 @@ html:not([data-uw~="700"]) .editor-bar .tools:not(#_) { column-gap: calc(14px * 
 .wire-kinds { display: flex; gap: calc(4px * var(--text-scale)); }
 .wire-kinds .line-kind { flex: 1 1 0; min-width: 0; padding: calc(5px * var(--text-scale)) calc(6px * var(--text-scale)); display: inline-flex; align-items: center; justify-content: center; }
 .wire-kinds .line-kind svg { display: block; width: calc(44px * var(--text-scale)); height: calc(10px * var(--text-scale)); }
+/* 絵だけでなく、「実線」「点線」の文字も添える（指で触る端末では、説明の吹き出しが見えないため） */
+.wire-kinds .line-kind { flex-direction: column; gap: calc(3px * var(--text-scale)); }
 .tool-select { display: inline-flex; align-items: center; gap: calc(6px * var(--ctl-scale)); font-size: max(calc(12.5px * var(--ctl-scale)), var(--min-font)); color: var(--ink-2); }
 .tool-select select { min-width: 0; width: auto; padding-right: calc(24px * var(--ctl-scale)); }
 
@@ -1416,7 +1418,11 @@ main.form .fields:has(> .field .trend) > .field:not(:has(.trend)) { padding-bott
 .login { --login-h: calc(40px * var(--ctl-scale)); }
 @media (pointer: coarse) { .login { --login-h: max(44px, calc(40px * var(--ctl-scale))); } }
 .login input, .login .pw-eye, .login button[type="submit"] { box-sizing: border-box; height: var(--login-h); }
-.login .pw-eye { margin-top: 0; padding: 0; width: var(--login-h); display: inline-flex; align-items: center; justify-content: center; }
+.login .pw-eye { margin-top: 0; padding: 0 calc(10px * var(--ctl-scale)); width: auto; min-width: var(--login-h); display: inline-flex; align-items: center; justify-content: center; gap: calc(5px * var(--ctl-scale)); }
+/* 目の絵に「表示」「隠す」の文字を添える（押すと、どうなるかを文字で示す） */
+.pw-eye-text { display: inline-grid; font-size: max(calc(13px * var(--ctl-scale)), var(--min-font)); white-space: nowrap; }
+.pw-eye-text > span { grid-area: 1 / 1; }
+.pw-eye-text > .off { visibility: hidden; }
 /* 言葉・文字の大きさのボタンにも、「ログイン」ボタン用の上の余白（16px）が付いていたので、外す（名前と同じ高さに並ぶ） */
 .login .seg button { margin-top: 0; }
 

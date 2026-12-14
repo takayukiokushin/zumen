@@ -138,6 +138,8 @@ export const ja = {
   'field.range.integer': '小数ではなく、整数（1、2、3…）で入れてください。',
   'field.range.min': '{n}{unit}より小さい値です。合っていますか？',
   'field.range.max': '{n}{unit}を超えています。合っていますか？',
+  'login.showShort': '表示',
+  'login.hideShort': '隠す',
   'login.submit': 'ログイン',
   'login.busy': 'ログイン中…',
 

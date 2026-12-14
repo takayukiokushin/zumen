@@ -137,6 +137,8 @@ export const ko: Dict = {
   'field.range.integer': '소수가 아닌 정수(1, 2, 3…)로 입력하세요.',
   'field.range.min': '{n}{unit}보다 작은 값입니다. 맞습니까?',
   'field.range.max': '{n}{unit}을(를) 넘었습니다. 맞습니까?',
+  'login.showShort': '표시',
+  'login.hideShort': '숨기기',
   'login.submit': '로그인',
   'login.busy': '로그인 중…',
 

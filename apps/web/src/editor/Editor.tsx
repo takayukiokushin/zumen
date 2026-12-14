@@ -2140,6 +2140,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
                             <svg width="44" height="10" viewBox="0 0 44 10" aria-hidden="true">
                               <line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={dashed ? '6 4' : undefined} />
                             </svg>
+                            <span>{t(dashed ? 'editor.lineDashedShort' : 'editor.lineSolid')}</span>
                           </button>
                         ))}
                       </span>

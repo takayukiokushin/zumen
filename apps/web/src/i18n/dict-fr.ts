@@ -137,6 +137,8 @@ export const fr: Dict = {
   'field.range.integer': 'Saisissez un nombre entier (1, 2, 3…), pas un décimal.',
   'field.range.min': 'Cette valeur est inférieure à {n}{unit}. Est-ce correct ?',
   'field.range.max': 'Cette valeur dépasse {n}{unit}. Est-ce correct ?',
+  'login.showShort': 'Afficher',
+  'login.hideShort': 'Masquer',
   'login.submit': 'Se connecter',
   'login.busy': 'Connexion…',
 
