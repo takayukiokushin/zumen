@@ -1638,6 +1638,15 @@ try {
         failed++;
         problems.push(`音声入力の検査：「入力した内容を削除」が、1回で消せない・窓が出る・右端にありません（文章 ${after === '' ? '消えた' : '残っている'}・窓 ${modal}個・結果 ${resultAfter ? '残っている' : '消えた'}）`);
       }
+      // 消したあとの「元に戻す」で、貼り付けた文章と、読み取った結果が、そのまま戻る（決9）
+      await page.locator('.voice-undo button').first().click({ timeout: 2000 });
+      await sleep(300);
+      const back = await page.locator('textarea.voice-paste').first().inputValue();
+      const resultBack = await page.locator('button.primary:has-text("に反映する")').count();
+      if (back !== pasted || resultBack < 1 || (await page.locator('.voice-undo').count()) !== 0) {
+        failed++;
+        problems.push(`音声入力の検査：「元に戻す」で、消した内容が戻りません（文章 ${back === pasted ? '戻った' : '戻らない'}・結果 ${resultBack ? '戻った' : '戻らない'}）`);
+      }
     } catch (e) {
       failed++;
       problems.push(`音声入力の検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);

@@ -375,6 +375,7 @@ button { -webkit-touch-callout: none; }
 .voice .rejected { background: var(--need-soft); border: 1px solid var(--need); }
 .voice .rejected ul { margin: 6px 0; padding-left: 1.3em; }
 .voice .rejected code { font-size: max(calc(12px * var(--text-scale)), var(--min-font)); }
+.voice-undo { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 12px; }
 .voice-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--gap, 10px); }
 .voice-actions { display: flex; flex-wrap: wrap; gap: var(--gap, 10px); margin-bottom: 10px; }
 .ok-note-inline { margin: 0 0 10px; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); color: var(--ok); }

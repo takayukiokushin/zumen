@@ -71,12 +71,22 @@ export function Voice({ answers, onApply, onUndo, onSetAnswer, onGoToHearing, on
     setCopied(ok ? t('voice.copied', { what }) : t('voice.copyFailed', { what }));
   };
 
+  /** 「入力した内容を削除」で消した内容（「元に戻す」で戻せるように、次に何か入力するまで覚えておく。決9） */
+  const [cleared, setCleared] = useState<{ text: string; parsed: typeof parsed } | null>(null);
   const clear = () => {
+    setCleared({ text, parsed });
     setText('');
     setParsed(null);
   };
+  const undoClear = () => {
+    if (!cleared) return;
+    setText(cleared.text);
+    setParsed(cleared.parsed);
+    setCleared(null);
+  };
 
   const read = () => {
+    setCleared(null);
     const parse = parseVoiceResult(text);
     setParsed({ id: ++seq.current, parse, review: parse.result ? buildReview(parse.result, answers) : [] });
   };
@@ -106,18 +116,33 @@ export function Voice({ answers, onApply, onUndo, onSetAnswer, onGoToHearing, on
           rows={9}
           value={text}
           placeholder={t('voice.placeholder')}
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => {
+            setText(e.target.value);
+            setCleared(null);
+          }}
         />
         <div className="voice-row">
           <button type="button" className="primary" disabled={text.trim() === ''} onClick={read}>
             {t('voice.read')}
           </button>
-          {/* 一撃で消す（確認の窓は出さない）。貼り付けた文章と、読み取った結果を、すべて消す。反映ずみの内容は、そのまま残る */}
+          {/* 一撃で消す（確認の窓は出さない）。貼り付けた文章と、読み取った結果を、すべて消す。反映ずみの内容は、そのまま残る。
+              押しまちがえたときのために、消したあと、「元に戻す」を出す（決9） */}
           <button type="button" className="btn danger" title={t('voice.clearHint')} disabled={text === '' && !parsed} onClick={clear}>
             {t('voice.clear')}
           </button>
         </div>
 
+        {cleared && (
+          <p className="ok-note voice-undo" role="status">
+            <span>{t('voice.cleared')}</span>
+            <button type="button" className="btn" onClick={undoClear}>
+              {t('voice.undoClear')}
+            </button>
+            <button type="button" className="btn" onClick={() => setCleared(null)}>
+              {t('common.close')}
+            </button>
+          </p>
+        )}
         {parsed?.parse.error && <p className="err">{vp(parsed.parse.error)}</p>}
         {parsed?.parse.warnings.map((w, i) => (
           <p className="warn-note" key={i}>
