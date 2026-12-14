@@ -122,7 +122,7 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
           </div>
         ) : (
           <>
-            {error && <p className="err">{error}</p>}
+            {error && <p className="err" role="alert">{error}</p>}
             {remaining !== null && remaining > 0 && (
               <p className="warn-box">
                 <Rich text={t('login.warnLeft', { n: remaining, minutes: lockMinutes })} />

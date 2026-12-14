@@ -1024,7 +1024,7 @@ const data: Record<string, string> = {
   "途中に付ける機器（VT・CT・ZPD・GC）は何個ですか？": "Combien d’appareils (TP, TC, ZPD, GC) sont installés en cours de route ?",
   "送り出しの途中（変圧器の出口・開閉器・線のあと）に、VT・CT・ZPD・GCを付けるとき、その個数。最大6個。0のときは、なにも付けない": "Nombre de TP, TC, ZPD et GC installés le long de la ligne de départ (après la sortie du transformateur, un appareil de coupure ou une ligne). Jusqu’à 6. Si 0, rien n’est installé",
   "機器の種類は？": "Type d’appareil ?",
-  "VTには、必ずヒューズ（PF）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ": "Un TP est toujours accompagné d’un fusible (PF). Pour un ZPD, on peut choisir de dessiner aussi un OVGR. GC : condensateur de mise à la terre",
+  "VTには、必ずPF（パワーヒューズ）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ": "Un TP est toujours accompagné d’un fusible (PF). Pour un ZPD, on peut choisir de dessiner aussi un OVGR. GC : condensateur de mise à la terre",
   "GC（接地コンデンサ）": "GC (condensateur de mise à la terre)",
   "付ける位置は？": "Où est-il installé ?",
   "送り出しの途中の、どこに付けるか。選んだ位置の開閉器が「なし」、または線が「電線」のときは、その位置は選べない。母線から直接の送り出しでは、「変圧器の出口の次」は選べない": "Où, le long de la ligne de départ, il est installé. Si l’appareil de coupure de la position choisie est « Aucun », ou si sa ligne est un « fil », cette position ne peut pas être choisie. Pour un départ directement depuis le jeu de barres, « Après la sortie du transformateur » ne peut pas être choisi",

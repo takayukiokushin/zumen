@@ -1514,7 +1514,7 @@ try {
       const confirmCards = await page.locator('section.sketch-ai').nth(1).locator('li.ai-q').count();
       const firstText = await page.locator('li.ai-q').first().innerText();
       const parts = ['どの部分', '分からないこと', 'なぜ聞くか', '答え'].filter((w) => !firstText.includes(w));
-      const noItemBtn = await page.locator('li.ai-q').nth(1).locator('button', { hasText: '入力画面を開く' }).count();
+      const noItemBtn = await page.locator('li.ai-q').nth(1).locator('button', { hasText: '「設備を入力して作成」を開く' }).count();
       if (aiCards !== 2 || confirmCards !== 1 || parts.length > 0 || noItemBtn !== 1) {
         failed++;
         problems.push(`読み取りの検査：AIからの質問が、枠に分かれて出ていません（質問 ${aiCards}枠・確認 ${confirmCards}枠・足りない見出し ${parts.join('、') || 'なし'}・対応しない質問の案内 ${noItemBtn}）`);
@@ -1589,7 +1589,7 @@ try {
       const pasted = '```json\n' + JSON.stringify({ format: VOICE_FORMAT, version: VOICE_VERSION, answers: { sourceType: 'pole', sectionalizer: 'pas', transformerCount: '2' }, uncertain: ['sectionalizer'], evidence: { sectionalizer: '電柱の上のPAS' }, notes: [] }) + '\n```';
       await page.fill('textarea.voice-paste >> nth=0', pasted);
       await page.locator('.voice-row button.primary').click();
-      await page.waitForSelector('button.primary:has-text("設備入力に反映")', { timeout: 6000 });
+      await page.waitForSelector('button.primary:has-text("に反映する")', { timeout: 6000 });
       // 確認カードには、色だけでなく「要修正」「確認」の札が付く。スマホの幅でも、カードが枠からはみ出さない（使24・6-14）
       {
         await page.setViewportSize({ width: 390, height: 844 });
@@ -1616,7 +1616,7 @@ try {
       await tabBtn(1).click({ force: true, timeout: 1500 });
       await sleep(500);
       const kept = await page.locator('textarea.voice-paste').first().inputValue();
-      const stillResult = await page.locator('button.primary:has-text("設備入力に反映")').count();
+      const stillResult = await page.locator('button.primary:has-text("に反映する")').count();
       if (kept !== pasted || stillResult !== 1) {
         failed++;
         problems.push(`音声入力の検査：別のタブに移って戻ると、貼り付けた文章か読み取った結果が消えています（文章 ${kept === pasted ? '残っている' : '消えた'}・結果 ${stillResult ? '残っている' : '消えた'}）`);
@@ -1633,7 +1633,7 @@ try {
       await sleep(300);
       const after = await page.locator('textarea.voice-paste').first().inputValue();
       const modal = await page.locator('.modal').count();
-      const resultAfter = await page.locator('button.primary:has-text("設備入力に反映")').count();
+      const resultAfter = await page.locator('button.primary:has-text("に反映する")').count();
       if (after !== '' || modal !== 0 || resultAfter !== 0 || !pos || pos.delX <= pos.readX || pos.rowRight - pos.delRight > 4) {
         failed++;
         problems.push(`音声入力の検査：「入力した内容を削除」が、1回で消せない・窓が出る・右端にありません（文章 ${after === '' ? '消えた' : '残っている'}・窓 ${modal}個・結果 ${resultAfter ? '残っている' : '消えた'}）`);
@@ -2548,6 +2548,8 @@ try {
         for (let i = 1; i < secs.length; i++) {
           const prev = secs[i - 1]!;
           if (!prev.querySelector(':scope > header .sec-mark.ok') || prev.querySelector('.group-warn')) continue;
+          // 一緒に開く項目（特殊設備と、発電機などの細かい入力）は、親をたたまない決まりなので、試す組から外す
+          if (secs[i]!.dataset.with && prev.id === `g-${secs[i]!.dataset.with}`) continue;
           const b = secs[i]!.querySelector('.field .radio-row button:not([aria-pressed="true"])') as HTMLElement | null;
           if (b) found = { prev: prev.id, here: secs[i]!.id };
         }

@@ -106,7 +106,9 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
   // （白紙で始めた案件は、質問の既定値も見せない。答えるまで、空のまま。第14弾 項目3）
   const current = value ?? context?.[question.id] ?? (context && isBlankStart(context) && !q.blankDefault ? undefined : q.defaultValue) ?? '';
   // 数の欄：ふつうの範囲から外れていたら、欄の下に注意を出す（保存は止めない。使17）。入力した値（value）だけを見る
-  const issue = q.type === 'number' ? rangeIssueOf(q.range, value) : null;
+  // 打っている途中（0.85 を打つ途中の「0」など）には出さない。欄から離れたときに出す
+  const [typing, setTyping] = useState(false);
+  const issue = q.type === 'number' && !typing ? rangeIssueOf(q.range, value) : null;
   const unitText = q.unit ? tx(q.unit) : '';
   const issueText =
     issue === null
@@ -205,6 +207,10 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
           type="number"
           value={current === '' ? '' : String(current)}
           placeholder={q.placeholder ? tx(q.placeholder) : undefined}
+          onFocus={() => setTyping(true)}
+          onBlur={() => setTyping(false)}
+          // マウスのホイールで、数が勝手に変わらないようにする（容量などを入れたあと、欄の上で画面を回すと、値が1ずつ変わることがある）
+          onWheel={(e) => (e.target as HTMLInputElement).blur()}
           // 数の欄も、文字数は 100 まで（type="number" には maxLength が効かないので、ここで止める）
           onChange={(e) => {
             if (e.target.value.length > MAX_TEXT_LENGTH) return;

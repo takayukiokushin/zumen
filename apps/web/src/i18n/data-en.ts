@@ -1030,7 +1030,7 @@ const data: Record<string, string> = {
   "途中に付ける機器（VT・CT・ZPD・GC）は何個ですか？": "How many devices (VT, CT, ZPD, GC) are installed along the way?",
   "送り出しの途中（変圧器の出口・開閉器・線のあと）に、VT・CT・ZPD・GCを付けるとき、その個数。最大6個。0のときは、なにも付けない": "Number of VT, CT, ZPD and GC installed along the sending-out line (after the transformer outlet, a switch, or a line). Up to 6. If 0, nothing is installed",
   "機器の種類は？": "Type of device?",
-  "VTには、必ずヒューズ（PF）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ": "A VT always comes with a fuse (PF). For a ZPD, you can choose whether to draw an OVGR with it. GC is the grounding capacitor",
+  "VTには、必ずPF（パワーヒューズ）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ": "A VT always comes with a fuse (PF). For a ZPD, you can choose whether to draw an OVGR with it. GC is the grounding capacitor",
   "GC（接地コンデンサ）": "GC (grounding capacitor)",
   "付ける位置は？": "Where is it installed?",
   "送り出しの途中の、どこに付けるか。選んだ位置の開閉器が「なし」、または線が「電線」のときは、その位置は選べない。母線から直接の送り出しでは、「変圧器の出口の次」は選べない": "Where along the sending-out line it is installed. If the switch at the chosen position is “None”, or its line is a “wire”, that position cannot be chosen. For a send-out directly from the busbar, “After the transformer outlet” cannot be chosen",

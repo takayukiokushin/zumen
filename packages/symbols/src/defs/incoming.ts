@@ -120,7 +120,7 @@ export const incomingSymbols: SymbolDef[] = [
     ],
     status: 'confirmed',
     statusNote: '見本図面のジグザグ記号が引込点であることを確認しました。',
-    note: '電柱と責任分界点の間に入る。3点一致（約99%）の場合、この直下とPASの間に分界点の横線を引く。',
+    note: '電柱と責任分界点の間に入る。3点一致（約99%）の場合、この直下とPASの間に財産・責任分界点の横線を引く。',
   },
   {
     id: 'cable-head',
@@ -166,7 +166,7 @@ export const incomingSymbols: SymbolDef[] = [
       { id: 'out', x: 12, y: 24, dir: 'down', role: 'line' },
     ],
     status: 'confirmed',
-    statusNote: '高圧ケーブル端末（CH）の三角形を、上向き（頂点が上）にした形です。大きさ・接続点は、下向きのCHと同じです。',
+    statusNote: 'CH（高圧ケーブル端末）の三角形を、上向き（頂点が上）にした形です。大きさ・接続点は、下向きのCHと同じです。',
     note: '頂点が上を向くケーブルヘッド。下向きのCHと並べて、引込元の分類から選んで置く。',
   },
 ];

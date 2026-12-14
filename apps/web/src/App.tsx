@@ -434,7 +434,7 @@ export function App() {
     if (readOnly) {
       return ask({ title: t('project.unsavedTitle'), message: [`「${projectName}」${t('project.unsavedLeave')}`], confirmLabel: t('project.unsavedGo') });
     }
-    if (!(await ask({ title: t('project.autoSaveTitle'), message: [t('project.autoSaveLeave')] }))) return false;
+    if (!(await ask({ title: t('project.autoSaveTitle'), message: [t('project.autoSaveLeave')], confirmLabel: t('project.autoSaveGo') }))) return false;
     const saved = await save();
     // 保存しようとして、案件が消されていると分かったとき（別の端末・別の人が消していた）は、保存できないが、移れるようにする
     if (saved || goneRef.current) return true;

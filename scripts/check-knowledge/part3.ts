@@ -1291,6 +1291,7 @@ console.log('\n■ 図面に書かれないエリアの名前・場所は、聞�
     ['2か所目・高圧マンション', { ...base2, areaForm__2: 'apartment-pole' }, 1, []],
     ['1か所目・キュービクル', { areaCount: '1', areaForm: 'cubicle' }, 0, ['areaPlacement', 'areaFloor', 'areaDetail']],
     ['1か所目・高圧マンション', { areaCount: '1', areaForm: 'apartment-pole' }, 0, []],
+    ['1か所目・主遮断装置が電柱上構成', { areaCount: '1', areaForm: 'cubicle', mainBreakerForm: 'pole-top' }, 0, []],
   ];
   for (const [name, a, area, want] of cases) {
     const got = asked(a, area);

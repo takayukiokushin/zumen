@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { areaCountOf, areaRows, areaView, DUAL_INLET_GROUP_IDS, DUAL_INLET_QUESTION_IDS, dropHiddenChoices, dualDiffInlet, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, linkStageCountOf, QUESTION_GROUPS, QUESTIONS, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
+import { AREA_WITHOUT_LABEL, areaCountOf, areaRows, areaView, evaluate, DUAL_INLET_GROUP_IDS, DUAL_INLET_QUESTION_IDS, dropHiddenChoices, dualDiffInlet, indexedKey, inputNotices, isUnanswered, linkFromOf, linkRows, linkStageCountOf, QUESTION_GROUPS, QUESTIONS, rangeIssueOf, sectionRows, viewAt, visibleQuestions } from '@zumen/knowledge';
 import type { Answers, InputRow, Question, QuestionGroup, Value } from '@zumen/knowledge';
 import { Field } from './Field.tsx';
 import { HelpToggle } from './HelpToggle.tsx';
@@ -66,14 +66,17 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   const tx = useTx();
   /** 過去の案件の傾向（参考表示）。同じ受電の形の案件で数える */
   const trends = useTrends(typeof effective.sourceType === 'string' ? effective.sourceType : undefined);
-  /** スケッチから読み取れた前提で、質問がどれだけ減るかを確かめる切り替え */
-  const [aiAssist, setAiAssist] = useState(false);
+  /**
+   * 「スケッチから判定できた質問を隠す」の切り替え。印を付けたときに、すでに答えが入っている「AIが判定できる質問」だけを隠す
+   * （以前は、答えが入っているかに関係なく全部隠していて、答えていない必須の質問まで消えていた）。
+   * 印を付けたあとに、自分で答えた質問は、急に消えないよう、隠さない（印を付けた時点の答えで決める）
+   */
+  const [aiAssist, setAiAssist] = useState<ReadonlySet<string> | null>(null);
+  const toggleAiAssist = (on: boolean) =>
+    setAiAssist(on ? new Set(QUESTIONS.filter((q) => q.ask === 'ai-uncertain' && !isUnanswered(effective[q.id])).map((q) => q.id)) : null);
 
   // スケッチを読み取っていないときは、切り替えそのものを出さないので、隠す質問も無い
-  const resolvedByAi = useMemo(
-    () => (aiAssist && sketchRead ? new Set(QUESTIONS.filter((q) => q.ask === 'ai-uncertain').map((q) => q.id)) : new Set<string>()),
-    [aiAssist, sketchRead],
-  );
+  const resolvedByAi = useMemo(() => (aiAssist && sketchRead ? aiAssist : new Set<string>()), [aiAssist, sketchRead]);
   /**
    * 「A系の内容をB系にコピー」（2回線受電の「異系統」）。A系の引込側の答えを、B系の答えにする。
    * B系に、すでに入力してある引込側の答えがあるときは、置き換わるので、先に確認する（黙って消さない）
@@ -164,11 +167,16 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       missing: all.filter(miss).length,
       /** 必須の項目の数（0 のときは、見出しに「必須の項目なし」と出す） */
       required: all.filter((r) => r.question.required).length,
+      /** 数の欄で、ふつうの範囲から外れた値の数（欄の下に「合っていますか？」が出ている。たたむと見えなくなるので、注意書きと同じに数える） */
+      rangeWarn: all.filter((r) => rangeIssueOf(r.question.range, answers[r.key]) !== null).length,
     };
   };
   type Section = NonNullable<ReturnType<typeof buildSection>>;
   /** エリアの名前（入力してあれば）。「3か所目」だけでは、どのエリアか分かりにくいので、番号のあとに添える（第21弾 項目20の3） */
   const nameTag = (index: number): string => {
+    // 名前の欄を出さないエリア（送り出す側と同じキュービクルの中・電柱上構成など）は、前に入れた名前があっても、見出しに添えない
+    // （欄が無いので、直すことも消すこともできないため）
+    if (index > 0 && views[index] && evaluate(AREA_WITHOUT_LABEL, viewAt(views[index]!, index))) return '';
     const v = String(effective[indexedKey('areaName', index)] ?? '').trim();
     return v ? ` (${v})` : '';
   };
@@ -224,6 +232,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           need: all.some(miss),
           missing: all.filter(miss).length,
           required: all.filter((r) => r.question.required).length,
+          areaRangeWarn: areaRowList.filter((r) => rangeIssueOf(r.question.range, answers[r.key]) !== null).length,
+          sendRangeWarn: dests.filter((d) => d.owned).reduce((a, d) => a + d.rows.filter((r) => rangeIssueOf(r.question.range, answers[r.key]) !== null).length, 0),
           sendRequired: dests.filter((d) => d.owned).reduce((a, d) => a + d.rows.filter((r) => r.question.required).length, 0),
         };
       })
@@ -301,7 +311,10 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     setLockedHint(label);
     if (currentId) {
       openSec(currentId);
-      document.getElementById(currentId)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      // 2か所目以降のエリアの中の段なら、外側のエリアの枠も広げる（たたまれていると、移る先が画面に無い）
+      const outer = /-a(\d+)$/.exec(currentId)?.[1] ?? /^send-(\d+)$/.exec(currentId)?.[1];
+      if (outer) openSec(`area-${outer}`);
+      requestAnimationFrame(() => document.getElementById(currentId)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     }
   };
 
@@ -323,7 +336,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   const secOrder: string[] = [];
   for (const sec of sections) {
     missingOf.set(`g-${sec.group.id}`, sec.missing);
-    noticesOf.set(`g-${sec.group.id}`, sec.notices.length);
+    noticesOf.set(`g-${sec.group.id}`, sec.notices.length + sec.rangeWarn);
     requiredOf.set(`g-${sec.group.id}`, sec.required);
     for (const r of rowsOfSec(sec)) keyStep.set(r.key, `g-${sec.group.id}`);
     secOrder.push(`g-${sec.group.id}`);
@@ -341,13 +354,13 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     requiredOf.set(`area-${n}`, ab.required);
     if (ab.dests.length > 0) requiredOf.set(`send-${n}`, ab.sendRequired);
     // エリアの枠を閉じると、中の知らせも見えなくなるので、中の注意書きを合わせて数える
-    const sendNotices = ab.dests.filter((d) => d.owned).reduce((a, d) => a + d.notices.length, 0);
-    noticesOf.set(`area-${n}`, [...ab.inlet, ...ab.groups].reduce((a, g) => a + g.notices.length, 0) + sendNotices);
+    const sendNotices = ab.dests.filter((d) => d.owned).reduce((a, d) => a + d.notices.length, 0) + ab.sendRangeWarn;
+    noticesOf.set(`area-${n}`, [...ab.inlet, ...ab.groups].reduce((a, g) => a + g.notices.length + g.rangeWarn, 0) + sendNotices + ab.areaRangeWarn);
     if (ab.dests.length > 0) noticesOf.set(`send-${n}`, sendNotices);
     for (const r of ab.areaRows) keyStep.set(r.key, `area-${n}`);
     for (const g of [...ab.inlet, ...ab.groups]) {
       missingOf.set(`g-${g.group.id}-a${n}`, g.missing);
-      noticesOf.set(`g-${g.group.id}-a${n}`, g.notices.length);
+      noticesOf.set(`g-${g.group.id}-a${n}`, g.notices.length + g.rangeWarn);
       requiredOf.set(`g-${g.group.id}-a${n}`, g.required);
       for (const r of rowsOfSec(g)) keyStep.set(r.key, `g-${g.group.id}-a${n}`);
     }
@@ -391,6 +404,9 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     const i = shown.indexOf(here);
     if (i <= 0) return;
     const prev = { id: shown[i - 1]!, need: (missingOf.get(shown[i - 1]!) ?? 0) > 0 };
+    // 一緒に開く項目（特殊設備の「あり／なし」と、発電機・太陽光などの細かい入力）では、親の項目をたたまない
+    // （発電機を入れ始めても、太陽光の「あり」を続けて押せるように）
+    if (stepAlias.get(here) === prev.id) return;
     if (prev.need || noticesOf.get(prev.id) || prev.id.startsWith('area-') || closed.has(prev.id) || autoClosed.current.has(prev.id)) return;
     const form = formRef.current;
     const field = form?.querySelector(`[data-key="${CSS.escape(key)}"]`);
@@ -537,7 +553,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
 
   /** グループ1つぶん（見出し・件数の質問・件ごとのまとまり）を描く。inner：エリアのブロックの中か */
   const renderSection = (sec: Section, id: string, inner = false) => !isOpen(id) ? null : (
-    <section className={`group${inner ? ' inner' : ''}${isClosed(id) ? ' sec-closed' : ''}`} id={id} key={id}>
+    <section className={`group${inner ? ' inner' : ''}${isClosed(id) ? ' sec-closed' : ''}`} id={id} key={id} data-with={sec.group.stepWith}>
       {secHead(id, tx(sec.group.label), inner ? 'h4' : 'h3', { desc: sec.group.description ? tx(sec.group.description) : undefined, count: `${sec.answered}/${sec.total}` })}
       {!isClosed(id) && <>
       {sec.lead.length > 0 && <div className="fields">{sec.lead.map(field)}</div>}
@@ -577,7 +593,18 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
         {ab.from >= 0 && (
           <p className="link-from">
             {t('hearing.recvFrom', { from: ab.from + 1, fromName: nameTag(ab.from) })}{' '}
-            <a href={`#send-${ab.from + 1}-${ab.index + 1}`}>{t('hearing.recvJump', { from: ab.from + 1 })}</a>
+            <a
+              href={`#send-${ab.from + 1}-${ab.index + 1}`}
+              onClick={(e) => {
+                // 送り出す側のエリアの枠・送り出しの欄がたたまれていると、飛び先が画面に無い。広げてから移る
+                e.preventDefault();
+                openSec(`area-${ab.from + 1}`);
+                openSec(`send-${ab.from + 1}`);
+                requestAnimationFrame(() => document.getElementById(`send-${ab.from + 1}-${ab.index + 1}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
+              }}
+            >
+              {t('hearing.recvJump', { from: ab.from + 1 })}
+            </a>
           </p>
         )}
         {ab.inlet.length > 0 && (
@@ -724,7 +751,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           {sketchRead && (
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <label className="toggle">
-                <input type="checkbox" checked={aiAssist} onChange={(e) => setAiAssist(e.target.checked)} />
+                <input type="checkbox" checked={aiAssist !== null} onChange={(e) => toggleAiAssist(e.target.checked)} />
                 {t('hearing.hideResolved')}
               </label>
             </div>

@@ -22,6 +22,8 @@ import { withNumberRanges } from './questions/ranges.ts';
 
 export type { QuestionType, Choice, AskWhen, Question, QuestionGroup, NumberRange } from './questions/types.ts';
 export { NUMBER_RANGES, rangeIssueOf } from './questions/ranges.ts';
+/** エリアの枠の名前を、図面に描かないエリアの条件（名前・場所の質問を出さない。入力画面の見出しにも名前を添えない） */
+export { AREA_WITHOUT_LABEL } from './questions/receiving.ts';
 export type { RangeIssue } from './questions/ranges.ts';
 export { QUESTION_GROUPS } from './questions/groups.ts';
 

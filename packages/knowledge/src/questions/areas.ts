@@ -382,7 +382,7 @@ function partQuestions(): Question[] {
         id: linkPartKey(n, 'Kind'), label: '機器の種類は？', type: 'select', dropdown: true,
         options: [{ value: 'vt', label: 'VT' }, { value: 'ct', label: 'CT' }, { value: 'zpd', label: 'ZPD' }, { value: 'gc', label: 'GC（接地コンデンサ）' }],
         defaultValue: 'vt', showIf: here,
-        help: 'VTには、必ずヒューズ（PF）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ',
+        help: 'VTには、必ずPF（パワーヒューズ）が付く。ZPDは、OVGRを一緒に描くか選べる。GCは、接地コンデンサ',
       }),
       q({
         id: linkPartKey(n, 'Pos'), label: '付ける位置は？', type: 'select', dropdown: true,

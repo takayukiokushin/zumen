@@ -88,7 +88,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
    * よくある言葉・連番などは、サーバーが確かめて、理由を返す（その理由は、追加を押したあと、上に出る）
    */
   const missing = [
-    ...(id.trim() === '' ? [t('users.need.id')] : []),
+    // ID は2〜25文字（サーバーの決まり）。1文字のときも、押す前に知らせる
+    ...([...id.trim()].length < 2 ? [t('users.need.id')] : []),
     ...(name.trim() === '' ? [t('users.need.name')] : []),
     ...([...password].length < MIN_PASSWORD ? [t('users.need.password', { n: MIN_PASSWORD })] : []),
   ];
@@ -155,7 +156,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   };
 
   return (
-    <div className="modal-back" onClick={onClose}>
+    // 窓の外を触っても閉じない（追加の欄に入れた内容が、黙って消えないように）。閉じるのは「閉じる」と Esc キー
+    <div className="modal-back">
       <div className="modal useradmin" onClick={(e) => e.stopPropagation()}>
         <header>
           <h2>{t('users.title')}</h2>

@@ -6,13 +6,15 @@ import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CAB
 /**
  * エリアの枠の名前（名前・形態・階・設置場所・補足）を、図面に描かないエリア。
  * ・送り出す側と同じキュービクルの中（linkMerge＝はい）：送り出す側の枠の中に描くので、自分の枠も名前も無い
- * ・高圧マンション（電柱上構成）：枠を描かない
+ * ・高圧マンション（電柱上構成）：枠を描かない（形態、または主遮断装置の形式で選んだとき）
  * （行き止まりの分岐は、箱の横に名前を描くので、ここに入れない）
  */
-const AREA_WITHOUT_LABEL: Condition = {
+export const AREA_WITHOUT_LABEL: Condition = {
   any: [
     { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkMerge', eq: 'yes' }] },
     { key: 'areaForm', eq: 'apartment-pole' },
+    // 主遮断装置の形式「それ以外（高圧マンション・電柱上構成）」も、エリアの外枠を描かない（composition.ts と同じ条件。利用者が決めた）
+    { key: 'mainBreakerForm', eq: 'pole-top' },
   ],
 };
 

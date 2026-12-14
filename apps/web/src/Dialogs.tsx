@@ -220,7 +220,8 @@ function InputDialog({ opts, onResult }: { opts: InputOptions; onResult: (v: str
   }, []);
 
   return (
-    <div className="modal-back dialog-back" onClick={cancel}>
+    // 文字を打つ窓は、窓の外を触っても閉じない（打った文字が、黙って消えないように）。閉じるのは「キャンセル」と Esc キー
+    <div className="modal-back dialog-back">
       <form
         ref={boxRef}
         className="modal confirm"
