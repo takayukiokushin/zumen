@@ -311,6 +311,10 @@ button.trend-chip:hover { text-decoration: underline; }
 :where(html[data-uw~="900"]) .editor-body .palette { --pal-scale: 1; --pal-font: 1; --pal-set-scale: 1; --pal-set-font: 1; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); }
 .canvas .handle { fill: #fff; stroke: var(--draw-accent); stroke-width: 1.5; cursor: pointer; }
 .canvas .handle:hover { fill: var(--draw-accent-soft); }
+/* 指で操作する端末の、つまみの見えない当たりの範囲（決10） */
+.canvas .handle-hit { fill: transparent; stroke: none; cursor: pointer; }
+/* 長押しで説明を出すので、端末の長押しメニュー（コピーなど）は、ボタンでは出さない（決10） */
+button { -webkit-touch-callout: none; }
 .canvas .preview { stroke: var(--draw-accent); stroke-dasharray: 4 3; pointer-events: none; }
 .canvas .snap-mark { fill: rgba(31, 122, 69, .12); stroke: #1f7a45; stroke-width: 2.5px; vector-effect: non-scaling-stroke; pointer-events: none; }
 .canvas .guide { stroke: var(--draw-accent); stroke-width: 0.6; stroke-dasharray: 2 3; opacity: 0.7; pointer-events: none; }
@@ -987,6 +991,10 @@ button.with-icon svg { flex: 0 0 auto; }
 .tidy-note .issue-list li { display: flex; gap: 8px; align-items: baseline; }
 .tidy-note .tag { flex: 0 0 auto; font-size: max(calc(11px * var(--text-scale)), var(--min-font)); color: var(--need);
   background: var(--field); border: 1px solid var(--need); border-radius: 10px; padding: 0 8px; }
+/* 印刷前の確認で「戻って直す」を押したときの、直すところの一覧（決2）。1件ずつ押すと、その場所へ移る */
+.print-fix .issue-list { max-height: 14em; }
+.print-fix .issue-list li { align-items: center; flex-wrap: wrap; }
+.print-fix .print-fix-go { background: none; border: 0; padding: 2px 0; min-width: 0; min-height: var(--control-h); color: var(--accent-text); text-decoration: underline; text-align: left; cursor: pointer; font: inherit; }
 /* 図面の上に出す「ここが直っていません」の印 */
 .canvas .issue-mark circle { fill: none; stroke: #d2334a; stroke-width: 1.6; }
 .canvas .issue-mark line { stroke: #d2334a; stroke-width: 1.8; }
@@ -1850,3 +1858,6 @@ select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none;
 .add-user .add-result { grid-column: 1 / -1; margin: -4px 0 0; }
 /* 決まりの説明がある欄と、ない欄を並べても、入力欄の上の名前の高さがそろうように、上でそろえる */
 .add-user { align-items: start; }
+
+/* 図面の画面の「その項目へ移る」で来た入力欄を、しばらく目立たせる（決2） */
+.field.flash { outline: 3px solid var(--need); outline-offset: 4px; border-radius: 4px; transition: outline-color .3s; }

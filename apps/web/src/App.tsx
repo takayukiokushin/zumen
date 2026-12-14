@@ -173,6 +173,8 @@ export function App() {
   const saveFailRef = useRef<'other' | 'stale' | 'locked' | null>(null);
   /** 図面の画面の「操作を戻す」の記録。ほかのタブへ移って戻っても、引き継ぐ（決1）。案件を開き直したら、捨てる */
   const editorHist = useRef<EditorHistory | null>(null);
+  /** 図面の画面の「その項目へ移る」で、入力画面の、この入力欄まで動かす（決2） */
+  const [focusField, setFocusField] = useState<string | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [drawing, setDrawing] = useState<Doc | null>(null);
   /**
@@ -1021,6 +1023,12 @@ export function App() {
                 editorHist.current = h;
               }}
               lockedView={readOnly}
+              onGoToField={(key) => {
+                // 図面から入力画面へ移るときと同じく、図面で直した内容を、入力に書き戻してから移る
+                runWriteback();
+                setFocusField(key ?? null);
+                setTab('hearing');
+              }}
             />
           ) : tab === 'analyze' || tab === 'voice' ? null : (
             <KeepScroll store={hearingScroll.current} projectId={projectId} className="hearing-pane">
@@ -1030,7 +1038,7 @@ export function App() {
                 className={`app${showNav ? '' : ' no-nav'}${showPreview ? '' : ' no-preview'}`}
                 style={{ '--nav-w': `${navW}px`, '--preview-w': `${previewW}px` } as React.CSSProperties}
               >
-                <HearingForm key={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} />
+                <HearingForm key={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} focusKey={focusField} onFocusDone={() => setFocusField(null)} />
                 {showPreview && <CompositionPreview answers={effective} />}
                 {showNav && (
                   <ColResizer

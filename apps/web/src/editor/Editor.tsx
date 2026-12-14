@@ -14,6 +14,7 @@ import { buildSheetSvg } from './exportSheet.ts';
 import { UndoIcon, ZoomIcon } from '../icons.tsx';
 import { chooseSheet, issueLabel, nudgeSymbolLabel, settleLabels } from './inspect.ts';
 import { hasPrintProblems, printCheck } from './printCheck.ts';
+import type { PrintCheck } from './printCheck.ts';
 import type { HeavyApi } from './useHeavyJob.tsx';
 import type { HeavyKind, HeavyRequest, HeavyResult } from './heavy.ts';
 import type { Issue, IssueKind } from './inspect.ts';
@@ -98,6 +99,8 @@ interface EditorProps {
   onHistory?: (h: History) => void;
   /** ほかの人が編集中で、見るだけのとき。拡大・印刷プレビュー・印刷はできる（決6） */
   lockedView?: boolean;
+  /** 「設備を入力して作成」へ移る。key があれば、その入力欄まで動かす（印刷前の確認の「戻って直す」から。決2） */
+  onGoToField?: (key?: string) => void;
 }
 
 /** 指で操作する端末（スマホ・タブレット）か。マウスのあるパソコンは false */
@@ -118,7 +121,7 @@ function useTouchDevice(): boolean {
 /** 「記号を追加・差し替え」の、「区分開閉器」リスト（完成形のセット）の、分類の値と、見出し */
 const SET_LIST = 'sectionalizer-sets' as const;
 
-export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, onHistory, lockedView = false }: EditorProps) {
+export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, onHistory, lockedView = false, onGoToField }: EditorProps) {
   const t = useT();
   const tx = useTx();
   const composition = useMemo(() => buildComposition(answers), [answers]);
@@ -217,6 +220,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
    */
   const touchDevice = useTouchDevice();
   const [editing, setEditing] = useState(false);
+  /** 「選びに加える」（指で操作する端末で、記号を2つ以上選ぶ）が入っているか。決3 */
+  const [multiPick, setMultiPick] = useState(false);
   // ほかの人が編集中のときは、いつも見るだけ（「編集を開始」も出さない。拡大・印刷はできる。決6）
   const viewOnly = lockedView || (touchDevice && !editing);
   /**
@@ -239,6 +244,13 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   const [sheetPct, setSheetPct] = useState(rememberedSheetPct);
   /** 「結線を整える」で直しきれなかったところ */
   const [issues, setIssues] = useState<Issue[] | null>(null);
+  /** 印刷前の確認で「戻って直す」を押したときの、直すところ（帯に一覧で出す。決2） */
+  const [printFix, setPrintFix] = useState<PrintCheck | null>(null);
+  /** 直すところの1件を押したとき：その場所を選んで、画面に入れる */
+  const focusAt = (x: number, y: number, itemId?: string) => {
+    if (itemId && docRef.current.items.some((i) => i.id === itemId)) setSelection([itemId]);
+    revealSoon({ x0: x - 40, y0: y - 40, x1: x + 40, y1: y + 40 });
+  };
   const [tidyNote, setTidyNote] = useState<string | null>(null);
   /** 「レイアウトを縮小」で、これ以上縮められないときの知らせ */
   const [layoutNote, setLayoutNote] = useState<string | null>(null);
@@ -411,8 +423,15 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
       }
       if (c.boundaryUnset) lines.push(t('print.check.boundary'));
       lines.push(t('print.check.ask'));
-      if (!(await ask({ title: t('print.check.title'), message: lines, confirmLabel: t('print.check.go'), cancelLabel: t('print.check.back') }))) return;
+      if (!(await ask({ title: t('print.check.title'), message: lines, confirmLabel: t('print.check.go'), cancelLabel: t('print.check.back') }))) {
+        // 「戻って直す」：直すところを、図面の上の帯に一覧で出し、図面には赤い印を出す（押すと、その場所へ移る。決2）
+        setPrintFix(c);
+        setIssues(c.issues.length > 0 ? c.issues : null);
+        setTidyNote(null);
+        return;
+      }
     }
+    setPrintFix(null);
     // 継電器の名前を表示している人には、名前も印刷するかを聞く（最初は「印刷しない」。標準では印刷しない文字であることを添える）
     if (showRelayNames) {
       const r = await pick({
@@ -949,6 +968,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
                       return;
                     }
                     setEditing(false);
+                    setMultiPick(false);
                     setSelection([]);
                     setMode('select');
                     setFanPicks([]);
@@ -1004,6 +1024,20 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
               >
                 {t('editor.delete')}
               </button>
+              {/* 指で操作する端末には、Shift キーが無いので、「選びに加える」の切り替えで、2つ以上を選べるようにする（インターロック線・まとめて動かす。決3） */}
+              {touchDevice && !locked && (
+                <button
+                  type="button"
+                  // スマホ（幅が狭い）では、ボタンの帯が3段にならないよう、「ほかの操作」を開いたときに出す（sec）
+                  className={`btn sec${multiPick ? ' on' : ''}`}
+                  aria-pressed={multiPick}
+                  title={t('editor.multiPickHelp')}
+                  disabled={sheetView}
+                  onClick={() => setMultiPick((v) => !v)}
+                >
+                  {t('editor.multiPick')}
+                </button>
+              )}
               {selection.length > 1 && <span className="multi-note">{selection.length}{t('editor.multiSelected')}</span>}
               {(() => {
                 // インターロック線（回路ではない点線）：機器を2つ選ぶと、そのあいだに引ける。すでに引いてあれば、消せる
@@ -1422,6 +1456,76 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
         </p>
       )}
 
+      {/* 印刷前の確認で「戻って直す」を押したときの、直すところの一覧（押すと、その場所へ移る。決2） */}
+      {printFix && (
+        <div className="tidy-note has-left print-fix" role="status">
+          <b>{t('print.fix.title')}</b>
+          <ul className="issue-list">
+            {printFix.missingCount > 0 && (
+              <li>
+                <span className="tag">{t('print.fix.missingTag')}</span>
+                <span>{t('print.fix.missing', { n: printFix.missingCount })}</span>
+                {onGoToField && (
+                  <button type="button" className="btn" onClick={() => onGoToField(printFix.missingKeys[0])}>
+                    {t('print.fix.goMissing')}
+                  </button>
+                )}
+              </li>
+            )}
+            {printFix.boundaryUnset && (
+              <li>
+                <span className="tag">{t('print.fix.boundaryTag')}</span>
+                <span>{t('print.fix.boundary')}</span>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    const id = unsetBoundary(docRef.current)[0];
+                    const it = id ? docRef.current.items.find((i) => i.id === id) : undefined;
+                    if (it) {
+                      setSelection([it.id]);
+                      revealSoon(itemBounds(it));
+                    }
+                  }}
+                >
+                  {t('print.fix.goBoundary')}
+                </button>
+              </li>
+            )}
+            {printFix.issues.slice(0, 20).map((is, i) => (
+              <li key={`i${i}`}>
+                <span className="tag">{issueLabel(is.kind)}</span>
+                <button type="button" className="link-btn print-fix-go" title={t('print.fix.goIssue')} onClick={() => focusAt(is.x, is.y, is.itemId)}>
+                  {is.message}
+                </button>
+              </li>
+            ))}
+            {printFix.issues.length > 20 && <li>{t('editor.issuesMore', { n: printFix.issues.length - 20 })}</li>}
+            {printFix.notices.length > 0 && (
+              <li>
+                <span className="tag">{t('print.fix.noticeTag')}</span>
+                <span>{t('print.fix.notices', { n: printFix.notices.length })}</span>
+                {onGoToField && (
+                  <button type="button" className="btn" onClick={() => onGoToField()}>
+                    {t('print.fix.goNotices')}
+                  </button>
+                )}
+              </li>
+            )}
+          </ul>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
+              setPrintFix(null);
+              setIssues(null);
+            }}
+          >
+            {t('common.close')}
+          </button>
+        </div>
+      )}
+
       {tidyNote && (
         <p className={`tidy-note${issues && issues.length > 0 ? ' has-left' : ''}`}>
           <b>{tidyNote}</b>
@@ -1756,6 +1860,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             onZoom={setZoom}
             zoomRef={zoomApi}
             revealRef={revealApi}
+            multiAdd={multiPick && !locked}
             issues={[...(issues ?? []), ...(cableAlert ?? [])]}
             overlapIds={rebuiltNote?.overlapIds}
           />

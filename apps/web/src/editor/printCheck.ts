@@ -19,6 +19,8 @@ export interface PrintCheck {
   missingCount: number;
   /** 未入力の必須項目の、質問の名前（重なりを除いた、最初の数件） */
   missingLabels: string[];
+  /** 未入力の必須項目の、入力欄の鍵（入力画面の並び順。「戻って直す」で、最初の項目へ移るのに使う） */
+  missingKeys: string[];
   /** 図面の点検で見つかった点 */
   issues: Issue[];
   /** 入力画面の注意（エリアをまたいで、同じものは1つ） */
@@ -39,6 +41,7 @@ export function printCheck(answers: Answers, doc: Doc, paper: PaperSize, orienta
   return {
     missingCount: missing.length,
     missingLabels: labels,
+    missingKeys: missing.map((f) => f.key),
     issues: inspectDrawing(doc, paper, orientation, titleH),
     notices,
     boundaryUnset: unsetBoundary(doc).length > 0,

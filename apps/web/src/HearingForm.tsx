@@ -40,6 +40,10 @@ interface Props {
   onOpenAll?: () => void;
   /** 「図面を開く」を押したとき（すべての必須項目が終わったときの案内から） */
   onOpenDrawing?: () => void;
+  /** この入力欄まで動かして、目立たせる（図面の画面の、印刷前の確認の「その項目へ移る」から。決2） */
+  focusKey?: string | null;
+  /** focusKey の入力欄まで動かし終わったとき */
+  onFocusDone?: () => void;
 }
 
 /**
@@ -61,7 +65,7 @@ interface Block {
 export const AREA_COLOR_COUNT = 5;
 const areaColorClass = (index: number) => `area-c${(index % AREA_COLOR_COUNT) + 1}`;
 
-export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing }: Props) {
+export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing, focusKey, onFocusDone }: Props) {
   const t = useT();
   const tx = useTx();
   /** 過去の案件の傾向（参考表示）。同じ受電の形の案件で数える */
@@ -420,6 +424,24 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     autoClosed.current.add(prev.id);
     setClosed((p) => new Set([...p, prev.id]));
   };
+  // 図面の画面の「その項目へ移る」から来たとき：項目をすべて広げ、その入力欄まで動かして、しばらく目立たせる（決2）。
+  // 入力画面のスクロールの位置を戻す処理（KeepScroll）のあとで動かすため、少し待つ
+  useEffect(() => {
+    if (!focusKey) return;
+    setClosed(new Set());
+    const timer = setTimeout(() => {
+      const field = formRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(focusKey)}"]`);
+      if (field) {
+        field.scrollIntoView({ block: 'center' });
+        field.classList.add('flash');
+        setTimeout(() => field.classList.remove('flash'), 2400);
+        field.querySelector<HTMLElement>('input, select, button')?.focus({ preventScroll: true });
+      }
+      onFocusDone?.();
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey]);
   useLayoutEffect(() => {
     const a = anchor.current;
     anchor.current = null;

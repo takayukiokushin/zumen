@@ -98,6 +98,8 @@ interface Props {
   onZoom?: (zoom: number) => void;
   /** 拡大縮小のボタンが、枠の真ん中を中心に拡大縮小するための窓口（描き直すたびに、ここに入る） */
   zoomRef?: React.MutableRefObject<((next: number, at?: { x: number; y: number }) => void) | null>;
+  /** 押した記号を、選びに加える（外す）。Shift を押しながらのクリックと同じ（指で操作する端末の「選びに加える」。決3） */
+  multiAdd?: boolean;
   /** 図面の中の範囲（図面の座標）が、見えている枠の中に入るよう、画面を動かす窓口（描き直すたびに、ここに入る） */
   revealRef?: React.MutableRefObject<((box: { x0: number; y0: number; x1: number; y1: number }) => void) | null>;
   /** 枠の端・角をつかんで、大きさを変え終わったとき（左上の位置と大きさ） */
@@ -173,7 +175,7 @@ function scrollWithOuter(sc: HTMLElement, dx: number, dy: number) {
   if (Math.abs(restX) >= 0.5) outerScroller(sc, 'x').scrollLeft += restX;
 }
 
-export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
+export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
   const selectedId = selectedIds.length === 1 ? selectedIds[0]! : null;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -350,6 +352,14 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
   };
   if (revealRef) revealRef.current = revealBox;
 
+  /**
+   * 指で操作する端末では、つまみ（線の端・枠の角）の見た目はそのままで、指が当たったとみなす範囲だけを広げる（決10）。
+   * 画面の上で、半径およそ22px（指の幅の半分ほど）になる大きさを、図面の座標に直す
+   */
+  const coarse = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
+  const ppu = svgRef.current?.getScreenCTM()?.a ?? 0;
+  const hitR = coarse ? Math.max(4, ppu > 0 ? 22 / ppu : 12) : 0;
+
   const centerOf = () => {
     const pts = [...touches.current.values()];
     return { x: (pts[0]!.x + pts[1]!.x) / 2, y: (pts[0]!.y + pts[1]!.y) / 2 };
@@ -363,8 +373,8 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
    * 指の操作は、図面の外側の枠（動かせる領域）全体で受ける。
    * 図面の外に指が置かれても、2本指の操作ができるように。また、記号などの処理より先に受ける（捕まえて止めることがある）
    */
-  const latest = useRef({ zoom, mode, onSelect, onZoom, viewOnly });
-  latest.current = { zoom, mode, onSelect, onZoom, viewOnly };
+  const latest = useRef({ zoom, mode, onSelect, onZoom, viewOnly, multiAdd });
+  latest.current = { zoom, mode, onSelect, onZoom, viewOnly, multiAdd };
 
   useLayoutEffect(() => {
     const sc = svgRef.current?.parentElement;
@@ -430,7 +440,8 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
       const p = pan.current;
       if (p && p.id === e.pointerId) {
         pan.current = null;
-        if (!p.moved && !latest.current.viewOnly && latest.current.mode === 'select') latest.current.onSelect([]);
+        // 「選びに加える」のあいだは、何も無いところに触れても、選びを外さない（選んだものが、うっかり消えないように）
+        if (!p.moved && !latest.current.viewOnly && !latest.current.multiAdd && latest.current.mode === 'select') latest.current.onSelect([]);
       }
       if (ignored.current.delete(e.pointerId)) stop(e);
       if (wasPinching) {
@@ -562,7 +573,7 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
     const pick = insideSelected ? it.id : root;
 
     // Shift・Ctrl・Command のどれかを押しながらクリック：選んでいなければ、選びに加える。すでに選んでいれば、選びから外す
-    if (e.shiftKey || e.ctrlKey || e.metaKey) {
+    if (e.shiftKey || e.ctrlKey || e.metaKey || multiAdd) {
       const has = selectedIds.includes(pick) || selectedIds.includes(root);
       onSelect(has ? selectedIds.filter((s) => s !== pick && s !== root) : [...selectedIds, pick]);
       return;
@@ -1165,7 +1176,10 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
                 <>
                   <rect className="selection" x={a.x - 5} y={a.y - 5} width={a.w + 10} height={a.h + 10} fill="none" pointerEvents="none" />
                   {grips.map(([grip, hx, hy]) => (
-                    <circle key={grip} className={`handle grip-${grip}`} cx={hx} cy={hy} r={4} onPointerDown={(e) => begin(e, grip)} />
+                    <g key={grip}>
+                      {hitR > 4 && <circle className="handle-hit" cx={hx} cy={hy} r={hitR} onPointerDown={(e) => begin(e, grip)} />}
+                      <circle className={`handle grip-${grip}`} cx={hx} cy={hy} r={4} onPointerDown={(e) => begin(e, grip)} />
+                    </g>
                   ))}
                 </>
               )}
@@ -1486,21 +1500,23 @@ export function DrawingCanvas({ zoomRef, revealRef, doc, selectedIds, onSelect, 
 
         {selectedWire && selectedWire.kind === 'wire' && selectedIds.length === 1 && mode === 'select' && (
           <>
-            {([1, 2] as const).map((end) => (
-              <circle
-                key={end}
-                className="handle"
-                cx={end === 1 ? selectedWire.x1 : selectedWire.x2}
-                cy={end === 1 ? selectedWire.y1 : selectedWire.y2}
-                r={4}
-                onPointerDown={(e) => {
-                  e.stopPropagation();
-                  (e.target as Element).setPointerCapture?.(e.pointerId);
-                  start.current = toDrawing(e);
-                  setDrag({ id: selectedWire.id, ids: [selectedWire.id], end, dx: 0, dy: 0 });
-                }}
-              />
-            ))}
+            {([1, 2] as const).map((end) => {
+              const grab = (e: React.PointerEvent) => {
+                e.stopPropagation();
+                (e.target as Element).setPointerCapture?.(e.pointerId);
+                start.current = toDrawing(e);
+                setDrag({ id: selectedWire.id, ids: [selectedWire.id], end, dx: 0, dy: 0 });
+              };
+              const cx = end === 1 ? selectedWire.x1 : selectedWire.x2;
+              const cy = end === 1 ? selectedWire.y1 : selectedWire.y2;
+              return (
+                <g key={end}>
+                  {/* 指で操作する端末では、見えない大きな当たりの円を、つまみの下に重ねる（決10） */}
+                  {hitR > 4 && <circle className="handle-hit" cx={cx} cy={cy} r={hitR} onPointerDown={grab} />}
+                  <circle className="handle" cx={cx} cy={cy} r={4} onPointerDown={grab} />
+                </g>
+              );
+            })}
           </>
         )}
 
