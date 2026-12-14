@@ -162,6 +162,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
       need: all.some(miss),
       /** 必須で、まだ入っていない数（見出しの「未入力 n」） */
       missing: all.filter(miss).length,
+      /** 必須の項目の数（0 のときは、見出しに「必須の項目なし」と出す） */
+      required: all.filter((r) => r.question.required).length,
     };
   };
   type Section = NonNullable<ReturnType<typeof buildSection>>;
@@ -221,6 +223,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
           total: all.length,
           need: all.some(miss),
           missing: all.filter(miss).length,
+          required: all.filter((r) => r.question.required).length,
+          sendRequired: dests.filter((d) => d.owned).reduce((a, d) => a + d.rows.filter((r) => r.question.required).length, 0),
         };
       })
     : [];
@@ -312,12 +316,15 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   const keyStep = new Map<string, string>();
   /** 項目ごとの、注意書き（直したほうがよいところの知らせ）の数。注意書きのある項目は、自動では閉じない（閉じると、知らせが見えなくなるため） */
   const noticesOf = new Map<string, number>();
+  /** 項目ごとの、必須の項目の数 */
+  const requiredOf = new Map<string, number>();
   const rowsOfSec = (sec: Section) => [...sec.lead, ...sec.blocks.flatMap((b) => b.rows)];
   /** 画面に並ぶ順の、項目の id（「すぐ前の項目」を決めるため。エリアのブロックは、受電設備エリアのすぐあと） */
   const secOrder: string[] = [];
   for (const sec of sections) {
     missingOf.set(`g-${sec.group.id}`, sec.missing);
     noticesOf.set(`g-${sec.group.id}`, sec.notices.length);
+    requiredOf.set(`g-${sec.group.id}`, sec.required);
     for (const r of rowsOfSec(sec)) keyStep.set(r.key, `g-${sec.group.id}`);
     secOrder.push(`g-${sec.group.id}`);
     if (sec.group.id === 'area') {
@@ -331,6 +338,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   for (const ab of areaBlocks) {
     const n = ab.index + 1;
     missingOf.set(`area-${n}`, ab.missing);
+    requiredOf.set(`area-${n}`, ab.required);
+    if (ab.dests.length > 0) requiredOf.set(`send-${n}`, ab.sendRequired);
     // エリアの枠を閉じると、中の知らせも見えなくなるので、中の注意書きを合わせて数える
     const sendNotices = ab.dests.filter((d) => d.owned).reduce((a, d) => a + d.notices.length, 0);
     noticesOf.set(`area-${n}`, [...ab.inlet, ...ab.groups].reduce((a, g) => a + g.notices.length, 0) + sendNotices);
@@ -339,6 +348,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     for (const g of [...ab.inlet, ...ab.groups]) {
       missingOf.set(`g-${g.group.id}-a${n}`, g.missing);
       noticesOf.set(`g-${g.group.id}-a${n}`, g.notices.length);
+      requiredOf.set(`g-${g.group.id}-a${n}`, g.required);
       for (const r of rowsOfSec(g)) keyStep.set(r.key, `g-${g.group.id}-a${n}`);
     }
     if (ab.dests.length > 0) {
@@ -419,7 +429,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
             <span className="sec-name">{title}</span>
             {opts.desc && !c && <span className="desc">{opts.desc}</span>}
             <span className={`sec-state ${m > 0 ? 'need' : 'ok'}`}>
-              {m > 0 ? t('hearing.sec.missing', { n: m }) : t('hearing.sec.done')}
+              {m > 0 ? t('hearing.sec.missing', { n: m }) : (requiredOf.get(id) ?? 1) === 0 ? t('hearing.sec.noRequired') : t('hearing.sec.done')}
               {(noticesOf.get(id) ?? 0) > 0 && <span className="sec-notice">{t('hearing.sec.notice')}</span>}
               {c && <span className="sec-open-hint">{t('hearing.sec.openHint')}</span>}
             </span>
