@@ -53,7 +53,7 @@ const AREA_POS_LABEL = { tl: 'area.pos.tl', tr: 'area.pos.tr', bl: 'area.pos.bl'
 const CROSS_LABEL = { S: 'cross.small', M: 'cross.mid', L: 'cross.large' } as const;
 
 /** 操作を戻す／進めるための履歴 */
-interface History {
+export interface History {
   past: Doc[];
   present: Doc;
   future: Doc[];
@@ -89,6 +89,15 @@ interface EditorProps {
   onDocChange?: (doc: Doc, auto?: boolean) => void;
   /** 時間のかかる処理（結線を整える・縮小・拡大）を、別の流れで動かす窓口（App が持つ。ほかの画面に移っても、続く） */
   heavy: HeavyApi;
+  /**
+   * 前に図面の画面を開いていたときの「操作を戻す」の記録（App が預かる）。
+   * ほかのタブへ移って戻っても、記録が消えないようにする（決1）
+   */
+  keptHistory?: History | null;
+  /** 「操作を戻す」の記録が変わったとき、App に預ける */
+  onHistory?: (h: History) => void;
+  /** ほかの人が編集中で、見るだけのとき。拡大・印刷プレビュー・印刷はできる（決6） */
+  lockedView?: boolean;
 }
 
 /** 指で操作する端末（スマホ・タブレット）か。マウスのあるパソコンは false */
@@ -109,7 +118,7 @@ function useTouchDevice(): boolean {
 /** 「記号を追加・差し替え」の、「区分開閉器」リスト（完成形のセット）の、分類の値と、見出し */
 const SET_LIST = 'sectionalizer-sets' as const;
 
-export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps) {
+export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, onHistory, lockedView = false }: EditorProps) {
   const t = useT();
   const tx = useTx();
   const composition = useMemo(() => buildComposition(answers), [answers]);
@@ -125,6 +134,17 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
   /** 保存してあった図面を、新しい形に直したか（開いたとき、知らせを出す） */
   const onWireUpgraded = useRef(false);
   const [history, setHistory] = useState<History>(() => {
+    const fresh = startHistory();
+    // 前に開いていたときの記録があれば、引き継ぐ（決1）。
+    // 図面がそのまま（最後に知らせた図面と同じ）なら、記録をそのまま使う。
+    // ほかの画面にいるあいだに図面が変わった（時間のかかる処理が終わった・入力に書き戻した）ときは、その前の図面まで戻れるようにする
+    if (keptHistory && initialDoc) {
+      if (keptHistory.present === initialDoc) return keptHistory;
+      if (keptHistory.past.length > 0) return { past: pushPast(keptHistory.past, keptHistory.present), present: fresh.present, future: [] };
+    }
+    return fresh;
+  });
+  function startHistory(): History {
     // 手で直していない図面は、いつでも回答から作り直してよい。
     // 手で直したものは、手で直した内容を残したまま、回答が変わっていれば、作り直す（下の useEffect）
     if (!initialDoc || initialDoc.edited !== true) {
@@ -143,7 +163,12 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
     const start0 = migrateBatt ? migrateBattery(start1) : start1;
     const tidy = tidyDoc(dedupeIds(start0));
     return { past: [], present: tidy.base ? tidy : { ...tidy, base: generated.base }, future: [] };
-  });
+  }
+  // 「操作を戻す」の記録を、App に預ける（タブを移って戻ったときに、引き継ぐ）
+  useEffect(() => {
+    onHistory?.(history);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history]);
   /** 選んでいる要素（複数のこともある） */
   const [selection, setSelection] = useState<string[]>([]);
   /** 1つだけ選んでいるときの、その要素のid（右の「選んだもの」の欄などは、1つのときだけ出す） */
@@ -192,7 +217,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
    */
   const touchDevice = useTouchDevice();
   const [editing, setEditing] = useState(false);
-  const viewOnly = touchDevice && !editing;
+  // ほかの人が編集中のときは、いつも見るだけ（「編集を開始」も出さない。拡大・印刷はできる。決6）
+  const viewOnly = lockedView || (touchDevice && !editing);
   /**
    * いま見ている・編集しているレイヤー。null は単線結線図。
    * 図面を開くたびに、必ず単線結線図から始まる（誤って、別のレイヤーを編集しないように）。保存はしない
@@ -910,7 +936,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
         <div className="tools">
           {/* ボタンは、用途ごとに、見出し付きのグループにまとめる。スマホでは、見出しを消し、「sec」の付いたものを「ほかの操作」の中にしまう */}
           {/* 指で操作する端末：「編集を開始」を押すまでは、見るだけ（押すと、編集のボタンが出る）。ボタンは1つで、押すと、同じ位置で「編集を終了」に変わる。編集中は、図面の外枠を、オレンジ色の線で囲む（editing-frame） */}
-          {touchDevice && (
+          {touchDevice && !lockedView && (
             <div className="tool-group edit-mode-group">
               <div className="tool-row">
                 <button
@@ -1631,9 +1657,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy }: EditorProps)
             />
           ) : (
           <>
-          {activeId === null && viewDoc.items.length === 0 && (viewOnly ? <p className="canvas-blank-note"><span>{t('editor.blankNoteView')}</span></p> : <p className="canvas-blank-note"><span className="wide-only">{t('editor.blankNote')}</span><span className="narrow-only">{t('editor.blankNoteNarrow')}</span></p>)}
+          {activeId === null && viewDoc.items.length === 0 && (viewOnly ? <p className="canvas-blank-note"><span>{t(lockedView ? 'editor.lockedViewNote' : 'editor.blankNoteView')}</span></p> : <p className="canvas-blank-note"><span className="wide-only">{t('editor.blankNote')}</span><span className="narrow-only">{t('editor.blankNoteNarrow')}</span></p>)}
           {/* 指で触る端末で、見るだけのとき：そのことを、図面の下に文字で出しておく（説明の吹き出しは、指では見えないため。なぞっても記号が動かない理由が分かるように。図面の操作のじゃまをしない） */}
-          {viewOnly && viewDoc.items.length > 0 && <p className="view-only-note" role="status">{t('editor.viewOnlyNote')}</p>}
+          {viewOnly && viewDoc.items.length > 0 && <p className="view-only-note" role="status">{t(lockedView ? 'editor.lockedViewNote' : 'editor.viewOnlyNote')}</p>}
           <DrawingCanvas
             doc={viewDoc}
             selectedIds={selection}

@@ -745,6 +745,7 @@ export const fr: Dict = {
   'editor.editDone': 'Terminer la modification',
   'editor.editStartHelp': 'Tant que vous n’appuyez pas ici, le schéma est en lecture seule (pincez à deux doigts pour zoomer, glissez pour déplacer l’écran). Ensuite, vous pouvez déplacer, ajouter et supprimer des symboles.',
   'editor.viewOnlyNote': 'Consultation seule. Touchez « Commencer la modification » pour déplacer ou ajouter des symboles.',
+  'editor.lockedViewNote': 'Ce dossier est en cours de modification ailleurs : consultation seulement (zoom, aperçu avant impression et impression restent possibles).',
   'editor.blankNoteView': 'Il n’y a pas encore de pièces. Appuyez sur « Commencer la modification » pour ajouter des symboles.',
   'editor.fan': 'Relier',
   'editor.fanHelp': 'Relier : cliquez une fois le symbole du haut, puis les appareils du bas dans l’ordre, puis « Valider la liaison » pour tout relier par un trait vertical et un jeu de barres (les symboles ne bougent pas)',

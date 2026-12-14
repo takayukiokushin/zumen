@@ -14,6 +14,7 @@ import { ColResizer, FORM_MIN, NAV_SPEC, PREVIEW_SPEC, loadPanelWidth, savePanel
 import { KeepScroll, newScrollStore } from './KeepScroll.tsx';
 import { CompositionPreview } from './CompositionPreview.tsx';
 import { Editor } from './editor/Editor.tsx';
+import type { History as EditorHistory } from './editor/Editor.tsx';
 import { purgeOrphanMarks, withCleanLayers } from './editor/layers.ts';
 import { collectOverrides } from './editor/overrides.ts';
 import { leftoversOf, writeBack } from './editor/writeback.ts';
@@ -170,6 +171,8 @@ export function App() {
   const goneRef = useRef(false);
   /** 直前の保存が失敗した理由（保存の確認で、「保存せずに移る」を出すかを決める）。通信が切れたなど＝other、競合・他の人が編集中＝それぞれの案内がある */
   const saveFailRef = useRef<'other' | 'stale' | 'locked' | null>(null);
+  /** 図面の画面の「操作を戻す」の記録。ほかのタブへ移って戻っても、引き継ぐ（決1）。案件を開き直したら、捨てる */
+  const editorHist = useRef<EditorHistory | null>(null);
   const [answers, setAnswers] = useState<Answers>({});
   const [drawing, setDrawing] = useState<Doc | null>(null);
   /**
@@ -409,6 +412,7 @@ export function App() {
     setProjectName('');
     setAnswers({});
     setDrawing(null);
+    editorHist.current = null;
     setSketchRead(false);
     setDirty(false);
     setDraftAt(null);
@@ -529,6 +533,7 @@ export function App() {
         setAnswers(base ? base.answers : (p.answers ?? {}));
         // 形の合わないレイヤーのデータ（古い版・壊れたもの）で、案件が開けなくならないよう、読み込むときに整理する
         setDrawing(withCleanLayers(base ? base.drawing : p.drawing));
+        editorHist.current = null;
         setSketchRead(
           base?.sketchRead || (p.sketchRead ?? p.files.some((f) => f.media_type.startsWith('image/') || f.media_type === 'application/pdf')),
         );
@@ -574,6 +579,7 @@ export function App() {
         setProjectName(name || t('project.untitled'));
         setAnswers(initial);
         setDrawing(null);
+        editorHist.current = null;
         setSketchRead(false);
         setDirty(false);
         setDraftAt(null);
@@ -973,7 +979,8 @@ export function App() {
       )}
 
       <div className="body">
-        <Shield readOnly={readOnly && !listing}>
+        {/* 図面の画面は、閲覧のみでも、拡大・印刷プレビュー・印刷ができるよう、覆わない（図面の画面の中で、編集の操作を出さない。決6） */}
+        <Shield readOnly={readOnly && !listing && tab !== 'drawing'}>
           {/* いま開いている画面の中でエラーが起きても、白くならない。入力内容・図面は、この外（App）が持っているので消えない */}
           <ErrorBoundary scope="screen" resetKey={`${listing ? 'list' : tab}:${projectId ?? ''}`}>
           {listing ? (
@@ -1009,6 +1016,11 @@ export function App() {
                 if (!auto) setDirty(true);
               }}
               heavy={heavyJob.api}
+              keptHistory={editorHist.current}
+              onHistory={(h) => {
+                editorHist.current = h;
+              }}
+              lockedView={readOnly}
             />
           ) : tab === 'analyze' || tab === 'voice' ? null : (
             <KeepScroll store={hearingScroll.current} projectId={projectId} className="hearing-pane">
