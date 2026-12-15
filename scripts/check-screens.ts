@@ -877,9 +877,10 @@ try {
       await page.waitForSelector('svg.canvas g.item', { timeout: 6000 }).catch(() => {});
       const pick = page.locator('.palette').locator('xpath=preceding-sibling::select').first();
       const options = await pick.locator('option').allInnerTexts();
-      if (options.at(-1) !== 'その他図記号') {
+      // 一覧の最後は「その他図記号」→「接地」の順（接地のグループは、外枠・その他図記号の次。第22弾 項目2）
+      if (options.at(-2) !== 'その他図記号' || options.at(-1) !== '接地') {
         failed++;
-        problems.push(`その他図記号の検査：記号の追加の一覧の、いちばん最後が「その他図記号」ではありません（${options.at(-1)}）`);
+        problems.push(`その他図記号の検査：記号の追加の一覧の、最後の2つが「その他図記号」「接地」ではありません（${options.slice(-2).join('・')}）`);
       } else {
         await pick.selectOption({ label: 'その他図記号' });
         await sleep(300);

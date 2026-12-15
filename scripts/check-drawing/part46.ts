@@ -15,7 +15,8 @@ console.log('\n■ その他図記号（正相・逆相）');
   const bad: string[] = [];
   const IDS: [string, string, number][] = [['phase-pos-sm', '#2E9E4F', 32], ['phase-pos-lg', '#2E9E4F', 40], ['phase-neg-sm', '#D32F2F', 32], ['phase-neg-lg', '#D32F2F', 40]];
   const cats = paletteCategories();
-  if (cats.at(-1) !== 'other') bad.push(`「その他図記号」が、一覧のいちばん最後ではありません（${cats.join(',')}）`);
+  // 最後は「その他図記号」→「接地」（接地のグループは、外枠・その他図記号の次。第22弾 項目2）
+  if (cats.at(-2) !== 'other' || cats.at(-1) !== 'earth') bad.push(`一覧の最後の2つが「その他図記号」「接地」ではありません（${cats.join(',')}）`);
   if (CATEGORY_LABEL.other !== 'その他図記号') bad.push('グループの名前が「その他図記号」ではありません');
   if (SYMBOLS.filter((s) => s.category === 'other').length !== 4) bad.push('「その他図記号」の記号が、4つではありません');
   for (const [id, color, dia] of IDS) {

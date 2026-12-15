@@ -42,6 +42,8 @@ export interface PlacedSymbol {
   free?: boolean;
   /** 図面で、この記号の動きについていく相手の記号のID（責任分界点が、VCTの一次側・二次側のとき） */
   follow?: string;
+  /** 入力値（記号の中に、入力値から描くものがある記号だけ。接地端子盤の、端子ごとの種別・太さなど。第22弾 項目2） */
+  values?: Record<string, string>;
 }
 
 export interface Wire {

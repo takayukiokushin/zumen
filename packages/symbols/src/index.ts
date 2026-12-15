@@ -1,5 +1,5 @@
 import type { SymbolCategory, SymbolDef } from './types.ts';
-import { validateSymbol } from './types.ts';
+import { CATEGORY_LABEL, initialLabelValues, validateSymbol } from './types.ts';
 import { circle, earth, hline, line, rect, shapesToSvg, text, vline } from './shape.ts';
 import { incomingSymbols } from './defs/incoming.ts';
 import { PAS_SCALE, switchgearSymbols } from './defs/switchgear.ts';
@@ -10,6 +10,7 @@ import { protectionSymbols } from './defs/protection.ts';
 import { transformerSymbols } from './defs/transformer.ts';
 import { DASH_DOT, miscSymbols } from './defs/misc.ts';
 import { otherSymbols } from './defs/other.ts';
+import { earthSymbols } from './defs/earth.ts';
 
 export * from './shape.ts';
 export * from './types.ts';
@@ -31,6 +32,7 @@ const BASE_SYMBOLS: readonly SymbolDef[] = [
   ...transformerSymbols,
   ...miscSymbols,
   ...otherSymbols,
+  ...earthSymbols,
 ];
 
 /**
@@ -113,7 +115,9 @@ export const PALETTE_HIDDEN_CATEGORIES: readonly SymbolCategory[] = ['wiring'];
 
 /** 「記号を追加・差し替え」に出す分類（記号マスタに出てくる順。外す分類は除く） */
 export function paletteCategories(): SymbolCategory[] {
-  return [...new Set(SYMBOLS.map((s) => s.category))].filter((c) => !PALETTE_HIDDEN_CATEGORIES.includes(c));
+  // 分類の名前の表（CATEGORY_LABEL）の順に並べる（接地は、外枠・その他図記号の次。第22弾 項目2）
+  const present = new Set(SYMBOLS.map((s) => s.category));
+  return (Object.keys(CATEGORY_LABEL) as SymbolCategory[]).filter((c) => present.has(c) && !PALETTE_HIDDEN_CATEGORIES.includes(c));
 }
 
 /** 自動作図が使う記号（以前の形があるものは、以前の形） */
@@ -154,6 +158,8 @@ export function findSymbol(id: string): SymbolDef | undefined {
 export interface SymbolSize {
   w?: number;
   h?: number;
+  /** 入力値（記号の中に、入力値から描くものがある記号だけが使う。fieldShapes） */
+  values?: Record<string, string>;
 }
 
 /** 大きさを、変えられる範囲に収める（変えられない記号・向きは、記号定義のまま） */
@@ -170,6 +176,8 @@ export function clampSize(def: SymbolDef, size: SymbolSize = {}): { w: number; h
  * （同じ記号は、何度呼んでも同じオブジェクト）。
  */
 export function sizedSymbol(def: SymbolDef, size?: SymbolSize): SymbolDef {
+  // 入力値から描くもの（接地端子盤の、端子ごとの種別・太さなど）を、記号の線に足す。入力値が無ければ、最初の値で描く
+  if (def.fieldShapes) return { ...def, shapes: [...def.shapes, ...def.fieldShapes(size?.values ?? initialLabelValues(def))] };
   if (!def.resizable || !size) return def;
   const { w, h } = clampSize(def, size);
   if (w === def.box.w && h === def.box.h) return def;

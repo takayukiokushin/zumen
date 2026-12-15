@@ -939,7 +939,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
       else apply(next);
     } else {
       const b = docBounds(doc);
-      const { doc: next, id } = addSymbol(doc, symbolId, (b.x0 + b.x1) / 2, b.y1 + 60);
+      // 記号の真ん中を、図面のいちばん下から60下に置く。背の高い記号（接地端子盤など）は、上の端が図面に重ならないよう、もう少し下げる
+      const { doc: next, id } = addSymbol(doc, symbolId, (b.x0 + b.x1) / 2, b.y1 + Math.max(60, getSymbol(symbolId).box.h / 2 + 20));
       const placed = nudgeSymbolLabel(next, id);
       apply(placed);
       setSelectedId(id);

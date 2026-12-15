@@ -32,8 +32,12 @@ export const PALETTE_ORDER: Partial<Record<SymbolCategory, readonly string[]>> =
     'relay-ocr', 'relay-gr', 'relay-dgr', 'relay-ovgr', 'relay-uvr', 'relay-ovr', 'relay-rpr', 'relay-ufr', 'relay-ofr', 'relay-upr', 'relay-dsr', 'relay-2e', 'relay-3e', 'trip-coil',
     // 避雷器
     'la', 'la-pas',
-    // ZPD（PAS内蔵用は、隣）・接地・接地コンデンサ
-    'zpd', 'zpd-pas', 'zpd-pas-boxed', 'earth', 'evt', 'gc',
+    // ZPD（PAS内蔵用は、隣）・接地コンデンサ（接地の記号は、第22弾 項目2で「接地」のグループへ移した）
+    'zpd', 'zpd-pas', 'zpd-pas-boxed', 'gc',
+  ],
+  earth: [
+    // 接地の記号 → EVT → 接地端子盤（極の少ない順）
+    'earth', 'evt', 'earth-board-2', 'earth-board-3', 'earth-board-4', 'earth-board-5', 'earth-board-6', 'earth-board-7', 'earth-board-8',
   ],
   transformer: [
     // 単相 → 三相 → 三巻線 → 空の枠

@@ -1620,6 +1620,8 @@ export const replaceSymbol = (doc: Doc, id: string, symbolId: string): Doc => {
 
 /** 雛形のある記号は、足した直後から「V」「A」などの文字を出す。無い記号は何も書かない */
 const labelFromFields = (def: SymbolDef): Pick<DocSymbol, 'label' | 'values'> => {
+  // 入力値から記号の中に描く記号（接地端子盤）は、横の文字は無く、入力値だけを持つ
+  if (def.fieldShapes) return { label: [], values: initialLabelValues(def) };
   if (!def.labelLines) return { label: [] };
   const values = initialLabelValues(def);
   return { label: fillLabelLines(def, values), values };
@@ -1824,7 +1826,9 @@ export const setLabel = (doc: Doc, id: string, lines: string[]): Doc => ({
   items: doc.items.map((it) => {
     if (it.id !== id) return it;
     if (it.kind === 'symbol') {
-      // 文字を直接書き換えたら、入力欄から文字を作り直さない（書き換えた内容を消さないため）
+      // 文字を直接書き換えたら、入力欄から文字を作り直さない（書き換えた内容を消さないため）。
+      // ただし、入力値から記号の中に描く記号（接地端子盤）は、横の文字とは別なので、入力値を残す
+      if (getSymbol(it.symbolId).fieldShapes) return { ...it, label: lines };
       const { values: _manual, ...rest } = it;
       return { ...rest, label: lines };
     }

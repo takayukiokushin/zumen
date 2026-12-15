@@ -9,7 +9,7 @@
  *
  *   node --experimental-strip-types scripts/check-symbols.ts
  */
-import { CONTACT_R, PAS_SCALE, SYMBOLS } from '../packages/symbols/src/index.ts';
+import { CONTACT_R, PAS_SCALE, SYMBOLS, getSymbol, paletteCategories, shapesToSvg, sizedSymbol } from '../packages/symbols/src/index.ts';
 import type { Shape } from '../packages/symbols/src/shape.ts';
 
 let failed = 0;
@@ -173,7 +173,8 @@ console.log('\n■ 接点を表す丸の大きさが揃っているか');
   const found: { id: string; r: number }[] = [];
   for (const def of SYMBOLS) {
     // 試験端子の中の2つの丸は、開閉器の接点ではなく、端子の印。端子の本体と一緒に0.9倍にした（第13弾 項目49）ので、数えない
-    if (def.id === 'test-terminal') continue;
+    // 試験端子と、それを並べた接地端子盤の丸は、接点ではなく端子の丸（大きさは別）
+    if (def.id === 'test-terminal' || def.id.startsWith('earth-board-')) continue;
     for (const sh of def.shapes) {
       if (sh.k !== 'circle' || sh.fill === 'solid' || sh.r >= 8) continue;
       found.push({ id: def.id, r: sh.r });
@@ -197,6 +198,30 @@ console.log('\n■ 接点を表す丸の大きさが揃っているか');
   } else {
     console.log(`  ${found.length}箇所すべて r=${CONTACT_R}（CONTACT_R）`);
   }
+}
+
+// ---- 接地のグループと接地端子盤（第22弾 項目2） ----
+{
+  console.log('\n■ 接地のグループと接地端子盤');
+  const cats = paletteCategories();
+  const at = (c: string) => cats.indexOf(c as never);
+  if (!(at('earth') > at('enclosure') && at('earth') > at('other'))) fail(`「接地」のグループが、外枠・その他図記号の次にありません（${cats.join('・')}）`);
+  for (const id of ['earth', 'evt']) if (getSymbol(id).category !== 'earth') fail(`${id} が「接地」のグループにありません`);
+  for (let n = 2; n <= 8; n++) {
+    const def = getSymbol(`earth-board-${n}`);
+    if (def.category !== 'earth') fail(`earth-board-${n} が「接地」のグループにありません`);
+    if (def.ports.length !== n) fail(`earth-board-${n}：端子の接続点が ${n}個ではありません（${def.ports.length}）`);
+  }
+  const texts = (values: Record<string, string>) =>
+    sizedSymbol(getSymbol('earth-board-4'), { values }).shapes.flatMap((sh) => (sh.k === 'text' ? [sh.s] : []));
+  const t0 = texts({});
+  if (t0.join('|') !== '接地端子盤') fail(`何も入れないとき、「接地端子盤」だけのはず（${t0.join('|')}）`);
+  const t1 = texts({ place: '電気室', k1: 'ELA', w1: '14', k2: 'ED-ELCB', w2: '38', k4: 'Ec' });
+  for (const want of ['接地端子盤（電気室）', 'ELA', '14', 'ED', '(ELCB)', '38', 'Ec']) if (!t1.includes(want)) fail(`入力した「${want}」が、記号の中に出ていません（${t1.join('|')}）`);
+  // 悪意のある入力：場所の名前・太さに、<script> や ../ を入れても、文字として書かれる（画面・印刷のSVGに、タグとして入らない）
+  const evil = shapesToSvg(sizedSymbol(getSymbol('earth-board-2'), { values: { place: '<script>alert(1)</script>', w1: '"><img src=x onerror=alert(1)>', w2: '../../etc/passwd' } }).shapes);
+  if (/<script|<img/i.test(evil) || !evil.includes('&lt;script&gt;')) fail('接地端子盤：入力した文字が、無害な文字として書かれていません');
+  else console.log('  接地のグループ（外枠・その他図記号の次）・接地端子盤 2〜8極・入力した種別・太さ・場所の名前・悪意のある入力の無害化：問題なし');
 }
 
 console.log(failed === 0 ? '\n✓ すべて確認できました' : `\n✗ ${failed}件の問題があります`);

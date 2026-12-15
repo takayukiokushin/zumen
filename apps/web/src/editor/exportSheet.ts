@@ -64,6 +64,8 @@ export function buildSheetSvg(
         ...(it.h !== undefined ? { h: it.h } : {}),
         label: it.label,
         labelAt: { x: it.x + it.labelDx, y: it.y + it.labelDy, anchor: it.labelAnchor },
+        // 入力値から描くもの（接地端子盤の、端子ごとの種別・太さ・場所の名前）も、印刷に出す
+        ...(it.values ? { values: it.values } : {}),
       });
     }
   }

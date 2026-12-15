@@ -110,7 +110,8 @@ export function buildSystemPrompt(): string {
     return `【${g.label}】\n${lines.join('\n')}`;
   }).join('\n\n');
 
-  const symbols = SYMBOLS.map((s) => `  - ${s.abbr}（${s.nameJa}）`).join('\n');
+  // 接地端子盤（接地系統図を手で作るための記号。第22弾 項目2）は、読み取りに関係させないので、AIへの一覧に載せない
+  const symbols = SYMBOLS.filter((s) => !s.id.startsWith('earth-board-')).map((s) => `  - ${s.abbr}（${s.nameJa}）`).join('\n');
 
   return `あなたは高圧受電設備の単線結線図を作図する技術者の補助をします。
 現地調査で書かれた手書きメモ・ラフスケッチ・写真を読み取り、作図に必要な項目を埋めてください。

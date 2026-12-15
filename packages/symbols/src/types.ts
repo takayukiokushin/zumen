@@ -6,13 +6,14 @@ export type SymbolCategory =
   | 'boundary'      // 責任分界点まわりの作図要素
   | 'switchgear'    // 開閉器・遮断器・断路器・ヒューズ
   | 'instrument'    // 計器用変成器・計器
-  | 'protection'    // 保護継電器・避雷器・接地
+  | 'protection'    // 保護継電器・避雷器（ZPD・接地コンデンサも）
   | 'transformer'   // 変圧器
   | 'compensation'  // 高圧進相設備（コンデンサ・リアクトル）
   | 'source'        // 発電機・太陽光・蓄電池・電動機
   | 'enclosure'     // キュービクル・電気室などの外枠
   | 'wiring'        // 母線・接続点など結線要素
-  | 'other';        // その他図記号（図面とは関係の薄い、まれに使う記号）
+  | 'other'         // その他図記号（図面とは関係の薄い、まれに使う記号）
+  | 'earth';        // 接地（接地の記号・EVT・接地端子盤。第22弾 項目2で、保護継電器・避雷器から分けた）
 
 
 export const CATEGORY_LABEL: Record<SymbolCategory, string> = {
@@ -21,13 +22,15 @@ export const CATEGORY_LABEL: Record<SymbolCategory, string> = {
   boundary: '財産・責任分界点／財産分界点／責任分界点',
   switchgear: '開閉器・遮断器',
   instrument: '計器用変成器・計器',
-  protection: '保護継電器・避雷器・接地',
+  protection: '保護継電器・避雷器',
   transformer: '変圧器',
   compensation: '高圧進相設備',
   source: '発電機・太陽光・蓄電池・電動機',
   enclosure: '外枠（キュービクル・電気室）',
   wiring: '結線要素',
   other: 'その他図記号',
+  // 「記号を追加・差し替え」では、外枠・その他図記号の次に並ぶ（この表の順に並ぶ）
+  earth: '接地',
 };
 
 /**
@@ -144,6 +147,11 @@ export interface SymbolDef {
    * x＝線が通る縦の位置（記号のローカル座標）／y＝（以前の入口の接続点にあたる）基準の高さ（以前の縦線の上の端）。内蔵のスロットに入れるとき、この点をスロットの位置に合わせる。
    */
   onWire?: { x: number; y: number; /** 以前の縦線の、下の端の高さ（「記号を追加」で足す、短い線の長さを決める） */ y2: number };
+  /**
+   * 入力値（DocSymbol.values）から描く、記号の中の線・文字（第22弾 項目2。接地端子盤の、端子ごとの接地種別・太さ・場所の名前）。
+   * これがある記号は、fields のすべてを入力欄に出す（labelLines が無くても）。描く位置は、記号の中で決まっている（記号と一緒に動く）
+   */
+  fieldShapes?: (values: Record<string, string>) => Shape[];
   /** 現場レビューの確認状態 */
   status: SymbolStatus;
   /** 確認状態の補足（何を待っているか、何がOKになったか） */
@@ -200,6 +208,7 @@ const placeholdersOf = (lines: string[]): string[] => [...new Set(lines.flatMap(
 
 /** 編集画面で数字などを入れる欄（雛形に使われている項目だけ） */
 export function labelFields(def: SymbolDef): FieldDef[] {
+  if (def.fieldShapes) return [...(def.fields ?? [])];
   const keys = new Set(placeholdersOf(def.labelLines ?? []));
   return (def.fields ?? []).filter((f) => keys.has(f.key));
 }

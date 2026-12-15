@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>98</b><span>記号</span></div>
-      <div class="stat"><b>98</b><span>確定</span></div>
+      <div class="stat"><b>105</b><span>記号</span></div>
+      <div class="stat"><b>105</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>6</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器・接地<i>22</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>6</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>20</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -1633,8 +1633,8 @@
     </section>
     <section class="group" id="cat-protection" data-cat="protection">
       <header class="group-head">
-        <h2>保護継電器・避雷器・接地</h2>
-        <span class="count">22</span>
+        <h2>保護継電器・避雷器</h2>
+        <span class="count">20</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-relay-ocr" data-search="過電流継電器  ocr relay-ocr 保護継電器 ocr" data-status="confirmed">
@@ -2240,73 +2240,6 @@
           
           <p class="statusnote">LAが一緒に入るときは、接地の記号を描かず、下の縦線を外箱へつないだ。</p>
           <p class="note">PAS・PGSの外箱に出す接地の記号は、最大1つ。LAとZPDが両方あるときは、LAのものだけを描く。</p>
-          
-        </div>
-      </article>
-      <article class="card card--confirmed" id="sym-earth" data-search="接地（種別つき）  e earth アース 接地 ea eb ec ed a種 b種 c種 d種" data-status="confirmed">
-        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 36" width="74.8" height="61.199999999999996" role="img" aria-label="接地（種別つき）">
-  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="14" y1="0" x2="14" y2="8" stroke-width="1" />
-    <line x1="5" y1="8" x2="23" y2="8" stroke-width="1" />
-    <line x1="8.5" y1="12" x2="19.5" y2="12" stroke-width="1" />
-    <line x1="11.5" y1="16" x2="16.5" y2="16" stroke-width="1" />
-    <g class="ports">
-      <circle cx="14" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
-    </g>
-  </g>
-</svg></div>
-        <div class="card-body">
-          <div class="card-head">
-            <span class="abbr">E</span>
-            <h3>接地（種別つき）</h3>
-            <span class="badge badge--confirmed">確定</span>
-          </div>
-          
-          
-          <p class="idline"><code>earth</code> ・ 接続点 1</p>
-          
-          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">接地種別<i>4択</i></span></div>
-          
-          <p class="statusnote">線・記号・文字は黒。接地の種別（EA・EB・EC・ED）を、記号の右横に書きます。位置・大きさ・角度は自由に決められます。</p>
-          <p class="note">初期の図面には付かない。記号の一覧から、必要なところへ足す。接地抵抗値は書かない。</p>
-          
-        </div>
-      </article>
-      <article class="card card--confirmed" id="sym-evt" data-search="接地形計器用変圧器  evt evt evt gpt 接地 零相電圧 オープンδ ブロークンδ dgr ovgr" data-status="confirmed">
-        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58" width="108.8" height="98.6" role="img" aria-label="接地形計器用変圧器">
-  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
-    <line x1="24" y1="0" x2="24" y2="4" stroke-width="1" />
-    <circle cx="24" cy="15" r="11" fill="none" stroke-width="1" />
-    <circle cx="16" cy="28.856" r="11" fill="none" stroke-width="1" />
-    <circle cx="32" cy="28.856" r="11" fill="none" stroke-width="1" />
-    <line x1="24" y1="12.5" x2="24" y2="8" stroke-width="1" />
-    <line x1="24" y1="12.5" x2="27.897" y2="14.75" stroke-width="1" />
-    <line x1="24" y1="12.5" x2="20.103" y2="14.75" stroke-width="1" />
-    <line x1="13.835" y1="30.106" x2="13.835" y2="25.606" stroke-width="1" />
-    <line x1="13.835" y1="30.106" x2="17.732" y2="32.356" stroke-width="1" />
-    <line x1="13.835" y1="30.106" x2="9.938" y2="32.356" stroke-width="1" />
-    <polyline points="32.814,27.246 29.662,32.706 38.668,32.706 35.516,27.246" fill="none" stroke-width="1" />
-    <g class="ports">
-      <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
-      <circle cx="16" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
-      <circle cx="32" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
-    </g>
-  </g>
-</svg></div>
-        <div class="card-body">
-          <div class="card-head">
-            <span class="abbr">EVT</span>
-            <h3>接地形計器用変圧器</h3>
-            <span class="badge badge--confirmed">確定</span>
-          </div>
-          
-          
-          <p class="idline"><code>evt</code> ・ 接続点 3</p>
-          
-          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">変圧比</span></div>
-          
-          <p class="statusnote">丸を3つ正三角形に重ねた形（利用者が候補E1を選んだ）。丸の中は、一次＝Y、二次＝Y、三次＝オープンΔ（上の角を開けた三角）。丸の大きさはVTと同じ。一次の中性点の接地は描かない（必要なら接地の記号を手で置く）。</p>
-          <p class="note">一次・二次はY、三次はオープンΔ（ブロークンΔ）の計器用変圧器。三次で零相電圧を取り出し、DGR・OVGRへ送る。「設備を入力して作成」には出ない。記号の一覧から手で置く。</p>
           
         </div>
       </article>
@@ -3378,6 +3311,570 @@
           
           <p class="statusnote">利用者が決めたデザインのとおり（円の直径40）。</p>
           <p class="note">線にはつながない。印として、図面の好きなところに置く。</p>
+          
+        </div>
+      </article></div>
+    </section>
+    <section class="group" id="cat-earth" data-cat="earth">
+      <header class="group-head">
+        <h2>接地</h2>
+        <span class="count">9</span>
+      </header>
+      <div class="grid">
+      <article class="card card--confirmed" id="sym-earth" data-search="接地（種別つき）  e earth アース 接地 ea eb ec ed a種 b種 c種 d種" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 36" width="74.8" height="61.199999999999996" role="img" aria-label="接地（種別つき）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="14" y1="0" x2="14" y2="8" stroke-width="1" />
+    <line x1="5" y1="8" x2="23" y2="8" stroke-width="1" />
+    <line x1="8.5" y1="12" x2="19.5" y2="12" stroke-width="1" />
+    <line x1="11.5" y1="16" x2="16.5" y2="16" stroke-width="1" />
+    <g class="ports">
+      <circle cx="14" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">E</span>
+            <h3>接地（種別つき）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth</code> ・ 接続点 1</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">接地種別<i>4択</i></span></div>
+          
+          <p class="statusnote">線・記号・文字は黒。接地の種別（EA・EB・EC・ED）を、記号の右横に書きます。位置・大きさ・角度は自由に決められます。</p>
+          <p class="note">初期の図面には付かない。記号の一覧から、必要なところへ足す。接地抵抗値は書かない。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-evt" data-search="接地形計器用変圧器  evt evt evt gpt 接地 零相電圧 オープンδ ブロークンδ dgr ovgr" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58" width="108.8" height="98.6" role="img" aria-label="接地形計器用変圧器">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="24" y1="0" x2="24" y2="4" stroke-width="1" />
+    <circle cx="24" cy="15" r="11" fill="none" stroke-width="1" />
+    <circle cx="16" cy="28.856" r="11" fill="none" stroke-width="1" />
+    <circle cx="32" cy="28.856" r="11" fill="none" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="24" y2="8" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="27.897" y2="14.75" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="20.103" y2="14.75" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="13.835" y2="25.606" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="17.732" y2="32.356" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="9.938" y2="32.356" stroke-width="1" />
+    <polyline points="32.814,27.246 29.662,32.706 38.668,32.706 35.516,27.246" fill="none" stroke-width="1" />
+    <g class="ports">
+      <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="16" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="32" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">EVT</span>
+            <h3>接地形計器用変圧器</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>evt</code> ・ 接続点 3</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">変圧比</span></div>
+          
+          <p class="statusnote">丸を3つ正三角形に重ねた形（利用者が候補E1を選んだ）。丸の中は、一次＝Y、二次＝Y、三次＝オープンΔ（上の角を開けた三角）。丸の大きさはVTと同じ。一次の中性点の接地は描かない（必要なら接地の記号を手で置く）。</p>
+          <p class="note">一次・二次はY、三次はオープンΔ（ブロークンΔ）の計器用変圧器。三次で零相電圧を取り出し、DGR・OVGRへ送る。「設備を入力して作成」には出ない。記号の一覧から手で置く。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-2" data-search="接地端子盤（2極）  端子盤2極 earth-board-2 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 2極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 151.5" width="170" height="257.55" role="img" aria-label="接地端子盤（2極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="70" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤2極</span>
+            <h3>接地端子盤（2極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-2</code> ・ 接続点 2</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を2個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-3" data-search="接地端子盤（3極）  端子盤3極 earth-board-3 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 3極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 151.5" width="229.5" height="257.55" role="img" aria-label="接地端子盤（3極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="105" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤3極</span>
+            <h3>接地端子盤（3極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-3</code> ・ 接続点 3</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を3個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-4" data-search="接地端子盤（4極）  端子盤4極 earth-board-4 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 4極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 151.5" width="289" height="257.55" role="img" aria-label="接地端子盤（4極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="140" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <rect x="117.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="122.5" y1="44.875" x2="122.5" y2="97.5" stroke-width="1" />
+    <line x1="118.5" y1="76.8" x2="126.5" y2="69.8" stroke-width="1" />
+    <line x1="113.5" y1="97.5" x2="131.5" y2="97.5" stroke-width="1" />
+    <line x1="117" y1="101.5" x2="128" y2="101.5" stroke-width="1" />
+    <line x1="120" y1="105.5" x2="125" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="122.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤4極</span>
+            <h3>接地端子盤（4極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-4</code> ・ 接続点 4</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span><span class="chip">4極目の接地種別<i>8択</i></span><span class="chip">4極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を4個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-5" data-search="接地端子盤（5極）  端子盤5極 earth-board-5 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 5極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 205 151.5" width="348.5" height="257.55" role="img" aria-label="接地端子盤（5極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="175" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <rect x="117.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="122.5" y1="44.875" x2="122.5" y2="97.5" stroke-width="1" />
+    <line x1="118.5" y1="76.8" x2="126.5" y2="69.8" stroke-width="1" />
+    <line x1="113.5" y1="97.5" x2="131.5" y2="97.5" stroke-width="1" />
+    <line x1="117" y1="101.5" x2="128" y2="101.5" stroke-width="1" />
+    <line x1="120" y1="105.5" x2="125" y2="105.5" stroke-width="1" />
+    <rect x="152.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="157.5" y1="44.875" x2="157.5" y2="97.5" stroke-width="1" />
+    <line x1="153.5" y1="76.8" x2="161.5" y2="69.8" stroke-width="1" />
+    <line x1="148.5" y1="97.5" x2="166.5" y2="97.5" stroke-width="1" />
+    <line x1="152" y1="101.5" x2="163" y2="101.5" stroke-width="1" />
+    <line x1="155" y1="105.5" x2="160" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="122.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="157.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤5極</span>
+            <h3>接地端子盤（5極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-5</code> ・ 接続点 5</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span><span class="chip">4極目の接地種別<i>8択</i></span><span class="chip">4極目の太さ<i>mm²</i></span><span class="chip">5極目の接地種別<i>8択</i></span><span class="chip">5極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を5個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-6" data-search="接地端子盤（6極）  端子盤6極 earth-board-6 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 6極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 151.5" width="408" height="257.55" role="img" aria-label="接地端子盤（6極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="210" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <rect x="117.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="122.5" y1="44.875" x2="122.5" y2="97.5" stroke-width="1" />
+    <line x1="118.5" y1="76.8" x2="126.5" y2="69.8" stroke-width="1" />
+    <line x1="113.5" y1="97.5" x2="131.5" y2="97.5" stroke-width="1" />
+    <line x1="117" y1="101.5" x2="128" y2="101.5" stroke-width="1" />
+    <line x1="120" y1="105.5" x2="125" y2="105.5" stroke-width="1" />
+    <rect x="152.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="157.5" y1="44.875" x2="157.5" y2="97.5" stroke-width="1" />
+    <line x1="153.5" y1="76.8" x2="161.5" y2="69.8" stroke-width="1" />
+    <line x1="148.5" y1="97.5" x2="166.5" y2="97.5" stroke-width="1" />
+    <line x1="152" y1="101.5" x2="163" y2="101.5" stroke-width="1" />
+    <line x1="155" y1="105.5" x2="160" y2="105.5" stroke-width="1" />
+    <rect x="187.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="192.5" y1="44.875" x2="192.5" y2="97.5" stroke-width="1" />
+    <line x1="188.5" y1="76.8" x2="196.5" y2="69.8" stroke-width="1" />
+    <line x1="183.5" y1="97.5" x2="201.5" y2="97.5" stroke-width="1" />
+    <line x1="187" y1="101.5" x2="198" y2="101.5" stroke-width="1" />
+    <line x1="190" y1="105.5" x2="195" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="122.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="157.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="192.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤6極</span>
+            <h3>接地端子盤（6極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-6</code> ・ 接続点 6</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span><span class="chip">4極目の接地種別<i>8択</i></span><span class="chip">4極目の太さ<i>mm²</i></span><span class="chip">5極目の接地種別<i>8択</i></span><span class="chip">5極目の太さ<i>mm²</i></span><span class="chip">6極目の接地種別<i>8択</i></span><span class="chip">6極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を6個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-7" data-search="接地端子盤（7極）  端子盤7極 earth-board-7 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 7極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 275 151.5" width="467.5" height="257.55" role="img" aria-label="接地端子盤（7極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="245" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <rect x="117.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="122.5" y1="44.875" x2="122.5" y2="97.5" stroke-width="1" />
+    <line x1="118.5" y1="76.8" x2="126.5" y2="69.8" stroke-width="1" />
+    <line x1="113.5" y1="97.5" x2="131.5" y2="97.5" stroke-width="1" />
+    <line x1="117" y1="101.5" x2="128" y2="101.5" stroke-width="1" />
+    <line x1="120" y1="105.5" x2="125" y2="105.5" stroke-width="1" />
+    <rect x="152.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="157.5" y1="44.875" x2="157.5" y2="97.5" stroke-width="1" />
+    <line x1="153.5" y1="76.8" x2="161.5" y2="69.8" stroke-width="1" />
+    <line x1="148.5" y1="97.5" x2="166.5" y2="97.5" stroke-width="1" />
+    <line x1="152" y1="101.5" x2="163" y2="101.5" stroke-width="1" />
+    <line x1="155" y1="105.5" x2="160" y2="105.5" stroke-width="1" />
+    <rect x="187.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="192.5" y1="44.875" x2="192.5" y2="97.5" stroke-width="1" />
+    <line x1="188.5" y1="76.8" x2="196.5" y2="69.8" stroke-width="1" />
+    <line x1="183.5" y1="97.5" x2="201.5" y2="97.5" stroke-width="1" />
+    <line x1="187" y1="101.5" x2="198" y2="101.5" stroke-width="1" />
+    <line x1="190" y1="105.5" x2="195" y2="105.5" stroke-width="1" />
+    <rect x="222.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="227.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="227.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="227.5" y1="44.875" x2="227.5" y2="97.5" stroke-width="1" />
+    <line x1="223.5" y1="76.8" x2="231.5" y2="69.8" stroke-width="1" />
+    <line x1="218.5" y1="97.5" x2="236.5" y2="97.5" stroke-width="1" />
+    <line x1="222" y1="101.5" x2="233" y2="101.5" stroke-width="1" />
+    <line x1="225" y1="105.5" x2="230" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="122.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="157.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="192.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="227.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤7極</span>
+            <h3>接地端子盤（7極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-7</code> ・ 接続点 7</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span><span class="chip">4極目の接地種別<i>8択</i></span><span class="chip">4極目の太さ<i>mm²</i></span><span class="chip">5極目の接地種別<i>8択</i></span><span class="chip">5極目の太さ<i>mm²</i></span><span class="chip">6極目の接地種別<i>8択</i></span><span class="chip">6極目の太さ<i>mm²</i></span><span class="chip">7極目の接地種別<i>8択</i></span><span class="chip">7極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を7個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-earth-board-8" data-search="接地端子盤（8極）  端子盤8極 earth-board-8 接地 接地端子盤 接地極 試験端子 ea eb ec ed ela elcb 8極" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 151.5" width="527" height="257.55" role="img" aria-label="接地端子盤（8極）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="0" y="16" width="280" height="37.5" fill="none" stroke-width="1" />
+    <rect x="12.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="17.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="17.5" y1="44.875" x2="17.5" y2="97.5" stroke-width="1" />
+    <line x1="13.5" y1="76.8" x2="21.5" y2="69.8" stroke-width="1" />
+    <line x1="8.5" y1="97.5" x2="26.5" y2="97.5" stroke-width="1" />
+    <line x1="12" y1="101.5" x2="23" y2="101.5" stroke-width="1" />
+    <line x1="15" y1="105.5" x2="20" y2="105.5" stroke-width="1" />
+    <rect x="47.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="52.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="52.5" y1="44.875" x2="52.5" y2="97.5" stroke-width="1" />
+    <line x1="48.5" y1="76.8" x2="56.5" y2="69.8" stroke-width="1" />
+    <line x1="43.5" y1="97.5" x2="61.5" y2="97.5" stroke-width="1" />
+    <line x1="47" y1="101.5" x2="58" y2="101.5" stroke-width="1" />
+    <line x1="50" y1="105.5" x2="55" y2="105.5" stroke-width="1" />
+    <rect x="82.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="87.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="87.5" y1="44.875" x2="87.5" y2="97.5" stroke-width="1" />
+    <line x1="83.5" y1="76.8" x2="91.5" y2="69.8" stroke-width="1" />
+    <line x1="78.5" y1="97.5" x2="96.5" y2="97.5" stroke-width="1" />
+    <line x1="82" y1="101.5" x2="93" y2="101.5" stroke-width="1" />
+    <line x1="85" y1="105.5" x2="90" y2="105.5" stroke-width="1" />
+    <rect x="117.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="122.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="122.5" y1="44.875" x2="122.5" y2="97.5" stroke-width="1" />
+    <line x1="118.5" y1="76.8" x2="126.5" y2="69.8" stroke-width="1" />
+    <line x1="113.5" y1="97.5" x2="131.5" y2="97.5" stroke-width="1" />
+    <line x1="117" y1="101.5" x2="128" y2="101.5" stroke-width="1" />
+    <line x1="120" y1="105.5" x2="125" y2="105.5" stroke-width="1" />
+    <rect x="152.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="157.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="157.5" y1="44.875" x2="157.5" y2="97.5" stroke-width="1" />
+    <line x1="153.5" y1="76.8" x2="161.5" y2="69.8" stroke-width="1" />
+    <line x1="148.5" y1="97.5" x2="166.5" y2="97.5" stroke-width="1" />
+    <line x1="152" y1="101.5" x2="163" y2="101.5" stroke-width="1" />
+    <line x1="155" y1="105.5" x2="160" y2="105.5" stroke-width="1" />
+    <rect x="187.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="192.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="192.5" y1="44.875" x2="192.5" y2="97.5" stroke-width="1" />
+    <line x1="188.5" y1="76.8" x2="196.5" y2="69.8" stroke-width="1" />
+    <line x1="183.5" y1="97.5" x2="201.5" y2="97.5" stroke-width="1" />
+    <line x1="187" y1="101.5" x2="198" y2="101.5" stroke-width="1" />
+    <line x1="190" y1="105.5" x2="195" y2="105.5" stroke-width="1" />
+    <rect x="222.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="227.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="227.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="227.5" y1="44.875" x2="227.5" y2="97.5" stroke-width="1" />
+    <line x1="223.5" y1="76.8" x2="231.5" y2="69.8" stroke-width="1" />
+    <line x1="218.5" y1="97.5" x2="236.5" y2="97.5" stroke-width="1" />
+    <line x1="222" y1="101.5" x2="233" y2="101.5" stroke-width="1" />
+    <line x1="225" y1="105.5" x2="230" y2="105.5" stroke-width="1" />
+    <rect x="257.775" y="21.25" width="9.45" height="27" rx="4.725" fill="none" stroke-width="1" />
+    <circle cx="262.5" cy="27.325" r="2.7" fill="none" stroke-width="1" />
+    <circle cx="262.5" cy="42.175" r="2.7" fill="none" stroke-width="1" />
+    <line x1="262.5" y1="44.875" x2="262.5" y2="97.5" stroke-width="1" />
+    <line x1="258.5" y1="76.8" x2="266.5" y2="69.8" stroke-width="1" />
+    <line x1="253.5" y1="97.5" x2="271.5" y2="97.5" stroke-width="1" />
+    <line x1="257" y1="101.5" x2="268" y2="101.5" stroke-width="1" />
+    <line x1="260" y1="105.5" x2="265" y2="105.5" stroke-width="1" />
+    <g class="ports">
+      <circle cx="17.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="52.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="87.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="122.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="157.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="192.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="227.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="262.5" cy="24.625" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">端子盤8極</span>
+            <h3>接地端子盤（8極）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>earth-board-8</code> ・ 接続点 8</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">場所の名前</span><span class="chip">1極目の接地種別<i>8択</i></span><span class="chip">1極目の太さ<i>mm²</i></span><span class="chip">2極目の接地種別<i>8択</i></span><span class="chip">2極目の太さ<i>mm²</i></span><span class="chip">3極目の接地種別<i>8択</i></span><span class="chip">3極目の太さ<i>mm²</i></span><span class="chip">4極目の接地種別<i>8択</i></span><span class="chip">4極目の太さ<i>mm²</i></span><span class="chip">5極目の接地種別<i>8択</i></span><span class="chip">5極目の太さ<i>mm²</i></span><span class="chip">6極目の接地種別<i>8択</i></span><span class="chip">6極目の太さ<i>mm²</i></span><span class="chip">7極目の接地種別<i>8択</i></span><span class="chip">7極目の太さ<i>mm²</i></span><span class="chip">8極目の接地種別<i>8択</i></span><span class="chip">8極目の太さ<i>mm²</i></span></div>
+          
+          <p class="statusnote">端子（試験端子と同じ形を縦にして、75%の大きさ）を8個、長方形の中に並べた形（利用者の見本の図をもとにした）。端子の下に、1本を表す斜線と、接地のマーク。長方形の上に「接地端子盤」（場所の名前を入れると、かっこ書きで足す）。端子ごとの接地種別（ELA・EA・EB・EC・ED・ED(ELCB)・Ep・Ec）と太さを、右の欄で入れると、端子の下に出る。各端子の上の丸の上が接続点。</p>
+          <p class="note">接地系統図を、手で作るときに使う。キュービクルへつながる線は、「線を引く」で手で足す。</p>
           
         </div>
       </article></div>
