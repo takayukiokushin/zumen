@@ -8,7 +8,7 @@
  */
 import { buildComposition, dropHiddenChoices, effectiveAnswers, QUESTIONS, visibleQuestions } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
-import { areaView } from '../../packages/knowledge/src/engine.ts';
+import { areaView, DUAL_INLET_QUESTION_IDS } from '../../packages/knowledge/src/engine.ts';
 import { layout, linkedPortsOf, renderSvg } from '../../packages/layout/src/index.ts';
 import type { DrawingLayout } from '../../packages/layout/src/index.ts';
 import { getSymbol, sizedSymbol } from '../../packages/symbols/src/index.ts';
@@ -137,6 +137,29 @@ console.log('\n■ 2回線受電の結線の形 D（区分開閉器 2台 → 電
     if (withWire < 0 || alone < 0 || alone - withWire !== 1) bad.push(`印刷の図面で、電源切替開閉器の下の矢印の描き分けができていません（線あり ${withWire}・線なし ${alone}）`);
   }
 
+  // 片方の系統にだけ、電柱のAS（引込点より上）があるとき：区分開閉器の高さを、そろえる（形A〜Dのすべて）。重なりも無い
+  const copy = Object.fromEntries(Object.entries(base).filter(([k]) => DUAL_INLET_QUESTION_IDS.has(k)).map(([k, v]) => [`a2:${k}`, v]));
+  for (const form of ['a', 'b', 'c', 'd']) {
+    for (const side of ['A', 'B']) {
+      const o = side === 'B' ? { 'a2:hasAs': 'yes' } : { hasAs: 'yes', 'a2:hasAs': 'no' };
+      const d = lay(mk({ dualForm: form, dualSystem: 'diff', 'a2:transformerCount': 1, ...copy, ...o }));
+      const ya = sym(d, 'pas')?.y;
+      const yb = sym(d, 'a2:pas')?.y;
+      if (ya === undefined || yb === undefined || Math.abs(ya - yb) > 0.5) bad.push(`形${form.toUpperCase()}で、${side}系にだけASがあるとき、区分開閉器の高さが、そろいません（${ya}・${yb}）`);
+      if (!sym(d, side === 'B' ? 'a2:as' : 'as')) bad.push(`形${form.toUpperCase()}で、${side}系のASが描かれません`);
+      const fi = issues(d);
+      if (fi.length > 0) bad.push(`形${form.toUpperCase()}・${side}系にだけASの図面に、${fi[0]!.message}`);
+    }
+  }
+  // 電柱上の構成（高圧マンションなど）：A系・B系の枠は描かない（電柱まで囲まない）
+  for (const form of ['a', 'b', 'd']) {
+    const d = lay(mk({ dualForm: form, mainBreakerForm: 'pole-top' }));
+    if ((d.areaBoxes?.length ?? 0) !== 0) bad.push(`電柱上の構成の形${form.toUpperCase()}で、一点鎖線の枠が描かれています（${d.areaBoxes?.length}）`);
+  }
+  // 結線の形の選択肢の文字は、選び欄で切れない長さ（全角で24文字ぶんまで）
+  const wide = (t: string) => [...t].reduce((n, c) => n + (/[ -~]/.test(c) ? 0.55 : 1), 0);
+  for (const o of df?.options ?? []) if (wide(o.label) > 24) bad.push(`結線の形の選択肢「${o.label}」が、長すぎます`);
+
   if (bad.length) for (const m of bad) fail(m);
-  else console.log('  結線の形 D：選択肢・質問の出し分け・構成・左右からの線・客柱3か所・ケーブル（A系・B系ごと）・引込盤の枠と名前・下の矢印・重なりなし OK');
+  else console.log('  結線の形 D：選択肢・質問の出し分け・構成・左右からの線・客柱3か所・ケーブル（A系・B系ごと）・引込盤の枠と名前・下の矢印・重なりなし・片方だけASでも区分開閉器の高さがそろう・電柱上の構成は枠なし・選択肢の長さ OK');
 }

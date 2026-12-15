@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v18p5xtg",
+  "version": "v1ny233w",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,13 +192,13 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v18p5xtg）
+# 項目の一覧（版：v1ny233w）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
 【引込元】
 - dualFeed：2回線受電ですか｜yes/no
-- dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台（合流して、VCT・DS・VCBは1組） ／ c=C：回線ごとにDS・VCB、合流してVCT1台（高圧では通常は使わない形） ／ d=D：区分開閉器2台を、電源切替開閉器で1本にまとめる｜条件：dualFeed=yes
+- dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台で合流（VCT以降は1組） ／ c=C：回線ごとにVCB、合流後にVCT（まれな形） ／ d=D：区分開閉器2台を、電源切替開閉器でまとめる｜条件：dualFeed=yes
 - dualSystem：2つの引込は、同じ系統ですか｜same=同系統（B系の引込は、A系と同じ内容） ／ diff=異系統（B系の引込を、別に入力する）｜条件：dualFeed=yes
 - dualDtPlace：電源切替開閉器は、どこにありますか｜pole=電柱の上 ／ board=引込盤の中｜条件：dualFeed=yes かつ dualForm=d
 - dualBoardName：引込盤の名称｜文字｜条件：dualFeed=yes かつ dualForm=d かつ dualDtPlace=board

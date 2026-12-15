@@ -52,9 +52,9 @@ export const SITE_QUESTIONS: Question[] = [
     type: 'select',
     options: [
       { value: 'a', label: 'A：VCT 2台（回線ごとに受電VCB）' },
-      { value: 'b', label: 'B：切替用LBS 2台（合流して、VCT・DS・VCBは1組）' },
-      { value: 'c', label: 'C：回線ごとにDS・VCB、合流して VCT 1台（高圧では通常は使わない形）' },
-      { value: 'd', label: 'D：区分開閉器 2台を、電源切替開閉器で1本にまとめる' },
+      { value: 'b', label: 'B：切替用LBS 2台で合流（VCT以降は1組）' },
+      { value: 'c', label: 'C：回線ごとにVCB、合流後にVCT（まれな形）' },
+      { value: 'd', label: 'D：区分開閉器2台を、電源切替開閉器でまとめる' },
     ],
     defaultValue: 'a',
     showIf: { key: 'dualFeed', eq: 'yes' },
