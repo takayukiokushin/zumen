@@ -6,3 +6,4 @@ export * from './ground.ts';
 export * from './area.ts';
 export * from './dot.ts';
 export * from './link.ts';
+export * from './openport.ts';

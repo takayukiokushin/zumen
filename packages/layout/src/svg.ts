@@ -1,10 +1,12 @@
 import { FONT_FAMILY, getSymbol, shapesToSvg, sizedSymbol } from '@zumen/symbols';
 import type { DrawingLayout } from './layout.ts';
+import { rotatedPort } from './layout.ts';
 import { areaSvg } from './area.ts';
 import { crossPointsAttr } from './cross.ts';
 import { arrowSvg, dotSvg } from './dot.ts';
 import { linkSvg } from './link.ts';
 import { groundSvg } from './ground.ts';
+import { hasOpenPortShapes, linkedPortsOf } from './openport.ts';
 import { LABEL_FONT, LABEL_LINE, OVERLAY_RED, boldStrokeWidth, clampTextSize, textWidth } from './text.ts';
 
 /** 表題欄の内容 */
@@ -291,8 +293,18 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
     );
   }
 
+  // 「つながる線が無いときだけ描く印」（電源切替開閉器の下の矢印）を持つ記号は、線のつながりを調べる（第22弾 項目3）
+  const otherPortsOf = (me: (typeof drawing.symbols)[number]) =>
+    drawing.symbols.filter((o) => o !== me).flatMap((o) => {
+      const od = sizedSymbol(getSymbol(o.symbolId), o);
+      return od.ports.map((p) => {
+        const [rx, ry] = rotatedPort(od.box, p.x, p.y, num(o.rotate));
+        return { x: o.x + rx, y: o.y + ry };
+      });
+    });
   for (const s of drawing.symbols) {
-    const def = sizedSymbol(getSymbol(s.symbolId), s);
+    const base = getSymbol(s.symbolId);
+    const def = hasOpenPortShapes(base) ? sizedSymbol(base, { ...s, linked: linkedPortsOf(base, { x: s.x, y: s.y, rotate: num(s.rotate) }, drawing.wires, otherPortsOf(s)) }) : sizedSymbol(base, s);
     const cx = def.box.w / 2;
     const cy = def.box.h / 2;
     body.push(

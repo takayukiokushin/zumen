@@ -160,6 +160,8 @@ export interface SymbolSize {
   h?: number;
   /** 入力値（記号の中に、入力値から描くものがある記号だけが使う。fieldShapes） */
   values?: Record<string, string>;
+  /** 線がつながっている接続点のid。渡したときだけ、「つながっていないときだけ描く線」（Shape の openPort）のうち、つながっている分を描かない */
+  linked?: readonly string[];
 }
 
 /** 大きさを、変えられる範囲に収める（変えられない記号・向きは、記号定義のまま） */
@@ -176,6 +178,11 @@ export function clampSize(def: SymbolDef, size: SymbolSize = {}): { w: number; h
  * （同じ記号は、何度呼んでも同じオブジェクト）。
  */
 export function sizedSymbol(def: SymbolDef, size?: SymbolSize): SymbolDef {
+  // 線がつながっている接続点の「つながっていないときだけ描く線」（電源切替開閉器の、下の矢印など）を、描かない
+  const linked = size?.linked;
+  if (linked && linked.length > 0 && def.shapes.some((sh) => 'openPort' in sh && sh.openPort !== undefined && linked.includes(sh.openPort))) {
+    def = { ...def, shapes: def.shapes.filter((sh) => !('openPort' in sh) || sh.openPort === undefined || !linked.includes(sh.openPort)) };
+  }
   // 入力値から描くもの（接地端子盤の、端子ごとの種別・太さなど）を、記号の線に足す。入力値が無ければ、最初の値で描く
   if (def.fieldShapes) return { ...def, shapes: [...def.shapes, ...def.fieldShapes(size?.values ?? initialLabelValues(def))] };
   if (!def.resizable || !size) return def;

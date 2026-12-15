@@ -1,5 +1,5 @@
 import type { Question } from './types.ts';
-import { NO_SECTIONALIZER_SPLIT, POLE_TOP, SPLIT_BOUNDARY } from './common.ts';
+import { DUAL_D, DUAL_D_BOARD, DUAL_D_POLE, NO_SECTIONALIZER_SPLIT, POLE_TOP, SPLIT_BOUNDARY, YES_NO } from './common.ts';
 
 /** 質問の定義：お客様・現場、引込元、責任分界点 */
 export const SITE_QUESTIONS: Question[] = [
@@ -54,11 +54,12 @@ export const SITE_QUESTIONS: Question[] = [
       { value: 'a', label: 'A：VCT 2台（回線ごとに受電VCB）' },
       { value: 'b', label: 'B：切替用LBS 2台（合流して、VCT・DS・VCBは1組）' },
       { value: 'c', label: 'C：回線ごとにDS・VCB、合流して VCT 1台（高圧では通常は使わない形）' },
+      { value: 'd', label: 'D：区分開閉器 2台を、電源切替開閉器で1本にまとめる' },
     ],
     defaultValue: 'a',
     showIf: { key: 'dualFeed', eq: 'yes' },
     ask: 'ai-uncertain',
-    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。C：各回線に、引込 → DS → VT → VCB → CT・継電器 が付き（A系・B系のVCBはインターロック）、そのあと合流して、VCT → 母線 が1組だけ（高圧受電では、通常は使わない形。主遮断装置は、VCBで描く）。A系とB系を左右に並べて描く',
+    help: 'A：各回線に、引込 → VCT → DS → 受電VCB → 母線 が並ぶ形。B：各回線に、引込 → 切替用LBS が付き、そのあと合流して、VCT → DS → VCB → 母線 が1組だけ。C：各回線に、引込 → DS → VT → VCB → CT・継電器 が付き（A系・B系のVCBはインターロック）、そのあと合流して、VCT → 母線 が1組だけ（高圧受電では、通常は使わない形。主遮断装置は、VCBで描く）。D：各回線に、引込 → 区分開閉器（PAS）が付き、電源切替開閉器で1本にまとめて、そのあと、引込ケーブル → 受電設備 が1組だけ（電源切替開閉器は、電柱の上か、引込盤の中）。A系とB系を左右に並べて描く',
   },
   {
     // 2回線受電の2つの引込が、同じ系統か、別の系統か。異系統のときは、B系の引込（引込元・区分開閉器・VCTなど）を、別に入力する（第22弾 段階5）
@@ -76,6 +77,96 @@ export const SITE_QUESTIONS: Question[] = [
     help: '「同系統」：B系の引込（引込元・区分開閉器・VCTなど）は、A系と同じ内容で描く。「異系統」：B系の引込を、別に入力する（A系の内容を、B系へコピーもできる）。「同系統」に戻しても、B系に入力した内容は消えず、「異系統」に戻せば、また使う',
   },
   {
+    // 形D：電源切替開閉器の場所（第22弾 項目3）。電柱の上／引込盤の中
+    id: 'dualDtPlace',
+    group: 'source',
+    label: '電源切替開閉器は、どこにありますか？',
+    type: 'select',
+    options: [
+      { value: 'pole', label: '電柱の上' },
+      { value: 'board', label: '引込盤の中' },
+    ],
+    defaultValue: 'pole',
+    showIf: DUAL_D,
+    ask: 'ai-uncertain',
+    help: '「電柱の上」：A系・B系の区分開閉器から、電源切替開閉器へ、線でつなぐ（ケーブルの有無は、A系・B系ごとに選ぶ）。「引込盤の中」：区分開閉器から引込盤まで、それぞれケーブルでつなぎ、引込盤の中に電源切替開閉器を描く（引込盤は、一点鎖線の枠で囲む。受電設備のか所の数には、数えない）',
+  },
+  {
+    id: 'dualBoardName',
+    group: 'source',
+    label: '引込盤の名称',
+    type: 'text',
+    defaultValue: '引込盤',
+    showIf: DUAL_D_BOARD,
+    ask: 'always',
+    help: '引込盤の枠の、左上に書く名前',
+  },
+  {
+    // 電柱の上のとき、区分開閉器から電源切替開閉器までのケーブルは、A系・B系ごとに選ぶ（同じ電柱なら、ケーブルが無いことが多い）
+    id: 'dualDtCableA',
+    group: 'source',
+    label: 'A系の区分開閉器から電源切替開閉器までに、ケーブルはありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: DUAL_D_POLE,
+    ask: 'ai-uncertain',
+    help: '「あり」のときは、区分開閉器の下に、ケーブル（上に下向き、下に上向きの端末）を描く。ケーブルの種類・太さ・長さは、「区分開閉器〜電源切替開閉器のケーブル」の欄に入力する',
+  },
+  {
+    id: 'dualDtCableB',
+    group: 'source',
+    label: 'B系の区分開閉器から電源切替開閉器までに、ケーブルはありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: DUAL_D_POLE,
+    ask: 'ai-uncertain',
+    help: '「あり」のときは、B系の区分開閉器の下に、ケーブルを描く。同系統のときは、ケーブルの種類・太さ・長さは、A系と同じものを使う',
+  },
+  {
+    // 客柱：区分開閉器2台が、別々の電柱か、同じ電柱かで変わるので、描く場所ごとに選ぶ（形Dでは、ふつうの「客柱を描きますか？」の代わり）
+    id: 'dualPoleA',
+    group: 'source',
+    label: 'A系の区分開閉器の横に、客柱を描きますか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: '描く' },
+      { value: 'no', label: '描かない' },
+    ],
+    defaultValue: 'yes',
+    showIf: { all: [DUAL_D, { key: 'sectionalizer', in: ['pas', 'pgs'] }] },
+    ask: 'ai-uncertain',
+    help: '区分開閉器2台が同じ電柱にあるときは、どちらか1つだけ「描く」にする',
+  },
+  {
+    id: 'dualPoleB',
+    group: 'source',
+    label: 'B系の区分開閉器の横に、客柱を描きますか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: '描く' },
+      { value: 'no', label: '描かない' },
+    ],
+    defaultValue: 'yes',
+    showIf: { all: [DUAL_D, { key: 'sectionalizer', in: ['pas', 'pgs'] }] },
+    ask: 'ai-uncertain',
+  },
+  {
+    id: 'dualPoleDt',
+    group: 'source',
+    label: '電源切替開閉器の横に、客柱を描きますか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: '描く' },
+      { value: 'no', label: '描かない' },
+    ],
+    defaultValue: 'no',
+    showIf: DUAL_D_POLE,
+    ask: 'ai-uncertain',
+    help: '電源切替開閉器が、区分開閉器とは別の電柱にあるときは「描く」（引込盤の中にあるときは、描かない）',
+  },
+  {
     // 2回線受電の母線：共通の1本か、A系・B系で分けて「母線連絡」（VCB×2）でつなぐか（第22弾 段階3）
     id: 'dualBus',
     group: 'source',
@@ -86,7 +177,7 @@ export const SITE_QUESTIONS: Question[] = [
       { value: 'common', label: '共通の1本' },
     ],
     defaultValue: 'split',
-    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }] },
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualForm', ne: 'd' }] },
     ask: 'ai-uncertain',
     help: '「A系・B系で分けて」：A系の母線とB系の母線のあいだに、母線連絡の遮断器（52AB1・52AB2）を、横向きに置く。「共通の1本」：A系・B系の母線を、1本の線でつなぐ',
   },
@@ -101,7 +192,7 @@ export const SITE_QUESTIONS: Question[] = [
       { value: '1', label: '1個だけ（×印は、常用系統〔A系〕の側）' },
     ],
     defaultValue: '2',
-    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }] },
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualForm', ne: 'd' }, { key: 'dualBus', ne: 'common' }] },
     ask: 'ai-uncertain',
     help: '母線連絡の遮断器は、A系の母線とB系の母線のあいだに、横向きに置く。「2個」：A系側（×印が左）とB系側（×印が右）に1個ずつ。「1個だけ」：遮断器を1台だけ置き、×印は、常用系統（A系）の側に向ける',
   },
@@ -115,7 +206,7 @@ export const SITE_QUESTIONS: Question[] = [
       { value: 'cable', label: 'ケーブル' },
     ],
     defaultValue: 'wire',
-    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualBus', ne: 'common' }, { key: 'busTieCount', ne: '1' }] },
+    showIf: { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', ne: 'b' }, { key: 'dualForm', ne: 'c' }, { key: 'dualForm', ne: 'd' }, { key: 'dualBus', ne: 'common' }, { key: 'busTieCount', ne: '1' }] },
     ask: 'ai-uncertain',
     help: '「ケーブル」にすると、2台のVCBのあいだに、ケーブル端末（▽）を描いて、つなぐ（母線連絡の遮断器が2個のときだけ）',
   },

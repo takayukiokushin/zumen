@@ -192,6 +192,8 @@ interface AreaTaps {
   dualLbsOut?: { x: number; y: number };
   /** 2回線受電（形C）の、線の合流点（主回路の縦線の上） */
   junction?: { x: number; y: number };
+  /** 2回線受電（形D）の、電源切替開閉器（記号の上端・左右の接続点の高さ）と、その真上の、A系の線の下端 */
+  dualDt?: { y: number; portY: number; inletEnd: number };
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
   trOut?: ({ x: number; y: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
@@ -279,6 +281,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let busInfo: { x: number; y: number; xl: number } | undefined;
   /** 線の合流点（kind が junction の機器の位置。主回路の縦線の上） */
   let junctionInfo: { x: number; y: number } | undefined;
+  /** 2回線受電（形D）の、電源切替開閉器の真上の、A系の線の下端（電源切替開閉器は、線をつながずに置く） */
+  let dtInletEnd: number | undefined;
   /** 低圧の回線をぶら下げる位置（最初の変圧器の下）。無ければ主回路の末端 */
   let feederAnchorX = SPINE;
   let feederAnchorY: number | null = null;
@@ -870,8 +874,9 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
 
     /* ---- 主回路（直列） ---- */
     if (item.kind === 'series') {
+      if (item.role === 'dual-dt') dtInletEnd = spineY;
       // 受電側のケーブル端末は180°回して頂点をケーブル側に向ける
-      const rotate = item.role === 'cable-head-site' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' || item.role === 'area-pas-cable-site' ? 180 : 0;
+      const rotate = item.role === 'cable-head-site' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' || item.role === 'area-pas-cable-site' || item.role === 'dt-cable-site' ? 180 : 0;
       const inPort = portOf(def, 'in');
       const outPort = portOf(def, 'out') ?? portOf(def, 'sec');
       // 180°回すと上下が入れ替わるので、入口と出口も入れ替える
@@ -1253,6 +1258,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     bus: busInfo,
     ...(junctionInfo ? { junction: junctionInfo } : {}),
     ...(portY('dual-lbs', 'out', 'sec') !== undefined ? { dualLbsOut: { x: SPINE, y: portY('dual-lbs', 'out', 'sec')! } } : {}),
+    ...(placed.get('dual-dt') && portY('dual-dt', 'l') !== undefined ? { dualDt: { y: placed.get('dual-dt')!.sym.y, portY: portY('dual-dt', 'l')!, inletEnd: dtInletEnd ?? placed.get('dual-dt')!.sym.y } } : {}),
     devOut: Object.fromEntries([...placedByUnit].map(([k, v]) => [k, { x: v.x, y: v.exitY, stackX: stackXOf.get(k) ?? v.x + DEV_STACK_OFFSET }])),
     trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, lv: trWithLv.has(t) } : null)),
     end: spineY,
@@ -1814,6 +1820,87 @@ function isDualPair(answers: Answers): boolean {
 /** 2回線受電の結線の形（a：VCT 2台・回線ごとに受電VCB／b：切替用LBS 2台で合流／c：回線ごとにDS・VCB、合流してVCT 1台） */
 const dualFormOf = (answers: Answers): string => String(answers.dualForm ?? 'a');
 
+/** 2回線受電（形D）：A系の電柱・区分開閉器を、電源切替開閉器の真上から、左へずらす量。B系は、電源切替開閉器の真上から、同じだけ右に置く（第22弾 項目3） */
+const DUAL_D_DX = 150;
+/** 形D：B系の線の下端から、電源切替開閉器の左右の接続点までの、最小の長さ（ケーブルが無いときの、A系と同じ） */
+const DUAL_D_MARGIN = 25;
+/** 引込盤の枠：上は、ケーブルの受ける側の端末の上から、この分あける。左右は、中身から、この分あける */
+const BOARD_PAD = 18;
+const BOARD_SIDE = 50;
+
+/** 形DのA系：電源切替開閉器より上の記号・線を、左へずらす（中身の外形も、求め直す） */
+function shiftDualDInlet(r: AreaLayout): void {
+  const t = r.taps.dualDt;
+  if (!t) return;
+  const above = (y: number) => y < t.y - 0.5;
+  for (const sy of r.symbols) {
+    if (!above(sy.y) || sy.role === 'dual-dt-pole') continue;
+    sy.x -= DUAL_D_DX;
+    sy.labelAt = { ...sy.labelAt, x: sy.labelAt.x - DUAL_D_DX };
+  }
+  for (const w of r.wires) {
+    if (Math.max(w.y1, w.y2) > t.y + 0.5) continue;
+    w.x1 -= DUAL_D_DX;
+    w.x2 -= DUAL_D_DX;
+  }
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  for (const sy of r.symbols) {
+    const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
+    x0 = Math.min(x0, sy.x + rb.dx);
+    x1 = Math.max(x1, sy.x + rb.dx + rb.w);
+    if (sy.label.length > 0) {
+      const lr = labelRect(sy.labelAt, sy.label);
+      x0 = Math.min(x0, lr.x0);
+      x1 = Math.max(x1, lr.x1);
+    }
+  }
+  for (const w of r.wires) {
+    x0 = Math.min(x0, w.x1, w.x2);
+    x1 = Math.max(x1, w.x1, w.x2);
+  }
+  for (const f of r.frames) {
+    x0 = Math.min(x0, f.x);
+    x1 = Math.max(x1, f.x + f.w);
+  }
+  r.bounds = { ...r.bounds, x0: Math.min(r.bounds.x0, x0), x1: Math.max(r.bounds.x1, x1) };
+}
+
+/** その高さより下にある、記号・文字・線・枠の、左右の範囲 */
+function xRangeBelow(r: AreaLayout, yTop: number): { x0: number; x1: number } {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  for (const sy of r.symbols) {
+    const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
+    if (sy.y + rb.dy + rb.h < yTop) continue;
+    x0 = Math.min(x0, sy.x + rb.dx);
+    x1 = Math.max(x1, sy.x + rb.dx + rb.w);
+    if (sy.label.length > 0) {
+      const lr = labelRect(sy.labelAt, sy.label);
+      x0 = Math.min(x0, lr.x0);
+      x1 = Math.max(x1, lr.x1);
+    }
+  }
+  for (const w of r.wires) {
+    if (Math.max(w.y1, w.y2) < yTop) continue;
+    x0 = Math.min(x0, w.x1, w.x2);
+    x1 = Math.max(x1, w.x1, w.x2);
+  }
+  for (const f of r.frames) {
+    x0 = Math.min(x0, f.x);
+    x1 = Math.max(x1, f.x + f.w);
+  }
+  return Number.isFinite(x0) ? { x0, x1 } : { x0: r.bounds.x0, x1: r.bounds.x1 };
+}
+
+/** 形Dの、電柱の上の部分の上端（電源切替開閉器より上の記号の、いちばん上） */
+function dualDInletTop(r: AreaLayout): number {
+  const lim = r.taps.dualDt?.y ?? Infinity;
+  let top = Infinity;
+  for (const sy of r.symbols) if (sy.y < lim - 0.5) top = Math.min(top, sy.y);
+  return Number.isFinite(top) ? top : 0;
+}
+
 function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
   const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
 
@@ -1836,6 +1923,27 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     }
     return { n, prefix, result, link: mine.find((i) => i.kind === 'link') };
   });
+
+  // 2回線受電（形D）：A系・B系の、電柱の上の部分の上端をそろえる。B系のほうが長い（ケーブルがあるなど）ときは、
+  // A系の電源切替開閉器を、その分、下げて、配置し直す（B系の線の下端が、電源切替開閉器の左右の接続点より上に来るように。第22弾 項目3）
+  if (isDualPair(answers) && dualFormOf(answers) === 'd' && parts.length >= 2 && parts[1]!.n === 1) {
+    for (let k = 0; k < 3; k++) {
+      const ta = parts[0]!.result.taps.dualDt;
+      if (!ta) break;
+      // A系の上端から、電源切替開閉器の左右の接続点まで（B系の線の下端は、そこから DUAL_D_MARGIN 以上、上に来るように）
+      const lenA = ta.portY - dualDInletTop(parts[0]!.result);
+      const lenB = parts[1]!.result.taps.end - dualDInletTop(parts[1]!.result) + DUAL_D_MARGIN;
+      if (lenB <= lenA + 0.5) break;
+      const mine = allItems.filter((i) => (i.area ?? 0) === 0 && i.kind !== 'link' && i.kind !== 'sendout' && i.kind !== 'tie');
+      const at = mine.findIndex((i) => i.role === 'dual-dt');
+      const prev = mine.slice(0, at).reverse().find((i) => i.kind === 'series');
+      if (at < 0 || !prev) break;
+      const items = mine.map((i) => (i === prev ? { ...i, gapAfter: (i.gapAfter ?? GAP) + (lenB - lenA) } : i));
+      // 次の回は、広げた並びを元に、さらに調べる
+      allItems = allItems.map((i) => (i === prev ? items[mine.indexOf(prev)]! : i));
+      parts[0] = { ...parts[0]!, result: layoutArea(items, answers) };
+    }
+  }
 
   /**
    * 2回線受電で、3か所目（太陽光のキュービクルなど）が、A系の高圧母線から分岐するとき：3か所目を、A系の左隣に置く（並びは、3か所目・A系・B系）。
@@ -1984,8 +2092,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   // 送り出しの線の出口の高さ（linkInfos の sy）が、この下げ幅を含むよう、ケーブルの経路を決める前に行う
   const dualB = dualFormOf(answers) === 'b';
   const dualC = dualFormOf(answers) === 'c';
-  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ／形C＝合流点の高さ */
-  const anchorY = (n: number): number | undefined => (dualB ? parts[n]!.result.taps.dualLbsOut?.y : dualC ? parts[n]!.result.taps.junction?.y : parts[n]!.result.taps.bus?.y);
+  const dualD = dualFormOf(answers) === 'd';
+  /** そろえる高さ：形A＝母線の高さ／形B＝切替用LBSの出口の高さ／形C＝合流点の高さ／形D＝電源切替開閉器の真上の、A系・B系の線の下端 */
+  const anchorY = (n: number): number | undefined =>
+    dualD ? (parts[0]!.result.taps.dualDt ? dualDInletTop(parts[n]!.result) : undefined) : dualB ? parts[n]!.result.taps.dualLbsOut?.y : dualC ? parts[n]!.result.taps.junction?.y : parts[n]!.result.taps.bus?.y;
   const dualJoin = isDualPair(answers) && parts.length >= 2 && rowOf[0] === rowOf[1] && anchorY(0) !== undefined && anchorY(1) !== undefined;
   if (dualJoin) {
     const ya = anchorY(0)! + dys[0]!;
@@ -1993,6 +2103,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     if (ya < yb) dys[0]! += yb - ya;
     else if (yb < ya) dys[1]! += ya - yb;
   }
+  // 形D：A系の、電源切替開閉器より上（電柱・区分開閉器など）を、左へずらす。B系は、電源切替開閉器の右に置く（第22弾 項目3）
+  const dualDJoin = dualJoin && dualD && parts[0]!.result.taps.dualDt !== undefined;
+  if (dualDJoin) shiftDualDInlet(parts[0]!.result);
 
 
   /*
@@ -2286,7 +2399,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 真下の並べ方で、つなぎ元の主回路の縦線が、そこで終わる（母線も、その下の機器も無い）ときは、段の先頭のエリアの縦線を、つなぎ元の縦線の真下にそろえる
     // （つなぎ元から、まっすぐ下へ、1か所目のつなぎ先まで降りる。2か所目以降のつなぎ先だけが、横へ出る）
     const alignTo = first && i > 0 ? spineParentOf(a) : null;
-    const dx = i === 0 ? 0 : alignTo !== null && moved[alignTo] ? moved[alignTo]!.dx : first ? rowLeft - b.x0 : right + gapAfter(order[i - 1]!) - b.x0;
+    const dx = i === 0 ? 0 : dualDJoin && a === 1 && moved[0] ? moved[0]!.dx + DUAL_D_DX : alignTo !== null && moved[alignTo] ? moved[alignTo]!.dx : first ? rowLeft - b.x0 : right + gapAfter(order[i - 1]!) - b.x0;
     if (first) right = -Infinity;
     moved[a] = { dx, dy, part };
     right = Math.max(right, b.x1 + dx);
@@ -2342,10 +2455,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     ext(r.bounds.x0 + dx, r.bounds.y0 + dy, r.bounds.x1 + dx, r.bounds.y1 + dy);
     // エリアの外枠：エリアの中身（記号・文字）を、少し余白をあけて囲む。送り出しの開閉器・ケーブルの線は、枠と枠のあいだ
     // 上の端は、外箱を表す線（FrameMark）の高さ：電柱・責任分界点・PAS・その下のケーブル端末までは、枠の外（ケーブルの途中から、枠の中）
-    const bx0 = r.bounds.x0 + dx - FRAME_PAD;
     const boxTop = r.frames.length > 0 ? Math.min(...r.frames.map((f) => f.y)) + dy : r.bounds.y0 + dy - FRAME_PAD;
+    // 形DのA系：枠の左右は、枠の中身（電源切替開閉器より下）だけで決める（左へずらした電柱・区分開閉器は、枠の外）
+    const xr = dualDJoin && part.n === 0 && r.frames.length > 0 ? xRangeBelow(r, boxTop - dy) : null;
+    const bx0 = (xr ? xr.x0 : r.bounds.x0) + dx - FRAME_PAD;
     const by0 = boxTop;
-    areaBoxes.push({ x: bx0, y: by0, w: r.bounds.x1 + dx + FRAME_PAD - bx0, h: r.bounds.y1 + dy + FRAME_PAD - by0 });
+    areaBoxes.push({ x: bx0, y: by0, w: (xr ? xr.x1 : r.bounds.x1) + dx + FRAME_PAD - bx0, h: r.bounds.y1 + dy + FRAME_PAD - by0 });
     ext(bx0, by0, bx0 + areaBoxes[areaBoxes.length - 1]!.w, by0 + areaBoxes[areaBoxes.length - 1]!.h);
   }
 
@@ -2416,11 +2531,72 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     wires.push({ x1: xc, y1: yb, x2: xc, y2: yt });
   }
 
+  /** 描かないエリアの枠の番号（形Dの、電柱の上で切り替えるときの、B系の枠） */
+  let dropBox: number | null = null;
   // 2回線受電：母線連絡（2台のVCBの下を、線でつなぐ）／共通の母線（A系の母線の右端と、B系の母線の左端を、線でつなぐ）
   if (dualJoin) {
     const A = moved[0]!;
     const B = moved[1]!;
-    if (dualC) {
+    if (dualDJoin) {
+      // 形D：A系（左）・B系（右）の線の下端から、電源切替開閉器の左右の接続点の高さまで下ろし、横に入れる
+      const t = A.part.result.taps.dualDt!;
+      const dt = symbols.find((sy) => sy.role === 'dual-dt' && !/^a\d+:/.test(sy.id));
+      const dd = dt ? getSymbol(dt.symbolId) : undefined;
+      const lp = dd?.ports.find((q) => q.id === 'l');
+      const rp = dd?.ports.find((q) => q.id === 'r');
+      if (dt && lp && rp) {
+        const py = t.portY + A.dy;
+        const xa = A.dx - DUAL_D_DX;
+        const xb = B.dx;
+        const yb = B.part.result.taps.end + B.dy;
+        wires.push({ x1: xa, y1: t.inletEnd + A.dy, x2: xa, y2: py }, { x1: xa, y1: py, x2: dt.x + lp.x, y2: py });
+        wires.push({ x1: xb, y1: yb, x2: xb, y2: py }, { x1: xb, y1: py, x2: dt.x + rp.x, y2: py });
+        // 電源切替開閉器の名前：B系の横の線にかからないよう、線の下（右の線の端より右）に書く
+        if (dt.label.length > 0) dt.labelAt = { x: dt.x + dd!.box.w + 12, y: py + 24, anchor: 'start' };
+        // 電源切替開閉器の横の客柱：A系の横の線にかからないよう、線の下へ下げる
+        const dp = symbols.find((sy) => sy.role === 'dual-dt-pole' && !/^a\d+:/.test(sy.id));
+        if (dp) {
+          const ny = py + 8;
+          dp.labelAt = { ...dp.labelAt, y: dp.labelAt.y + (ny - dp.y) };
+          dp.y = ny;
+        }
+        // 引込盤の中のとき：A系・B系のケーブルの受ける側の端末・電源切替開閉器・引込ケーブルの送り出し側の端末を、一点鎖線の枠（引込盤）で囲む。
+        // B系のエリアの枠は、描かない（B系は、電柱の上の部分だけ）。枠の番号は、B系のものを、引込盤に使う
+        const bi = boxIdxOfPart[1]!;
+        if (String(answers.dualDtPlace ?? 'pole') === 'board') {
+          const heads = symbols.filter((sy) => sy.role === 'dt-cable-site' || sy.role === 'a2:dt-cable-site');
+          const inner = [...heads, dt, ...symbols.filter((sy) => sy.role === 'cable-head-source' || sy.role === 'dual-dt-pole')].filter((sy) => sy.role !== 'cable-head-source' || sy.y > dt.y);
+          let x0b = Infinity;
+          let y0b = Infinity;
+          let x1b = -Infinity;
+          let y1b = -Infinity;
+          for (const sy of inner) {
+            const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
+            x0b = Math.min(x0b, sy.x + rb.dx);
+            y0b = Math.min(y0b, sy.y + rb.dy);
+            x1b = Math.max(x1b, sy.x + rb.dx + rb.w);
+            y1b = Math.max(y1b, sy.y + rb.dy + rb.h);
+            if (sy.label.length > 0) {
+              const lr = labelRect(sy.labelAt, sy.label);
+              x0b = Math.min(x0b, lr.x0);
+              x1b = Math.max(x1b, lr.x1);
+              y1b = Math.max(y1b, lr.y1);
+            }
+          }
+          const top = (heads.length > 0 ? y0b : dt.y) - BOARD_PAD;
+          // 下の辺は、受電設備の枠の名前（枠の上の文字）にかからない高さまで
+          const cub = areaBoxes[boxIdxOfPart[0]!];
+          const bottom = Math.min(y1b + FRAME_PAD, cub ? cub.y - 22 : Infinity);
+          const box = { x: x0b - BOARD_SIDE, y: top, w: x1b - x0b + 2 * BOARD_SIDE, h: bottom - top };
+          const name = String(answers.dualBoardName ?? '').trim() || '引込盤';
+          areaBoxes[bi] = box;
+          frames.push({ x: box.x, y: box.y, w: box.w, label: name, bare: true });
+          ext(box.x, box.y - 14, box.x + box.w, box.y + box.h);
+        } else {
+          dropBox = bi;
+        }
+      }
+    } else if (dualC) {
       // 形C：A系・B系の線は、合流点の高さで、横にそろう。B系の縦線の下端（合流点）から、A系の縦線まで、横の線で合流する
       const ja = A.part.result.taps.junction!;
       const jb = B.part.result.taps.junction!;
@@ -3206,5 +3382,6 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const isVcb = (id: string) => ['vcb', 'vcb-draw'].includes(symbols.find((s) => s.id === id)?.symbolId ?? '');
     if (!dualB && isVcb('main-breaker') && isVcb('a2:main-breaker')) interlocks.push({ a: 'main-breaker', b: 'a2:main-breaker' });
   }
+  if (dropBox !== null) areaBoxes.splice(dropBox, 1);
   return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings, ...(interlocks.length > 0 ? { interlocks } : {}) }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }

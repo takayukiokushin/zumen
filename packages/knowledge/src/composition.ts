@@ -1,6 +1,6 @@
 import type { Condition } from './condition.ts';
 import { COUNT_LIMITS, MAX_COUNT } from './counts.ts';
-import { DEAD_END, MID_AS, MID_CABLE, MID_PAS, MID_POLE, MID_SOG, NO_SECTIONALIZER_SPLIT, PROPERTY_AT_DS, POLE_TOP, SPLIT_BOUNDARY } from './questions/common.ts';
+import { DEAD_END, DUAL_D_POLE, MID_AS, MID_CABLE, MID_PAS, MID_POLE, MID_SOG, NO_SECTIONALIZER_SPLIT, PROPERTY_AT_DS, POLE_TOP, SPLIT_BOUNDARY } from './questions/common.ts';
 import { LINK_PARTS_TAP, LINK_PART_MAX, LINK_RELAYS, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 
 /** 主遮断装置の地絡継電器が付くか。DGRはZPDが「ある」ときだけ、GR（ZCTのみ）はZPDに関わらず付く */
@@ -380,7 +380,8 @@ export const UPSTREAM: Placement[] = [
     symbolId: 'pole-customer',
     kind: 'beside-left',
     attachTo: 'pas',
-    when: { all: [{ key: 'hasPas', eq: 'yes' }, { key: 'sectionalizer', ne: 'ugs' }, { key: 'customerPole', ne: 'no' }] },
+    // 2回線受電の形Dでは、A系・B系ごとに、引込元の欄で選ぶ（customerPoleOn。engine の withDerived）
+    when: { all: [{ key: 'hasPas', eq: 'yes' }, { key: 'sectionalizer', ne: 'ugs' }, { key: 'customerPoleOn', ne: 'no' }] },
     note: 'PAS・PGSの左に、客柱（円の左半分を塗った丸）を、隙間を空けて置く。UGSのとき、「客柱を描かない」を選んだときは置かない',
   },
   {
@@ -682,6 +683,54 @@ export const DUAL_JUNCTION: Placement[] = [
     symbolId: 'cable-head',
     kind: 'junction',
     note: '2回線受電（形C）の、2本の線が合流する点。A系の縦線へ、B系の線が横から合流する',
+  },
+];
+
+/**
+ * 2回線受電の結線の形 D（区分開閉器 2台 → 電源切替開閉器 → 引込ケーブル 1本。第22弾 項目3）：
+ * 電柱の上の部分（引込元〜区分開閉器・外づけの避雷器）と、そのあと（電柱のVCT・途中の開閉器・引込ケーブル〜）の境目。
+ * A系・B系は、それぞれ、電柱の上の部分（POLE）と、電源切替開閉器までのケーブル（DT_CABLE）を持つ。A系は、そのあと、電源切替開閉器（DUAL_DT）と、REST から先を、1組だけ持つ
+ */
+const UPSTREAM_POLE_SPLIT = UPSTREAM.findIndex((p) => p.role === 'vct-pole');
+export const UPSTREAM_POLE: Placement[] = UPSTREAM.slice(0, UPSTREAM_POLE_SPLIT);
+export const UPSTREAM_REST: Placement[] = UPSTREAM.slice(UPSTREAM_POLE_SPLIT, UPSTREAM_SPLIT);
+/** 区分開閉器から電源切替開閉器（引込盤）までのケーブル（形D）。引込盤の中のときは必ず。電柱の上のときは、A系・B系ごとに選んだとき（dtCableOn） */
+export const DT_CABLE: Placement[] = [
+  {
+    role: 'dt-cable-source',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { key: 'dtCableOn', eq: 'yes' },
+    labelTemplate: ['{dtCableInstallationLabel}', '{dtCableStructure}', '{dtCableSpecLine}'],
+    gapAfter: 56,
+    dashedAfter: { key: 'dtCableInstallation', eq: 'buried' },
+    note: '区分開閉器 → 電源切替開閉器（引込盤）のケーブル（送り出し側の端末）。埋設（埋ケ）のときは線を点線で描く',
+  },
+  {
+    role: 'dt-cable-site',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { key: 'dtCableOn', eq: 'yes' },
+    note: '区分開閉器 → 電源切替開閉器（引込盤）のケーブル（受ける側の端末。180°回して使う）',
+  },
+];
+/** 電源切替開閉器（形D）。A系の並びに1台だけ。A系・B系の線は、左右から入る（図面の配置で、線を引く） */
+export const DUAL_DT: Placement[] = [
+  {
+    role: 'dual-dt',
+    symbolId: 'dt',
+    kind: 'series',
+    labelTemplate: ['電源切替開閉器'],
+    note: '2回線受電（形D）の、電源切替開閉器。A系の線は左から、B系の線は右から入る。下の矢印は、下に線がつながるので描かない',
+  },
+  {
+    // 電源切替開閉器が、区分開閉器とは別の電柱にあるとき、客柱を添える（引込盤の中のときは、添えない）
+    role: 'dual-dt-pole',
+    symbolId: 'pole-customer',
+    kind: 'beside-left',
+    attachTo: 'dual-dt',
+    when: { all: [DUAL_D_POLE, { key: 'dualPoleDt', eq: 'yes' }] },
+    note: '電源切替開閉器の左に、客柱を置く（線はつながない。A系の線にかからないよう、配置で少し下げる）',
   },
 ];
 

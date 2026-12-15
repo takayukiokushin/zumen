@@ -1,7 +1,7 @@
 import { healBeforeRemove } from './rewire.ts';
 import { clampSize, fillLabelLines, getSymbol, initialLabelValues, sideLabelOrigin, sizedSymbol } from '@zumen/symbols';
 import type { SizeRange, SymbolDef } from '@zumen/symbols';
-import { LABEL_FONT, LABEL_LINE, clampTextSize, labelRect, labelWidth, rotatedBox, rotatedPort, snap, straighten } from '@zumen/layout';
+import { LABEL_FONT, LABEL_LINE, clampTextSize, hasOpenPortShapes, labelRect, labelWidth, linkedPortsOf, rotatedBox, rotatedPort, snap, straighten } from '@zumen/layout';
 import type { AreaBox, AreaFrameStyle, DrawingLayout, Orientation } from '@zumen/layout';
 import type { GroundAnchor, Layer } from './layers.ts';
 
@@ -517,6 +517,18 @@ export function digest(text: string): string {
 /** 図面の上の記号の定義。幅・高さを変えた記号は、その大きさで作り直したもの */
 export const defOf = (it: { symbolId: string; w?: number; h?: number }): SymbolDef =>
   sizedSymbol(getSymbol(it.symbolId), it);
+
+/**
+ * 画面に描くときの、記号の定義。「つながる線が無いときだけ描く印」（電源切替開閉器の下の矢印）は、
+ * その接続点に線（または、ほかの記号の接続点）がつながっていれば、描かない（第22弾 項目3）
+ */
+export function drawDefOf(it: DocSymbol, items: readonly DocItem[]): SymbolDef {
+  const base = getSymbol(it.symbolId);
+  if (!hasOpenPortShapes(base)) return defOf(it);
+  const wires = items.filter((w): w is DocWire => w.kind === 'wire');
+  const others = items.flatMap((o) => (o.kind === 'symbol' && o.id !== it.id ? portsOf(o) : []));
+  return sizedSymbol(base, { ...it, linked: linkedPortsOf(base, it, wires, others) });
+}
 
 let seq = 0;
 const nextId = (prefix: string) => `${prefix}-${++seq}`;

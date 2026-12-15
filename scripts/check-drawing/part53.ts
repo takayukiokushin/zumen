@@ -23,7 +23,7 @@ console.log('\n■ 2回線受電の結線の形 C（回線ごとにDS・VCB、�
   const shown = (a: Answers, id: string) => visibleQuestions(a).some((x) => x.id === id);
 
   const df = QUESTIONS.find((q) => q.id === 'dualForm');
-  if (df?.options?.map((o) => o.value).join() !== 'a,b,c') bad.push(`結線の形の選択肢が、A・B・Cではありません（${df?.options?.map((o) => o.value).join()}）`);
+  if (df?.options?.map((o) => o.value).join() !== 'a,b,c,d') bad.push(`結線の形の選択肢が、A・B・C・Dではありません（${df?.options?.map((o) => o.value).join()}）`);
   if (!/通常は使わない/.test(df?.options?.find((o) => o.value === 'c')?.label ?? '')) bad.push('形Cの選択肢に、「通常は使わない形」の説明がありません');
   if (shown(mk({ dualForm: 'c' }), 'dualBus') || shown(mk({ dualForm: 'c' }), 'busTieLink')) bad.push('形Cなのに、母線の質問を出しています');
 

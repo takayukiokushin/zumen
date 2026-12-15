@@ -5,7 +5,7 @@ import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
 import { snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
-import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
+import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, drawDefOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
 import { groundOverlapsSymbols, isHorizontalWire, markPoint, normalizeRect } from './layers.ts';
 import type { AreaRect, ArrowDir, LinkShape } from '@zumen/layout';
@@ -1027,7 +1027,7 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
             );
           }
 
-          const def = defOf(it);
+          const def = drawDefOf(it, view.items);
           const cx = def.box.w / 2;
           const cy = def.box.h / 2;
           return (

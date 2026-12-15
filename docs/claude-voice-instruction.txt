@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v179qjau",
+  "version": "v18p5xtg",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,17 +192,24 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v179qjau）
+# 項目の一覧（版：v18p5xtg）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
 【引込元】
 - dualFeed：2回線受電ですか｜yes/no
-- dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台（合流して、VCT・DS・VCBは1組） ／ c=C：回線ごとにDS・VCB、合流してVCT1台（高圧では通常は使わない形）｜条件：dualFeed=yes
+- dualForm：2回線受電の結線の形は｜a=A：VCT2台（回線ごとに受電VCB） ／ b=B：切替用LBS2台（合流して、VCT・DS・VCBは1組） ／ c=C：回線ごとにDS・VCB、合流してVCT1台（高圧では通常は使わない形） ／ d=D：区分開閉器2台を、電源切替開閉器で1本にまとめる｜条件：dualFeed=yes
 - dualSystem：2つの引込は、同じ系統ですか｜same=同系統（B系の引込は、A系と同じ内容） ／ diff=異系統（B系の引込を、別に入力する）｜条件：dualFeed=yes
-- dualBus：高圧母線は、どうなっていますか｜split=A系・B系で分けて、母線連絡でつなぐ ／ common=共通の1本｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c
-- busTieCount：母線連絡の遮断器は、いくつありますか｜2=2個（A系側・B系側に1個ずつ） ／ 1=1個だけ（×印は、常用系統〔A系〕の側）｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
-- busTieLink：母線連絡の2台の遮断器は、何でつなぎますか｜wire=通常の電線 ／ cable=ケーブル｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common かつ busTieCount≠1
+- dualDtPlace：電源切替開閉器は、どこにありますか｜pole=電柱の上 ／ board=引込盤の中｜条件：dualFeed=yes かつ dualForm=d
+- dualBoardName：引込盤の名称｜文字｜条件：dualFeed=yes かつ dualForm=d かつ dualDtPlace=board
+- dualDtCableA：A系の区分開閉器から電源切替開閉器までに、ケーブルはありますか｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ dualDtPlace≠board
+- dualDtCableB：B系の区分開閉器から電源切替開閉器までに、ケーブルはありますか｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ dualDtPlace≠board
+- dualPoleA：A系の区分開閉器の横に、客柱を描きますか｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ sectionalizer=pas/pgs
+- dualPoleB：B系の区分開閉器の横に、客柱を描きますか｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ sectionalizer=pas/pgs
+- dualPoleDt：電源切替開閉器の横に、客柱を描きますか｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ dualDtPlace≠board
+- dualBus：高圧母線は、どうなっていますか｜split=A系・B系で分けて、母線連絡でつなぐ ／ common=共通の1本｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualForm≠d
+- busTieCount：母線連絡の遮断器は、いくつありますか｜2=2個（A系側・B系側に1個ずつ） ／ 1=1個だけ（×印は、常用系統〔A系〕の側）｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualForm≠d かつ dualBus≠common
+- busTieLink：母線連絡の2台の遮断器は、何でつなぎますか｜wire=通常の電線 ／ cable=ケーブル｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualForm≠d かつ dualBus≠common かつ busTieCount≠1
 - sourceType：引込元は何ですか｜pole=電柱 ／ cabinet=地上キャビネット
 - poleName：引込元の名称｜文字｜条件：sourceType≠cabinet
 - hasAs：AS（気中開閉器）はありますか｜yes/no｜条件：sourceType≠cabinet
@@ -228,6 +235,15 @@
 - pasExtLaPc：外づけのLAの電源側に、PC（高圧カットアウト）はありますか｜yes/no｜条件：sectionalizer=pas/pgs かつ pasExtLa=yes
 - pasRatedVoltage：定格電圧は｜数（3300〜34500）｜条件：sectionalizer=pas/ugs/pgs
 - pasRatedCurrent：定格電流は｜100=100A ／ 200=200A ／ 300=300A ／ 400=400A｜条件：sectionalizer=pas/ugs/pgs
+
+【区分開閉器〜電源切替開閉器のケーブル】
+（このまとまりを聞くのは dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)）
+- dtCableInstallation：ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=種類を書かない｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableVoltage：定格電圧は｜3300=3300V ／ 6600=6600V ／ 22000=22000V ／ 33000=33000V｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableCrossSection：断面積は｜数（14〜150）｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableLength：長さは｜数字のみ（m）｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes) かつ dtCableLength>0
 
 【区分開閉器と主遮断装置の間の開閉器】
 （このまとまりを聞くのは midSwitch=yes かつ sectionalizer=pas/ugs/pgs）
@@ -473,7 +489,7 @@
 - dsRating：DSの定格｜文字
 - vcbRating：VCBの定格｜文字
 - vcbDrawout：VCBは、引き出し型ですか｜yes/no
-- busTieDrawout：母線連絡のVCBは、引き出し型ですか｜yes/no｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualBus≠common
+- busTieDrawout：母線連絡のVCBは、引き出し型ですか｜yes/no｜条件：dualFeed=yes かつ dualForm≠b かつ dualForm≠c かつ dualForm≠d かつ dualBus≠common
 - hasInrush：励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか｜yes/no
 - inrushRatedVoltage：励磁突入電流抑制開閉器の定格電圧｜7200=7200V ／ 6600=6600V｜条件：hasInrush=yes
 - inrushRatedCurrent：励磁突入電流抑制開閉器の定格電流｜数字のみ（A）｜条件：hasInrush=yes

@@ -1,6 +1,6 @@
 import type { Condition } from '../condition.ts';
 import type { Question } from './types.ts';
-import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
+import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, DT_CABLE_ASK, DUAL_D, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
 
 /** 質問の定義：PAS、VCT、引込ケーブル、受電設備エリア */
 /**
@@ -51,7 +51,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
       { value: 'no', label: '描かない' },
     ],
     defaultValue: 'yes',
-    showIf: { key: 'sectionalizer', in: ['pas', 'pgs'] },
+    // 2回線受電の形Dでは、描く場所ごと（A系・B系・電源切替開閉器の横）に、引込元の欄で選ぶ
+    showIf: { all: [{ key: 'sectionalizer', in: ['pas', 'pgs'] }, { not: DUAL_D }] },
     ask: 'ai-uncertain',
     help: '客柱＝電柱の上に付ける区分開閉器（PAS・PGS）の左に添える、円の左半分を塗った印。ふつうは描く。図面に客柱が無いときだけ、「描かない」を選ぶ。UGS（キャビネット内）のときは、もともと描かない。',
   },
@@ -323,6 +324,76 @@ export const RECEIVING_QUESTIONS: Question[] = [
     type: 'boolean',
     size: 'm',
     showIf: { all: [{ key: 'preCable', eq: 'yes' }, { key: 'preCableLength', gt: 0 }] },
+    ask: 'always',
+    help: '歩測などで、きっちりした実測ではないとき。「約20m」と書かれる',
+  },
+
+  /* ---------------- 区分開閉器から電源切替開閉器までのケーブル（2回線受電の形D。第22弾 項目3） ---------------- */
+  // 項目は、引込ケーブルと同じ様式（付設方法・構造・定格電圧・断面積・長さ・「約」）。異系統のときは、B系の分を、B系の入力の画面で入力する
+  {
+    id: 'dtCableInstallation',
+    group: 'dtcable',
+    label: 'ケーブルは？',
+    type: 'select',
+    options: [
+      { value: 'buried', label: '埋設（埋ケ）' },
+      { value: 'overhead', label: '架空（架ケ）' },
+      { value: 'none', label: '種類を書かない' },
+    ],
+    showIf: DT_CABLE_ASK,
+    ask: 'always',
+  },
+  {
+    id: 'dtCableStructure',
+    group: 'dtcable',
+    label: 'ケーブルの構造は？',
+    type: 'select',
+    options: CABLE_STRUCTURE_OPTIONS,
+    defaultValue: 'CVT',
+    showIf: DT_CABLE_ASK,
+    ask: 'always',
+  },
+  {
+    id: 'dtCableVoltage',
+    group: 'dtcable',
+    label: '定格電圧は？',
+    type: 'select',
+    dropdown: true,
+    unit: 'V',
+    options: CABLE_VOLTAGE_OPTIONS,
+    defaultValue: '6600',
+    showIf: DT_CABLE_ASK,
+    ask: 'always',
+  },
+  {
+    id: 'dtCableCrossSection',
+    group: 'dtcable',
+    label: '断面積は？',
+    type: 'select',
+    unit: 'mm2',
+    options: CABLE_CROSS_SECTION_OPTIONS,
+    allowFreeInput: true,
+    showIf: DT_CABLE_ASK,
+    ask: 'always',
+    help: '一覧にない値は手入力できる',
+  },
+  {
+    id: 'dtCableLength',
+    group: 'dtcable',
+    label: '長さは？',
+    type: 'number',
+    unit: 'm',
+    showIf: DT_CABLE_ASK,
+    ask: 'always',
+    help: '不明な場合は空欄にする（図面には「- m」と記載する）',
+  },
+  {
+    id: 'dtCableLengthApprox',
+    group: 'dtcable',
+    label: '長さに「約」を付ける',
+    type: 'boolean',
+    size: 'm',
+    showIf: { all: [DT_CABLE_ASK, { key: 'dtCableLength', gt: 0 }] },
     ask: 'always',
     help: '歩測などで、きっちりした実測ではないとき。「約20m」と書かれる',
   },

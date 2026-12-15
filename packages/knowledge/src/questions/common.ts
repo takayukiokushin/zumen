@@ -343,3 +343,30 @@ export const DS_FUSE_OPTIONS = [
 export const slotHasBreaker = (p: string, sides: readonly string[] = ['Up', 'Dn']): Condition => ({
   any: sides.flatMap((side) => [1, 2, 3].map((k): Condition => ({ key: `${p}Cable${side}${k}`, in: ['vcb', 'vcs'] }))),
 });
+
+/* ---------------- 2回線受電の形D（PAS 2台 → 電源切替開閉器 → ケーブル1本。第22弾 項目3） ---------------- */
+/** 2回線受電の、形D（区分開閉器2台を、電源切替開閉器で1本にまとめる） */
+export const DUAL_D: Condition = { all: [{ key: 'dualFeed', eq: 'yes' }, { key: 'dualForm', eq: 'd' }] };
+/** 形Dで、電源切替開閉器が、引込盤の中にある */
+export const DUAL_D_BOARD: Condition = { all: [DUAL_D, { key: 'dualDtPlace', eq: 'board' }] };
+/** 形Dで、電源切替開閉器が、電柱の上にある（引込盤を選んでいないとき） */
+export const DUAL_D_POLE: Condition = { all: [DUAL_D, { key: 'dualDtPlace', ne: 'board' }] };
+/** 形Dの、B系（2か所目）の見え方。B系は、区分開閉器（と、電源切替開閉器までのケーブル）だけを持つ */
+export const DUAL_D_B_VIEW: Condition = { all: [{ key: 'dualRoot', eq: 'yes' }, { key: 'dualForm', eq: 'd' }] };
+/**
+ * 区分開閉器から電源切替開閉器までのケーブルの、種類・太さ・長さを聞くか。
+ * 引込盤の中に電源切替開閉器があるときは、ケーブルが必ず入る。電柱の上のときは、A系・B系ごとに「あり」を選んだとき。
+ * 同系統のとき、B系のケーブルは、A系の入力を使うので、A系の欄は、どちらかが「あり」なら出す。異系統のとき、B系の欄は、B系の入力の画面に出す
+ */
+export const DT_CABLE_ASK: Condition = {
+  all: [
+    DUAL_D,
+    {
+      any: [
+        { key: 'dualDtPlace', eq: 'board' },
+        { all: [{ key: 'dualDtCableA', eq: 'yes' }, { not: { key: 'dualRoot', eq: 'yes' } }] },
+        { all: [{ key: 'dualDtCableB', eq: 'yes' }, { any: [{ key: 'dualRoot', eq: 'yes' }, { key: 'dualSystem', ne: 'diff' }] }] },
+      ],
+    },
+  ],
+};

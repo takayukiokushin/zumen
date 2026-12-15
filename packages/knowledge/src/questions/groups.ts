@@ -1,10 +1,12 @@
 import type { QuestionGroup } from './types.ts';
 import { CT_ASKED, CT_SHOWN, VT_ASKED, VT_SHOWN } from '../composition.ts';
-import { DEAD_END, MID_ASK, notDeadEnd } from './common.ts';
+import { DEAD_END, DT_CABLE_ASK, DUAL_D_B_VIEW, MID_ASK, notDeadEnd } from './common.ts';
 import type { Condition } from '../condition.ts';
 
 /** 2回線受電の形Cの、B系は、変圧器・コンデンサ・特殊設備を持たない（合流のあとの設備は、A系のもの） */
 const NOT_NO_LOAD: Condition = { not: { key: 'dualNoLoad', eq: 'yes' } };
+/** 2回線受電の形Dの、B系は、区分開閉器（と、電源切替開閉器までのケーブル）だけ。VCT・引込ケーブルなどは、合流のあとの、A系のもの（第22弾 項目3） */
+const NOT_D_B: Condition = { not: DUAL_D_B_VIEW };
 
 export const QUESTION_GROUPS: QuestionGroup[] = [
   { id: 'customer', label: 'お客様・現場', description: '表題欄と図面の基本情報' },
@@ -12,21 +14,28 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
   { id: 'boundary', label: '責任分界点' },
   { id: 'pas', label: '区分開閉器' },
   {
+    // 2回線受電の形Dで、区分開閉器から電源切替開閉器までに、ケーブルがあるときだけ出す（第22弾 項目3）
+    id: 'dtcable',
+    label: '区分開閉器〜電源切替開閉器のケーブル',
+    description: '2回線受電（形D）で、区分開閉器から電源切替開閉器（引込盤）までの、ケーブル',
+    showIf: DT_CABLE_ASK,
+  },
+  {
     // 区分開閉器の横の「DS以外の開閉器はありますか」で「あり」を選んだときだけ出す（第17弾 項目6）
     id: 'midswitch',
     label: '区分開閉器と主遮断装置の間の開閉器',
     description: '区分開閉器の後ろに付く、DS以外の開閉器（PAS・PGS・AS）',
-    showIf: MID_ASK,
+    showIf: { all: [MID_ASK, NOT_D_B] },
   },
   {
     // 区分開閉器も地上キャビネットも無いときだけ出す
     id: 'precable',
     label: '引込点〜責任分界点のケーブル',
     description: '区分開閉器・地上キャビネットが、どちらも無いとき',
-    showIf: { all: [{ key: 'sectionalizer', eq: 'none' }, { key: 'groundCabinet', eq: 'no' }] },
+    showIf: { all: [{ key: 'sectionalizer', eq: 'none' }, { key: 'groundCabinet', eq: 'no' }, NOT_D_B] },
   },
-  { id: 'vct', label: 'VCT（計器用変成器）' },
-  { id: 'cable', label: '引込ケーブル' },
+  { id: 'vct', label: 'VCT（計器用変成器）', showIf: NOT_D_B },
+  { id: 'cable', label: '引込ケーブル', showIf: NOT_D_B },
   { id: 'area', label: '受電設備エリア', repeatCountKey: 'areaCount', repeatUnit: 'か所' },
   // ここから下の perArea のグループは、エリアが2か所以上のとき、エリアごとに入力する
   { id: 'link', label: 'エリア間の接続（送り出し）', description: 'このエリアから、後ろのエリアへ送り出す線ごとに、分岐する位置・ケーブル・開閉器を入力する', perArea: true , showIf: { not: { key: 'dualRoot', eq: 'yes' } } },

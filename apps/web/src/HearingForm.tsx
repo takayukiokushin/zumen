@@ -15,7 +15,7 @@ import { useTrends } from './trends.ts';
  */
 
 /** 変えると、図面の構成が大きく変わる、2回線受電の質問（手で直した図面では、変える前に確認する） */
-const DUAL_STRUCT_IDS: ReadonlySet<string> = new Set(['dualFeed', 'dualForm', 'dualBus', 'busTieLink', 'dualSystem']);
+const DUAL_STRUCT_IDS: ReadonlySet<string> = new Set(['dualFeed', 'dualForm', 'dualBus', 'busTieLink', 'dualSystem', 'dualDtPlace']);
 
 interface Props {
   /** 利用者が実際に入力した回答 */

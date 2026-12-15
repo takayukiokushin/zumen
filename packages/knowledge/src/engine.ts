@@ -6,7 +6,7 @@ import { evaluate, fillTemplate } from './condition.ts';
 import { PROPERTY_AT_DS, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
-import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DUAL_JUNCTION, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
+import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DT_CABLE, DUAL_DT, DUAL_JUNCTION, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, UPSTREAM_POLE, UPSTREAM_REST, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
 import type { Placement } from './composition.ts';
 
 /* ------------------------------------------------------------------ */
@@ -600,6 +600,17 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.preCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.preCableInstallation)) ?? '';
   d.preCableSpecLine = cableSpec(answers.preCableVoltage, answers.preCableCrossSection, answers.preCableLength, answers.preCableLengthApprox);
 
+  // 2回線受電の形D：区分開閉器から電源切替開閉器までのケーブル（第22弾 項目3）。引込盤の中のときは必ず。電柱の上のときは、A系・B系ごとに選んだとき
+  {
+    const lineB = answers.dualRoot === 'yes';
+    const board = String(answers.dualDtPlace ?? 'pole') === 'board';
+    // 区分開閉器の横の客柱：形Dは、A系・B系ごとに選んだもの。それ以外は「客柱を描きますか？」
+    d.customerPoleOn = String(answers.dualFeed ?? 'no') === 'yes' && String(answers.dualForm ?? 'a') === 'd' ? String((lineB ? answers.dualPoleB : answers.dualPoleA) ?? 'yes') : String(answers.customerPole ?? 'yes');
+    d.dtCableOn = board || String((lineB ? answers.dualDtCableB : answers.dualDtCableA) ?? 'no') === 'yes' ? 'yes' : 'no';
+    d.dtCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.dtCableInstallation)) ?? '';
+    d.dtCableSpecLine = cableSpec(answers.dtCableVoltage, answers.dtCableCrossSection, answers.dtCableLength, answers.dtCableLengthApprox);
+  }
+
   // 区分開閉器と、その後ろの開閉器とのあいだのケーブルの注記
   d.midCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.midCableInstallation)) ?? '';
   d.midCableSpecLine = cableSpec(answers.midCableVoltage, answers.midCableCrossSection, answers.midCableLength, answers.midCableLengthApprox);
@@ -1141,7 +1152,7 @@ export const PER_AREA_QUESTION_IDS: ReadonlySet<string> = new Set(
  * 2回線受電で、A系とB系が「異系統」のとき、B系だけの答えにする質問（引込側のグループの質問）。
  * 引込元・責任分界点・区分開閉器・VCT・引込ケーブルなど。2回線受電そのものの質問（dual〜・busTie〜）は、含まない（A系・B系で共通）
  */
-export const DUAL_INLET_GROUP_IDS: ReadonlySet<string> = new Set(['source', 'boundary', 'pas', 'midswitch', 'precable', 'vct', 'cable']);
+export const DUAL_INLET_GROUP_IDS: ReadonlySet<string> = new Set(['source', 'boundary', 'pas', 'dtcable', 'midswitch', 'precable', 'vct', 'cable']);
 export const DUAL_INLET_QUESTION_IDS: ReadonlySet<string> = new Set(
   QUESTIONS.filter((q) => DUAL_INLET_GROUP_IDS.has(q.group) && !/^(dual|busTie)/.test(q.id)).map((q) => q.id),
 );
@@ -1194,6 +1205,12 @@ export function areaView(answers: Answers, area: number): Answers {
     out.mainBreakerForm = answers.mainBreakerForm;
     // 形B（切替用LBS 2台）：B系は、引込と切替用LBSだけ。合流したあとの設備（VCT以降）は、A系のもの。ほかの設備の入力は、聞かない・描かない
     if (String(answers.dualForm ?? 'a') === 'b') {
+      out.dualMerged = 'yes';
+      Object.assign(out, DUAL_MERGED_VIEW);
+    }
+    // 形D（区分開閉器 2台 → 電源切替開閉器 → 引込ケーブル 1本）：B系は、電柱の上の部分（と、電源切替開閉器までのケーブル）だけ。
+    // 電源切替開閉器から先（引込ケーブル・VCT・受電設備）は、A系のもの。客柱は、引込元の欄の「B系の区分開閉器の横に、客柱を描きますか？」で決める（withDerived の customerPoleOn）
+    if (String(answers.dualForm ?? 'a') === 'd') {
       out.dualMerged = 'yes';
       Object.assign(out, DUAL_MERGED_VIEW);
     }
@@ -1412,6 +1429,17 @@ function dropOrphans(items: PlacedItem[]): PlacedItem[] {
 /** 2回線受電か（引込が、A系・B系の2本ある）。2か所目のエリアが、B系になる（第22弾 段階2） */
 export const isDualFeed = (a: Answers): boolean => String(a.dualFeed ?? 'no') === 'yes' && areaCountOf(a) >= 2;
 
+/**
+ * 形Dの、電源切替開閉器のあと（電柱のVCT・途中の開閉器・引込ケーブル〜）。
+ * 引込盤の中のときは、引込ケーブルの送り出し側の端末（引込盤の中）と、受電設備の枠のあいだに、引込盤の枠の下の辺が入るので、間隔を広げる
+ */
+function dualDRest(a: Answers): Placement[] {
+  if (String(a.dualDtPlace ?? 'pole') !== 'board') return UPSTREAM_REST;
+  return UPSTREAM_REST.map((p) => (p.role === 'cable-head-source' ? { ...p, gapAfter: (p.gapAfter ?? 0) + DUAL_BOARD_EXTRA_GAP } : p));
+}
+/** 引込盤の枠の下の辺を入れるために、引込ケーブルの間隔を広げる量 */
+const DUAL_BOARD_EXTRA_GAP = 44;
+
 export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   // 状況に応じた初期値（継電器の個数など）を、画面と同じように足してから組み立てる。答えた値はそのまま優先される
   const rawAnswers = withAutoValues(normalizeAnswers(givenAnswers));
@@ -1422,6 +1450,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   const dualForm = isDualFeed(rawAnswers) ? String(rawAnswers.dualForm ?? 'a') : '';
   const dualB = dualForm === 'b';
   const dualC = dualForm === 'c';
+  const dualD = dualForm === 'd';
   const dualTie = dualForm === 'a' && String(rawAnswers.dualBus ?? 'split') !== 'common';
   // 形Cは、回線ごとにVCB（主遮断装置は、VCBで描く）
   const rawA: Answers = dualC ? { ...rawAnswers, mainBreakerForm: 'cb' } : rawAnswers;
@@ -1441,7 +1470,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
           ...FEEDERS,
         ]
       : [
-          ...gated(dualB ? [...UPSTREAM_FRONT, ...DUAL_LBS, ...UPSTREAM_BACK] : UPSTREAM, rawA),
+          ...gated(dualB ? [...UPSTREAM_FRONT, ...DUAL_LBS, ...UPSTREAM_BACK] : dualD ? [...UPSTREAM_POLE, ...DT_CABLE, ...DUAL_DT, ...dualDRest(rawA), ...UPSTREAM_BACK] : UPSTREAM, rawA),
           ...chainOf(rawA, form),
           ...DOWNSTREAM,
           ...TRANSFORMER,
@@ -1459,6 +1488,8 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
     const view = areaView(rawAnswers, n);
     const items = dualRoot && dualB
       ? composeChain(view, [...UPSTREAM_FRONT, ...DUAL_LBS])
+      : dualRoot && dualD
+      ? composeChain(view, [...(blank ? gateBlank([...UPSTREAM_POLE, ...DT_CABLE], view, BLANK_GATES) : [...UPSTREAM_POLE, ...DT_CABLE])])
       : dualRoot && dualC
       ? composeChain(view, [...UPSTREAM_FRONT, ...(pickOwn(CHAIN_BY_FORM, 'cb') ?? []), ...DOWNSTREAM, ...DUAL_JUNCTION])
       : dualRoot

@@ -17,6 +17,8 @@ export interface ShapeCommon {
   sw?: number;
   /** 破線パターン（例: '4 3'） */
   dash?: string;
+  /** この接続点（id）に、線がつながっていないときだけ描く（電源切替開閉器の、下の矢印。第22弾 項目3） */
+  openPort?: string;
 }
 
 export interface LineShape extends ShapeCommon {

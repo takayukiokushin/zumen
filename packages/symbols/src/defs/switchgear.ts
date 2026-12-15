@@ -213,8 +213,8 @@ function dtDef(id: 'dt' | 'dt-r' | 'dt-l', nameJa: string, arrow: 'none' | 'righ
       line(DT_CX, y, DT_CX - 8, y + 8.4),
       line(DT_CX, y, DT_CX + 8, y + 8.4),
       vline(DT_CX, y, DT_TIP_Y),
-      // 下向きの矢印（開いた「V」）
-      poly([DT_CX - 3.5, DT_TIP_Y - 4.5, DT_CX, DT_TIP_Y, DT_CX + 3.5, DT_TIP_Y - 4.5], { close: false, fill: 'none' }),
+      // 下向きの矢印（開いた「V」）。矢印の先に線がつながるときは、描かない（つながる線が無いときの印。第22弾 項目3）
+      poly([DT_CX - 3.5, DT_TIP_Y - 4.5, DT_CX, DT_TIP_Y, DT_CX + 3.5, DT_TIP_Y - 4.5], { close: false, fill: 'none', openPort: 'out' }),
       ...(arrow === 'right' ? [dtArrowSide(DT_W, y, 1)] : arrow === 'left' ? [dtArrowSide(0, y, -1)] : []),
     ],
     // 「結線」は、いちばん上の接続点（同じ高さなら、先に書いたほう）を入口にする。電源は、矢印のない側から入るので、矢印のない側を先に書く
