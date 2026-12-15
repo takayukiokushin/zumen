@@ -53,6 +53,8 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
       // 三巻線変圧器（調整用・力率改善用などの特殊なもの）。丸だけの記号は、記号の一覧から手で置く
       { value: 'tr-3w-yyd', label: '三巻線変圧器 Y-Y-Δ結線', showIf: NOT_LIGHT_ONLY },
       { value: 'tr-3w-ddy', label: '三巻線変圧器 Δ-Δ-Y結線', showIf: NOT_LIGHT_ONLY },
+      { value: 'tr-3w-ddod', label: '三巻線変圧器 Δ-Δ-オープンΔ結線', showIf: NOT_LIGHT_ONLY },
+      { value: 'tr-3w-dyy', label: '三巻線変圧器 Δ-Y-Y結線', showIf: NOT_LIGHT_ONLY },
     ],
     // 用途を選ぶと、結線方式の初期値が決まる（あとから自由に変えられる）
     autoValue: [

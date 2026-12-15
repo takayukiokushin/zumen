@@ -250,7 +250,7 @@ console.log('\n■ 変圧器の用途で、結線方式の選択肢を絞る／�
   const single = ['tr-1p', 'tr-1p-2w', 'tr-1p-parallel'];
   const three = ['tr-3p-dy', 'tr-3p-yd', 'tr-3p-dd', 'tr-3p-dd-1p3', 'tr-3p-yy'];
   // 三巻線変圧器（動力・電灯および動力・未入力のときだけ出る。電灯だけのときは出ない）
-  const threeWinding = ['tr-3w-yyd', 'tr-3w-ddy'];
+  const threeWinding = ['tr-3w-yyd', 'tr-3w-ddy', 'tr-3w-ddod', 'tr-3w-dyy'];
   const sameSet = (x: string[], y: string[]) => JSON.stringify([...x].sort()) === JSON.stringify([...y].sort());
   const rows: [string, Answers, string[]][] = [
     ['電灯', { trUsage: '電灯' }, [...single, 'tr-vv']],
@@ -287,6 +287,15 @@ console.log('\n■ 変圧器の用途で、結線方式の選択肢を絞る／�
   // 三巻線変圧器：結線方式の名前・容量（巻線ごと、任意）・図面の文字
   ok(conn.options?.find((o) => o.value === 'tr-3w-yyd')?.label === '三巻線変圧器 Y-Y-Δ結線', '「三巻線変圧器 Y-Y-Δ結線」の選択肢の名前が違います');
   ok(conn.options?.find((o) => o.value === 'tr-3w-ddy')?.label === '三巻線変圧器 Δ-Δ-Y結線', '「三巻線変圧器 Δ-Δ-Y結線」の選択肢の名前が違います');
+  // 第22弾 項目1：Δ-Δ-オープンΔ結線・Δ-Y-Y結線も、ほかの三巻線と同じ扱い（巻線ごとの容量・その記号・図面の文字）
+  ok(conn.options?.find((o) => o.value === 'tr-3w-ddod')?.label === '三巻線変圧器 Δ-Δ-オープンΔ結線', '「三巻線変圧器 Δ-Δ-オープンΔ結線」の選択肢の名前が違います');
+  ok(conn.options?.find((o) => o.value === 'tr-3w-dyy')?.label === '三巻線変圧器 Δ-Y-Y結線', '「三巻線変圧器 Δ-Y-Y結線」の選択肢の名前が違います');
+  for (const c of ['tr-3w-ddod', 'tr-3w-dyy']) {
+    const shown = new Set(visibleQuestions({ trUsage: '動力', trConnection: c }, {}).map((q) => q.id));
+    ok(['trCapacityW1', 'trCapacityW2', 'trCapacityW3'].every((id) => shown.has(id)) && !shown.has('trCapacity'), `${c}：容量は、一次・二次・三次の3つだけを聞くはず`);
+    const it = buildComposition({ ...answers, transformerCount: 1, trUsage: '動力', trConnection: c, trCapacity: undefined, trCapacityW1: 300, trCapacityW2: 300, trCapacityW3: 100 }).find((i) => i.role === 'transformer');
+    ok(it?.symbolId === c && it.label.join('|').includes('3φ300/300/100kVA'), `${c}：記号か文字が違います（${it?.symbolId}／${it?.label.join('|')}）`);
+  }
   ok(!offered({ trUsage: '電灯' }).some((v) => v.startsWith('tr-3w')), '用途が電灯なのに、三巻線変圧器が出ています');
   const shown3 = new Set(visibleQuestions({ trUsage: '動力', trConnection: 'tr-3w-yyd' }, {}).map((q) => q.id));
   ok(['trCapacityW1', 'trCapacityW2', 'trCapacityW3'].every((id) => shown3.has(id)) && !shown3.has('trCapacity'), '三巻線変圧器：容量は、一次・二次・三次の3つだけを聞くはず');

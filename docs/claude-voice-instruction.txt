@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v19anmz0",
+  "version": "v179qjau",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v19anmz0）
+# 項目の一覧（版：v179qjau）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -534,11 +534,11 @@
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:transformerCount））
 - transformerCount：変圧器の台数｜数（0〜50）
 - trUsage：用途｜電灯 ／ 動力 ／ 電灯・動力=電灯および動力 ／ ほかの値も可
-- trConnection：結線方式｜tr-1p=単相（単相三線式） ／ tr-1p-2w=単相（単相2線式） ／ tr-3p-dy=三相Δ-Y結線 ／ tr-3p-yd=三相Y-Δ結線 ／ tr-3p-dd=三相Δ-Δ結線 ／ tr-3p-dd-1p3=三相Δ-Δ結線（単相変圧器×3） ／ tr-3p-yy=三相Y-Y結線 ／ tr-vv=V結線（単相変圧器2台） ／ tr-1p-parallel=単相変圧器並行運転（倍容量） ／ tr-3w-yyd=三巻線変圧器Y-Y-Δ結線 ／ tr-3w-ddy=三巻線変圧器Δ-Δ-Y結線
+- trConnection：結線方式｜tr-1p=単相（単相三線式） ／ tr-1p-2w=単相（単相2線式） ／ tr-3p-dy=三相Δ-Y結線 ／ tr-3p-yd=三相Y-Δ結線 ／ tr-3p-dd=三相Δ-Δ結線 ／ tr-3p-dd-1p3=三相Δ-Δ結線（単相変圧器×3） ／ tr-3p-yy=三相Y-Y結線 ／ tr-vv=V結線（単相変圧器2台） ／ tr-1p-parallel=単相変圧器並行運転（倍容量） ／ tr-3w-yyd=三巻線変圧器Y-Y-Δ結線 ／ tr-3w-ddy=三巻線変圧器Δ-Δ-Y結線 ／ tr-3w-ddod=三巻線変圧器Δ-Δ-オープンΔ結線 ／ tr-3w-dyy=三巻線変圧器Δ-Y-Y結線
 - trCapacity：容量｜数字のみ（kVA）
-- trCapacityW1：一次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy
-- trCapacityW2：二次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy
-- trCapacityW3：三次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy
+- trCapacityW1：一次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy/tr-3w-ddod/tr-3w-dyy
+- trCapacityW2：二次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy/tr-3w-ddod/tr-3w-dyy
+- trCapacityW3：三次巻線の容量｜数字のみ（kVA）｜条件：trConnection=tr-3w-yyd/tr-3w-ddy/tr-3w-ddod/tr-3w-dyy
 - trCapacity2：2台目の容量｜数字のみ（kVA）｜条件：trConnection=tr-vv
 - trCapacityLight：電灯の容量｜数字のみ（kVA）｜条件：trUsage=電灯・動力 かつ trConnection=tr-vv
 - trCapacityPower：動力の容量｜数字のみ（kVA）｜条件：trUsage=電灯・動力 かつ trConnection=tr-vv

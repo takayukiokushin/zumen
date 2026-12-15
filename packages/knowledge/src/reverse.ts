@@ -1,12 +1,13 @@
 import type { Answers } from './condition.ts';
 import { indexedKey } from './engine.ts';
+import { THREE_WINDING_CONNS } from './questions/common.ts';
 
 /**
  * 図面の文字を、答えに読み替える（図面 → 入力。図面を作るときの文字の組み立て（engine.ts）の、逆向き）。
  * 図面に出る日本語の言い方（一次・二次・三次、kVA など）は、組み立てる側と同じ場所（このパッケージ）に置く。
  */
 
-const THREE_WINDING = new Set(['tr-3w-yyd', 'tr-3w-ddy']);
+const THREE_WINDING = new Set(THREE_WINDING_CONNS);
 
 const NUM = String.raw`\d+(?:\.\d+)?`;
 const COMPACT = new RegExp(String.raw`^(?:[13]φ)?(${NUM})(?:/(${NUM}))?(?:/(${NUM}))?kVA$`);

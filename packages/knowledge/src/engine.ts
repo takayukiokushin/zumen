@@ -3,7 +3,7 @@ import { PCS_INPUT_MAX, countOf, maxCountOf } from './counts.ts';
 import { pickOwn } from './own.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 import { evaluate, fillTemplate } from './condition.ts';
-import { PROPERTY_AT_DS, VCT_BELOW_BREAKER } from './questions/common.ts';
+import { PROPERTY_AT_DS, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
 import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DUAL_JUNCTION, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
@@ -772,7 +772,7 @@ export function withDerived(rawAnswers: Answers): Answers {
       .filter(([, v]) => v !== undefined && v !== null && v !== '')
       .map(([name, v]) => `${name} ${v}kVA`)
       .join('\n');
-  } else if (answers.trConnection === 'tr-3w-yyd' || answers.trConnection === 'tr-3w-ddy') {
+  } else if (isThreeWindingConn(answers.trConnection)) {
     // 三巻線変圧器：一次・二次・三次の容量は、どれも任意。
     //   3つとも入力：3φ300/300/100kVA ／ 一次だけ：3φ300kVA ／ ほか：入力した巻線だけ「一次300kVA / 三次100kVA」
     const w = [answers.trCapacityW1, answers.trCapacityW2, answers.trCapacityW3].map((v) =>
@@ -1710,7 +1710,7 @@ export function transformerCurrents(u: Answers): { primary: number; secondary: n
     const three = Math.min(p1, p2) * SQ3;
     return { primary: amps(three, v.primary, 3), secondary: amps(three, v.secondary, 3) };
   }
-  if (conn === 'tr-3w-yyd' || conn === 'tr-3w-ddy') {
+  if (isThreeWindingConn(conn)) {
     const w1 = num(u.trCapacityW1);
     const w2 = num(u.trCapacityW2);
     return { primary: amps(w1, v.primary, 3), secondary: amps(w2 > 0 ? w2 : w1, v.secondary, 3) };
@@ -2123,7 +2123,7 @@ export function totalTransformerKva(raw: Answers): { total: number; allKnown: bo
     // 行き止まりの分岐（図面にない設備へ）のエリアには、変圧器は無い
     if (v.areaForm === 'dead-end') return 0;
     const mixed = v.trConnection === 'tr-vv' && v.trUsage === '電灯・動力';
-    const threeWinding = v.trConnection === 'tr-3w-yyd' || v.trConnection === 'tr-3w-ddy';
+    const threeWinding = isThreeWindingConn(v.trConnection);
     const unit = mixed ? num(v.trCapacityLight) + num(v.trCapacityPower) : num(threeWinding ? v.trCapacityW1 : v.trCapacity);
     return unit * Math.max(1, num(v.transformerCount) || 1);
   };
@@ -2209,7 +2209,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
     const sender = areaView(all, from);
     const t = Math.max(0, Math.min(Math.max(1, countOf(sender.transformerCount, 1, maxCountOf('transformerCount'))), Math.round(Number(dv.linkSourceTr ?? 1)) || 1) - 1);
     const conn = String(viewAt(sender, t).trConnection ?? '');
-    if (conn === 'tr-3w-yyd' || conn === 'tr-3w-ddy') {
+    if (isThreeWindingConn(conn)) {
       out.push({
         group: 'link',
         text: '選んだ変圧器は三巻線変圧器です。二次側の出口が決まっていない記号なので、「変圧器の二次側」からではなく、高圧母線から送り出す形で描きます（図面は、そのまま描きます）。',

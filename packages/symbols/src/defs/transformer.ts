@@ -1,6 +1,6 @@
 import type { FieldDef, SymbolDef } from '../types.ts';
 import type { Shape } from '../shape.ts';
-import { circle, deltaMark, hline, starMark, text, vline } from '../shape.ts';
+import { circle, deltaMark, hline, openDeltaMark, starMark, text, vline } from '../shape.ts';
 import { CELL } from './switchgear.ts';
 import { scaleSymbol } from '../scale.ts';
 
@@ -93,6 +93,8 @@ const TR_1P_LINES = ['{usage}', 'TR', '1φ{capacity}kVA', '{voltage}'];
 const TR_3P_LINES = ['{usage}', 'TR', '3φ{capacity}kVA', '{voltage}', '{composition}'];
 
 type Conn = 'y' | 'd';
+/** 三巻線変圧器の巻線の結線（Y・Δ・オープンΔ）。オープンΔは、三巻線の三次だけで使う */
+type Conn3 = Conn | 'od';
 /**
  * 2つの丸が重なっている（中心の間隔 SEP×2 ＝27 は、半径 R＝18 より小さい）ので、
  * 丸の中心に印（Y・Δ・V）を置くと、下の丸の印の頂点が、上の丸の下の線に触れたり、上の丸の中へ出たりする（Δは、1.5はみ出す）。
@@ -156,8 +158,8 @@ const OUT3_Y = CY3_LOW + R;
  *   上の丸は真上へ、左下の丸は左下へ、右下の丸は右下へ（どの印も、向きは上向きのまま）
  */
 const MARK_SHIFT = 3.5;
-const markAt = (conn: Conn, cx: number, cy: number): Shape[] =>
-  conn === 'y' ? starMark(cx, cy, 6 * SCALE) : [deltaMark(cx, cy, 7 * SCALE)];
+const markAt = (conn: Conn3, cx: number, cy: number): Shape[] =>
+  conn === 'y' ? starMark(cx, cy, 6 * SCALE) : conn === 'od' ? [openDeltaMark(cx, cy, 7 * SCALE)] : [deltaMark(cx, cy, 7 * SCALE)];
 /** 三巻線変圧器の3つの丸（一次＝上、二次＝左下、三次＝右下）の印の位置 */
 const MARK3 = {
   primary: { x: CX3, y: CY3_TOP - MARK_SHIFT },
@@ -179,7 +181,7 @@ const PORTS3 = [
 ];
 
 /** 三巻線変圧器（結線方式違い）を1つの定義から生成する。conns は一次・二次・三次の順 */
-const threeWinding = (id: string, conns: [Conn, Conn, Conn], label: string): SymbolDef => ({
+const threeWinding = (id: string, conns: [Conn3, Conn3, Conn3], label: string): SymbolDef => ({
   id,
   abbr: 'TR',
   nameJa: `三巻線変圧器（${label}）`,
@@ -374,10 +376,13 @@ export const transformerSymbols: SymbolDef[] = [
      */
     ports: PORTS3,
     status: 'confirmed',
-    statusNote: '丸を3つ、正三角形の形に重ねた形（確認済み）。丸の大きさと重なり具合は二巻線と同じ。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。丸の中は空のまま使う記号で、「設備を入力して作成」の結線方式には出ない（記号の一覧から、手で置く）。三巻線の結線の入った記号は、Y-Y-Δ結線とΔ-Δ-Y結線の2つ。',
+    statusNote: '丸を3つ、正三角形の形に重ねた形（確認済み）。丸の大きさと重なり具合は二巻線と同じ。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。丸の中は空のまま使う記号で、「設備を入力して作成」の結線方式には出ない（記号の一覧から、手で置く）。三巻線の結線の入った記号は、Y-Y-Δ結線・Δ-Δ-Y結線・Δ-Δ-オープンΔ結線・Δ-Y-Y結線の4つ。',
     note: '巻線が3つある変圧器。丸だけの形で、結線の印（Y・Δ）は入っていない。調整用・力率改善用などに使う特殊なもの。',
   },
   // 一次（上）・二次（左下）・三次（右下）の順
   threeWinding('tr-3w-yyd', ['y', 'y', 'd'], 'Y-Y-Δ結線'),
   threeWinding('tr-3w-ddy', ['d', 'd', 'y'], 'Δ-Δ-Y結線'),
+  // 第22弾 項目1。オープンΔ（ブロークンΔ）の印は、上の角を開けた三角
+  threeWinding('tr-3w-ddod', ['d', 'd', 'od'], 'Δ-Δ-オープンΔ結線'),
+  threeWinding('tr-3w-dyy', ['d', 'y', 'y'], 'Δ-Y-Y結線'),
 ];

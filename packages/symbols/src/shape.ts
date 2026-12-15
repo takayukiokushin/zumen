@@ -195,6 +195,24 @@ export const deltaMark = (cx: number, cy: number, r = 5.4): PolyShape => {
   return poly([a[0], a[1], b[0], b[1], c[0], c[1]], { close: true, fill: 'none' });
 };
 
+/**
+ * オープンΔ（ブロークンΔ）の印：上の角だけを開けた三角（第22弾 項目1。利用者が選んだ候補B）。
+ * Δの印（deltaMark）と同じ大きさ・同じ位置で、底辺はつながり、左右の辺が上の角の手前で止まる。
+ * IEC 60617-6 の「三相巻線、オープンデルタ」（S00807）も、上が開いた三角（利用者が規格の絵で確認）。
+ * gap は、辺の長さに対する、開けるぶんの割合（左右それぞれ）。
+ */
+export const openDeltaMark = (cx: number, cy: number, r = 5.4, gap = 0.3): PolyShape => {
+  const pt = (deg: number): [number, number] => {
+    const rad = (deg * Math.PI) / 180;
+    return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+  };
+  const a = pt(-90), b = pt(30), c = pt(150);
+  const toward = (p: [number, number], t: number): [number, number] => [p[0] + (a[0] - p[0]) * t, p[1] + (a[1] - p[1]) * t];
+  const bl = toward(b, 1 - gap), cl = toward(c, 1 - gap);
+  // 左の辺の上の端 → 左下の角 → 右下の角 → 右の辺の上の端 を、1本の折れ線で描く（角のつなぎ目が、Δの印と同じに見える）
+  return poly([cl[0], cl[1], c[0], c[1], b[0], b[1], bl[0], bl[1]], { close: false, fill: 'none' });
+};
+
 /* ------------------------------------------------------------------ */
 /* SVG文字列化（React非依存。カタログ生成・PDF出力でも同じ関数を使う）      */
 /* ------------------------------------------------------------------ */

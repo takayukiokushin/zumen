@@ -28,6 +28,8 @@ const ALLOWED: Record<string, string[]> = {
     SYMBOLS.filter((d) => d.id.startsWith('tr-')).map((d) => [d.id, ['*']]),
   ),
   // 丸の中に貫通する一次導体や文字を描く記号
+  // EVT は、変圧器と同じく、丸の中に結線の印（Y・オープンΔ）を描く
+  evt: ['*'],
   zct: ['*'],
   'zct-pas': ['*'],
   ct: ['*'],

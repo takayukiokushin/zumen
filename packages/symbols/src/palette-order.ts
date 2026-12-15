@@ -33,13 +33,13 @@ export const PALETTE_ORDER: Partial<Record<SymbolCategory, readonly string[]>> =
     // 避雷器
     'la', 'la-pas',
     // ZPD（PAS内蔵用は、隣）・接地・接地コンデンサ
-    'zpd', 'zpd-pas', 'zpd-pas-boxed', 'earth', 'gc',
+    'zpd', 'zpd-pas', 'zpd-pas-boxed', 'earth', 'evt', 'gc',
   ],
   transformer: [
     // 単相 → 三相 → 三巻線 → 空の枠
     'tr-1p', 'tr-1p-2w', 'tr-1p-parallel',
     'tr-3p-yy', 'tr-3p-dd', 'tr-3p-yd', 'tr-3p-dy', 'tr-vv', 'tr-scott', 'tr-scott-s',
-    'tr-3w', 'tr-3w-yyd', 'tr-3w-ddy',
+    'tr-3w', 'tr-3w-yyd', 'tr-3w-ddy', 'tr-3w-ddod', 'tr-3w-dyy',
     'tr-blank',
   ],
 };

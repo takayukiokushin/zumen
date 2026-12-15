@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>95</b><span>記号</span></div>
-      <div class="stat"><b>95</b><span>確定</span></div>
+      <div class="stat"><b>98</b><span>記号</span></div>
+      <div class="stat"><b>98</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>6</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器・接地<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>14</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>6</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器・接地<i>22</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -1634,7 +1634,7 @@
     <section class="group" id="cat-protection" data-cat="protection">
       <header class="group-head">
         <h2>保護継電器・避雷器・接地</h2>
-        <span class="count">21</span>
+        <span class="count">22</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-relay-ocr" data-search="過電流継電器  ocr relay-ocr 保護継電器 ocr" data-status="confirmed">
@@ -2272,6 +2272,44 @@
           
         </div>
       </article>
+      <article class="card card--confirmed" id="sym-evt" data-search="接地形計器用変圧器  evt evt evt gpt 接地 零相電圧 オープンδ ブロークンδ dgr ovgr" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58" width="108.8" height="98.6" role="img" aria-label="接地形計器用変圧器">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="24" y1="0" x2="24" y2="4" stroke-width="1" />
+    <circle cx="24" cy="15" r="11" fill="none" stroke-width="1" />
+    <circle cx="16" cy="28.856" r="11" fill="none" stroke-width="1" />
+    <circle cx="32" cy="28.856" r="11" fill="none" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="24" y2="8" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="27.897" y2="14.75" stroke-width="1" />
+    <line x1="24" y1="12.5" x2="20.103" y2="14.75" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="13.835" y2="25.606" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="17.732" y2="32.356" stroke-width="1" />
+    <line x1="13.835" y1="30.106" x2="9.938" y2="32.356" stroke-width="1" />
+    <polyline points="32.814,27.246 29.662,32.706 38.668,32.706 35.516,27.246" fill="none" stroke-width="1" />
+    <g class="ports">
+      <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="16" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="32" cy="39.856406460551014" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">EVT</span>
+            <h3>接地形計器用変圧器</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>evt</code> ・ 接続点 3</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">変圧比</span></div>
+          
+          <p class="statusnote">丸を3つ正三角形に重ねた形（利用者が候補E1を選んだ）。丸の中は、一次＝Y、二次＝Y、三次＝オープンΔ（上の角を開けた三角）。丸の大きさはVTと同じ。一次の中性点の接地は描かない（必要なら接地の記号を手で置く）。</p>
+          <p class="note">一次・二次はY、三次はオープンΔ（ブロークンΔ）の計器用変圧器。三次で零相電圧を取り出し、DGR・OVGRへ送る。「設備を入力して作成」には出ない。記号の一覧から手で置く。</p>
+          
+        </div>
+      </article>
       <article class="card card--confirmed" id="sym-la-pas" data-search="避雷器（pas・pgs内蔵用）  la la-pas pas内蔵 雷 pas pgs 内蔵" data-status="confirmed">
         <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 44.8" width="68" height="76.16" role="img" aria-label="避雷器（PAS・PGS内蔵用）">
   <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -2309,7 +2347,7 @@
     <section class="group" id="cat-transformer" data-cat="transformer">
       <header class="group-head">
         <h2>変圧器</h2>
-        <span class="count">14</span>
+        <span class="count">16</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-tr-blank" data-search="変圧器（結線方式はこれから）  tr tr-blank 変圧器 未入力" data-status="confirmed">
@@ -2706,7 +2744,7 @@
           
           
           
-          <p class="statusnote">丸を3つ、正三角形の形に重ねた形（確認済み）。丸の大きさと重なり具合は二巻線と同じ。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。丸の中は空のまま使う記号で、「設備を入力して作成」の結線方式には出ない（記号の一覧から、手で置く）。三巻線の結線の入った記号は、Y-Y-Δ結線とΔ-Δ-Y結線の2つ。</p>
+          <p class="statusnote">丸を3つ、正三角形の形に重ねた形（確認済み）。丸の大きさと重なり具合は二巻線と同じ。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。丸の中は空のまま使う記号で、「設備を入力して作成」の結線方式には出ない（記号の一覧から、手で置く）。三巻線の結線の入った記号は、Y-Y-Δ結線・Δ-Δ-Y結線・Δ-Δ-オープンΔ結線・Δ-Y-Y結線の4つ。</p>
           <p class="note">巻線が3つある変圧器。丸だけの形で、結線の印（Y・Δ）は入っていない。調整用・力率改善用などに使う特殊なもの。</p>
           
         </div>
@@ -2781,6 +2819,78 @@
           
           
           <p class="statusnote">一次（上の丸）・二次（左下の丸）・三次（右下の丸）の順に、Δ-Δ-Y結線。Y・Δの印は、二巻線・三相変圧器と同じもの。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。「設備を入力して作成」の結線方式から選べる（容量は、一次・二次・三次の巻線ごとに任意）。下につなぐ回線は、線でつながず、手で結ぶ。</p>
+          <p class="note">巻線が3つある変圧器。丸が重なっているため、印は、丸の中心から少しずらして置いている（線に触れないように）。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-tr-3w-ddod" data-search="三巻線変圧器（δ-δ-オープンδ結線）  tr tr-3w-ddod 変圧器 三巻線 3巻線 三次巻線 δ-δ-オープンδ結線" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" width="149.6" height="149.6" role="img" aria-label="三巻線変圧器（Δ-Δ-オープンΔ結線）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="36" y1="0" x2="36" y2="6.309" stroke-width="1" />
+    <circle cx="36" cy="24.309" r="18" fill="none" stroke-width="1" />
+    <circle cx="22.5" cy="47.691" r="18" fill="none" stroke-width="1" />
+    <circle cx="49.5" cy="47.691" r="18" fill="none" stroke-width="1" />
+    <polygon points="36,10.309 45.093,26.059 26.907,26.059" fill="none" stroke-width="1" />
+    <polygon points="19.469,38.941 28.562,54.691 10.376,54.691" fill="none" stroke-width="1" />
+    <polyline points="49.803,43.666 43.438,54.691 61.624,54.691 55.259,43.666" fill="none" stroke-width="1" />
+    <g class="ports">
+      <circle cx="36" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="22.5" cy="65.69134295108992" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="49.5" cy="65.69134295108992" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">TR</span>
+            <h3>三巻線変圧器（Δ-Δ-オープンΔ結線）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>tr-3w-ddod</code> ・ 接続点 3</p>
+          
+          
+          
+          <p class="statusnote">一次（上の丸）・二次（左下の丸）・三次（右下の丸）の順に、Δ-Δ-オープンΔ結線。Y・Δの印は、二巻線・三相変圧器と同じもの。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。「設備を入力して作成」の結線方式から選べる（容量は、一次・二次・三次の巻線ごとに任意）。下につなぐ回線は、線でつながず、手で結ぶ。</p>
+          <p class="note">巻線が3つある変圧器。丸が重なっているため、印は、丸の中心から少しずらして置いている（線に触れないように）。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-tr-3w-dyy" data-search="三巻線変圧器（δ-y-y結線）  tr tr-3w-dyy 変圧器 三巻線 3巻線 三次巻線 δ-y-y結線" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88" width="149.6" height="149.6" role="img" aria-label="三巻線変圧器（Δ-Y-Y結線）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="36" y1="0" x2="36" y2="6.309" stroke-width="1" />
+    <circle cx="36" cy="24.309" r="18" fill="none" stroke-width="1" />
+    <circle cx="22.5" cy="47.691" r="18" fill="none" stroke-width="1" />
+    <circle cx="49.5" cy="47.691" r="18" fill="none" stroke-width="1" />
+    <polygon points="36,10.309 45.093,26.059 26.907,26.059" fill="none" stroke-width="1" />
+    <line x1="19.469" y1="49.441" x2="19.469" y2="40.441" stroke-width="1" />
+    <line x1="19.469" y1="49.441" x2="27.263" y2="53.941" stroke-width="1" />
+    <line x1="19.469" y1="49.441" x2="11.675" y2="53.941" stroke-width="1" />
+    <line x1="52.531" y1="49.441" x2="52.531" y2="40.441" stroke-width="1" />
+    <line x1="52.531" y1="49.441" x2="60.325" y2="53.941" stroke-width="1" />
+    <line x1="52.531" y1="49.441" x2="44.737" y2="53.941" stroke-width="1" />
+    <g class="ports">
+      <circle cx="36" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="22.5" cy="65.69134295108992" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="49.5" cy="65.69134295108992" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">TR</span>
+            <h3>三巻線変圧器（Δ-Y-Y結線）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>tr-3w-dyy</code> ・ 接続点 3</p>
+          
+          
+          
+          <p class="statusnote">一次（上の丸）・二次（左下の丸）・三次（右下の丸）の順に、Δ-Y-Y結線。Y・Δの印は、二巻線・三相変圧器と同じもの。接続点は、一次＝上の丸の上、二次＝左下の丸の下、三次＝右下の丸の下。「設備を入力して作成」の結線方式から選べる（容量は、一次・二次・三次の巻線ごとに任意）。下につなぐ回線は、線でつながず、手で結ぶ。</p>
           <p class="note">巻線が3つある変圧器。丸が重なっているため、印は、丸の中心から少しずらして置いている（線に触れないように）。</p>
           
         </div>

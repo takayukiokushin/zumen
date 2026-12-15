@@ -22,7 +22,10 @@ export const MIXED_V: Condition = {
 };
 
 /** 結線方式が三巻線変圧器のとき（容量を、一次・二次・三次の巻線ごとに聞く） */
-export const THREE_WINDING: Condition = { key: 'trConnection', in: ['tr-3w-yyd', 'tr-3w-ddy'] };
+/** 三巻線変圧器の結線方式（Y-Y-Δ・Δ-Δ-Y・Δ-Δ-オープンΔ・Δ-Y-Y。第22弾 項目1で2つ足した） */
+export const THREE_WINDING_CONNS: readonly string[] = ['tr-3w-yyd', 'tr-3w-ddy', 'tr-3w-ddod', 'tr-3w-dyy'];
+export const isThreeWindingConn = (conn: unknown): boolean => typeof conn === 'string' && THREE_WINDING_CONNS.includes(conn);
+export const THREE_WINDING: Condition = { key: 'trConnection', in: [...THREE_WINDING_CONNS] };
 
 /**
  * ケーブルの入力項目の、共通の選択肢（引込ケーブル・エリア間のケーブル・引込点〜責任分界点のケーブルで、すべて同じ様式にする）。
@@ -169,7 +172,7 @@ export const PF_LOAD_KIND: Choice[] = [
 
 /** 変圧器の手前のPCのヒューズの本数の、自動入力。単相系の結線は2本、三相系は3本。結線が無いときは用途から（電灯は2本、動力・電灯および動力は3本） */
 const SINGLE_PHASE_CONNS = ['tr-1p', 'tr-1p-2w', 'tr-1p-parallel'];
-const THREE_PHASE_CONNS = ['tr-3p-dy', 'tr-3p-yd', 'tr-3p-dd', 'tr-3p-dd-1p3', 'tr-3p-yy', 'tr-vv', 'tr-3w-yyd', 'tr-3w-ddy'];
+const THREE_PHASE_CONNS = ['tr-3p-dy', 'tr-3p-yd', 'tr-3p-dd', 'tr-3p-dd-1p3', 'tr-3p-yy', 'tr-vv', ...THREE_WINDING_CONNS];
 const TR_FUSE_AUTO = [
   { when: { key: 'trConnection', in: SINGLE_PHASE_CONNS }, value: '2' },
   { when: { key: 'trConnection', in: THREE_PHASE_CONNS }, value: '3' },

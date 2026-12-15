@@ -1,5 +1,5 @@
 import type { SymbolDef } from '../types.ts';
-import { CONTACT_R, arrowDown, circle, earth, hline, poly, rect, text, vline } from '../shape.ts';
+import { CONTACT_R, arrowDown, circle, earth, hline, openDeltaMark, poly, rect, starMark, text, vline } from '../shape.ts';
 import type { Shape } from '../shape.ts';
 
 
@@ -296,4 +296,48 @@ export const protectionSymbols: SymbolDef[] = [
     statusNote: '線・記号・文字は黒。接地の種別（EA・EB・EC・ED）を、記号の右横に書きます。位置・大きさ・角度は自由に決められます。',
     note: '初期の図面には付かない。記号の一覧から、必要なところへ足す。接地抵抗値は書かない。',
   },
+  /*
+   * EVT（接地形計器用変圧器。第22弾 項目1の追加。利用者が選んだ候補E1）。
+   * 三巻線変圧器と同じく、丸を3つ正三角形に重ねる（上＝一次、左下＝二次、右下＝三次）。丸の大きさは VT と同じ（半径11）。
+   * 丸の中の印は、一次＝Y、二次＝Y、三次＝オープンΔ（上の角を開けた三角。三巻線変圧器 Δ-Δ-オープンΔ結線と同じ印）。
+   * 一次の中性点の接地は、記号の中には描かない（必要なら、接地の記号を手で置いてつなぐ）。
+   * 「設備を入力して作成」には出さない。記号の一覧から、手で置く（接地のグループに入れる。グループは第22弾 項目2で作る）。
+   */
+  (() => {
+    const R = 11;
+    const D = 16;
+    const H = (D * Math.sqrt(3)) / 2;
+    const cx = 24;
+    const top = 4 + R;
+    const low = top + H;
+    const shift = 2.5;
+    const sx = shift * (Math.sqrt(3) / 2);
+    return {
+      id: 'evt',
+      labelLines: ['EVT', '{ratio}'],
+      abbr: 'EVT',
+      nameJa: '接地形計器用変圧器',
+      category: 'protection',
+      tags: ['EVT', 'GPT', '接地', '零相電圧', 'オープンΔ', 'ブロークンΔ', 'DGR', 'OVGR'],
+      box: { w: 48, h: Math.ceil(low + R) + 2 },
+      shapes: [
+        vline(cx, 0, top - R),
+        circle(cx, top, R),
+        circle(cx - D / 2, low, R),
+        circle(cx + D / 2, low, R),
+        ...starMark(cx, top - shift, 4.5),
+        ...starMark(cx - D / 2 - sx, low + shift / 2, 4.5),
+        openDeltaMark(cx + D / 2 + sx, low + shift / 2, 5.2),
+      ],
+      ports: [
+        { id: 'in', x: cx, y: 0, dir: 'up', role: 'line' },
+        { id: 'out-2', x: cx - D / 2, y: low + R, dir: 'down', role: 'secondary', label: '二次（計器・継電器へ）' },
+        { id: 'out-3', x: cx + D / 2, y: low + R, dir: 'down', role: 'secondary', label: '三次（零相電圧。DGR・OVGRへ）' },
+      ],
+      fields: [{ key: 'ratio', label: '変圧比', type: 'text', defaultValue: '6600/√3V・110/√3V・190/3V', help: '図面の記載例: 6600/√3V・110/√3V・190/3V' }],
+      status: 'confirmed',
+      statusNote: '丸を3つ正三角形に重ねた形（利用者が候補E1を選んだ）。丸の中は、一次＝Y、二次＝Y、三次＝オープンΔ（上の角を開けた三角）。丸の大きさはVTと同じ。一次の中性点の接地は描かない（必要なら接地の記号を手で置く）。',
+      note: '一次・二次はY、三次はオープンΔ（ブロークンΔ）の計器用変圧器。三次で零相電圧を取り出し、DGR・OVGRへ送る。「設備を入力して作成」には出ない。記号の一覧から手で置く。',
+    } satisfies SymbolDef;
+  })(),
 ];
