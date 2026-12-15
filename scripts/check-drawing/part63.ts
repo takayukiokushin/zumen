@@ -156,10 +156,15 @@ console.log('\n■ 2回線受電の結線の形 D（区分開閉器 2台 → 電
     const d = lay(mk({ dualForm: form, mainBreakerForm: 'pole-top' }));
     if ((d.areaBoxes?.length ?? 0) !== 0) bad.push(`電柱上の構成の形${form.toUpperCase()}で、一点鎖線の枠が描かれています（${d.areaBoxes?.length}）`);
   }
+  // 2回線受電は、まれ：引込元の欄の、いちばん下（ふだんの質問のあと）に置き、「いいえ」を先に出す
+  const srcIds = QUESTIONS.filter((q) => q.group === 'source').map((q) => q.id);
+  if (srcIds.indexOf('dualFeed') < srcIds.indexOf('sourceType') || srcIds.indexOf('dualFeed') < srcIds.indexOf('hasAs')) bad.push('「2回線受電ですか？」が、引込元の欄の、ふだんの質問より前にあります');
+  const feed = QUESTIONS.find((q) => q.id === 'dualFeed');
+  if (feed?.options?.[0]?.value !== 'no' || feed?.defaultValue !== 'no' || !/ほとんどの現場は「いいえ」/.test(feed?.help ?? '')) bad.push('「2回線受電ですか？」の、「いいえ」が先・初期値・説明が、決めたとおりになっていません');
   // 結線の形の選択肢の文字は、選び欄で切れない長さ（全角で24文字ぶんまで）
   const wide = (t: string) => [...t].reduce((n, c) => n + (/[ -~]/.test(c) ? 0.55 : 1), 0);
   for (const o of df?.options ?? []) if (wide(o.label) > 24) bad.push(`結線の形の選択肢「${o.label}」が、長すぎます`);
 
   if (bad.length) for (const m of bad) fail(m);
-  else console.log('  結線の形 D：選択肢・質問の出し分け・構成・左右からの線・客柱3か所・ケーブル（A系・B系ごと）・引込盤の枠と名前・下の矢印・重なりなし・片方だけASでも区分開閉器の高さがそろう・電柱上の構成は枠なし・選択肢の長さ OK');
+  else console.log('  結線の形 D：選択肢・質問の出し分け・構成・左右からの線・客柱3か所・ケーブル（A系・B系ごと）・引込盤の枠と名前・下の矢印・重なりなし・片方だけASでも区分開閉器の高さがそろう・電柱上の構成は枠なし・選択肢の長さ・2回線受電の質問の位置 OK');
 }

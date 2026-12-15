@@ -172,7 +172,10 @@ console.log('\n■ 「はい／いいえ」「あり／なし」の使い分け�
       const isYesNo = opts.length === 2 && opts.every((o) => /^(あり|なし|ある|ない|はい|いいえ)([（(].*)?$/.test(o.label));
       if (isYesNo) {
         n2++;
-        if (!rule.yes.test(tl[0] ?? '') || !rule.no.test(tl[1] ?? '')) fail(`${lang}：2択の「${q.id}」が、はい／いいえの形になっていません（${tl.join(' / ')}）`);
+        // 「いいえ」を先に置く質問（2回線受電など、ほとんどの現場が「いいえ」のもの）も、はい／いいえの形として数える
+        const yesFirst = rule.yes.test(tl[0] ?? '') && rule.no.test(tl[1] ?? '');
+        const noFirst = opts[0]!.value === 'no' && rule.no.test(tl[0] ?? '') && rule.yes.test(tl[1] ?? '');
+        if (!yesFirst && !noFirst) fail(`${lang}：2択の「${q.id}」が、はい／いいえの形になっていません（${tl.join(' / ')}）`);
       } else {
         nm++;
         for (const o of opts) {

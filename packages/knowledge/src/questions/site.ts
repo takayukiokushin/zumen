@@ -30,19 +30,77 @@ export const SITE_QUESTIONS: Question[] = [
 
   /* ---------------- 引込元 ---------------- */
   {
+    id: 'sourceType',
+    group: 'source',
+    label: '引込元は何ですか？',
+    type: 'select',
+    options: [
+      { value: 'pole', label: '電柱' },
+      { value: 'cabinet', label: '地上キャビネット' },
+    ],
+    defaultValue: 'pole',
+    ask: 'ai-uncertain',
+    required: true,
+    help: '図面の一番上に描く、電力会社側の引込元。電柱か、地上の電力会社キャビネットのどちらか',
+  },
+  // ---- 電柱のとき ----
+  {
+    id: 'poleName',
+    group: 'source',
+    label: '引込元の名称',
+    type: 'text',
+    clearOnDuplicate: true,
+    // 「中電柱：」を最初から入れておき、その後ろに電柱の名称を、続けて入力する（白紙で始めた案件でも入れる）
+    defaultValue: '中電柱：',
+    blankDefault: true,
+    showIf: { key: 'sourceType', ne: 'cabinet' },
+    ask: 'always',
+    help: '「中電柱：」が最初から入っている。その後ろに、電柱番号を、続けて入力する。（例：猪子山（分）81）。（分）（幹）（支）（連絡）などの区分は、電柱の記載をそのまま反映する。',
+  },
+  {
+    id: 'hasAs',
+    group: 'source',
+    label: 'AS（気中開閉器）はありますか？',
+    type: 'select',
+    options: [
+      { value: 'yes', label: 'あり', i18nContext: 'yesno' },
+      { value: 'no', label: 'なし', i18nContext: 'yesno' },
+    ],
+    defaultValue: 'no',
+    showIf: { key: 'sourceType', ne: 'cabinet' },
+    ask: 'ai-uncertain',
+    help: '電力会社側の開閉器。引込元〜責任分界点の間に入る場合がある（引込点より上）。区分開閉器の後ろにある開閉器は、ここではなく、区分開閉器の欄の「DS以外の開閉器はありますか？」で答える',
+  },
+  // ---- 地上キャビネットのとき（電柱も AS も無い） ----
+  {
+    id: 'cabinetName',
+    group: 'source',
+    label: 'キャビネット名称',
+    type: 'text',
+    clearOnDuplicate: true,
+    // 「キャビネット番号：」を最初から入れておき、その後ろにキャビネットの名称を入力する（白紙で始めた案件でも入れる）
+    defaultValue: 'キャビネット番号：',
+    blankDefault: true,
+    showIf: { key: 'sourceType', eq: 'cabinet' },
+    ask: 'always',
+    help: '「キャビネット番号：」が最初から入っている。その後ろに、続けて、キャビネットの名称を入力する',
+  },
+
+  // ---- 2回線受電（まれ。ほとんどの現場は「いいえ」のまま。引込元の欄の、いちばん下に置く） ----
+  {
     // 本線予備線（2回線受電）：引込が2本（A系・B系）。1か所目がA系（常用）、2か所目がB系（予備）になる（第22弾 段階2）
     id: 'dualFeed',
     bothChoices: true,
     group: 'source',
-    label: '2回線受電ですか？',
+    label: '2回線受電（引込が2本）ですか？',
     type: 'select',
     options: [
-      { value: 'yes', label: 'はい（本線・予備線の2回線受電）' },
-      { value: 'no', label: 'いいえ（1回線受電）' },
+      { value: 'no', label: 'いいえ（ふつうの1回線受電）' },
+      { value: 'yes', label: 'はい（まれ。本線・予備線の2本）' },
     ],
     defaultValue: 'no',
     ask: 'ai-uncertain',
-    help: '引込が、本線（A系・常用）と予備線（B系）の2本あるとき「はい」。1か所目の設備がA系、2か所目の設備がB系になる（電気設備のか所の数を2か所以上にする）。引込元などの入力は、A系の答えが、B系にも入る',
+    help: 'ほとんどの現場は「いいえ」のままで大丈夫です。引込が2本（本線・予備線）ある、まれな現場だけ「はい」にします。「はい」のときは、引込が、本線（A系・常用）と予備線（B系）の2本あるとき「はい」。1か所目の設備がA系、2か所目の設備がB系になる（電気設備のか所の数を2か所以上にする）。引込元などの入力は、A系の答えが、B系にも入る',
   },
   {
     // 2回線受電の結線の形。いまは A（VCT 2台・回線ごとに受電VCB）だけ。B・Cは、あとで足す
@@ -210,63 +268,6 @@ export const SITE_QUESTIONS: Question[] = [
     ask: 'ai-uncertain',
     help: '「ケーブル」にすると、2台のVCBのあいだに、ケーブル端末（▽）を描いて、つなぐ（母線連絡の遮断器が2個のときだけ）',
   },
-  {
-    id: 'sourceType',
-    group: 'source',
-    label: '引込元は何ですか？',
-    type: 'select',
-    options: [
-      { value: 'pole', label: '電柱' },
-      { value: 'cabinet', label: '地上キャビネット' },
-    ],
-    defaultValue: 'pole',
-    ask: 'ai-uncertain',
-    required: true,
-    help: '図面の一番上に描く、電力会社側の引込元。電柱か、地上の電力会社キャビネットのどちらか',
-  },
-  // ---- 電柱のとき ----
-  {
-    id: 'poleName',
-    group: 'source',
-    label: '引込元の名称',
-    type: 'text',
-    clearOnDuplicate: true,
-    // 「中電柱：」を最初から入れておき、その後ろに電柱の名称を、続けて入力する（白紙で始めた案件でも入れる）
-    defaultValue: '中電柱：',
-    blankDefault: true,
-    showIf: { key: 'sourceType', ne: 'cabinet' },
-    ask: 'always',
-    help: '「中電柱：」が最初から入っている。その後ろに、電柱番号を、続けて入力する。（例：猪子山（分）81）。（分）（幹）（支）（連絡）などの区分は、電柱の記載をそのまま反映する。',
-  },
-  {
-    id: 'hasAs',
-    group: 'source',
-    label: 'AS（気中開閉器）はありますか？',
-    type: 'select',
-    options: [
-      { value: 'yes', label: 'あり', i18nContext: 'yesno' },
-      { value: 'no', label: 'なし', i18nContext: 'yesno' },
-    ],
-    defaultValue: 'no',
-    showIf: { key: 'sourceType', ne: 'cabinet' },
-    ask: 'ai-uncertain',
-    help: '電力会社側の開閉器。引込元〜責任分界点の間に入る場合がある（引込点より上）。区分開閉器の後ろにある開閉器は、ここではなく、区分開閉器の欄の「DS以外の開閉器はありますか？」で答える',
-  },
-  // ---- 地上キャビネットのとき（電柱も AS も無い） ----
-  {
-    id: 'cabinetName',
-    group: 'source',
-    label: 'キャビネット名称',
-    type: 'text',
-    clearOnDuplicate: true,
-    // 「キャビネット番号：」を最初から入れておき、その後ろにキャビネットの名称を入力する（白紙で始めた案件でも入れる）
-    defaultValue: 'キャビネット番号：',
-    blankDefault: true,
-    showIf: { key: 'sourceType', eq: 'cabinet' },
-    ask: 'always',
-    help: '「キャビネット番号：」が最初から入っている。その後ろに、続けて、キャビネットの名称を入力する',
-  },
-
   /* ---------------- 責任分界点 ---------------- */
   {
     id: 'boundaryPattern',
