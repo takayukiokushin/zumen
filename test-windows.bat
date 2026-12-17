@@ -23,7 +23,7 @@ rem ---- Node.js があるか ----
 where node >nul 2>nul
 if errorlevel 1 (
   echo [×] Node.js が見つかりません。
-  echo     https://nodejs.org/ja から LTS版 を入れてから、もう一度実行してください。
+  echo     https://nodejs.org/ja から 22 の版（「LTS」の表示があるもの。一番新しい版は選ばない）を入れてから、もう一度実行してください。
   echo Node.js が見つかりません >> "%LOG%"
   pause
   exit /b 1
@@ -148,7 +148,7 @@ echo.
 choice /c YN /n /m "確かめる場合は Y、終わる場合は N を押してください: "
 if errorlevel 2 goto :done
 
-call pnpm --filter @zumen/server user:add test テスト太郎 testpass123 >nul 2>nul
+call pnpm --filter @zumen/server user:add test テスト太郎 Kakunin-Sora-8261 >nul 2>nul
 echo ※ この確認用のIDは、あとで消してください（パスワードが手順書に書いてあるため）
 echo    call pnpm --filter @zumen/server user:remove test
 start "単線結線図サーバー" cmd /k "cd /d "%~dp0" && pnpm start"
@@ -159,7 +159,7 @@ start "" http://127.0.0.1:8787
 echo.
 echo ブラウザが開きました。次を確かめてください。
 echo.
-echo   ログインID: test ／ パスワード: testpass123
+echo   ログインID: test ／ パスワード: Kakunin-Sora-8261
 echo.
 echo   1. ログインできるか
 echo   2. 「案件を選ぶ」から新しい案件を作れるか

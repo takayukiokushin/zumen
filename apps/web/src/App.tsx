@@ -741,6 +741,22 @@ export function App() {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Ctrl+S（Mac は ⌘S）で保存する。ブラウザの「ページを保存」の窓は出さない（最終デバッグ第3回 ユ25）
+  const saveKey = useRef<() => void>(() => undefined);
+  saveKey.current = () => {
+    if (projectId && !readOnly && !saving) void save();
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveKey.current();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   // 一覧を開いているときに Esc キーを押すと、一覧を閉じて、開く前の画面に戻る
   // （設定・使い方・利用者の管理の窓が開いているときは、そちらを邪魔しない）
   const canCloseListWithEsc = showList && projectId !== null && !settingsOpen && !helpOpen && !usersOpen;

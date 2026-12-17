@@ -199,6 +199,7 @@ export function JobList({ meId, role, currentId, currentDirty = false, onOpen, o
         title: t('project.new'),
         message: [t('project.newName')],
         defaultValue: q.trim() || t('project.newDefault'),
+        confirmLabel: t('project.createOk'),
         // 案件名は必須。空のままでは作らせない
         validate: (v) => (v.trim() === '' ? t('project.nameRequired') : null),
       });

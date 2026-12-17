@@ -141,7 +141,7 @@ if [ -f "$PLIST" ]; then
     open "http://127.0.0.1:8787"
   else
     say ""
-    say "サーバーがまだ立ち上がりません。data/server.log を見てください。"
+    say "サーバーがまだ立ち上がりません。~/zumen-data/server.log を見てください。"
     say "（戻す前の状態は $BEFORE にあります）"
   fi
 else

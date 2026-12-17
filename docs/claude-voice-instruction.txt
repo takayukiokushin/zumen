@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v18sz3wl",
+  "version": "vgftf87",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -152,7 +152,7 @@
   見慣れない記号があれば、誤字の可能性と新しい継電器の可能性の両方を questions で確認してください。
 - **CT・VTの台数**（ctCount・vtCount）は、図に「CT×2」「VT×2」のようにあれば、その数を答えてください。
   書いていなければ、1台（空欄）で構いません。
-- **CTの定格（変流比。ctRatio）は、1次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。2次側はふつう5Aで、
+- **CTの定格（変流比。ctRatio）は、一次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。二次側はふつう5Aで、
   図面には自動で「100/5A」と書かれます。VTの変圧比（vtRatio）は、6600V受電では 6600/110V です（3300V系統では 3300/110V。書かれていなければ、答えに入れない）。
 - ケーブルは「埋ケ（埋設）」「架ケ（架空）」の2種類、構造は CV か CVT のほぼ2択です。
   ただし、**引込ケーブルが無い現場**があります（電柱の上に受電設備を構成する場合など。区分開閉器の後が、
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v18sz3wl）
+# 項目の一覧（版：vgftf87）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -230,7 +230,7 @@
 - groundCabinetType：地上キャビネットの種類は｜mold-discon=モールドディスコン ／ t-shelter=T型シェルター ／ three-pole=三極連動｜条件：sectionalizer=none かつ groundCabinet=yes
 - pasControl：GR・DGR（制御装置）は｜none=なし ／ gr=GR（無方向性） ／ dgr=DGR（方向性）｜条件：sectionalizer=pas/ugs/pgs
 - pasBuiltinVt：VTは内蔵されていますか｜yes/no｜条件：sectionalizer=pas/ugs/pgs かつ pasControl=gr/dgr
-- pasBuiltinLa：PAS内蔵のLAはありますか｜yes/no｜条件：sectionalizer=pas/ugs/pgs
+- pasBuiltinLa：区分開閉器に内蔵のLAはありますか｜yes/no｜条件：sectionalizer=pas/ugs/pgs
 - pasExtLa：構内柱上に、外づけのLA（避雷器）はありますか｜yes/no｜条件：sectionalizer=pas/pgs
 - pasExtLaPc：外づけのLAの電源側に、PC（高圧カットアウト）はありますか｜yes/no｜条件：sectionalizer=pas/pgs かつ pasExtLa=yes
 - pasRatedVoltage：定格電圧は｜数（3300〜34500）｜条件：sectionalizer=pas/ugs/pgs

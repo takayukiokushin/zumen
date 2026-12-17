@@ -145,7 +145,7 @@ try {
 
   await step('図面を新規作成できる', async () => {
     await page.click('button:has-text("図面を新規作成")', { timeout: 10000 });
-    await page.click('button:has-text("決定")', { timeout: 10000 });
+    await page.click('button:has-text("作成する")', { timeout: 10000 });
     await exact('保存').waitFor({ timeout: 15000 });
   });
 

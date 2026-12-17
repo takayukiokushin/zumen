@@ -141,7 +141,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
   {
     id: 'pasBuiltinLa',
     group: 'pas',
-    label: 'PAS内蔵のLAはありますか？',
+    label: '区分開閉器に内蔵のLAはありますか？',
     type: 'select',
     options: YES_NO,
     defaultValue: 'yes',

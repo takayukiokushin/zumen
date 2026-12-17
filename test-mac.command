@@ -122,30 +122,41 @@ echo "================================================"
 echo
 read -r -p "続けて実際の画面も確かめますか？（y / そのままEnterで終了）: " yn
 if [ "$yn" = "y" ] || [ "$yn" = "Y" ]; then
-  pnpm --filter @zumen/server user:add test テスト太郎 testpass123 >/dev/null 2>&1 || true
+  # 確認用のパスワードは、IDを含まないものにする（IDを含むパスワードは、決まりで断られるため。最終デバッグ第3回 書2）
+  if ! pnpm --filter @zumen/server user:add test テスト太郎 Kakunin-Sora-8261 >/dev/null 2>&1; then
+    echo "※ 確認用のID（test）を作れませんでした（すでにある、などの理由）。ログインできないときは、管理用のIDで確かめてください。"
+  fi
   # 確認用のIDは、このあと必ず消す（パスワードが手順書に書いてあるため）
   trap 'pnpm --filter @zumen/server user:remove test >/dev/null 2>&1 || true' EXIT
   echo
-  echo "ログインID: test ／ パスワード: testpass123"
+  echo "ログインID: test ／ パスワード: Kakunin-Sora-8261"
   echo "※ この確認用のIDは、終了すると自動で消えます。"
-  echo "止めるときは Control + C。"
   echo
-  # 起動したのを確かめてからブラウザを開く（ビルドに時間がかかることがあるため）
-  (
-    i=0
-    while [ "$i" -lt 120 ]; do
-      if curl -sf -o /dev/null http://127.0.0.1:8787/api/health 2>/dev/null; then
-        open http://127.0.0.1:8787
-        exit 0
-      fi
-      i=$((i + 1))
-      sleep 1
-    done
+  if curl -sf -o /dev/null http://127.0.0.1:8787/api/health 2>/dev/null; then
+    # 自動起動で、サーバーがもう動いているときは、2台目を立ち上げない（「その番号はもう使われています」で止まるため）
+    echo "サーバーはもう動いています（自動起動）。ブラウザで開きます。"
+    open http://127.0.0.1:8787
+    read -r -p "確かめ終わったら、Enter を押してください: " _
+  else
+    echo "止めるときは Control + C。"
     echo
-    echo "※ 2分待ちましたが、サーバーの応答がありません。"
-    echo "  ブラウザで http://127.0.0.1:8787 を自分で開いてみてください。"
-  ) &
-  pnpm start
+    # 起動したのを確かめてからブラウザを開く（ビルドに時間がかかることがあるため）
+    (
+      i=0
+      while [ "$i" -lt 120 ]; do
+        if curl -sf -o /dev/null http://127.0.0.1:8787/api/health 2>/dev/null; then
+          open http://127.0.0.1:8787
+          exit 0
+        fi
+        i=$((i + 1))
+        sleep 1
+      done
+      echo
+      echo "※ 2分待ちましたが、サーバーの応答がありません。"
+      echo "  ブラウザで http://127.0.0.1:8787 を自分で開いてみてください。"
+    ) &
+    pnpm start
+  fi
   pnpm --filter @zumen/server user:remove test >/dev/null 2>&1 || true
   echo
   echo "確認用のID（test）は消しました。"

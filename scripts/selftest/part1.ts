@@ -358,7 +358,8 @@ export async function part1() {
     if (r.status === 429 && !locked) locked = i;
   }
   check('5回目から「あと何回」を知らせる', firstWarn === 5, `${firstWarn}回目から`);
-  check('10回まちがえると止まる', locked === 11, `${locked}回目の試行で断られた`);
+  // 10回目のまちがいで止まり、その場で「あと○分」と知らせる（最終デバッグ第3回 乱10。以前は11回目に初めて知らせていた）
+  check('10回まちがえると止まり、10回目に知らせる', locked === 10, `${locked}回目の試行で断られた`);
   const rightButLocked = await tryLogin('tester3', 'testpass123');
   const lockBody = (await rightButLocked.json()) as { lockedSec?: number };
   check('止まっている間は正しいパスワードでも入れない', rightButLocked.status === 429, `${rightButLocked.status}`);
@@ -382,7 +383,8 @@ export async function part1() {
       const r = await tryLogin(`guess${i}`, 'でたらめ', attacker);
       if (r.status === 429 && !blockedAt) blockedAt = i;
     }
-    check('同じ住所から50回まちがえると、その住所からのログインが止まる', blockedAt === 51, `${blockedAt}回目で止まった`);
+    // 50回目のまちがいで止まり、その50回目の返事で、止まったことを知らせる（最終デバッグ第3回。IDの10回目と同じ）
+    check('同じ住所から50回まちがえると、その住所からのログインが止まる', blockedAt === 50, `${blockedAt}回目で止まった`);
     const attackerRight = await tryLogin('tester1', 'testpass123', attacker);
     check('止まった住所からは、正しいパスワードでも入れない', attackerRight.status === 429, `${attackerRight.status}`);
     const otherPerson = await tryLogin('tester1', 'testpass123', '203.0.113.51');
@@ -416,7 +418,8 @@ export async function part1() {
         if (!r) break;
         if (r.status === 429 && !lockedAt) lockedAt = i;
       }
-      check('別のパソコンから「住所の札」を偽っても、制限をすり抜けられない', lockedAt === 11, `${lockedAt}回目で止まった`);
+      // 住所の札を偽っても、同じ住所として数えるので、10回目で止まる（10回目の返事で知らせる）
+      check('別のパソコンから「住所の札」を偽っても、制限をすり抜けられない', lockedAt === 10, `${lockedAt}回目で止まった`);
     } else {
       say('  - 別のパソコンからの偽装の試験：この環境には社内向けの住所が無いため、飛ばしました');
     }

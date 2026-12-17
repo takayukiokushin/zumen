@@ -11,7 +11,7 @@ echo.
 
 where node >nul 2>nul
 if errorlevel 1 (
-  echo Node.js が見つかりません。https://nodejs.org/ja から LTS版 を入れてください。
+  echo Node.js が見つかりません。https://nodejs.org/ja から 22 の版を入れてください（手順書 2-1）。
   pause
   exit /b 1
 )

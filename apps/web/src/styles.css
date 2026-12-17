@@ -852,10 +852,13 @@ button.primary:hover:not(:disabled), .btn.primary:hover:not(:disabled), .project
   .side-resizer { z-index: 2; }
 }
 .panel-toggle { padding: calc(4px * var(--ctl-scale)) calc(10px * var(--ctl-scale));
-  font-size: max(calc(11.5px * var(--ctl-scale)), var(--min-font)); min-height: calc(34px * var(--ctl-scale)); background: transparent; border-color: transparent; color: var(--muted); }
+  font-size: max(calc(11.5px * var(--ctl-scale)), var(--min-font)); min-height: calc(34px * var(--ctl-scale)); background: transparent; border-color: var(--rule); color: var(--muted); }
+/* ↑ 枠は、いつも付ける。押す前から「ボタン」と分かるように（最終デバッグ第3回 ユ20：「入力欄の説明を隠す」だけ、ただの文字に見えていた） */
 .panel-toggle:hover { color: var(--ink); background: var(--alt); border-color: var(--rule); }
 /* 「入力欄の説明を隠す／出す」：上の帯が出る広い画面では、上の帯のボタンを使うので、見出しの行のものは出さない（第21弾 項目19の12） */
 .form-head .help-toggle-narrow { display: none; }
+/* 「〜はありますか？」の「あり」だけのときの、「押さなければ『なし』」の添え書き（ユ21） */
+.yes-only-hint { align-self: center; color: var(--muted); font-size: max(calc(12px * var(--text-scale)), var(--min-font)); }
 :where(html[data-uw~="700"]) .form-head .help-toggle-narrow { display: inline-flex; align-items: center; min-width: 0; }
 .panel-bar { display: flex; gap: var(--gap, 10px); align-items: center; justify-content: space-between;
   padding: calc(5px * var(--text-scale)) calc(14px * var(--text-scale));

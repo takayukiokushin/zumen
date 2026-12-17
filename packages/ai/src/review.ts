@@ -185,7 +185,9 @@ export function checkConsistency(raw: Answers): ReviewItem[] {
   const mainKnown = a.mainBreakerForm === 'cb' || a.mainBreakerForm === 'pfs' || a.mainBreakerForm === 'pole-top';
   // 区分開閉器が「なし」（電柱上の構成を除く）のときは、「3点一致ですか？」を聞かず、3点不一致として扱う
   const noSect = a.sectionalizer === 'none' && a.mainBreakerForm !== 'pole-top';
-  if ((a.boundaryPattern === 'split' || noSect) && !mainKnown && !a.boundarySafetyDevice) {
+  // 「責任分界点は主遮断装置ですか？」が「いいえ」（VCTの一次側などで決める）のときは、LBS・VCBのどちらかを聞かない（最終デバッグ第3回 文9）
+  const notAtMain = a.boundarySafetyAtMain === 'no';
+  if ((a.boundaryPattern === 'split' || noSect) && !mainKnown && !notAtMain && !a.boundarySafetyDevice) {
     items.push({
       level: 'ask',
       questionId: 'boundarySafetyDevice',

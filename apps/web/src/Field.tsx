@@ -144,6 +144,8 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
                 {tx(o.label, o.i18nContext)}
               </button>
             ))}
+          {/* 押さない＝なし、と書いておく（最終デバッグ第3回 ユ21）。説明文を隠す設定のときは出さない */}
+          {!hideHelp && <span className="yes-only-hint">{t('field.yesOnlyHint')}</span>}
         </div>
       ) : q.type === 'select' && asButtons(q, tx) ? (
         <div className="radio-row" id={fieldKey}>

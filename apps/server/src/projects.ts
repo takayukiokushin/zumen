@@ -275,12 +275,16 @@ function draftOf(projectId: string, userId: string) {
       }
     | undefined;
   if (!d) return null;
+  // 中身が壊れた下書きは、無いものとして扱う（「下書きを復元する」を出すと、空の回答で、保存した内容を消してしまうため。最終デバッグ第3回 乱12）
+  const answers = parseObject(d.answers, null);
+  const drawing = parseObject(d.drawing, null);
+  if (answers === null || (d.drawing && drawing === null)) return null;
   try {
     return {
       savedAt: d.saved_at,
       name: d.name,
-      answers: parseObject(d.answers, {}),
-      drawing: parseObject(d.drawing, null),
+      answers,
+      drawing,
       sketchRead: d.sketch_read === 1,
       baseUpdatedAt: d.base_updated_at,
     };
@@ -701,14 +705,13 @@ projects.put('/:id', async (c) => {
   if (!exists) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
 
   // 他の人が編集中なら保存させない（あとから保存したほうで上書きされるのを防ぐ）。
-  // ただし管理用のアカウントは、編集中でも上書きできる
+  // 管理用のアカウントも同じ（引き継ぐときは、確認の窓を出してから。最終デバッグ第3回 ユ1）
   const user = c.get('user');
   if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
   const lock = blocks(currentLock(id), user, clientOf(c));
   if (lock) {
     return c.json({ error: lockedMessage(lock, user, 'save'), lock }, 409);
   }
-  takeLock(id, user.id, clientOf(c));
 
   const body = (await c.req.json().catch(() => null)) as
     | { name?: string; answers?: unknown; drawing?: unknown; sketchRead?: boolean; baseUpdatedAt?: string; force?: boolean }
@@ -777,6 +780,8 @@ projects.put('/:id', async (c) => {
     sets.push('drawing = ?');
     args.push(body.drawing === null ? null : JSON.stringify(body.drawing));
   }
+  // 編集中の印は、中身を確かめ終わってから取る（断った保存で、印だけ残らないように。最終デバッグ第3回 コ9）
+  takeLock(id, user.id, clientOf(c));
   // ここからの書き込みは、全部できたか、全部できなかったかのどちらかにする（途中で止まっても、中途半端にならない）
   const droppedFiles = inTransaction(() => {
     // 内容（回答・図面）が変わるときは、保存する前の内容を、「ひとつ前の保存」に移す（前の保存から1時間以上あいたときだけ）
@@ -874,7 +879,7 @@ projects.put('/:id/draft', async (c) => {
   ).run(
     id,
     user.id,
-    typeof body.name === 'string' ? body.name.slice(0, 200) : null,
+    typeof body.name === 'string' ? body.name.slice(0, 100) : null,
     JSON.stringify(body.answers),
     body.drawing && typeof body.drawing === 'object' ? JSON.stringify(body.drawing) : null,
     body.sketchRead === true ? 1 : 0,

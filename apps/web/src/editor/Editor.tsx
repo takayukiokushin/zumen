@@ -830,6 +830,10 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
         } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
           e.preventDefault();
           stepLayer(e.shiftKey ? 'redo' : 'undo');
+        } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+          // Windows でおなじみの「やり直し」（Ctrl+Y）。最終デバッグ第3回 ユ25
+          e.preventDefault();
+          stepLayer('redo');
         } else if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length > 0) {
           e.preventDefault();
           editLayer((d) => removeLayerItems(d, activeId, selection));
@@ -886,6 +890,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
         stepHistory(e.shiftKey ? 'redo' : 'undo');
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        stepHistory('redo');
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && selection.length > 0) {
         e.preventDefault();
         apply(selection.length === 1 ? removeItem(doc, selection[0]!) : removeItems(doc, selection));
@@ -1289,7 +1296,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             </div>
           </div>
           {!viewOnly && (
-          <button type="button" className="tools-toggle" aria-expanded={sideOpen} onClick={() => setSideOpen((v) => !v)}>
+          // 印刷プレビュー中は、中の欄が使えないので、ほかのボタンと同じく薄くする（最終デバッグ第3回 ユ22）。
+          // レイヤーを選んでいるときは、中の「選んでいるもの」で、レイヤーに置いた文字などを変えるので、押せるまま
+          <button type="button" className="tools-toggle" aria-expanded={sideOpen} disabled={sheetView} onClick={() => setSideOpen((v) => !v)}>
             {t('editor.sideOpen')}
           </button>
           )}

@@ -187,7 +187,6 @@ export function sheetSize(paper: PaperSize, orientation: Orientation): {
 
 /** エリアの外枠の線：一点鎖線／薄い灰色の実線／表示しない */
 export type AreaFrameStyle = 'chain' | 'gray' | 'off';
-export const AREA_FRAME_STYLES: AreaFrameStyle[] = ['chain', 'gray', 'off'];
 /** 標準：一点鎖線（受電設備エリアが2か所以上のとき、外枠を表示する） */
 export const DEFAULT_AREA_FRAME: AreaFrameStyle = 'chain';
 

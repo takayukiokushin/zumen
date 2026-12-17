@@ -64,6 +64,17 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     const put2 = await call(a, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: '2回目の下書き' } }) });
     check('同じ案件の下書きは、上書きされる（1つだけ）', put2.ok && (await getD(a)).draft?.answers.siteName === '2回目の下書き');
     check('ほかの人には、下書きは見えない', (await getD(b)).draft === null);
+    // 中身が壊れた下書き（ふつうは起きない）は、無いものとして扱う。復元の案内を出すと、空の回答で保存した内容を消してしまうため（最終デバッグ第3回 乱12）
+    {
+      const bdb = new DatabaseSync(join(dataDir, 'zumen.db'));
+      bdb.prepare('UPDATE project_drafts SET answers = ? WHERE project_id = ?').run('{壊れた', pj.id);
+      check('中身が壊れた下書きは、返さない（復元の案内を出さない）', (await getD(a)).draft === null);
+      bdb.prepare('UPDATE project_drafts SET answers = ?, drawing = ? WHERE project_id = ?').run('{"siteName":"2回目の下書き"}', '[壊れた', pj.id);
+      check('図面の部分が壊れた下書きも、返さない', (await getD(a)).draft === null);
+      bdb.prepare('UPDATE project_drafts SET drawing = NULL WHERE project_id = ?').run(pj.id);
+      check('直れば、また返る', (await getD(a)).draft?.answers.siteName === '2回目の下書き');
+      bdb.close();
+    }
     check('中身のない下書きは、断る', (await call(a, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: 'x' }) })).status === 400);
     const other = await call(b, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: '別の人' } }) });
     check('ほかの人が編集中の案件には、下書きを預けられない', other.status === 409, `${other.status}`);

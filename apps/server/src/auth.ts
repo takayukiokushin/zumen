@@ -305,7 +305,9 @@ export async function login(c: Context, userId: string, password: string): Promi
     failsByIp.record(ip);
     failsById.record(userId);
     if (row) hashWhenFailed.set(userId, row.password_hash);
-    // 止まった直後の1回は、「あと0回」と知らせる
+    // この失敗で止まったときは、その場で「あと○分」と知らせる（以前は、次に押したときに初めて出ていた。最終デバッグ第3回 乱10）
+    const nowLocked = Math.max(failsByPair.lockedFor(pair), failsByIp.lockedFor(ip), failsById.lockedFor(userId));
+    if (nowLocked > 0) return { ok: false, reason: 'locked', retryAfterSec: nowLocked };
     return { ok: false, reason: 'bad', remaining: Math.max(0, MAX_FAILS - (count === 0 ? MAX_FAILS : count)) };
   }
   // 入れたら、その人（その住所）の失敗の数だけ忘れる。IDごと・住所ごとの数は、攻撃の記録として残す
