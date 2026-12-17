@@ -19,6 +19,7 @@ import { ServerStatusPanel } from './ServerStatusPanel.tsx';
  */
 function CompanySettingsPanel() {
   const t = useT();
+  const { ask } = useDialogs();
   const [saved, setSaved] = useState<string | null>(null);
   const [defaultPrefix, setDefaultPrefix] = useState('');
   const [value, setValue] = useState('');
@@ -41,6 +42,13 @@ function CompanySettingsPanel() {
       .catch(() => undefined);
   }, []);
   const saveDays = async (n: number) => {
+    // 全員に、すぐ効くので、どの日数を選んでも、確認の窓を出してから変える（2026-12-17 利用者の決めごと）
+    const ok = await ask({
+      title: t('company.sessionConfirmTitle'),
+      message: [t('company.sessionConfirm', { from: days ?? 0, n }), t('company.sessionConfirmNote')],
+      confirmLabel: t('company.sessionConfirmOk', { n }),
+    });
+    if (!ok) return;
     setBusy(true);
     setDaysMsg(null);
     try {
