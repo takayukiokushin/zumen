@@ -54,7 +54,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
   { id: 'hasBattery', group: 'special', label: '蓄電池はありますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain' },
   // 補助変圧器：蓄電池の有無に関わらず、ここで「あり／なし」を答える（あり→下の「補助変圧器」の枠が出る。必須は台数だけ。第14弾 項目2）
   { id: 'hasAuxTr', group: 'special', label: '補助変圧器はありますか？', type: 'select', options: YES_NO, ask: 'ai-uncertain', help: '蓄電所などの補助電源（照明・空調・制御）に使う変圧器。「あり」のとき、台数などを入力する' },
-  { id: 'hasMotor', group: 'special', label: '電動機はありますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: '高圧の電動機（モーター）がある場合。台数・始動方式・容量・設置場所を、台ごとに入力する。図面に描くのは、高圧の電動機だけ（低圧の電動機は描かない）' },
+  { id: 'hasMotor', group: 'special', label: '電動機はありますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: '電動機（モーター）がある場合。台数・始動方式・容量・設置場所を、台ごとに入力する。単線結線図に描くのは、ふつうは高圧の電動機。低圧の電動機も、必要なら図面に出せる（つなぎ先が複雑なので、図面に出してから、自分で動かして置く）' },
 
   /* ---------------- 蓄電池（「あり」のとき、枠が増える。第14弾 項目2） ---------------- */
   {
@@ -331,7 +331,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     allowFreeInput: true,
     dropdown: true,
     ask: 'always',
-    help: '図面には、容量の横に「6600V」のように書く。図面に描くのは、高圧（3300V・6600Vなど）の電動機だけ。分からなければ、空欄でよい',
+    help: '図面には、容量の横に「6600V」のように書く。単線結線図に描くのは、ふつうは高圧（3300V・6600Vなど）の電動機。低圧の電動機も、必要なら図面に出せる（つなぎ先が複雑なので、図面に出してから、自分で動かして置く）。分からなければ、空欄でよい',
   },
   {
     // 電動機の定格電流の計算に使う力率（任意）。空欄なら 0.8。「変圧器の定格電流を記載する」を入れたときだけ出る
@@ -379,7 +379,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     ],
     dropdown: true,
     ask: 'always',
-    help: '変圧器の二次側から接続するか、高圧母線から分岐して接続するか。空欄のあいだは、線をつながずに、図面の下に置く。変圧器が0台のエリアは、母線だけ選べる。図面に描くのは、高圧の電動機だけ',
+    help: '変圧器の二次側から接続するか、高圧母線から分岐して接続するか。空欄のあいだは、線をつながずに、図面の下に置く。変圧器が0台のエリアは、母線だけ選べる。単線結線図に描くのは、ふつうは高圧の電動機。低圧の電動機も、必要なら図面に出せる（つなぎ先が複雑なので、図面に出してから、自分で動かして置く）',
   },
   {
     id: 'motorSourceTr',
