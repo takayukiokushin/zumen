@@ -9,7 +9,7 @@ const NOT_NO_LOAD: Condition = { not: { key: 'dualNoLoad', eq: 'yes' } };
 const NOT_D_B: Condition = { not: DUAL_D_B_VIEW };
 
 export const QUESTION_GROUPS: QuestionGroup[] = [
-  { id: 'customer', label: 'お客様・現場', description: '表題欄と図面の基本情報' },
+  { id: 'customer', label: 'お客様・現場', description: '表題欄と図面の基本情報', stayOpen: true },
   { id: 'source', label: '引込元', description: '電力会社の電柱・地上キャビネット・2回線受電' },
   { id: 'boundary', label: '責任分界点' },
   { id: 'pas', label: '区分開閉器' },
@@ -49,7 +49,7 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
   },
   { id: 'receiving', label: '受電設備の構成', perArea: true, showIf: notDeadEnd() },
   // 開閉器の名前の上に足す、機器番号・役割（任意）。2回線受電の形Bの、B系（引込と切替用LBSだけ）にも出す
-  { id: 'devtag', label: '機器番号・役割（任意）', description: '開閉器（PAS・DS・VCB・LBS）の名前の上に、1行だけ足す文字（例：52RA）。空なら、何も足さない', perArea: true, showIf: { not: DEAD_END } },
+  { id: 'devtag', label: '（任意）機器番号・役割', startClosed: true, description: '開閉器（PAS・DS・VCB・LBS）の名前の上に、1行だけ足す文字（例：52RA）。空なら、何も足さない', perArea: true, showIf: { not: DEAD_END } },
   {
     id: 'vtset',
     label: 'VT（計器用変圧器）',

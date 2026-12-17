@@ -19,6 +19,10 @@ export interface CompanySettings {
   polePrefix: string;
   /** 既定（設定を空にしたときに戻る値） */
   defaultPolePrefix: string;
+  /** ログインが続く日数（30・60・90。第23弾 項目1） */
+  sessionDays: number;
+  /** 選べる日数 */
+  sessionDayChoices: number[];
 }
 
 export interface User {
@@ -344,6 +348,12 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ force, device: placeName() }),
     }),
+  /** 1分ごとの知らせ：自分の編集中の印を延ばすだけ（外れた印は付け直さない。外れていたら、409 で断られる。第23弾 項目5） */
+  refreshLock: (id: string) =>
+    call<{ lock: Lock | null }>(`/api/projects/${id}/lock`, { method: 'POST', body: JSON.stringify({ refresh: true }) }),
+  /** 編集中の印が、いまどうなっているかを見る（印には触らない。見るだけの画面が、印が外れたかを確かめる） */
+  peekLock: (id: string) =>
+    call<{ lock: Lock | null }>(`/api/projects/${id}/lock`, { method: 'POST', body: JSON.stringify({ peek: true }) }),
   releaseLock: (id: string) => call<{ ok: true }>(`/api/projects/${id}/lock`, { method: 'DELETE' }),
 
   /* ---- 利用者の管理（管理用のアカウントのみ） ---- */
@@ -352,6 +362,7 @@ export const api = {
   /** 会社の設定（電柱の名称の頭の部分）。読むのは全員、変えるのは管理用のアカウントだけ */
   company: () => call<CompanySettings>('/api/company'),
   setCompany: (polePrefix: string) => call<CompanySettings>('/api/admin/company', { method: 'PUT', body: JSON.stringify({ polePrefix }) }),
+  setSessionDays: (sessionDays: number) => call<CompanySettings>('/api/admin/company', { method: 'PUT', body: JSON.stringify({ sessionDays }) }),
   addUser: (u: { id: string; name: string; password: string; role: Role }) =>
     call<{ ok: true }>('/api/admin/users', { method: 'POST', body: JSON.stringify(u) }),
   setUserPassword: (id: string, password: string) =>

@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vglm6i2",
+  "version": "v18sz3wl",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -152,7 +152,7 @@
   見慣れない記号があれば、誤字の可能性と新しい継電器の可能性の両方を questions で確認してください。
 - **CT・VTの台数**（ctCount・vtCount）は、図に「CT×2」「VT×2」のようにあれば、その数を答えてください。
   書いていなければ、1台（空欄）で構いません。
-- **CTの変流比（ctRatio）は、1次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。2次側はふつう5Aで、
+- **CTの定格（変流比。ctRatio）は、1次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。2次側はふつう5Aで、
   図面には自動で「100/5A」と書かれます。VTの変圧比（vtRatio）は、6600V受電では 6600/110V です（3300V系統では 3300/110V。書かれていなければ、答えに入れない）。
 - ケーブルは「埋ケ（埋設）」「架ケ（架空）」の2種類、構造は CV か CVT のほぼ2択です。
   ただし、**引込ケーブルが無い現場**があります（電柱の上に受電設備を構成する場合など。区分開閉器の後が、
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vglm6i2）
+# 項目の一覧（版：v18sz3wl）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。
 
@@ -391,7 +391,7 @@
 - linkPart1VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt
 - linkPart1VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt
 - linkPart1VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=vt かつ linkPart1VtCount>1
-- linkPart1CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=ct
+- linkPart1CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=ct
 - linkPart1GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=gc
 - linkPart1Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>0 かつ linkPart1Kind=zpd
 - linkPart2Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1
@@ -399,7 +399,7 @@
 - linkPart2VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt
 - linkPart2VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt
 - linkPart2VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=vt かつ linkPart2VtCount>1
-- linkPart2CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=ct
+- linkPart2CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=ct
 - linkPart2GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=gc
 - linkPart2Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>1 かつ linkPart2Kind=zpd
 - linkPart3Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2
@@ -407,7 +407,7 @@
 - linkPart3VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt
 - linkPart3VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt
 - linkPart3VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=vt かつ linkPart3VtCount>1
-- linkPart3CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=ct
+- linkPart3CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=ct
 - linkPart3GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=gc
 - linkPart3Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>2 かつ linkPart3Kind=zpd
 - linkPart4Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3
@@ -415,7 +415,7 @@
 - linkPart4VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt
 - linkPart4VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt
 - linkPart4VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=vt かつ linkPart4VtCount>1
-- linkPart4CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=ct
+- linkPart4CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=ct
 - linkPart4GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=gc
 - linkPart4Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>3 かつ linkPart4Kind=zpd
 - linkPart5Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4
@@ -423,7 +423,7 @@
 - linkPart5VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt
 - linkPart5VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt
 - linkPart5VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=vt かつ linkPart5VtCount>1
-- linkPart5CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=ct
+- linkPart5CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=ct
 - linkPart5GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=gc
 - linkPart5Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>4 かつ linkPart5Kind=zpd
 - linkPart6Kind：機器の種類は｜vt=VT ／ ct=CT ／ zpd=ZPD ／ gc=GC（接地コンデンサ）｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5
@@ -431,7 +431,7 @@
 - linkPart6VtCount：VTの台数｜1 ／ 2｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt
 - linkPart6VtRatio：VTの変圧比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt
 - linkPart6VtConn：VTの接続｜independent=独立（それぞれ別に接続） ／ v=V結線｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=vt かつ linkPart6VtCount>1
-- linkPart6CtRatio：CTの変流比｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=ct
+- linkPart6CtRatio：CTの定格｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=ct
 - linkPart6GcText：GCの文字｜文字｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=gc
 - linkPart6Ovgr：OVGR（地絡過電圧継電器）も描きますか｜yes/no｜条件：linkTap=bus/tr-secondary かつ linkPartCount>5 かつ linkPart6Kind=zpd
 - linkRelayOCR：OCR（過電流継電器）｜yes/no｜条件：linkTap=bus/tr-secondary
@@ -512,7 +512,7 @@
 - gcTap：GCをつなぐ位置は｜zct-source=ZCTの電源側（ZCTのすぐ上） ／ ds-source=DS（断路器）の一次側 ／ ds-vcb=DSとVCBの間 ／ vcb-ct=VCBとCTの間 ／ lbs-ct=LBSの次（LBSとCTの間） ／ ct-bus=変圧器の手前（CTの下・高圧母線の上）｜条件：hasGc=yes
 - gcSwitch：GCの上位（上側）に開閉器はありますか｜none=なし ／ ds=DS（断路器） ／ pc=PC（高圧カットアウト） ／ lbs=LBS（高圧交流負荷開閉器）｜条件：hasGc=yes
 
-【機器番号・役割（任意）】
+【（任意）機器番号・役割】
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:pasTag））
 - pasTag：PAS（区分開閉器）の機器番号・役割｜文字｜条件：sectionalizer≠none
 - dsTag：DSの機器番号・役割｜文字
@@ -535,7 +535,7 @@
 - ctSetCount：CTの組数｜数（0〜6）
 - ctPosition：CTの位置｜secondary=主遮断装置（VCB・LBS）の二次側（すぐ下） ／ primary=主遮断装置の一次側（手前） ／ after-vt=VTのあと（VTより下） ／ free=図面に任意で配置
 - ctCount：CTの台数｜数（1〜6）
-- ctRatio：CTの変流比｜文字
+- ctRatio：CTの定格｜文字
 
 【保護継電器（OCR・UVR・OVRなど）】
 （個ごとに繰り返す。件数は relayCount。2個目以降は、項目IDの後ろに __2、__3 …（例：relayType__2））
@@ -562,6 +562,7 @@
 - trComposition：構成｜文字｜条件：trConnection=tr-3p-dd/tr-vv
 - trHasPc：変圧器の手前にPC（高圧カットアウト）が入りますか｜yes/no
 - trHasLbs：変圧器の手前にLBSが入りますか｜yes/no
+- trPhase：接続相｜R-S ／ S-T ／ T-R｜条件：trUsage=電灯 かつ trConnection≠tr-vv
 - trHasCable：変圧器の電源側に、高圧ケーブルがありますか｜yes/no
 - trCableUp1：ケーブルの手前の開閉器（1つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：trHasCable=yes
 - trCableUp2：ケーブルの手前の開閉器（2つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：trHasCable=yes かつ trCableUp1=ds/vcb/lbs/lbs-plain/vcs/as/gs
@@ -583,7 +584,7 @@
 - trHasVt：この変圧器の手前にVT（PF付）を付けますか｜yes/no
 - trVtRatio：VTの変圧比｜文字｜条件：trHasVt=yes
 - trHasCt：この変圧器の手前にCTを付けますか｜yes/no
-- trCtRatio：CTの変流比｜文字｜条件：trHasCt=yes
+- trCtRatio：CTの定格｜文字｜条件：trHasCt=yes
 - trPcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：transformerCount>0 かつ trHasPc=yes
 - trPcFuse：PCのヒューズの定格電流｜5A ／ 7.5A ／ 10A ／ 12.5A ／ 15A ／ 20A ／ 25A ／ 30A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：transformerCount>0 かつ trHasPc=yes
 - trPcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：transformerCount>0 かつ trHasPc=yes

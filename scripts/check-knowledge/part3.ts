@@ -260,7 +260,9 @@ console.log('\n■ ZPD・LAをつなぐ位置');
     ok(legacy.vctLocation === 'pole' && legacy.hasPv === 'no' && legacy.sourceType === 'pole' && String(legacy.transformerCount) === '1' && legacy.hasAuxTr === 'no', '印が無い案件（以前の案件）の初期値が、変わっています');
     ok(effectiveAnswers({ startMode: 'blank-open' }).vctLocation === undefined, '「全部を開く」にした案件も、初期値を使わないはずです');
     // 状況に応じた自動入力は、答えたあとに働く：用途を選ぶと、電圧の先頭「6600/」が入る（選ぶ前は空）
-    ok(effectiveAnswers({ startMode: 'blank' }).trVoltage === undefined && effectiveAnswers({ startMode: 'blank', trUsage: '動力' }).trVoltage === '6600/210V', '白紙で始めた案件の変圧器の電圧は、用途を選んだあとに入る（選ぶ前は空）はずです');
+    // 結線方式（必須）は、白紙で始めた案件では、自動では入らない（第23弾 項目16）。用途だけなら「6600/」、結線方式を選ぶと「6600/210V」
+    ok(effectiveAnswers({ startMode: 'blank' }).trVoltage === undefined && effectiveAnswers({ startMode: 'blank', trUsage: '動力' }).trVoltage === '6600/' && effectiveAnswers({ startMode: 'blank', trUsage: '動力', trConnection: 'tr-3p-yd' }).trVoltage === '6600/210V', '白紙で始めた案件の変圧器の電圧は、用途を選んだあとに入る（選ぶ前は空）はずです');
+    ok(effectiveAnswers({ startMode: 'blank', trUsage: '動力' }).trConnection === undefined && effectiveAnswers({ startMode: 'blank', intakeVcb: 'yes', ctSetCount: '1' }).relayCount === undefined, '白紙で始めた案件で、必須の項目（結線方式・継電器の個数）に、自動で値が入っています');
     ok(effectiveAnswers({ trUsage: '動力' }).trVoltage === '6600/210V' && effectiveAnswers({}).trVoltage === '6600/', '以前の案件の変圧器の電圧が、変わっています');
     // 複製・「全部を開く」：1つずつ開く印だけが外れる（初期値を使わないのは、そのまま）
     ok(openStartMode({ startMode: 'blank', siteName: 'A' }).startMode === 'blank-open' && clearForDuplicate({ startMode: 'blank', siteName: 'A' }).startMode === 'blank-open' && !isStepStart(openStartMode({ startMode: 'blank' })) && isStepStart({ startMode: 'blank' }) && !isStepStart({}), '1つずつ開く印の扱いが違います');
@@ -336,7 +338,8 @@ console.log('\n■ ZPD・LAをつなぐ位置');
       const line = (a: Answers) => String(withDerived(effectiveAnswers(a)).trPfLine);
       ok(line({ ...base, trPfG: '50A', trPfLoadAmp: '30A', trPfKa: '40kA' }) === 'G50A T30A 40kA', `白紙の案件で、PFの文字に T が付いていません（${line({ ...base, trPfG: '50A', trPfLoadAmp: '30A', trPfKa: '40kA' })}）`);
       ok(line({ transformerCount: '1', trHasLbs: 'yes', trPfG: '50A', trPfLoadAmp: '30A' }) === 'G50A T30A 40kA', '以前の案件（印なし）で、PFの文字が変わっています');
-      ok(line({ ...base, trPfLoad: 'C', trPfG: '50A', trPfLoadAmp: '30A' }) === 'G50A C30A', '以前の案件のT以外の答えが、図面に使われていません');
+      // 変圧器の手前のLBSは、白紙で始めた案件でも、PFの短絡電流（40kA）が初めから入る（第23弾 項目18）
+      ok(line({ ...base, trPfLoad: 'C', trPfG: '50A', trPfLoadAmp: '30A' }) === 'G50A C30A 40kA', '以前の案件のT以外の答えが、図面に使われていません');
     }
     // 電力会社の呼び名を変えたとき（会社の設定）：頭の部分（「九電柱：」など）だけで名称が無いときは、図面に文字を出さない。名称があれば、そのまま出す
     {

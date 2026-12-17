@@ -570,7 +570,7 @@ try {
     }
     await ctx.close();
   }
-  // 入力画面：変圧器2台目に、「どこから接続しますか？」が出て、1台目の開閉器の二次側を選べる。1台目には出ない（第18弾 F-②）
+  // 入力画面：変圧器2台目に、「この変圧器はどこに接続しますか？」が出て、1台目の開閉器の二次側を選べる。1台目には出ない（第18弾 F-②）
   {
     const ans = dropHiddenChoices({ ...answersSpread, areaCount: '1', transformerCount: '2', trHasCable: 'yes', trCableUp1: 'ds', trCableUp2: 'vcb' } as typeof answersSpread);
     await fetch(`${base}/api/projects`, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: JSON.stringify({ name: '接続元の検査', answers: ans }) });
@@ -599,14 +599,14 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
       // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
-      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await page.locator('button', { hasText: /^\s*入力欄をすべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
       await sleep(400);
       const second = await page.locator('select[id="trFrom__2"]').count();
       const first = await page.locator('select[id="trFrom"]').count();
       const opts = second > 0 ? await page.locator('select[id="trFrom__2"] option').allInnerTexts() : [];
-      // 1台目にも、同じ質問が出る（選べる開閉器は無いので、「母線から」だけ）。台ごとに、同じ質問がそろって並ぶ（第21弾 項目7）
+      // 1台目にも、同じ質問が出る（選べる開閉器は無いので、「母線」だけ）。台ごとに、同じ質問がそろって並ぶ（第21弾 項目7）
       const firstOpts = first > 0 ? (await page.locator('select[id="trFrom"] option').allInnerTexts()).filter((o: string) => !/選択してください|Select/.test(o)) : [];
-      if (second !== 1 || first !== 1 || firstOpts.length !== 1 || !/母線から/.test(firstOpts[0] ?? '') || !opts.some((o: string) => /VCBの二次側/.test(o)) || !opts.some((o: string) => /DSの二次側/.test(o))) {
+      if (second !== 1 || first !== 1 || firstOpts.length !== 1 || !/^\s*母線\s*$/.test(firstOpts[0] ?? '') || !opts.some((o: string) => /VCBの二次側/.test(o)) || !opts.some((o: string) => /DSの二次側/.test(o))) {
         failed++;
         problems.push(`接続元の検査：入力画面の「どこから接続しますか？」が、1台目（母線からだけ）にも、2台目（開閉器の選択肢つき）にも、出ていません（2台目 ${second}・1台目 ${first}・1台目の選択肢「${firstOpts.join(' / ')}」・2台目の選択肢「${opts.join(' / ')}」）`);
       } else {
@@ -653,7 +653,7 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
       // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
-      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await page.locator('button', { hasText: /^\s*入力欄をすべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
       await sleep(400);
       const sel = page.locator('select[id$="linkDevice"]');
       const n = await sel.count();
@@ -745,7 +745,7 @@ try {
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(2).click({ force: true, timeout: 1500 });
       await sleep(1000);
       // 入力済みの項目は、開いた直後は閉じているので、すべて広げてから調べる
-      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
+      await page.locator('button', { hasText: /^\s*入力欄をすべて広げる\s*$/ }).filter({ visible: true }).first().click({ timeout: 1500 }).catch(() => {});
       await sleep(400);
       const blk = page.locator('.send-block').first();
       const stage = page.getByText('追加の開閉器・ケーブル（1つ目）');
@@ -1705,7 +1705,7 @@ try {
       problems.push(`編集ロックの検査：途中で止まりました（${String((e as Error)?.message ?? e).slice(0, 100)}）`);
     }
   }
-  // スマホの「記号・設定」の枠（下から出る枠）：上端のつまみで高さを変えられる。下へ大きく引き下げると閉じる。覚える。倍率があっても、同じ割合（第21弾 項目15）
+  // スマホの「記号を追加」の枠（下から出る枠）：上端のつまみで高さを変えられる。下へ大きく引き下げると閉じる。覚える。倍率があっても、同じ割合（第21弾 項目15）
   for (const scale of [1, 1.3]) {
     freeLocks();
     screens++;
@@ -1953,31 +1953,61 @@ try {
       await page.locator('.modal button').first().click({ timeout: 300 }).catch(() => {});
       await page.locator('.tabbar > button, .tabbar .tab-wrap > button').nth(3).click();
       await sleep(1200);
-      // 「編集を開始」を押す前は、図面の下に「いまは見るだけです」が出ていて、画面の幅に収まる。押すと消える（使14・6-11）
-      const note = await page.evaluate(() => {
-        const n = document.querySelector('.view-only-note') as HTMLElement | null;
+      // 第23弾 項目8：「見るだけ」の案内は常に出さない。記号を2回たたくと、吹き出しで「編集を開始」を案内する（画面の幅に収まる）。
+      // 項目10：編集を始めると、「編集中」の札が出る
+      if ((await page.locator('.view-only-note').count()) > 0) {
+        failed++;
+        problems.push(`スマホの「見るだけ」の案内（幅 ${w}px）：消したはずの案内が、まだ出ています`);
+      }
+      // 図面のエリアの中に見えている記号（小さいもの。枠・長い線は除く）を1つ選んで、2回たたく
+      const symPt = await page.evaluate(() => {
+        const wrap = document.querySelector('.canvas-wrap')?.getBoundingClientRect();
+        if (!wrap) return null;
+        for (const g of Array.from(document.querySelectorAll('.canvas-wrap svg g.item'))) {
+          const r = g.getBoundingClientRect();
+          const x = r.left + r.width / 2;
+          const y = r.top + r.height / 2;
+          if (r.width > 12 && r.height > 12 && r.width < 120 && r.height < 120 && x > wrap.left + 10 && x < wrap.right - 10 && y > wrap.top + 10 && y < Math.min(wrap.bottom, innerHeight) - 10) return { x, y };
+        }
+        return null;
+      });
+      if (symPt) {
+        for (let k = 0; k < 2; k++) {
+          await page.touchscreen.tap(symPt.x, symPt.y);
+          await sleep(250);
+        }
+      }
+      const tip = await page.evaluate(() => {
+        const n = document.querySelector('.edit-tip') as HTMLElement | null;
         if (!n) return null;
         const r = n.getBoundingClientRect();
-        return { left: Math.round(r.left), right: Math.round(r.right), bottom: Math.round(r.bottom), vw: innerWidth, vh: innerHeight };
+        return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom), vw: innerWidth, vh: innerHeight };
       });
-      if (!note || note.left < 0 || note.right > note.vw || note.bottom > note.vh) {
+      if (!tip || tip.left < 0 || tip.right > tip.vw || tip.top < 0 || tip.bottom > tip.vh) {
         failed++;
-        problems.push(`スマホの「見るだけ」の案内（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：${note ? `画面からはみ出しています（${JSON.stringify(note)}）` : '出ていません'}`);
+        problems.push(`スマホの「編集を開始」の吹き出し（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：${tip ? `画面からはみ出しています（${JSON.stringify(tip)}）` : '記号を2回たたいても出ません'}`);
       }
       await page.locator('.edit-toggle').click({ timeout: 2000 });
       await sleep(600);
-      if ((await page.locator('.view-only-note').count()) > 0) {
+      if ((await page.locator('.edit-badge').filter({ visible: true }).count()) === 0) {
         failed++;
-        problems.push(`スマホの「見るだけ」の案内（幅 ${w}px）：「編集を開始」を押しても、消えません`);
+        problems.push(`スマホの「編集中」の札（幅 ${w}px）：「編集を開始」を押しても、出ません`);
       }
       const rows = await page.evaluate(() => {
         const vis = Array.from(document.querySelectorAll('.editor-bar .tools button')).filter((b) => b.getBoundingClientRect().width > 0);
         return new Set(vis.map((b) => Math.round(b.getBoundingClientRect().top / 6))).size;
       });
       // 編集中のオレンジの枠の下の辺が、画面の中に見える（図面の表示エリアが、画面の残りに合っている。第21弾 項目18の10）
+      // 第23弾 項目12：スマホでは、いちばん上の段（案件名・保存）だけを固定し、図面の画面を下へ送ると、道具の段が上に隠れて、図面が画面の残りいっぱいになる
       const over = await page.evaluate(() => {
+        const sh = document.querySelector('.shell.on-drawing') as HTMLElement | null;
+        if (sh) sh.scrollTop = sh.scrollHeight;
         const eb = document.querySelector('.editor-body') as HTMLElement;
         return Math.round(eb.getBoundingClientRect().bottom - innerHeight);
+      });
+      await page.evaluate(() => {
+        const sh = document.querySelector('.shell.on-drawing') as HTMLElement | null;
+        if (sh) sh.scrollTop = 0;
       });
       if (over > 1) {
         failed++;
@@ -2548,7 +2578,7 @@ try {
       const reclosed = await page.evaluate((id: string) => document.getElementById(id)!.classList.contains('sec-closed'), first.id);
       if (!opened || !reclosed) bad.push(`見出しを押しても、開け閉めできません（開く ${opened}・閉じる ${reclosed}）`);
       // すべて広げる → 次の項目に入力すると、すぐ前の項目が閉じる。押したボタンは動かない
-      await page.locator('button', { hasText: /^\s*すべて広げる\s*$/ }).filter({ visible: true }).first().click();
+      await page.locator('button', { hasText: /^\s*入力欄をすべて広げる\s*$/ }).filter({ visible: true }).first().click();
       await sleep(500);
       const target = await page.evaluate(() => {
         // すぐ前の段が入力済みで、自分の中にボタンの選択肢がある項目を探す
@@ -2580,7 +2610,7 @@ try {
         if (Math.abs(after - before) > 2) bad.push(`前の項目が閉じたとき、押したボタンが ${Math.round(after - before)}px 動きました`);
       }
       // すべてたたむ → 見出しだけになる
-      await page.locator('button', { hasText: /^\s*すべてたたむ\s*$/ }).filter({ visible: true }).first().click();
+      await page.locator('button', { hasText: /^\s*入力欄をすべて畳む\s*$/ }).filter({ visible: true }).first().click();
       await sleep(400);
       const leftFields = await page.locator('main.form .field').count();
       if (leftFields > 0) bad.push(`「すべてたたむ」のあとも、入力欄が ${leftFields}個 出ています`);

@@ -195,7 +195,7 @@ interface AreaTaps {
   /** 2回線受電（形D）の、電源切替開閉器（記号の上端・左右の接続点の高さ）と、その真上の、A系の線の下端 */
   dualDt?: { y: number; portY: number; inletEnd: number };
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
-  trOut?: ({ x: number; y: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
+  trOut?: ({ x: number; y: number; /** 記号の下の端 */ bottom?: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
   devOut?: Record<string, { x: number; y: number; /** 送り出しの並び（開閉器・ケーブル端末）を置く、縦線の位置 */ stackX: number }>;
   /** 主回路のいちばん下 */
@@ -287,7 +287,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let feederAnchorX = SPINE;
   let feederAnchorY: number | null = null;
   /** 変圧器ごとの低圧側の出口（1台目から順に）。低圧の回線はここからぶら下げる */
-  const transformerOut: { x: number; y: number }[] = [];
+  const transformerOut: { x: number; y: number; /** 記号の下の端（並行運転の変圧器のように、出口が下の端より上にあるもの） */ bottom: number }[] = [];
   /** 置いた並列の機器の、下の出口の位置（「役割:何件目」ごと） */
   const placedByUnit = new Map<string, { x: number; exitY: number }>();
   /** 開閉器（役割:何件目）の二次側から出る並びの、縦線の位置 */
@@ -519,7 +519,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         ly = exit ? yy + exit.y : yy + def.box.h;
         placedByUnit.set(unitKey(item), { x: laneX(lane), exitY: ly });
         if (item.role === 'transformer') {
-          transformerOut[item.unit ?? 0] = { x: laneX(lane), y: ly };
+          transformerOut[item.unit ?? 0] = { x: laneX(lane), y: ly, bottom: Math.max(ly, yy + def.box.h) };
           // 三巻線変圧器のように、下の出口が決まっていないものは、下にぶら下げる回線を線でつながない
           if (!exit) transformerNoOut.add(item.unit ?? 0);
         }
@@ -2216,7 +2216,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       if (!sameAsBus) y = breakerBottom + TAP_OFFSET;
     }
     // 変圧器の二次側：選んだ変圧器（台数より大きい番号は最後の台）の、下の出口から出す。三巻線変圧器（出口が決まっていない）は、高圧母線から出す
-    let trTap: { x: number; y: number; lv: boolean } | undefined;
+    let trTap: { x: number; y: number; bottom?: number; lv: boolean } | undefined;
     if (link.tap === 'tr-secondary' && t.trOut && t.trOut.length > 0) {
       const idx = Math.max(0, Math.min(t.trOut.length - 1, (link.trNo ?? 1) - 1));
       trTap = t.trOut[idx] ?? undefined;
@@ -2226,7 +2226,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 主回路の縦線から右へ出る線が、右にある機器（トリップコイルなど）や文字を突き抜けるときは、近くの空いた高さへずらす
     if (y !== undefined) y = clearRunY(src.result, y, t.bus ? t.bus.y - 8 : t.end);
     // 位置が決まらないときは、高圧母線の右端（母線が無ければ、主回路の末端）から出る
-    const sy = (trTap ? trTap.y + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
+    // 変圧器の二次側から出る横線は、記号の下の端より下を通す（並行運転の変圧器は、出口が、記号の下の端より上にあるため）
+    const sy = (trTap ? Math.max(trTap.y, trTap.bottom ?? trTap.y) + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
     const sx = trTap ? trTap.x : devPt ? devPt.x : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
     linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [] });
   }

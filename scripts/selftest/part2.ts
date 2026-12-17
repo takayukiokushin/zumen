@@ -194,6 +194,25 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     await call(a, lockUrl, { method: 'DELETE', headers: there });
     const freed = (await (await call(a, `/api/projects/${created.id}`)).json()) as { lock: unknown };
     check('編集をやめると、印が外れて、ほかの場所が編集を始められる', freed.lock === null);
+    // 第23弾 項目5：1分ごとの知らせ（refresh）は、自分の印を延ばすだけ。外れた印を、付け直さない
+    const post = (h: Record<string, string>, body: unknown) => call(a, lockUrl, { method: 'POST', headers: h, body: JSON.stringify(body) });
+    const lostRes = await post(here, { refresh: true });
+    const lostJson = (await lostRes.json()) as { lost?: boolean; lock?: unknown };
+    const afterLost = (await (await call(a, `/api/projects/${created.id}`)).json()) as { lock: unknown };
+    check('外れた印は、1分ごとの知らせでは付け直さない（409・外れた知らせ）', lostRes.status === 409 && lostJson.lost === true && lostJson.lock === null && afterLost.lock === null, `${lostRes.status}・${JSON.stringify(lostJson)}`);
+    await post(here, { device: 'Mac (Chrome)' });
+    const renew = await post(here, { refresh: true });
+    check('自分の印は、1分ごとの知らせで延ばせる', renew.ok, `${renew.status}`);
+    const otherRefresh = await post(there, { refresh: true });
+    const otherRefreshJson = (await otherRefresh.json()) as { lock?: { clientId?: string } | null };
+    check('ほかの場所の知らせでは、印を奪わない（409・いまの印を返す）', otherRefresh.status === 409 && otherRefreshJson.lock?.clientId === 'tab-aaaaaaaa-1111', `${otherRefresh.status}`);
+    const peekRes = await post(there, { peek: true });
+    const peekJson = (await peekRes.json()) as { lock?: { clientId?: string } | null };
+    const afterPeek = (await (await call(a, `/api/projects/${created.id}`)).json()) as { lock: { clientId?: string } | null };
+    check('「見るだけ」の確かめ（peek）は、印を見るだけで、触らない', peekRes.ok && peekJson.lock?.clientId === 'tab-aaaaaaaa-1111' && afterPeek.lock?.clientId === 'tab-aaaaaaaa-1111', JSON.stringify(peekJson));
+    await call(a, lockUrl, { method: 'DELETE', headers: here });
+    const peekFree = (await (await post(there, { peek: true })).json()) as { lock: unknown };
+    check('印が外れたことを、peek で確かめられる（見るだけの画面の「編集を始める」）', peekFree.lock === null);
   }
 
   /* ---------- 7b. アカウントの種類ごとの振る舞い ---------- */
@@ -605,6 +624,23 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     await call(a, `/api/projects/${src.id}`, { method: 'DELETE' });
     // 既定に戻して、続きの検査に影響しないようにする
     check('会社の設定：空にして保存すると、既定（「中電柱：」）に戻る', (await put(kanri, '')).ok && (await get(a)).polePrefix === '中電柱：');
+    // 第23弾 項目1：ログインの有効期間（30・60・90日）。変えるのは管理用だけ。電柱の頭の部分には触らない
+    const putDays = (who: typeof a, body: unknown) => call(who, '/api/admin/company', { method: 'PUT', body: JSON.stringify(body) });
+    const getDays = async () => (await (await call(a, '/api/company')).json()) as { sessionDays: number; sessionDayChoices: number[]; polePrefix: string };
+    const d0 = await getDays();
+    check('ログインの有効期間：何も設定していないとき30日・選べるのは30/60/90日', d0.sessionDays === 30 && JSON.stringify(d0.sessionDayChoices) === '[30,60,90]', JSON.stringify(d0));
+    await put(kanri, '九電柱：');
+    const d60 = await putDays(kanri, { sessionDays: 60 });
+    const d1 = await getDays();
+    check('ログインの有効期間：管理用は60日に変えられる（電柱の頭の部分は、そのまま）', d60.ok && d1.sessionDays === 60 && d1.polePrefix === '九電柱：', JSON.stringify(d1));
+    check('ログインの有効期間：決まった日数以外（45日・文字・<script>）は、断る', (await putDays(kanri, { sessionDays: 45 })).status === 400 && (await putDays(kanri, { sessionDays: '60' })).status === 400 && (await putDays(kanri, { sessionDays: '<script>' })).status === 400 && (await getDays()).sessionDays === 60);
+    check('ログインの有効期間：標準・練習用のアカウントは、変えられない', (await putDays(a, { sessionDays: 90 })).status === 403 && (await putDays(renshu, { sessionDays: 90 })).status === 403 && (await getDays()).sessionDays === 60);
+    const relog = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: 'kanri', password: 'testpass123' }) });
+    const maxAge = Number(/Max-Age=(\d+)/i.exec(relog.headers.get('set-cookie') ?? '')?.[1] ?? 0);
+    check('ログインの有効期間：60日にすると、新しいログインの期限も60日になる', relog.ok && Math.abs(maxAge - 60 * 86400) < 120, `${maxAge}`);
+    await putDays(kanri, { sessionDays: 30 });
+    await put(kanri, '');
+    check('ログインの有効期間：30日に戻せる', (await getDays()).sessionDays === 30);
   }
   const made = await call(kanri, '/api/admin/users', {
     method: 'POST',

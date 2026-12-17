@@ -14,7 +14,7 @@ import { ServerStatusPanel } from './ServerStatusPanel.tsx';
  */
 
 /**
- * 会社の設定。いまは、電柱の名称の頭の部分（電力会社の呼び名。既定は「中電柱：」）だけ。
+ * 会社の設定。電柱の名称の頭の部分（電力会社の呼び名。既定は「中電柱：」）と、ログインが続く期間（30・60・90日）。
  * 新しい案件・複製した案件の「引込元の名称」の最初に入る。すでにある案件は変わらない。空にして保存すると、既定に戻る。
  */
 function CompanySettingsPanel() {
@@ -24,6 +24,10 @@ function CompanySettingsPanel() {
   const [value, setValue] = useState('');
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  /** ログインが続く日数（第23弾 項目1）と、選べる日数 */
+  const [days, setDays] = useState<number | null>(null);
+  const [dayChoices, setDayChoices] = useState<number[]>([30, 60, 90]);
+  const [daysMsg, setDaysMsg] = useState<{ ok: boolean; text: string } | null>(null);
   useEffect(() => {
     api
       .company()
@@ -31,9 +35,24 @@ function CompanySettingsPanel() {
         setSaved(c.polePrefix);
         setDefaultPrefix(c.defaultPolePrefix);
         setValue(c.polePrefix);
+        if (typeof c.sessionDays === 'number') setDays(c.sessionDays);
+        if (Array.isArray(c.sessionDayChoices) && c.sessionDayChoices.length > 0) setDayChoices(c.sessionDayChoices);
       })
       .catch(() => undefined);
   }, []);
+  const saveDays = async (n: number) => {
+    setBusy(true);
+    setDaysMsg(null);
+    try {
+      const c = await api.setSessionDays(n);
+      setDays(c.sessionDays);
+      setDaysMsg({ ok: true, text: t('company.sessionSaved', { n: c.sessionDays }) });
+    } catch (e) {
+      setDaysMsg({ ok: false, text: e instanceof Error ? e.message : t('err.generic') });
+    } finally {
+      setBusy(false);
+    }
+  };
   const save = async (next: string) => {
     setBusy(true);
     setMsg(null);
@@ -66,6 +85,20 @@ function CompanySettingsPanel() {
         </button>
       </div>
       {msg && <p className={msg.ok ? 'ok-note-inline' : 'err'}>{msg.text}</p>}
+      {days !== null && (
+        <div className="field session-days">
+          <span className="lbl" id="company-session">{t('company.session')}</span>
+          <div className="seg" role="group" aria-labelledby="company-session">
+            {dayChoices.map((n) => (
+              <button key={n} type="button" className="btn" aria-pressed={days === n} disabled={busy} onClick={() => days !== n && void saveDays(n)}>
+                {t('company.sessionDays', { n })}
+              </button>
+            ))}
+          </div>
+          <p className="help">{t('company.sessionHelp')}</p>
+          {daysMsg && <p className={daysMsg.ok ? 'ok-note-inline' : 'err'}>{daysMsg.text}</p>}
+        </div>
+      )}
     </section>
   );
 }

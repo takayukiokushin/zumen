@@ -22,6 +22,8 @@ export const SITE_QUESTIONS: Question[] = [
     group: 'customer',
     label: '表題欄への記載名',
     type: 'text',
+    // 入力欄の中の、薄い字（入力の見本）。第23弾 項目14
+    placeholder: '事業場名称と異なる名称を記載する場合のみ入力',
     manualOnly: true,
     clearOnDuplicate: true,
     ask: 'always',

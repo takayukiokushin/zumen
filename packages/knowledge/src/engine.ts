@@ -163,6 +163,9 @@ export function withAutoValues(given: Answers): Answers {
   return out;
 }
 
+/** 白紙で始めた案件でも、自動で値を入れてよい必須の項目（第23弾 項目16） */
+const BLANK_AUTO_REQUIRED: ReadonlySet<string> = new Set(['areaCount']);
+
 function autoFillView(answers: Answers): Answers {
   let out = answers;
   const blank = isBlankStart(answers);
@@ -175,6 +178,10 @@ function autoFillView(answers: Answers): Answers {
   const base = withoutUnitKeys(out);
   for (const q of QUESTIONS) {
     if (!q.autoValue) continue;
+    // 白紙で始めた案件では、必須の項目（継電器の個数・変圧器の結線方式・補助変圧器の台数・途中の開閉器の取り付け場所など）に、自動で値を入れない。
+    // 自動で入ると、触っていないのに「入力済み」になり、次の欄へ進んでしまうため。自分で選ぶまで、未入力のまま（第23弾 項目16）。
+    // 例外：2回線受電にしたときの、電気設備のか所の数（2か所にしないと、図面が組めない）
+    if (blank && q.required && !BLANK_AUTO_REQUIRED.has(q.id)) continue;
     const group = QUESTION_GROUPS.find((g) => g.id === q.group);
     const units = group?.repeatCountKey && !q.shared ? countOf(answers[group.repeatCountKey], 1, maxCountOf(group.repeatCountKey)) : 1;
     for (let i = 0; i < units; i++) {
@@ -772,6 +779,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   const mixedV = answers.trConnection === 'tr-vv' && answers.trUsage === '電灯・動力';
   // 用途の行。電灯および動力のV結線は、容量の行に「電灯」「動力」と書くので、ここには出さない
   d.trUsageLine = mixedV ? '' : answers.trUsage ?? '';
+  // 単相変圧器の接続相（第23弾 項目19）。用途が「電灯」で、V結線でないときだけ。図面では、変圧器の文字の最後の1行
+  d.trPhaseLine = answers.trUsage === '電灯' && answers.trConnection !== 'tr-vv' && ['R-S', 'S-T', 'T-R'].includes(String(answers.trPhase ?? '')) ? `${answers.trPhase}相` : '';
   if (mixedV) {
     // 電灯 ○kVA ／ 動力 ○kVA の2行（変圧器ごとではなく、V結線全体の容量）
     d.trCapacityLine = (
@@ -1119,7 +1128,8 @@ export function viewAt(answers: Answers, index: number, base?: Answers): Answers
     if (v !== undefined) out[id] = v;
     // まだ答えていない質問は、1件目の答えは引き継がず、質問の既定値で見る（画面にも、既定値が出ているため。
     // 既定値が無ければ、未回答）。既定値を見ないと、画面に「200A」「T」「40kA」と出ているのに、2件目以降の図面に出なかった
-    else if (!blankStart && QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
+    // 白紙で始めた案件でも、白紙のときから入れておく既定値（blankDefault。変圧器の「どこに接続しますか」の「母線」・LBSの定格など）は、2件目以降にも入れる
+    else if (QUESTION_DEFAULTS[id] !== undefined && (!blankStart || BLANK_DEFAULTS[id] !== undefined)) out[id] = QUESTION_DEFAULTS[id]!;
     else delete out[id];
   }
   return out;
@@ -1180,7 +1190,7 @@ export function areaView(answers: Answers, area: number): Answers {
     out[key] = value;
   }
   for (const id of PER_AREA_QUESTION_IDS) {
-    if (!isBlankStart(answers) && QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;
+    if (QUESTION_DEFAULTS[id] !== undefined && (!isBlankStart(answers) || BLANK_DEFAULTS[id] !== undefined)) out[id] = QUESTION_DEFAULTS[id]!;
   }
   if (diff && !isBlankStart(answers)) {
     for (const id of DUAL_INLET_QUESTION_IDS) if (QUESTION_DEFAULTS[id] !== undefined) out[id] = QUESTION_DEFAULTS[id]!;

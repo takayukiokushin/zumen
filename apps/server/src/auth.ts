@@ -3,15 +3,17 @@ import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import type { Context, Next } from 'hono';
 import { db, now } from './db.ts';
 import { clientIp, isHttps } from './security.ts';
+import { getSessionDays } from './company.ts';
 
 /** ログインの仕組み。社内数名を想定し、ID＋パスワードとセッションだけの最小構成 */
 
 const COOKIE = 'zumen_session';
 /**
  * ログインが続く日数。使わずに、これを過ぎたら入れ直してもらう。
- * 使っている間は延びていく（開いたまま編集していれば、30日を超えても切れない）
+ * 使っている間は延びていく（開いたまま編集していれば、決めた日数を超えても切れない）。
+ * 日数は、管理用のアカウントが、会社の設定で 30・60・90日から選ぶ（第23弾 項目1。初めは30日）
  */
-const SESSION_DAYS = 30;
+const sessionMs = (): number => getSessionDays() * 86400_000;
 /** 延ばすのは、残りがこれだけ減ったとき。毎回の書き込みを避けるため（1時間に1回まで） */
 const RENEW_AFTER_MS = 60 * 60_000;
 
@@ -311,7 +313,7 @@ export async function login(c: Context, userId: string, password: string): Promi
   hashWhenFailed.delete(userId);
 
   const token = randomBytes(32).toString('hex');
-  const expires = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  const expires = new Date(Date.now() + sessionMs());
   db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(
     tokenKey(token),
     row.id,
@@ -327,7 +329,7 @@ function setSessionCookie(c: Context, token: string): void {
     httpOnly: true,
     sameSite: 'Lax',
     path: '/',
-    maxAge: SESSION_DAYS * 86400,
+    maxAge: Math.round(sessionMs() / 1000),
     // HTTPS（暗号化された通信）で届いたときだけ、暗号化されていない通信には付けない印をつける。
     // 社内の http でのつなぎ方では、付けるとログインできなくなる
     secure: process.env.NODE_ENV === 'production' || isHttps(c),
@@ -363,10 +365,11 @@ export function currentUser(c: Context): User | null {
     }
     return null;
   }
-  if (left < SESSION_DAYS * 86400_000 - RENEW_AFTER_MS) {
+  // 期間を短くしたとき（90日 → 30日など）は、すでにあるログインも、新しい期間に縮める（使っていれば、延びるのは新しい期間まで）
+  if (left < sessionMs() - RENEW_AFTER_MS || left > sessionMs()) {
     // 期限を延ばせなくても、いまのログインは有効（ディスクがいっぱいのときも、見るだけの操作は続けられるように）
     try {
-      const expires = new Date(Date.now() + SESSION_DAYS * 86400_000).toISOString();
+      const expires = new Date(Date.now() + sessionMs()).toISOString();
       db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(expires, tokenKey(token));
       setSessionCookie(c, token);
     } catch {

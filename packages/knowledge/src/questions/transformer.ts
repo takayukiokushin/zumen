@@ -112,7 +112,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
   { id: 'trHasVt', group: 'transformer', label: 'この変圧器の手前にVT（PF付）を付けますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'この変圧器の枝の中に付ける。LBSがあれば、LBSの下で右へ分かれ、必ずPFが付く。主回路全体のVT（受電設備内のVT）とは別' },
   { id: 'trVtRatio', group: 'transformer', label: 'VTの変圧比', type: 'text', placeholder: '6600/110V', autoValue: [{ value: '6600/110V' }], showIf: { key: 'trHasVt', eq: 'yes' }, ask: 'always' },
   { id: 'trHasCt', group: 'transformer', label: 'この変圧器の手前にCTを付けますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'この変圧器の枝の中に付ける。LBSがあれば、LBSと変圧器のあいだに入る。主回路全体のCT（受電設備内のCT）とは別' },
-  { id: 'trCtRatio', group: 'transformer', label: 'CTの変流比', type: 'text', placeholder: '40/5A', showIf: { key: 'trHasCt', eq: 'yes' }, ask: 'always', help: '数字だけ（40）なら、「40/5A」と書く' },
+  { id: 'trCtRatio', group: 'transformer', label: 'CTの定格', type: 'text', placeholder: '40/5A', showIf: { key: 'trHasCt', eq: 'yes' }, ask: 'always', help: '数字だけ（40）なら、「40/5A」と書く' },
 
 /* ---------------- 高圧進相設備 ---------------- */
   {

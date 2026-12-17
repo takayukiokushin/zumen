@@ -3,7 +3,7 @@ import { db } from './db.ts';
 
 /**
  * 会社の設定。管理用のアカウントが、画面（利用者の管理 → 会社の設定）から変える。
- * いまは、「電柱の名称の頭の部分」（電力会社の呼び名。既定は「中電柱：」）だけ。
+ * 「電柱の名称の頭の部分」（電力会社の呼び名。既定は「中電柱：」）と、「ログインが続く期間」（30・60・90日）。
  * 新しい案件を作るとき・複製するときに、「引込元の名称」の欄の最初に入る。すでにある案件は、変わらない（案件の中に、文字が残るため）。
  */
 
@@ -46,7 +46,37 @@ export function setPolePrefix(raw: string, userId: string): string {
   return value;
 }
 
+/**
+ * ログインが続く日数（第23弾 項目1）。管理用のアカウントだけが、会社全体で1つ決める。選べるのは 30・60・90日（初めは30日）。
+ * 使っている間は、この日数ぶん、先へ延びる。使わずにこの日数が過ぎたら、ログインし直す
+ */
+export const SESSION_DAY_CHOICES = [30, 60, 90] as const;
+export const DEFAULT_SESSION_DAYS = 30;
+const SESSION_KEY = 'sessionDays';
+
+/** いまの、ログインが続く日数（設定が無い・おかしな値なら、30日） */
+export function getSessionDays(): number {
+  const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(SESSION_KEY) as { value: string } | undefined;
+  const n = Number(row?.value);
+  return (SESSION_DAY_CHOICES as readonly number[]).includes(n) ? n : DEFAULT_SESSION_DAYS;
+}
+
+/** ログインが続く日数を保存する。30・60・90 以外は、利用者への案内の文で、Error を投げる */
+export function setSessionDays(raw: unknown, userId: string): number {
+  // 数だけを受け付ける（文字の「60」なども断る。決まった値だけを通す）
+  const n = typeof raw === 'number' ? raw : NaN;
+  if (!(SESSION_DAY_CHOICES as readonly number[]).includes(n)) throw new Error('ログインが続く期間は、30日・60日・90日のどれかを選んでください。');
+  if (n === DEFAULT_SESSION_DAYS) {
+    db.prepare('DELETE FROM app_settings WHERE key = ?').run(SESSION_KEY);
+    return n;
+  }
+  db.prepare(
+    'INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by',
+  ).run(SESSION_KEY, String(n), new Date().toISOString(), userId);
+  return n;
+}
+
 /** 会社の設定を、画面に返す形にする */
-export function companySettings(): { polePrefix: string; defaultPolePrefix: string } {
-  return { polePrefix: getPolePrefix(), defaultPolePrefix: DEFAULT_POLE_PREFIX };
+export function companySettings(): { polePrefix: string; defaultPolePrefix: string; sessionDays: number; sessionDayChoices: number[] } {
+  return { polePrefix: getPolePrefix(), defaultPolePrefix: DEFAULT_POLE_PREFIX, sessionDays: getSessionDays(), sessionDayChoices: [...SESSION_DAY_CHOICES] };
 }

@@ -725,15 +725,43 @@ export function nearestPort(
 /* 親子（PASとその内蔵品のように、ひとかたまりで扱うもの）                */
 /* ------------------------------------------------------------------ */
 
-/** その記号に内蔵されているもの（孫まで）のid */
+/** 区分開閉器（PAS・PGS・UGS）の仲間の記号か */
+const SECTIONALIZER_FAMILY = new Set(['pas', 'pgs', 'ugs']);
+const isSectionalizerSymbol = (it: DocItem | undefined): boolean => {
+  if (!it || it.kind !== 'symbol') return false;
+  const def = getSymbol(it.symbolId);
+  return SECTIONALIZER_FAMILY.has(def.altOf ?? def.id);
+};
+/**
+ * 自動で描いた区分開閉器の継電器（GR・DGR。id は「区分開閉器のid-relay」）の、持ち主の区分開閉器のid（第23弾 項目13）。
+ * 自動の図面では、継電器に親（parent）が無いので、id の形から見つける。区分開閉器と継電器（SOG）を、1組として扱うため
+ * （区分開閉器を選ぶと継電器も選ばれ、一緒に動き・消え、差し替えでは入れ替わる）。見つからなければ undefined
+ */
+function relayOwnerOf(byId: ReadonlyMap<string, DocItem>, it: DocItem): string | undefined {
+  if (it.kind !== 'symbol' || it.parent || !/^relay-(gr|dgr)$/.test(it.symbolId)) return undefined;
+  const m = /^(.+)-relay_*$/.exec(it.id);
+  if (!m) return undefined;
+  return isSectionalizerSymbol(byId.get(m[1]!)) ? m[1] : undefined;
+}
+
+/** その記号に内蔵されているもの（孫まで）のid。区分開閉器は、自動で描いた継電器（GR・DGR）も含む */
 export function descendantsOf(doc: Doc, id: string): string[] {
   const out: string[] = [];
+  let byId: Map<string, DocItem> | null = null;
+  const parentOf = (it: DocItem): string | undefined => {
+    if (it.kind !== 'symbol') return undefined;
+    if (it.parent) return it.parent;
+    if (!/^relay-(gr|dgr)$/.test(it.symbolId)) return undefined;
+    byId ??= new Map(doc.items.map((x) => [x.id, x]));
+    return relayOwnerOf(byId, it);
+  };
   let frontier = [id];
   while (frontier.length > 0) {
     const next: string[] = [];
     for (const it of doc.items) {
-      if (it.kind !== 'symbol' || !it.parent) continue;
-      if (frontier.includes(it.parent) && !out.includes(it.id)) {
+      const parent = parentOf(it);
+      if (!parent) continue;
+      if (frontier.includes(parent) && !out.includes(it.id) && it.id !== id) {
         out.push(it.id);
         next.push(it.id);
       }
@@ -743,14 +771,16 @@ export function descendantsOf(doc: Doc, id: string): string[] {
   return out;
 }
 
-/** その記号を含む「かたまり」のいちばん外側。内蔵品でなければ自分自身 */
+/** その記号を含む「かたまり」のいちばん外側。内蔵品でなければ自分自身（自動で描いた区分開閉器の継電器は、その区分開閉器） */
 export function groupRootOf(doc: Doc, id: string): string {
   const byId = new Map(doc.items.map((it) => [it.id, it]));
   let cur = byId.get(id);
   const seen = new Set<string>();
-  while (cur && cur.kind === 'symbol' && cur.parent && !seen.has(cur.id)) {
+  while (cur && cur.kind === 'symbol' && !seen.has(cur.id)) {
     seen.add(cur.id);
-    const up = byId.get(cur.parent);
+    const upId = cur.parent ?? relayOwnerOf(byId, cur);
+    if (!upId) break;
+    const up = byId.get(upId);
     if (!up) break;
     cur = up;
   }
@@ -1111,10 +1141,14 @@ function followersOf(doc: Doc, parentId: string): { wires: Set<string>; symbols:
       const w = queue.pop()!;
       for (const [a, x, y] of [[w.at1, w.x1, w.y1], [w.at2, w.x2, w.y2]] as const) {
         if (a) {
-          if (kids.has(a.item) || group.has(a.item)) continue;
+          // 継電器（GR・DGR）は、区分開閉器の仲間（descendantsOf）に入っていても、ここで数える（第23弾 項目13）
           const sym = doc.items.find((i) => i.id === a.item);
-          if (sym && sym.kind === 'symbol' && /^relay-(gr|dgr)$/.test(sym.symbolId)) relays.add(sym.id);
-          else bad = true;
+          if (sym && sym.kind === 'symbol' && /^relay-(gr|dgr)$/.test(sym.symbolId)) {
+            relays.add(sym.id);
+            continue;
+          }
+          if (kids.has(a.item) || group.has(a.item)) continue;
+          bad = true;
           continue;
         }
         // つなぎ先を持たない端：同じ点で触れているほかの線へ
@@ -1270,8 +1304,9 @@ export function itemsInRange(doc: Doc, r: { x0: number; y0: number; x1: number; 
     if (!insideIds.has(it.id)) continue;
     const root = groupRootOf(doc, it.id);
     if (root === it.id) {
-      // かたまりの親は、内蔵品もすべて範囲に入っているときだけ
-      if (groupOf(doc, it.id).every((g) => insideIds.has(g))) out.push(it.id);
+      // かたまりの親は、内蔵品もすべて範囲に入っているときだけ（区分開閉器の継電器 GR・DGR は、横に離れているので、範囲に入っていなくてよい。選ぶと、一緒に選ばれる）
+      const isRelay = (g: string) => doc.items.some((x) => x.id === g && x.kind === 'symbol' && !x.parent && /^relay-(gr|dgr)$/.test(x.symbolId));
+      if (groupOf(doc, it.id).every((g) => insideIds.has(g) || (g !== it.id && isRelay(g)))) out.push(it.id);
     }
   }
   return out;

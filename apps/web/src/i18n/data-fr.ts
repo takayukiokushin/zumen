@@ -3,9 +3,6 @@
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
   "財産・責任分界点／財産分界点／責任分界点": "Points de démarcation propriété/responsabilité, propriété, responsabilité",
-  "どこから接続しますか？": "D’où est-il raccordé ?",
-  "ふつうは「母線から」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線から」だけが出る": "Normalement « Depuis le jeu de barres ». Ne choisissez un appareil que si cet équipement part du secondaire d’un appareil d’un autre équipement (seuls les appareils des équipements saisis avant celui-ci peuvent être choisis ; par exemple, trois transformateurs raccordés par câble au secondaire d’un seul VCB). S’il n’y a aucun appareil à choisir (par exemple pour la première unité), seul « Depuis le jeu de barres » apparaît.",
-  "母線から": "Depuis le jeu de barres",
   "2つ目の次に付く開閉器。付かないときは「なし」": "Appareil placé après le 2e. Choisissez « Aucun » s’il n’y en a pas.",
   "ケーブルの電動機側の端末から、電動機までの間に付く開閉器。上から、選んだ順に並ぶ（「DS＋LBS」「LBS＋VCS」など）。付かないときは「なし」。母線から接続するときだけ": "Appareil placé entre l’extrémité du câble côté moteur et le moteur. Ils sont dessinés de haut en bas dans l’ordre choisi (par exemple DS + LBS, LBS + VCS). Choisissez « Aucun » s’il n’y en a pas. Seulement pour un raccordement depuis le jeu de barres.",
   "変圧器の電源側に、高圧ケーブルがありますか？": "Y a-t-il un câble HT côté source du transformateur ?",
@@ -259,7 +256,7 @@ const data: Record<string, string> = {
   "VTのあと（VTより下）": "Après le VT (en dessous du VT)",
   "CTの台数": "Nombre de CT",
   "2台以上のときは、図面に「CT×2」のように書く": "À partir de 2 unités, le schéma indique par exemple 「CT×2」.",
-  "CTの変流比": "Rapport de transformation du CT",
+  "CTの定格": "Caractéristiques du TC",
   "一次側の電流の数字だけを入れると、「/5A」が自動で付く（例：100 → 100/5A）。二次側は、ふつう5A": "Saisissez seulement le courant primaire : « /5A » est ajouté automatiquement (ex. 100 → 100/5A). Le secondaire est normalement de 5 A",
   "継電器の個数": "Nombre de relais",
   "GR・DGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器の質問で答える）": "Ne saisissez pas ici les GR et DGR (ils se renseignent dans la question sur le relais de défaut à la terre de « ZPD, LA, mise à la terre »).",
@@ -316,7 +313,7 @@ const data: Record<string, string> = {
   "異系統（B系の引込を、別に入力する）": "Systèmes distincts (saisir l’arrivée du système B séparément)",
   "「同系統」：B系の引込（引込元・区分開閉器・VCTなど）は、A系と同じ内容で描く。「異系統」：B系の引込を、別に入力する（A系の内容を、B系へコピーもできる）。「同系統」に戻しても、B系に入力した内容は消えず、「異系統」に戻せば、また使う": "« Même système » : l’arrivée du système B (source, sectionneur, VCT, etc.) est dessinée comme celle du système A. « Systèmes distincts » : saisissez l’arrivée du système B séparément (vous pouvez aussi copier le système A vers le B). Revenir à « Même système » conserve ce qui a été saisi pour le système B, et cela est réutilisé en retournant à « Systèmes distincts ».",
   "異系統ですが、B系の引込の入力が、まだありません。「B系の引込」に入力するか、「A系の内容をB系にコピー」を押してください。": "Les systèmes sont distincts, mais rien n’a encore été saisi pour l’arrivée du système B. Saisissez-la sous « Arrivée du système B », ou appuyez sur « Copier le système A vers le système B ».",
-  "機器番号・役割（任意）": "Numéro / rôle de l’appareil (facultatif)",
+  "（任意）機器番号・役割": "(Facultatif) Numéro / rôle de l’appareil",
   "開閉器（PAS・DS・VCB・LBS）の名前の上に、1行だけ足す文字（例：52RA）。空なら、何も足さない": "Une ligne de texte ajoutée au-dessus du nom d’un appareil de coupure (PAS, DS, VCB, LBS), par ex. 52RA. Rien n’est ajouté si le champ est vide",
   "PAS（区分開閉器）の機器番号・役割": "Numéro / rôle du PAS (sectionneur de ligne)",
   "DSの機器番号・役割": "Numéro / rôle du DS",
@@ -1200,5 +1197,13 @@ const data: Record<string, string> = {
   "B系の区分開閉器の横に、客柱を描きますか？": "Dessiner un poteau client à côté de l’interrupteur de sectionnement du système B ?",
   "電源切替開閉器の横に、客柱を描きますか？": "Dessiner un poteau client à côté de l’inverseur de source ?",
   "電源切替開閉器が、区分開閉器とは別の電柱にあるときは「描く」（引込盤の中にあるときは、描かない）": "Choisissez « Dessiner » si l’inverseur de source est sur un autre poteau que les interrupteurs de sectionnement (non dessiné s’il est dans un tableau d’arrivée).",
+  "事業場名称と異なる名称を記載する場合のみ入力": "À saisir seulement si le nom diffère du nom du site",
+  "この変圧器はどこに接続しますか？": "Où ce transformateur est-il raccordé ?",
+  "ふつうは「母線」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線」だけが出る": "Normalement « Jeu de barres ». Choisissez un interrupteur seulement si cet équipement part du côté secondaire de l’interrupteur d’un autre appareil (seuls les appareils saisis avant sont proposés — p. ex. trois transformateurs alimentés par câble depuis le secondaire d’un VCB). S’il n’y a aucun interrupteur à choisir (premier appareil, etc.), seul « Jeu de barres » apparaît.",
+  "接続相": "Phases de raccordement",
+  "単相の変圧器を、どの相の間につなぐか。選ぶと、図面の変圧器の文字の最後に「R-S相」のように書く。分からなければ空のまま（図面には書かない）": "Entre quelles phases le transformateur monophasé est raccordé. Une fois choisi, « phases R-S » etc. est écrit à la fin du texte du transformateur sur le schéma. Laissez vide si inconnu (rien n’est écrit).",
+  "このコンデンサはどこに接続しますか？": "Où ce condensateur est-il raccordé ?",
+  "この発電機はどこに接続しますか？": "Où ce générateur est-il raccordé ?",
+  "この電動機はどこに接続しますか？": "Où ce moteur est-il raccordé ?",
 };
 export default data;

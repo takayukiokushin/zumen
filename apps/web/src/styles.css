@@ -1862,3 +1862,77 @@ select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none;
 
 /* 図面の画面の「その項目へ移る」で来た入力欄を、しばらく目立たせる（決2） */
 .field.flash { outline: 3px solid var(--need); outline-offset: 4px; border-radius: 4px; transition: outline-color .3s; }
+
+/* ログイン画面の言語の一覧の「注意事項」：見出しだけを出し、押したときだけ開く（第23弾 項目2） */
+.lang-notes { margin: calc(8px * var(--text-scale)) calc(4px * var(--text-scale)) 0; }
+.lang-notes > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; gap: 6px; font-size: max(calc(13px * var(--text-scale)), var(--min-font)); color: var(--muted, #555); }
+.lang-notes > .hint { margin-left: 0; margin-right: 0; }
+
+/* 図面一覧：スマホだけ、「並び順」を「図面を新規作成」と同じ行に並べる（第23弾 項目3） */
+.joblist .sort-inline { display: none; }
+:where(html[data-uw~="640"]) .joblist .sort-row { display: none; }
+:where(html[data-uw~="640"]) .joblist .sort-inline { display: flex; align-items: center; gap: calc(6px * var(--text-scale)); flex: 0 1 auto; min-width: 0; }
+:where(html[data-uw~="640"]) .joblist .sort-inline label { font-size: max(calc(12px * var(--text-scale)), var(--min-font)); color: var(--muted); white-space: nowrap; }
+:where(html[data-uw~="640"]) .joblist .sort-inline select { min-height: 44px; min-width: 0; max-width: calc(9.5em * var(--text-scale)); font-size: max(calc(12.5px * var(--ctl-scale)), var(--min-font)); }
+:where(html[data-uw~="640"]) .joblist .search-row .count { flex: 0 0 auto; }
+:where(html[data-uw~="640"]) .joblist .search-row .btn.primary { margin-left: auto; }
+
+/* 「入力欄をすべて畳む」「入力欄をすべて広げる」：くっつかないよう、間を空ける（第23弾 項目6） */
+.form-head .sec-all { display: flex; flex-wrap: wrap; gap: calc(12px * var(--text-scale)); }
+
+/* スマホ・タブレット（指で触る端末）だけ（第23弾 項目7）：
+   図面一覧の「開く」「閲覧」を大きく（「削除」は今のまま）、入力欄の見出し（開いたり閉じたりする部分）を、少しだけ高くする */
+@media (pointer: coarse) {
+  .joblist .jobs .c-act .btn.job-open:not(#_) { min-height: 52px; font-size: max(calc(15px * var(--ctl-scale)), var(--min-font)); font-weight: 600; }
+  :where(html[data-uw~="640"]) .joblist .jobs .c-act .btn.job-open:not(#_) { min-width: calc(150px * var(--ctl-scale)); }
+  .sec-toggle { min-height: 50px; padding-top: calc(13px * var(--text-scale)); padding-bottom: calc(13px * var(--text-scale)); }
+  .area-block > header.area-head .sec-toggle { padding-top: calc(11px * var(--text-scale)); padding-bottom: calc(11px * var(--text-scale)); }
+}
+
+/* 「編集を開始」を押す前に、記号を何回か触ったときの吹き出し（第23弾 項目8）。触った場所の少し上に出す。操作のじゃまをしない */
+.edit-tip { position: fixed; z-index: 60; transform: translate(-50%, calc(-100% - 14px)); margin: 0; padding: 8px 12px; max-width: min(80vw, 320px); width: max-content;
+  font-size: max(calc(13px * var(--text-scale)), var(--min-font)); line-height: 1.5; color: var(--ink); background: var(--panel, #fff);
+  border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); pointer-events: none; }
+.edit-tip::after { content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; background: var(--panel, #fff);
+  border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: translateX(-50%) rotate(45deg); }
+.edit-tip.below { transform: translate(-50%, 24px); }
+.edit-tip.below::after { display: none; }
+
+/* スマホだけ（第23弾 項目9）：「案件名を変更」のボタンは出さず、「保存」を大きくする。案件名を触ると、全文の吹き出し（触ると、名前を変えられる） */
+.projectbar .jobname-tip { display: none; }
+:where(html[data-uw~="700"]) .projectbar .rename-btn { display: none; }
+:where(html[data-uw~="700"]) .projectbar .jobname { cursor: pointer; }
+:where(html[data-uw~="700"]) .projectbar .jobname-tip { display: flex; flex-direction: column; gap: 4px; position: fixed; z-index: 70; transform: translateX(-50%); margin-top: 8px;
+  max-width: min(88vw, 360px); width: max-content; padding: 10px 14px; text-align: left; white-space: normal; overflow: visible;
+  background: var(--panel, #fff); color: var(--ink); border: 1px solid var(--accent); border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .2); min-height: 44px; }
+:where(html[data-uw~="700"]) .projectbar .jobname-tip .full { font-weight: 600; word-break: break-all; font-size: max(calc(13px * var(--text-scale)), var(--min-font)); }
+:where(html[data-uw~="700"]) .projectbar .jobname-tip .how { color: var(--accent-text); font-size: max(calc(12px * var(--text-scale)), var(--min-font)); }
+:where(html[data-uw~="700"]) .projectbar button.save-btn { min-height: 40px; min-width: calc(76px * var(--ctl-scale)); padding-left: calc(14px * var(--ctl-scale)); padding-right: calc(14px * var(--ctl-scale)); font-size: max(calc(14px * var(--ctl-scale)), var(--min-font)); font-weight: 600; }
+
+/* スマホ・タブレットの編集中：光る枠の左上の内側に、小さく「編集中」（第23弾 項目10）。図面の操作を邪魔しない */
+.editor-body.editing-frame .edit-badge {
+  position: absolute; top: 4px; left: 4px; z-index: 11; pointer-events: none;
+  padding: 2px 8px; border-radius: 0 0 6px 0; background: #ff9f1c; color: #1a1a1a; font-weight: 700;
+  font-size: max(calc(11px * var(--text-scale, 1)), var(--min-font)); line-height: 1.4;
+}
+
+/* iPad など、指で触るタブレット：「記号を追加・差し替え」の枠は、画面の半分まで（第23弾 項目11。パソコンは、これまでどおり） */
+@media (pointer: coarse) {
+  :where(html:not([data-uw~="900"])) .editor-body { grid-template-columns: 1fr 8px min(var(--side-w, 280px), max(240px, calc(100% - 368px)), 50%); }
+}
+
+/* スマホの図面の画面（第23弾 項目12）：いちばん上の段（図面一覧・案件名・保存）だけを固定し、
+   上のタブ・お知らせの帯・ボタンの列は、図面と一緒に上へ動かせるようにする。上へ動かしきると、図面のエリアが、画面いっぱい（いちばん上の段の下）になる。
+   図面のエリアの高さ（--draw-h）は、App が、画面の高さから、いちばん上の段の高さを引いて入れる */
+:where(html[data-uw~="700"]) .shell.on-drawing { display: block; overflow-y: auto; overscroll-behavior: contain; }
+:where(html[data-uw~="700"]) .shell.on-drawing > .projectbar { position: sticky; top: 0; z-index: 30; }
+:where(html[data-uw~="700"]) .shell.on-drawing > .body { display: block; overflow: visible; height: auto; }
+:where(html[data-uw~="700"]) .shell.on-drawing > .body > *, :where(html[data-uw~="700"]) .shell.on-drawing > .body > .shield > * { height: auto; }
+:where(html[data-uw~="700"]) .shell.on-drawing .editor { display: block; height: auto; overflow: visible; container-type: normal; }
+:where(html[data-uw~="700"]) .shell.on-drawing .editor-bar { position: static; max-height: none; overflow: visible; }
+:where(html[data-uw~="700"]) .shell.on-drawing .editor-body { min-height: 0; }
+:where(html[data-uw~="700"]) .shell.on-drawing .canvas-wrap { height: var(--draw-h, 70vh); flex: 0 0 auto; box-sizing: border-box; }
+/* 縮小・拡大（虫眼鏡）は、1段に収める */
+html[data-uw~="700"] .tool-group.zoom-group .tool-row { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: calc(6px * var(--text-scale)); }
+/* 「間隔を詰める」「間隔を広げる」は、スマホでは出さない */
+:where(html[data-uw~="700"]) .editor-bar [data-hide-phone] { display: none; }

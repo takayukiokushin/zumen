@@ -896,8 +896,21 @@ projects.post('/:id/lock', async (c) => {
   }
   const user = c.get('user');
   if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
-  const { force, device } = (await c.req.json().catch(() => ({}))) as { force?: boolean; device?: unknown };
+  const { force, device, refresh, peek } = (await c.req.json().catch(() => ({}))) as { force?: boolean; device?: unknown; refresh?: boolean; peek?: boolean };
   const client = clientOf(c);
+  // 見るだけの画面が、編集中の印が外れたかを確かめる（印には触らない。第23弾 項目5）
+  if (peek === true) return c.json({ lock: currentLock(id) });
+  // 1分ごとの知らせ（refresh）：自分の印を延ばすだけ。外れた印・ほかの場所の印は、付け直さない（第23弾 項目5）。
+  // 自分の印が、時間切れになっていても、そのあと誰も触っていなければ（場所の番号がそのまま）、延ばしてよい（スマホの画面が消えていたときなど）
+  if (refresh === true && client !== '') {
+    const row = db.prepare('SELECT locked_by, locked_client FROM projects WHERE id = ?').get(id) as { locked_by: string | null; locked_client: string | null } | undefined;
+    if (row?.locked_by === user.id && row.locked_client === client) {
+      db.prepare('UPDATE projects SET locked_at = ? WHERE id = ?').run(now(), id);
+      return c.json({ lock: currentLock(id) });
+    }
+    const other = currentLock(id);
+    return c.json({ error: other ? lockedMessage(other, user, 'busy') : '編集中の印が外れました。「編集を再開」を押すと、続けて編集できます。', lock: other, lost: true }, 409);
+  }
   // 別の人の印は、管理用のアカウントなら、確認なしで引き継げる（これまでどおり）。同じ人の別の場所の印は、force（「編集を引き継ぐ」）のときだけ
   const lock = blocks(currentLock(id), user, client);
   if (lock && !force) {

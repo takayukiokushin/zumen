@@ -25,7 +25,7 @@ import type { Pos } from './FloatingWindow.tsx';
 import type { Doc, DocSymbol } from './doc.ts';
 import { rebuildWithOverrides } from './overrides.ts';
 import { convertDocOnWire, migrateBattery, migrateOnWire, needsBatteryMigration, needsOnWireMigration } from './onwireMigrate.ts';
-import { addSectionalizerSet, isSectionalizer, setThumb, swapSectionalizerSet } from './sectionalizerSets.ts';
+import { addSectionalizerSet, isSectionalizer, setThumb, swapSectionalizerSet, answersForSet } from './sectionalizerSets.ts';
 import { SheetHandle, rememberedSheetPct } from './SheetHandle.tsx';
 import { SideResizer, rememberedSideWidth, sideVars } from './SideResizer.tsx';
 import { LayerMenu } from './LayerMenu.tsx';
@@ -41,7 +41,7 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, groupRootOf, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -101,6 +101,8 @@ interface EditorProps {
   lockedView?: boolean;
   /** 「設備を入力して作成」へ移る。key があれば、その入力欄まで動かす（印刷前の確認の「戻って直す」から。決2） */
   onGoToField?: (key?: string) => void;
+  /** 区分開閉器を「区分開閉器」リストで差し替えたとき、入力（区分開閉器の種類・SOG・内蔵）も合わせて書き換える（第23弾 項目13） */
+  onAnswersPatch?: (patch: Answers) => void;
 }
 
 /** 指で操作する端末（スマホ・タブレット）か。マウスのあるパソコンは false */
@@ -121,7 +123,12 @@ function useTouchDevice(): boolean {
 /** 「記号を追加・差し替え」の、「区分開閉器」リスト（完成形のセット）の、分類の値と、見出し */
 const SET_LIST = 'sectionalizer-sets' as const;
 
-export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, onHistory, lockedView = false, onGoToField }: EditorProps) {
+/** 「編集を開始」を押す前の吹き出し（第23弾 項目8）：この時間のうちに、この回数、記号・線を触ったら出す。出している時間 */
+const EDIT_TIP_WINDOW_MS = 6000;
+const EDIT_TIP_TAPS = 2;
+const EDIT_TIP_SHOW_MS = 3000;
+
+export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, onHistory, lockedView = false, onGoToField, onAnswersPatch }: EditorProps) {
   const t = useT();
   const tx = useTx();
   const composition = useMemo(() => buildComposition(answers), [answers]);
@@ -225,6 +232,32 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   // ほかの人が編集中のときは、いつも見るだけ（「編集を開始」も出さない。拡大・印刷はできる。決6）
   const viewOnly = lockedView || (touchDevice && !editing);
   /**
+   * 「編集を開始」を押す前に、記号・線を触ったときの吹き出し（第23弾 項目8）。
+   * 6秒のうちに2回触ったら（編集しようとしていると思われるとき）、触った場所に、3秒だけ出す。なぞる・拡大縮小では出さない
+   */
+  const [editTip, setEditTip] = useState<{ x: number; y: number; below: boolean } | null>(null);
+  const tipTaps = useRef<number[]>([]);
+  const tipTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onViewOnlyTap = (x: number, y: number) => {
+    const now = Date.now();
+    tipTaps.current = [...tipTaps.current.filter((t0) => now - t0 < EDIT_TIP_WINDOW_MS), now];
+    if (tipTaps.current.length < EDIT_TIP_TAPS) return;
+    tipTaps.current = [];
+    // 画面の端で触っても、吹き出しが画面からはみ出さないように、横は内側に寄せる。上の端に近いときは、指の下に出す
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+    const half = Math.min(vw * 0.4, 160) + 8;
+    setEditTip({ x: Math.max(half, Math.min(vw - half, x)), y, below: y < 110 });
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+    tipTimer.current = setTimeout(() => setEditTip(null), EDIT_TIP_SHOW_MS);
+  };
+  useEffect(() => () => {
+    if (tipTimer.current) clearTimeout(tipTimer.current);
+  }, []);
+  // 編集を始めたら、吹き出しは消す
+  useEffect(() => {
+    if (!viewOnly) setEditTip(null);
+  }, [viewOnly]);
+  /**
    * いま見ている・編集しているレイヤー。null は単線結線図。
    * 図面を開くたびに、必ず単線結線図から始まる（誤って、別のレイヤーを編集しないように）。保存はしない
    */
@@ -240,7 +273,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   const [sideOpen, setSideOpen] = useState(false);
   /** 右の「記号を追加・差し替え」の枠の幅（ドラッグで変える。画面を開いているあいだは覚えている） */
   const [sideW, setSideW] = useState(rememberedSideWidth);
-  /** スマホの「記号・設定」の枠（下から出る枠）の高さ（画面の高さに対する%）。つまみで変えて、覚える */
+  /** スマホの「記号を追加」の枠（下から出る枠）の高さ（画面の高さに対する%）。つまみで変えて、覚える */
   const [sheetPct, setSheetPct] = useState(rememberedSheetPct);
   /** 「結線を整える」で直しきれなかったところ */
   const [issues, setIssues] = useState<Issue[] | null>(null);
@@ -906,11 +939,17 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   // 「区分開閉器」のリストは、「責任分界点」と「開閉器・遮断器」のあいだ
   const categories: (SymbolCategory | typeof SET_LIST)[] = paletteCategories().flatMap((c) => (c === 'boundary' ? [c, SET_LIST] : [c]));
   const onSetClick = (set: (typeof SECTIONALIZER_SETS)[number]) => {
-    // 区分開閉器（PAS・PGS・UGS）を選んでいるときだけ、その中身（内蔵機器・継電器・制御線）を、入れ替える
-    if (selectedSymbol && isSectionalizer(selectedSymbol)) {
-      const swapped = swapSectionalizerSet(doc, selectedSymbol.id, set);
+    // 区分開閉器（PAS・PGS・UGS）を選んでいるときだけ、その中身（内蔵機器・継電器・制御線）を、入れ替える。
+    // 区分開閉器の中の部品（ZCTなど）や、継電器を選んでいるときも、その区分開閉器ごと入れ替える（第23弾 項目13：新しい組を、別に足してしまわないように）
+    const rootOfSel = selectedSymbol ? doc.items.find((i) => i.id === groupRootOf(doc, selectedSymbol.id)) : undefined;
+    const swapTarget = selectedSymbol && isSectionalizer(selectedSymbol) ? selectedSymbol : isSectionalizer(rootOfSel) ? rootOfSel : null;
+    if (swapTarget) {
+      const swapped = swapSectionalizerSet(doc, swapTarget.id, set);
       if (swapped) {
         apply(swapped);
+        // 入力の画面の、区分開閉器の種類・SOG（GR／DGR）・内蔵（VT・LA）も、差し替えたものに合わせる（自動で作った区分開閉器のときだけ）
+        const patch = answersForSet(swapTarget.id, set);
+        if (patch) onAnswersPatch?.(patch);
         setSetNote(t('editor.set.swapped', { name: setDisplayName(set, tx) }));
       } else setSetNote(t('editor.set.swapRefused'));
       return;
@@ -1269,6 +1308,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
               <button
                 type="button"
                 className="btn"
+                // スマホでは、出さない（ボタンが多すぎて、分かりにくいため。第23弾 項目12）
+                data-hide-phone=""
                 title={t('editor.layoutShrinkHelp')}
                 disabled={frozen || heavy.busy !== null}
                 aria-busy={heavy.busy === 'shrink'}
@@ -1279,6 +1320,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
               <button
                 type="button"
                 className="btn"
+                data-hide-phone=""
                 title={t('editor.layoutExpandHelp')}
                 disabled={frozen || heavy.busy !== null}
                 aria-busy={heavy.busy === 'expand'}
@@ -1753,6 +1795,12 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             {t('layer.editingBadge', { name: layerTitle(doc, activeId) ?? '' })}
           </div>
         )}
+        {/* スマホ・タブレットで、編集を開始しているあいだは、光る枠の左上の内側に、小さく「編集中」と出す（第23弾 項目10。レイヤーの札が出るときは、そちらを出す） */}
+        {touchDevice && !locked && !viewOnly && !sheetView && (
+          <div className="edit-badge" role="status">
+            {t('editor.editingBadge')}
+          </div>
+        )}
         <div className={`canvas-wrap${!sheetView && activeId === null && viewDoc.items.length === 0 ? ' is-blank' : ''}`} ref={canvasWrapRef}>
           {sheetView ? (
             <div
@@ -1763,9 +1811,16 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
           ) : (
           <>
           {activeId === null && viewDoc.items.length === 0 && (viewOnly ? <p className="canvas-blank-note"><span>{t(lockedView ? 'editor.lockedViewNote' : 'editor.blankNoteView')}</span></p> : <p className="canvas-blank-note"><span className="wide-only">{t('editor.blankNote')}</span><span className="narrow-only">{t('editor.blankNoteNarrow')}</span></p>)}
-          {/* 指で触る端末で、見るだけのとき：そのことを、図面の下に文字で出しておく（説明の吹き出しは、指では見えないため。なぞっても記号が動かない理由が分かるように。図面の操作のじゃまをしない） */}
-          {viewOnly && viewDoc.items.length > 0 && <p className="view-only-note" role="status">{t(lockedView ? 'editor.lockedViewNote' : 'editor.viewOnlyNote')}</p>}
+          {/* ほかの場所で編集中のときだけ、図面の下に文字で出す。「編集を開始」を押す前の「見るだけ」の説明文は出さない（ボタンが目立つため。第23弾 項目8）。
+              代わりに、記号・線を何回か触ったとき（編集しようとしているとき）だけ、触った場所に吹き出しを出す */}
+          {lockedView && viewDoc.items.length > 0 && <p className="view-only-note" role="status">{t('editor.lockedViewNote')}</p>}
+          {editTip && (
+            <p className={editTip.below ? 'edit-tip below' : 'edit-tip'} role="status" style={{ left: editTip.x, top: editTip.y }}>
+              {t('editor.editTip')}
+            </p>
+          )}
           <DrawingCanvas
+            onViewOnlyTap={touchDevice && !lockedView ? onViewOnlyTap : undefined}
             doc={viewDoc}
             selectedIds={selection}
             onSelect={setSelection}

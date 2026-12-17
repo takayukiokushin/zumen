@@ -311,6 +311,17 @@ export function JobList({ meId, role, currentId, currentDirty = false, onOpen, o
             autoComplete="off"
           />
           <span className="count">{list ? `${total}${t('project.count')}` : ''}</span>
+          {/* スマホだけ：「並び順」を、「図面を新規作成」と同じ行に並べる（第23弾 項目3。パソコンは、下の行のまま） */}
+          <span className="sort-inline">
+            <label htmlFor="job-sort-n">{t('project.sort')}</label>
+            <select id="job-sort-n" value={sort} onChange={(e) => chooseSort(e.target.value as Sort)}>
+              {SORTS.map((s) => (
+                <option key={s} value={s}>
+                  {t(`project.sort.${s}`)}
+                </option>
+              ))}
+            </select>
+          </span>
           <button type="button" className="btn primary" onClick={() => void create()}>
             ＋ {t('project.new')}
           </button>

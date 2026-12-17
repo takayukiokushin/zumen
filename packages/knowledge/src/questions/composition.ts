@@ -383,7 +383,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
   {
     id: 'ctRatio',
     group: 'ctset',
-    label: 'CTの変流比',
+    label: 'CTの定格',
     type: 'text',
     placeholder: '100',
     appendOnBlur: '/5A',

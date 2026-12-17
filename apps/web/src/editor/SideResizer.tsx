@@ -11,6 +11,11 @@ import { paletteVars } from './paletteGrid.ts';
  */
 export const SIDE_W_DEFAULT = SIDE_SPEC.def;
 
+/** 指で触るタブレット（iPad など）で、枠を広げられる上限（画面の幅に対する割合。第23弾 項目11） */
+const TABLET_SIDE_MAX = 0.5;
+/** 指で触る端末か（スマホでは、枠は下から出る形なので、この取っ手は使わない） */
+const isCoarse = (): boolean => typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
 /** 覚えている幅（Editor を開くたびに、いまの利用者の分を読む） */
 export const rememberedSideWidth = (): number => loadPanelWidth(SIDE_SPEC);
 
@@ -24,7 +29,8 @@ export function SideResizer({ width, onChange }: { width: number; onChange: (w: 
       width={width}
       grow="left"
       className="side-resizer"
-      limit={(boxW) => boxW - HANDLE_W - CANVAS_MIN}
+      // iPad など、指で触るタブレットでは、画面の半分まで（第23弾 項目11）。パソコンは、これまでどおり、図面の幅が 360px を下回るまで
+      limit={(boxW) => (isCoarse() ? Math.min(boxW - HANDLE_W - CANVAS_MIN, Math.floor(boxW * TABLET_SIDE_MAX)) : boxW - HANDLE_W - CANVAS_MIN)}
       panel={(h) => h.nextElementSibling as HTMLElement | null}
       live={(w, box) => {
         for (const [k, v] of Object.entries(sideVars(w))) box.style.setProperty(k, v);

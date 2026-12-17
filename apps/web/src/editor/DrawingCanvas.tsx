@@ -90,6 +90,8 @@ interface Props {
   locked?: boolean;
   /** 見るだけの状態（指で操作する端末で、「編集を開始する」を押す前）。記号に触れても動かない・選べない。なぞって画面を動かすこと、2本指の拡大縮小は、できる */
   viewOnly?: boolean;
+  /** 見るだけの状態で、記号・線を、指で（動かさずに）ちょんと触ったとき（第23弾 項目8：編集しようとしているときに、吹き出しで案内する）。画面の座標 */
+  onViewOnlyTap?: (clientX: number, clientY: number) => void;
   activeIds?: ReadonlySet<string>;
   /** 線を引くとき、点線で引くか（引いている最中の見本の線も、同じ種類で出す） */
   wireDashed?: boolean;
@@ -175,7 +177,7 @@ function scrollWithOuter(sc: HTMLElement, dx: number, dy: number) {
   if (Math.abs(restX) >= 0.5) outerScroller(sc, 'x').scrollLeft += restX;
 }
 
-export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
+export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, onViewOnlyTap, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
   const selectedId = selectedIds.length === 1 ? selectedIds[0]! : null;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -227,7 +229,7 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
   /** 2本指の操作のあと、残った指は、離すまで何もしない */
   const ignored = useRef(new Set<number>());
   /** 何も無いところを1本指でなぞっている状態。動かしていなければ、離したときに「選択を外す」 */
-  const pan = useRef<{ id: number; x: number; y: number; moved: boolean } | null>(null);
+  const pan = useRef<{ id: number; x: number; y: number; moved: boolean; /** 記号・線の上で触れ始めたか */ onItem?: boolean } | null>(null);
   /** 拡大縮小の前後で、指の位置がずれないよう、動かす前の位置を覚えておく */
   /** 拡大縮小の中心：画面の位置（cx, cy）と、そこにある図面の点の、図面の中での割合（u, v。0〜1）。拡大縮小のあと、その点を、同じ画面の位置に戻す */
   const anchor = useRef<{ cx: number; cy: number; u: number; v: number } | null>(null);
@@ -373,8 +375,19 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
    * 指の操作は、図面の外側の枠（動かせる領域）全体で受ける。
    * 図面の外に指が置かれても、2本指の操作ができるように。また、記号などの処理より先に受ける（捕まえて止めることがある）
    */
-  const latest = useRef({ zoom, mode, onSelect, onZoom, viewOnly, multiAdd });
-  latest.current = { zoom, mode, onSelect, onZoom, viewOnly, multiAdd };
+  /** 画面のその位置に、記号・線があるか（見るだけのときの吹き出しのため。第23弾 項目8）。少しの余白（6）をとる */
+  const hitItem = (e: { clientX: number; clientY: number }): boolean => {
+    if (!svgRef.current) return false;
+    const q = toDrawing(e);
+    const pad = 6;
+    return doc.items.some((it) => {
+      if (it.kind === 'frame' || it.kind === 'text') return false;
+      const b = itemBounds(it);
+      return q.x >= b.x0 - pad && q.x <= b.x1 + pad && q.y >= b.y0 - pad && q.y <= b.y1 + pad;
+    });
+  };
+  const latest = useRef({ zoom, mode, onSelect, onZoom, viewOnly, multiAdd, onViewOnlyTap, hitItem });
+  latest.current = { zoom, mode, onSelect, onZoom, viewOnly, multiAdd, onViewOnlyTap, hitItem };
 
   useLayoutEffect(() => {
     const sc = svgRef.current?.parentElement;
@@ -398,7 +411,8 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
         stop(e);
       } else if (latest.current.viewOnly || (latest.current.mode === 'select' && !(e.target as Element).closest?.('g.item, .grip, .grip-edge'))) {
         // 1本指で、記号でないところ：なぞれば画面が動く。ちょんと触れただけなら、離したときに選択を外す
-        pan.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+        // 見るだけのときは、記号に触れない作り（pointer-events: none）なので、触った場所に、記号・線があるかを、位置で調べる
+        pan.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, onItem: latest.current.viewOnly ? latest.current.hitItem(e) : !!(e.target as Element).closest?.('g.item') };
       }
     };
 
@@ -442,6 +456,8 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
         pan.current = null;
         // 「選びに加える」のあいだは、何も無いところに触れても、選びを外さない（選んだものが、うっかり消えないように）
         if (!p.moved && !latest.current.viewOnly && !latest.current.multiAdd && latest.current.mode === 'select') latest.current.onSelect([]);
+        // 見るだけのときに、記号・線を、なぞらず・拡大縮小せずに触った（スクロール・拡大縮小のときは、知らせない）
+        if (!p.moved && !wasPinching && p.onItem && latest.current.viewOnly) latest.current.onViewOnlyTap?.(e.clientX, e.clientY);
       }
       if (ignored.current.delete(e.pointerId)) stop(e);
       if (wasPinching) {

@@ -140,7 +140,7 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
         {/* 言葉も、ログインする前に選べる（ここで選んだ言葉は、ログインしたあとの画面にも引き継がれる。注意書きは、一覧を開いたときだけ出る） */}
         <div className="login-size login-lang">
           <span className="lbl">{t('settings.lang')}</span>
-          <LangSelect />
+          <LangSelect foldNotes />
         </div>
 
         {/*

@@ -408,7 +408,7 @@ function partQuestions(): Question[] {
         help: 'V結線のときは、図面に「V結線」と書く',
       }),
       q({
-        id: linkPartKey(n, 'CtRatio'), label: 'CTの変流比', type: 'text', placeholder: '100/5A', showIf: kind('ct'),
+        id: linkPartKey(n, 'CtRatio'), label: 'CTの定格', type: 'text', placeholder: '100/5A', showIf: kind('ct'),
         help: '数字だけ（100）なら、「100/5A」と書く',
       }),
       q({

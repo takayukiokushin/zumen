@@ -3,9 +3,6 @@
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
   "財産・責任分界点／財産分界点／責任分界点": "Property/responsibility, property, and responsibility demarcation points",
-  "どこから接続しますか？": "Where is it connected from?",
-  "ふつうは「母線から」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線から」だけが出る": "Normally “From the busbar”. Choose a switch only when this equipment branches off from the secondary side of another equipment’s switch (only switches of equipment entered before this one can be chosen; for example, three transformers branching by cable from the secondary side of one VCB). When there is no switch to choose (for example, the first unit), only “From the busbar” appears.",
-  "母線から": "From the busbar",
   "2つ目の次に付く開閉器。付かないときは「なし」": "A switch after the 2nd one. Choose “None” if there is no switch.",
   "ケーブルの電動機側の端末から、電動機までの間に付く開閉器。上から、選んだ順に並ぶ（「DS＋LBS」「LBS＋VCS」など）。付かないときは「なし」。母線から接続するときだけ": "A switch between the cable terminal on the motor side and the motor. They are drawn from the top in the order you choose (for example DS + LBS, LBS + VCS). Choose “None” if there is no switch. Only when connected from the busbar.",
   "変圧器の電源側に、高圧ケーブルがありますか？": "Is there an HV cable on the source side of the transformer?",
@@ -265,7 +262,7 @@ const data: Record<string, string> = {
   "VTのあと（VTより下）": "After the VT (below the VT)",
   "CTの台数": "Number of CTs",
   "2台以上のときは、図面に「CT×2」のように書く": "For 2 or more, the drawing shows 「CT×2」 (= CT × 2)",
-  "CTの変流比": "CT ratio",
+  "CTの定格": "CT rating",
   "一次側の電流の数字だけを入れると、「/5A」が自動で付く（例：100 → 100/5A）。二次側は、ふつう5A": "Enter only the primary current number and “/5A” is added automatically (e.g. 100 → 100/5A). The secondary is normally 5A",
   "継電器の個数": "Number of relays",
   "GR・DGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器の質問で答える）": "Do not enter GR or DGR here (answer them in the ground fault relay question under “ZPD, LA, grounding”)",
@@ -322,7 +319,7 @@ const data: Record<string, string> = {
   "異系統（B系の引込を、別に入力する）": "Separate systems (enter system B’s incoming line separately)",
   "「同系統」：B系の引込（引込元・区分開閉器・VCTなど）は、A系と同じ内容で描く。「異系統」：B系の引込を、別に入力する（A系の内容を、B系へコピーもできる）。「同系統」に戻しても、B系に入力した内容は消えず、「異系統」に戻せば、また使う": "“Same system”: system B’s incoming line (source, sectionalizer, VCT, etc.) is drawn the same as system A. “Separate systems”: enter system B’s incoming line separately (you can also copy system A to system B). Switching back to “Same system” keeps what you entered for system B, and it is used again when you return to “Separate systems”.",
   "異系統ですが、B系の引込の入力が、まだありません。「B系の引込」に入力するか、「A系の内容をB系にコピー」を押してください。": "The systems are separate, but nothing has been entered yet for system B’s incoming line. Enter it under “System B incoming line”, or press “Copy system A to system B”.",
-  "機器番号・役割（任意）": "Device number / role (optional)",
+  "（任意）機器番号・役割": "(Optional) Device number / role",
   "開閉器（PAS・DS・VCB・LBS）の名前の上に、1行だけ足す文字（例：52RA）。空なら、何も足さない": "One line of text added above the name of a switch (PAS, DS, VCB, LBS), e.g. 52RA. Nothing is added if left blank",
   "PAS（区分開閉器）の機器番号・役割": "Device number / role of the PAS (sectionalizer)",
   "DSの機器番号・役割": "Device number / role of the DS",
@@ -1206,5 +1203,13 @@ const data: Record<string, string> = {
   "B系の区分開閉器の横に、客柱を描きますか？": "Draw a customer pole beside the system B sectionalizing switch?",
   "電源切替開閉器の横に、客柱を描きますか？": "Draw a customer pole beside the power transfer switch?",
   "電源切替開閉器が、区分開閉器とは別の電柱にあるときは「描く」（引込盤の中にあるときは、描かない）": "Choose \"Draw\" when the power transfer switch is on a different pole from the sectionalizing switches (not drawn when it is inside an incoming panel).",
+  "事業場名称と異なる名称を記載する場合のみ入力": "Enter only if a name different from the site name is used",
+  "この変圧器はどこに接続しますか？": "Where is this transformer connected?",
+  "ふつうは「母線」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線」だけが出る": "Normally “Bus”. Choose a switch only when this equipment branches from the secondary side of another device’s switch (you can only pick switches of devices entered earlier — e.g. three transformers fed by cable from the secondary side of one VCB). When no switch can be chosen (e.g. the first unit), only “Bus” is shown.",
+  "接続相": "Connected phases",
+  "単相の変圧器を、どの相の間につなぐか。選ぶと、図面の変圧器の文字の最後に「R-S相」のように書く。分からなければ空のまま（図面には書かない）": "Which phases the single-phase transformer is connected between. When chosen, “R-S phase” etc. is written at the end of the transformer’s text on the drawing. Leave blank if unknown (nothing is written).",
+  "このコンデンサはどこに接続しますか？": "Where is this capacitor connected?",
+  "この発電機はどこに接続しますか？": "Where is this generator connected?",
+  "この電動機はどこに接続しますか？": "Where is this motor connected?",
 };
 export default data;

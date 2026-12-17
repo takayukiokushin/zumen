@@ -31,6 +31,8 @@ interface Device {
   /** その機器があるとき */
   base?: Condition;
   label: string;
+  /** 機器の名前（「この変圧器はどこに接続しますか？」の「変圧器」） */
+  what: string;
   help: string;
   /** この質問を、この質問IDの後ろに入れる（その機器の、手前のPC・LBSなどの質問の後ろ） */
   after: string;
@@ -40,6 +42,7 @@ const DEVICES: Device[] = [
   {
     p: 'tr',
     group: 'transformer',
+    what: '変圧器',
     label: '変圧器の電源側に、高圧ケーブルがありますか？',
     help: '母線から変圧器までの間に、高圧ケーブルがあるとき（オープンフレーム式の電気室で、離れた場所の変圧器へ、ケーブルで送る場合など）。「あり」を押すと、ケーブルの手前・あとの開閉器と、ケーブルの入力欄が出る。ふだんは、何も押さなくてよい',
     after: 'trHasLbs',
@@ -47,6 +50,7 @@ const DEVICES: Device[] = [
   {
     p: 'cap',
     group: 'compensation',
+    what: 'コンデンサ',
     base: { key: 'hasCapacitor', eq: 'yes' },
     label: 'このコンデンサの電源側に、高圧ケーブルがありますか？',
     help: '母線からコンデンサ（リアクトル）までの間に、高圧ケーブルがあるとき。「あり」を押すと、ケーブルの手前・あとの開閉器と、ケーブルの入力欄が出る。ふだんは、何も押さなくてよい',
@@ -55,6 +59,7 @@ const DEVICES: Device[] = [
   {
     p: 'gen',
     group: 'generator',
+    what: '発電機',
     base: { key: 'generatorTransformer', eq: 'bus' },
     label: 'この発電機の電源側に、高圧ケーブルがありますか？',
     help: '高圧母線から発電機までの間に、高圧ケーブルがあるとき（接続先が「高圧母線から接続する」のときだけ）。「あり」を押すと、ケーブルの手前・あとの開閉器と、ケーブルの入力欄が出る。ふだんは、何も押さなくてよい',
@@ -122,7 +127,9 @@ function questionsOf(d: Device): Question[] {
           : 'ケーブルの機器側の端末から、機器（手前のPC・LBSがあれば、その手前）までの間に付く開閉器。上から、選んだ順に並ぶ（「DS＋LBS」「LBS＋VCS」「DS＋LBS＋VCS」など）。付かないときは「なし」',
     });
   return [
-    fromQuestion(d.p, d.group, d.base),
+    fromQuestion(d.p, d.group, d.what, d.base),
+    // 単相の変圧器（用途が「電灯」）は、どの相の間に接続するか（第23弾 項目19）。図面では、変圧器の文字の最後に「R-S相」のように1行足す
+    ...(d.p === 'tr' ? [TR_PHASE_QUESTION] : []),
     {
       id: has,
       group: d.group,
@@ -147,20 +154,38 @@ function questionsOf(d: Device): Question[] {
  * 選択肢の「ほかの機器の開閉器」は、入力画面が、入力の内容から、自動で作る（rows.ts の sectionRows）ので、ここには「母線から」だけ書く。
  * 選べる開閉器が1つも無いとき（1台目など）も、「母線から」だけの質問として出す（台ごとに、同じ質問がそろって並ぶ）。AIは答えない（選択肢が、入力の内容で変わるため）。
  */
-export const fromQuestion = (p: string, group: string, showIf?: Condition): Question => ({
+export const fromQuestion = (p: string, group: string, what: string, showIf?: Condition): Question => ({
   id: `${p}From`,
   noAi: true,
   noTrend: true,
   group,
-  label: 'どこから接続しますか？',
+  // 「この変圧器は、どこに接続しますか？」のように、機器の名前を入れる。初めから「母線」が入る（白紙で始めた案件でも。第23弾 項目17）
+  label: `この${what}はどこに接続しますか？`,
   type: 'select',
-  options: [{ value: 'bus', label: '母線から' }],
+  options: [{ value: 'bus', label: '母線' }],
   defaultValue: 'bus',
+  blankDefault: true,
   dropdown: true,
   ...(showIf ? { showIf } : {}),
   ask: 'always',
-  help: 'ふつうは「母線から」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線から」だけが出る',
+  help: 'ふつうは「母線」。ほかの機器の開閉器の二次側から分かれて出ているときだけ、その開閉器を選ぶ（自分より前に入力した機器の開閉器だけ選べる。たとえば、1台のVCBの二次側から、3台の変圧器へ、ケーブルで分かれる場合）。選べる開閉器が無いとき（1台目など）は、「母線」だけが出る',
 });
+
+/** 単相変圧器の接続相（R-S・S-T・T-R）。用途が「電灯」で、V結線でないときだけ。空なら、図面には何も書かない */
+const TR_PHASE_QUESTION: Question = {
+  id: 'trPhase',
+  group: 'transformer',
+  label: '接続相',
+  type: 'select',
+  options: [
+    { value: 'R-S', label: 'R-S' },
+    { value: 'S-T', label: 'S-T' },
+    { value: 'T-R', label: 'T-R' },
+  ],
+  showIf: { all: [{ key: 'trUsage', eq: '電灯' }, { key: 'trConnection', ne: 'tr-vv' }] },
+  ask: 'ai-uncertain',
+  help: '単相の変圧器を、どの相の間につなぐか。選ぶと、図面の変圧器の文字の最後に「R-S相」のように書く。分からなければ空のまま（図面には書かない）',
+};
 
 /** 機器ごとの質問の組：その質問IDの後ろに入れる。電動機は、ケーブルの質問がすでにあるので、「ケーブルのあとの開閉器」だけを足す（母線から接続するときだけ） */
 export const DEVICE_CABLE_QUESTIONS: { after: string; questions: Question[] }[] = [
@@ -168,7 +193,7 @@ export const DEVICE_CABLE_QUESTIONS: { after: string; questions: Question[] }[] 
   {
     // 電動機：接続元が「母線から分岐して接続する」のとき。選んだ接続元の質問のすぐあとに出す
     after: 'motorSourceTr',
-    questions: [fromQuestion('motor', 'motor', { key: 'motorSource', eq: 'bus' })],
+    questions: [fromQuestion('motor', 'motor', '電動機', { key: 'motorSource', eq: 'bus' })],
   },
   {
     after: 'motorFuseCurrent',

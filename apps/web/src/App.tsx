@@ -215,7 +215,14 @@ export function App() {
   const [warning, setWarning] = useState<string | null>(null);
   /** 他の人が編集中のときの、その人の情報。閲覧のみになる */
   const [lockedBy, setLockedBy] = useState<Lock | null>(null);
-  const readOnly = lockedBy !== null;
+  /**
+   * 自分の編集中の印が外れたとき（第23弾 項目5）。'lost'＝しばらく知らせが届かなかった・ほかの場所に引き継がれて、そちらが閉じた など。
+   * 'freed'＝ほかの場所・ほかの人の編集が終わって、印が外れた（見るだけの画面で気づいたとき）。どちらも、押すまでは見るだけ
+   */
+  const [lockLost, setLockLost] = useState<null | 'lost' | 'freed'>(null);
+  const readOnly = lockedBy !== null || lockLost !== null;
+  /** 図面一覧を出しているあいだ、保存していない変更が無いので、編集中の印を外しているか（第23弾 項目5） */
+  const listReleased = useRef(false);
   /** この画面が読み込んだ（最後に保存した）時点の、サーバー側の更新時刻。別の端末での更新に気づくために使う */
   const [baseUpdatedAt, setBaseUpdatedAt] = useState<string | null>(null);
   /** 保存しようとしたら、ほかの端末・画面で更新されていたときの、その情報 */
@@ -244,13 +251,20 @@ export function App() {
     return () => window.removeEventListener('pagehide', onHide);
   }, [projectId, readOnly]);
 
-  /** 編集中であることを伝え続ける。途切れると数分で他の人が編集できるようになる */
+  /**
+   * 編集中であることを伝え続ける（自分の印を延ばすだけ。外れた印を、付け直さない。第23弾 項目5）。途切れると3分で他の人が編集できるようになる。
+   * 画面が裏に回っているあいだ（スマホの画面が消えているときなど）は、知らせない。図面一覧を出していて、印を外しているあいだも、知らせない
+   */
   useEffect(() => {
     if (!projectId || readOnly) return;
     const beat = () => {
-      api.takeLock(projectId).catch((e) => {
-        // 誰かに編集を引き継がれた場合はここで気づく
-        if (e instanceof LockedError) setLockedBy(e.lock);
+      if (document.visibilityState !== 'visible' || listReleased.current) return;
+      api.refreshLock(projectId).catch((e) => {
+        // 誰かに編集を引き継がれた場合・印が外れていた場合は、ここで気づく（見るだけに切り替える）
+        if (e instanceof LockedError) {
+          if (e.lock) setLockedBy(e.lock);
+          else setLockLost('lost');
+        }
         // 別の端末・別の人が、この案件を消した
         else if (e instanceof NotFoundError) markGone();
       });
@@ -270,19 +284,49 @@ export function App() {
     };
   }, [projectId, readOnly]);
 
-  /** 画面を閉じるときは編集中の印を外す（他の人が待たされないように） */
+  /**
+   * 見るだけの画面（ほかの場所・ほかの人が編集中）：1分ごとと、画面に戻ったときに、印が外れたかを確かめる。
+   * 外れていたら、「編集を始める」を出す（第23弾 項目5）
+   */
   useEffect(() => {
-    if (!projectId || readOnly) return;
-    const release = () => {
-      void fetch(`/api/projects/${projectId}/lock`, {
-        method: 'DELETE',
-        credentials: 'include',
-        keepalive: true,
+    if (!projectId || lockedBy === null) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      api.peekLock(projectId).then((r) => {
+        if (r.lock === null) {
+          setLockedBy(null);
+          setLockLost('freed');
+        }
       }).catch(() => undefined);
     };
-    window.addEventListener('pagehide', release);
-    return () => window.removeEventListener('pagehide', release);
-  }, [projectId, readOnly]);
+    const timer = setInterval(check, 60_000);
+    const onBack = () => {
+      if (document.visibilityState === 'visible') check();
+    };
+    document.addEventListener('visibilitychange', onBack);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onBack);
+    };
+  }, [projectId, lockedBy]);
+
+  /**
+   * 図面一覧を出したとき：保存していない変更が無ければ、編集中の印を外す（編集していない図面に、印を残さない。第23弾 項目5）。
+   * 一覧から、同じ図面に戻ったときは、印を付け直す（ほかの場所が編集を始めていたら、見るだけになる）
+   */
+  useEffect(() => {
+    if (!projectId || readOnly) return;
+    if (showList && !dirty && !listReleased.current) {
+      listReleased.current = true;
+      void api.releaseLock(projectId).catch(() => undefined);
+    } else if (!showList && listReleased.current) {
+      listReleased.current = false;
+      api.takeLock(projectId).catch((e) => {
+        if (e instanceof LockedError) setLockedBy(e.lock);
+        else if (e instanceof NotFoundError) markGone();
+      });
+    }
+  }, [showList, projectId, readOnly, dirty]);
 
   // 古い回答（PASの設置：hasPas）が残っている案件は、区分開閉器の回答に読み替えてから、既定値を足す
   // （先に既定値を足すと、「PASなし」だった案件がPASありになってしまう）
@@ -423,6 +467,8 @@ export function App() {
     setBaseUpdatedAt(null);
     setStale(null);
     setLockedBy(null);
+    setLockLost(null);
+    listReleased.current = false;
     setWarning(null);
     setError(null);
     setWb(null);
@@ -549,6 +595,8 @@ export function App() {
         setWarning(null);
         setStale(null);
         setBaseUpdatedAt(base ? (base.baseUpdatedAt ?? p.updatedAt) : p.updatedAt);
+        listReleased.current = false;
+        setLockLost(null);
         setShowList(false);
         try {
           await api.takeLock(id, force);
@@ -590,6 +638,8 @@ export function App() {
         setStale(null);
         setBaseUpdatedAt(updatedAt);
         setLockedBy(null);
+        setLockLost(null);
+        listReleased.current = false;
         setShowList(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : t('err.createProject'));
@@ -750,6 +800,26 @@ export function App() {
   }, []);
 
   /**
+   * スマホの図面の画面（第23弾 項目12）：いちばん上の段（図面一覧・案件名・保存）だけを固定し、ほかの帯・ボタンの列は、図面と一緒に上へ動かせる。
+   * 図面のエリアの高さは、「画面の高さ − いちばん上の段の高さ」（上へ動かしきると、図面が画面いっぱいになる）。高さが変わるたびに、測り直す
+   */
+  const shellRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const shell = shellRef.current;
+    if (!shell || typeof ResizeObserver !== 'function') return;
+    const measure = () => {
+      const bar = shell.querySelector<HTMLElement>(':scope > .projectbar');
+      shell.style.setProperty('--draw-h', `${Math.max(240, shell.clientHeight - (bar?.offsetHeight ?? 0))}px`);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(shell);
+    const bar = shell.querySelector<HTMLElement>(':scope > .projectbar');
+    if (bar) ro.observe(bar);
+    return () => ro.disconnect();
+  }, [user, projectId, showList]);
+
+  /**
    * ブラウザのタブの名前。複数のタブを開いたとき、どの案件のどの画面かが分かるように、「案件名 – 画面名」にする。
    * 案件を開いていないとき（ログイン・図面一覧）は、案件名が無いので、アプリの名前を添える（タブの小さな絵でも、アプリだと分かる）
    */
@@ -767,7 +837,7 @@ export function App() {
   const listing = showList || !projectId;
 
   return (
-    <div className="shell">
+    <div className={`shell${tab === 'drawing' && !listing ? ' on-drawing' : ''}`} ref={shellRef}>
       <TabBar
         user={user}
         tab={tab}
@@ -967,6 +1037,45 @@ export function App() {
           >
             {t('lock.takeover')}
           </button>
+          {/* 引き継がずに、この図面を閉じて、図面一覧へ戻る（第23弾 項目4）。閲覧だけなので、編集中の印には触らない */}
+          <button
+            type="button"
+            className="sec"
+            onClick={() => {
+              const close = () => clearEditing();
+              if (!dirty) return close();
+              void ask({ title: t('lock.closeView'), message: [t('lock.closeViewDiscard')], confirmLabel: t('lock.closeView') }).then((yes) => {
+                if (yes) close();
+              });
+            }}
+          >
+            {t('lock.closeView')}
+          </button>
+        </p>
+      )}
+
+      {lockLost && !lockedBy && !listing && (
+        <p className="bar-lock">
+          <b>{t(lockLost === 'freed' ? 'lock.freed' : 'lock.lost')}</b>
+          <button
+            type="button"
+            onClick={() => {
+              // ほかの場所の編集が終わったとき：その場所で保存した内容を読み直してから、編集を始める。
+              // 自分の印が外れただけのとき：いまの画面のまま、印を付け直す（ほかの場所が編集を始めていたら、見るだけのまま）
+              if (lockLost === 'freed') {
+                void openProject(projectId!);
+                return;
+              }
+              api.takeLock(projectId!).then(() => setLockLost(null)).catch((e) => {
+                if (e instanceof LockedError) {
+                  setLockLost(null);
+                  setLockedBy(e.lock);
+                }
+              });
+            }}
+          >
+            {t(lockLost === 'freed' ? 'lock.startEdit' : 'lock.resume')}
+          </button>
         </p>
       )}
 
@@ -1023,6 +1132,7 @@ export function App() {
                 editorHist.current = h;
               }}
               lockedView={readOnly}
+              onAnswersPatch={(patch) => updateAnswers((prev) => ({ ...prev, ...patch }))}
               onGoToField={(key) => {
                 // 図面から入力画面へ移るときと同じく、図面で直した内容を、入力に書き戻してから移る
                 runWriteback();
@@ -1038,7 +1148,7 @@ export function App() {
                 className={`app${showNav ? '' : ' no-nav'}${showPreview ? '' : ' no-preview'}`}
                 style={{ '--nav-w': `${navW}px`, '--preview-w': `${previewW}px` } as React.CSSProperties}
               >
-                <HearingForm key={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} focusKey={focusField} onFocusDone={() => setFocusField(null)} />
+                <HearingForm key={projectId ?? 'none'} memoryKey={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} focusKey={focusField} onFocusDone={() => setFocusField(null)} />
                 {showPreview && <CompositionPreview answers={effective} />}
                 {showNav && (
                   <ColResizer

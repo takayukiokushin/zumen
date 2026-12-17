@@ -1,8 +1,8 @@
 import { SECTIONALIZER_SETS, SET_POLE_SYMBOL, isBuiltinTextLine, setComposition } from '@zumen/knowledge';
-import type { SectionalizerSet } from '@zumen/knowledge';
+import type { Answers, SectionalizerSet } from '@zumen/knowledge';
 import { layout, snap } from '@zumen/layout';
 import { getSymbol, shapesToSvg } from '@zumen/symbols';
-import { applyAnchors, controlNet, docBounds, freshId, fromLayout } from './doc.ts';
+import { applyAnchors, controlNet, descendantsOf, docBounds, freshId, fromLayout } from './doc.ts';
 import type { Doc, DocItem, DocSymbol, DocWire } from './doc.ts';
 
 /**
@@ -10,7 +10,7 @@ import type { Doc, DocItem, DocSymbol, DocWire } from './doc.ts';
  *
  * 区分開閉器（PAS・PGS・UGS）・内蔵機器・継電器（GR または DGR）・制御線を、自動作図と同じ形で、ひとまとめで足す。
  * 継電器は、区分開閉器の「子」にする（区分開閉器と一緒に動き、一緒に消える）。
- * 区分開閉器を、ほかの記号に差し替えたときは、継電器は、そのまま残る。
+ * 区分開閉器を、ほかの記号（ふつうの一覧の PAS・PGS・UGS）に差し替えたときは、継電器は、そのまま残る（入れ替えるのは、この「区分開閉器」リスト）。
  * 足す位置は、ふつうの「記号を追加」と同じ（図面の下の、横の真ん中）。
  */
 /**
@@ -98,7 +98,9 @@ export function swapSectionalizerSet(doc: Doc, pasId: string, set: Sectionalizer
   if (!pas || !isSectionalizer(pas) || pas.rotate % 360 !== 0) return null;
   // いまの中身：スロットに入っている子と、継電器（子、または、制御線の先にあるもの）、制御線
   // （客柱は、入れ替えない。いまのまま残す）
-  const kids = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol' && i.parent === pasId && i.symbolId !== SET_POLE_SYMBOL);
+  // 子：スロットの中身・継電器（自動で描いた継電器は、親が無いが、id の形で、区分開閉器の仲間として見つける。第23弾 項目13）
+  const desc = new Set(descendantsOf(doc, pasId));
+  const kids = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol' && desc.has(i.id) && i.symbolId !== SET_POLE_SYMBOL);
   const members = new Set([pasId, ...kids.map((k) => k.id)]);
   const net = controlNet(doc, members, true);
   const goneSyms = new Set([...kids.map((k) => k.id), ...net.relays]);
@@ -160,3 +162,24 @@ export function setThumb(set: SectionalizerSet): { svg: string; w: number; h: nu
 }
 
 export { SECTIONALIZER_SETS };
+
+/**
+ * 自動で作った区分開閉器（id が pas・mid-pas。2か所目以降は a2:pas など）を、「区分開閉器」リストで差し替えたときに、
+ * 入力（区分開閉器の種類・SOG・内蔵のVT・LA）に書き戻す答え（第23弾 項目13）。手で足した区分開閉器など、対応する入力が無いときは null
+ */
+export function answersForSet(pasId: string, set: SectionalizerSet): Answers | null {
+  const m = /^(a\d+:)?(pas|mid-pas)$/.exec(pasId);
+  if (!m) return null;
+  const pre = m[1] ?? '';
+  const yn = (b: boolean) => (b ? 'yes' : 'no');
+  if (m[2] === 'pas') {
+    return { [`${pre}hasPas`]: 'yes', [`${pre}sectionalizer`]: set.sectionalizer, [`${pre}pasControl`]: set.control, [`${pre}pasBuiltinVt`]: yn(set.vt), [`${pre}pasBuiltinLa`]: yn(set.la) };
+  }
+  // 区分開閉器と主遮断装置の間の開閉器（PAS・PGS）。UGS は、この欄では選べないので、種類は変えない
+  return {
+    ...(set.sectionalizer !== 'ugs' ? { [`${pre}midKind`]: set.sectionalizer } : {}),
+    [`${pre}midControl`]: set.control,
+    [`${pre}midBuiltinVt`]: yn(set.vt),
+    [`${pre}midBuiltinLa`]: yn(set.la),
+  };
+}

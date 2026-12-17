@@ -1332,7 +1332,7 @@ export const TRANSFORMER: Placement[] = [
     symbolId: '{trSymbol}',
     kind: 'parallel',
     row: ROW.main,
-    labelTemplate: ['{trUsageLine}', 'TR', '{trCapacityLine}', '{trVoltageText}', '{trCurrentLine}', '{trComposition}'],
+    labelTemplate: ['{trUsageLine}', 'TR', '{trCapacityLine}', '{trVoltageText}', '{trCurrentLine}', '{trComposition}', '{trPhaseLine}'],
     props: { usage: 'trUsage', capacity: 'trCapacity', voltage: 'trVoltage', composition: 'trComposition' },
     repeatCountKey: 'transformerCount',
     zeroOk: true,

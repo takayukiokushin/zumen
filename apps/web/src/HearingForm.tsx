@@ -44,7 +44,17 @@ interface Props {
   focusKey?: string | null;
   /** focusKey の入力欄まで動かし終わったとき */
   onFocusDone?: () => void;
+  /** 案件ごとに、直前に入力していた枠を覚えておく印（図面のタブなどへ移って戻っても、その枠は開いたままにする。第23弾 項目17） */
+  memoryKey?: string;
 }
+
+/** 案件ごとの、直前に入力していた枠（画面を移って、入力の画面を作り直しても、その枠は閉じない。第23弾 項目17） */
+const LAST_INPUT_SEC = new Map<string, string>();
+/** 枠のIDから、グループを引く（「g-変圧器」「g-変圧器-a2」など） */
+const groupOfSec = (id: string) => QUESTION_GROUPS.find((g) => id === `g-${g.id}` || id.startsWith(`g-${g.id}-a`));
+/** 自分で閉じない限り開いたままの枠・ふだんは閉じておく枠（第23弾 項目14・15） */
+const stayOpenSec = (id: string) => groupOfSec(id)?.stayOpen === true;
+const startClosedSec = (id: string) => groupOfSec(id)?.startClosed === true;
 
 /**
  * 既定値のままでよい質問（必須でなく、まだ触っていないもの）は最初は畳んでおく。
@@ -65,7 +75,7 @@ interface Block {
 export const AREA_COLOR_COUNT = 5;
 const areaColorClass = (index: number) => `area-c${(index % AREA_COLOR_COUNT) + 1}`;
 
-export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing, focusKey, onFocusDone }: Props) {
+export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing, focusKey, onFocusDone, memoryKey }: Props) {
   const t = useT();
   const tx = useTx();
   /** 過去の案件の傾向（参考表示）。同じ受電の形の案件で数える */
@@ -374,7 +384,25 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     }
   }
   /** 閉じている項目。画面を開いたときは、必須がすべて入っている項目（いま出ている段のうち）を、閉じた状態にする */
-  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set([...missingOf].filter(([id, m]) => m === 0 && !noticesOf.get(id) && isOpen(id)).map(([id]) => id)));
+  // ・お客様・現場（stayOpen）と、直前に入力していた枠（図面のタブなどから戻ったとき）は、閉じない
+  // ・機器番号・役割（startClosed）は、入力があっても無くても、閉じておく
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => {
+    const last = memoryKey ? LAST_INPUT_SEC.get(memoryKey) : undefined;
+    return new Set(
+      [...missingOf]
+        .filter(([id, m]) => id !== last && !stayOpenSec(id) && (startClosedSec(id) || (m === 0 && !noticesOf.get(id) && isOpen(id))))
+        .map(([id]) => id),
+    );
+  });
+  // あとから出てきた「ふだんは閉じておく枠」（受電設備の構成を入力して、機器番号・役割の枠が出たときなど）も、閉じた状態で出す。
+  // 一度閉じたあと、利用者が開いたものは、そのまま
+  const seenStartClosed = useRef(new Set([...missingOf.keys()].filter(startClosedSec)));
+  const newStartClosed = [...missingOf.keys()].filter((id) => startClosedSec(id) && !seenStartClosed.current.has(id));
+  useLayoutEffect(() => {
+    if (newStartClosed.length === 0) return;
+    for (const id of newStartClosed) seenStartClosed.current.add(id);
+    setClosed((prev) => new Set([...prev, ...newStartClosed]));
+  }, [newStartClosed.join('|')]);
   const isClosed = (id: string) => closed.has(id);
   function openSec(id: string) {
     setClosed((prev) => {
@@ -404,6 +432,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
   inputHook.current = (key: string) => {
     const here = keyStep.get(key);
     if (!here) return;
+    if (memoryKey) LAST_INPUT_SEC.set(memoryKey, here);
     const shown = secOrder.filter((id) => isOpen(id));
     const i = shown.indexOf(here);
     if (i <= 0) return;
@@ -411,7 +440,7 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     // 一緒に開く項目（特殊設備の「あり／なし」と、発電機・太陽光などの細かい入力）では、親の項目をたたまない
     // （発電機を入れ始めても、太陽光の「あり」を続けて押せるように）
     if (stepAlias.get(here) === prev.id) return;
-    if (prev.need || noticesOf.get(prev.id) || prev.id.startsWith('area-') || closed.has(prev.id) || autoClosed.current.has(prev.id)) return;
+    if (prev.need || noticesOf.get(prev.id) || prev.id.startsWith('area-') || stayOpenSec(prev.id) || closed.has(prev.id) || autoClosed.current.has(prev.id)) return;
     const form = formRef.current;
     const field = form?.querySelector(`[data-key="${CSS.escape(key)}"]`);
     const box = document.getElementById(prev.id);

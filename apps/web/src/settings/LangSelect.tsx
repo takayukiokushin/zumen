@@ -16,7 +16,7 @@ import { useSettings } from './settings.tsx';
  * 一覧は、Esc キー・一覧の外を押す・言語を選ぶ、のどれかで閉じる。
  * 設定の窓の中でも、Esc は、まず一覧だけを閉じる（窓は閉じない）。
  */
-export function LangSelect() {
+export function LangSelect({ foldNotes = false }: { /** 注意書きを「注意事項」の見出しだけにして、押したときだけ開く（ログイン画面。第23弾 項目2） */ foldNotes?: boolean } = {}) {
   const t = useT();
   const { settings, set } = useSettings();
   const [open, setOpen] = useState(false);
@@ -81,10 +81,22 @@ export function LangSelect() {
               </li>
             ))}
           </ul>
-          <p className="hint ref-note">
-            <Rich text={t('settings.langRef')} />
-          </p>
-          <p className="hint">{t('settings.langNote')}</p>
+          {foldNotes ? (
+            <details className="lang-notes">
+              <summary>{t('login.notes')}</summary>
+              <p className="hint ref-note">
+                <Rich text={t('settings.langRef')} />
+              </p>
+              <p className="hint">{t('settings.langNote')}</p>
+            </details>
+          ) : (
+            <>
+              <p className="hint ref-note">
+                <Rich text={t('settings.langRef')} />
+              </p>
+              <p className="hint">{t('settings.langNote')}</p>
+            </>
+          )}
         </div>
       )}
     </div>

@@ -268,7 +268,9 @@ else {
 
   // スロットの無い記号に差し替えると、中身も一緒に消える
   const swapped = replaceSymbol(base, pas.id, 'lbs-pf');
-  const orphans = symbols(swapped).filter((s) => kids.includes(s.id));
+  // 継電器（GR・DGR。スロットの無い仲間）は、差し替えでは残す決まり（入れ替えは「区分開閉器」リスト。第23弾 項目13）。スロットの中身だけを数える
+  const slotKids = symbols(base).filter((s) => kids.includes(s.id) && s.slot).map((s) => s.id);
+  const orphans = symbols(swapped).filter((s) => slotKids.includes(s.id));
   if (orphans.length > 0) fail(`スロットの無い記号に差し替えたのに ${orphans.length}個 残りました`);
   else console.log('  スロットの無い記号に差し替えると、内蔵品も一緒に消えました');
 }
