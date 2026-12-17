@@ -1211,5 +1211,7 @@ const data: Record<string, string> = {
   "このコンデンサはどこに接続しますか？": "Where is this capacitor connected?",
   "この発電機はどこに接続しますか？": "Where is this generator connected?",
   "この電動機はどこに接続しますか？": "Where is this motor connected?",
+  "継電器": "Relay",
+  "継電器（一覧にない種類）": "Relay (type not in the list)",
 };
 export default data;

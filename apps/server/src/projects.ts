@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { Hono } from 'hono';
 import { FILES_DIR, db, inTransaction, now } from './db.ts';
 import { isPlainObject, parseObject, readBody, text } from './input.ts';
-import { checkDrawing } from './drawing-check.ts';
+import { checkDrawing, withNumericFields } from './drawing-check.ts';
 import { keepOnlyLayers, summarizeLayers, wouldDropLayers } from './layers.ts';
 import { searchFields, searchTerms } from './search.ts';
 import { newId, requireAuth } from './auth.ts';
@@ -134,12 +134,11 @@ function isMine(lock: Lock, user: User, client: string): boolean {
 
 /**
  * この印が、いまの呼び出しを止めるか。
- * ・別の人の印：止める。ただし、管理用のアカウントは、確認なしで上書きできる（これまでどおり）
- * ・同じ人でも、別の場所（別のタブ・端末）の印：止める（管理用でも止める。引き継ぐときは、「編集を引き継ぐ」で、確かめてから）
+ * ・別の人の印・同じ人の別の場所（別のタブ・端末）の印：止める。引き継ぐときは、「編集を引き継ぐ」（確認の窓のあと force）で
+ * ・管理用のアカウントも、同じ（以前は、管理用だけ確認なしで上書きでき、「閲覧」を押しただけで相手の編集を取り上げていた。最終デバッグ第3回 ユ1）
  */
 function blocks(lock: Lock | null, user: User, client: string): Lock | null {
   if (!lock || isMine(lock, user, client)) return null;
-  if (lock.userId !== user.id && user.role === 'admin') return null;
   return lock;
 }
 
@@ -726,6 +725,7 @@ projects.put('/:id', async (c) => {
       console.error(`図面の形が正しくないため、保存を断りました（${bad}）`);
       return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
     }
+    body.drawing = withNumericFields(body.drawing);
   }
   // バージョンアップ前の古い画面は、レイヤーを知らない。そのまま保存すると消えてしまうので、止める
   if (body.drawing != null) {
@@ -863,6 +863,7 @@ projects.put('/:id/draft', async (c) => {
   if (body.drawing != null && checkDrawing(body.drawing)) {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
+  if (body.drawing != null) body.drawing = withNumericFields(body.drawing);
   const t = now();
   db.prepare(
     `INSERT INTO project_drafts (project_id, user_id, name, answers, drawing, sketch_read, base_updated_at, saved_at)
@@ -911,7 +912,7 @@ projects.post('/:id/lock', async (c) => {
     const other = currentLock(id);
     return c.json({ error: other ? lockedMessage(other, user, 'busy') : '編集中の印が外れました。「編集を再開」を押すと、続けて編集できます。', lock: other, lost: true }, 409);
   }
-  // 別の人の印は、管理用のアカウントなら、確認なしで引き継げる（これまでどおり）。同じ人の別の場所の印は、force（「編集を引き継ぐ」）のときだけ
+  // 別の人の印・同じ人の別の場所の印は、force（「編集を引き継ぐ」）のときだけ引き継げる（管理用のアカウントも同じ。最終デバッグ第3回 ユ1）
   const lock = blocks(currentLock(id), user, client);
   if (lock && !force) {
     return c.json({ error: lockedMessage(lock, user, 'busy'), lock }, 409);

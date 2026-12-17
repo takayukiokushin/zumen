@@ -17,6 +17,14 @@ export const NOT_LIGHT_ONLY: Condition = { not: { key: 'trUsage', eq: '電灯' }
  * これまでどおり、変圧器の電圧を自動では入れない。
  */
 export const RECEIVING_NOT_3300: Condition = { not: { key: 'receivingVoltage', in: ['3300', 3300] } };
+/**
+ * 3300V の系統か（同じエリアのどこかで 3300V を選んでいる：区分開閉器・ケーブル・電動機のケーブルなどの電圧、古い案件の受電電圧）。
+ * VTの変圧比・変圧器の電圧・変圧器の手前のVTの変圧比の自動の値を、同じ条件で決める（最終デバッグ第3回 記2。
+ * 以前は、VTだけが 3300/110V になり、変圧器は 6600V のままだった）
+ */
+export const SYSTEM_3300: Condition = {
+  any: ['pasRatedVoltage', 'areaPasRatedVoltage', 'areaAsRatedVoltage', 'preCableVoltage', 'dtCableVoltage', 'cableVoltage', 'motorCableVoltage', 'linkCableVoltage', 'receivingVoltage'].map((key) => ({ key, in: ['3300', 3300] })),
+};
 export const MIXED_V: Condition = {
   all: [{ key: 'trUsage', eq: '電灯・動力' }, { key: 'trConnection', eq: 'tr-vv' }],
 };
@@ -280,6 +288,12 @@ export const RELAY_ON_CT_TYPES = ['OCR', '2E', '3E'];
 export const RELAY_ON_VT_TYPES = ['UVR', 'OVR', 'RPR', 'UPR', 'DSR', 'UFR', 'OFR'];
 
 /** VCBの継電器として選べる種類（GR・DGRはPAS、OVGRはZPDの有無の質問で答えるので、ここには入れない。OCGRは、GRで足りるので入れない：記号はやめた。以前の案件に残っているものは、GRの記号として開く） */
+/**
+ * 図記号がある継電器の種類（packages/symbols の RELAY_TYPES と同じ。検査 check-drawing/part65 で、ずれを見張る）。
+ * これ以外の種類を手で入れたときは、空の箱（relay-other）に、種類の名前を添えて描く（最終デバッグ第3回 記1）
+ */
+export const RELAY_SYMBOL_CODES: readonly string[] = ['OCR', 'GR', 'DGR', 'OVGR', 'UVR', 'OVR', 'UFR', 'OFR', 'RPR', 'UPR', 'DSR', '2E', '3E', 'OCGR'];
+
 export const RELAY_CHOICES: Choice[] = [
   ['OCR', '過電流継電器'],
   ['UVR', '不足電圧継電器'],

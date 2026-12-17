@@ -16,6 +16,7 @@ import { digest, fromLayout, tidyDoc } from '../apps/web/src/editor/doc.ts';
 import type { Doc, DocSymbol, DocText } from '../apps/web/src/editor/doc.ts';
 import { carryOver, purgeOrphanMarks, withCleanLayers } from '../apps/web/src/editor/layers.ts';
 import { rebuildWithOverrides } from '../apps/web/src/editor/overrides.ts';
+import { openSavedDoc } from '../apps/web/src/editor/openDoc.ts';
 
 const dir = new URL('../docs/legacy-projects/', import.meta.url);
 let failed = 0;
@@ -35,9 +36,9 @@ function openLikeEditor(answers: Answers, saved: Doc | null): Doc {
   const basis = digest(JSON.stringify(composition.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])));
   const generated = fromLayout(layout(composition, answers), basis);
   const initial = withCleanLayers(saved);
-  if (!initial || initial.edited !== true) return initial ? carryOver(generated, initial) : generated;
-  const tidy = tidyDoc(initial);
-  const present = tidy.base ? tidy : { ...tidy, base: generated.base };
+  // 図面の画面と同じ手順で開く（古い形の記号を直す・番号の重なりを直す・整える。最終デバッグ第3回 コ5）
+  const present = openSavedDoc(generated, initial).doc;
+  if (!initial || initial.edited !== true) return present;
   // 入力が変わっていれば、手で直した内容を重ねて作り直す（図面の画面が開いたあとに、自動で行うこと）
   return present.basis === basis ? present : rebuildWithOverrides(generated, present).doc;
 }

@@ -57,7 +57,8 @@ admin.post('/users', async (c) => {
   const weak = checkPassword(password, id);
   if (weak) return c.json({ error: weak }, 400);
   if (!ROLES.includes(role)) return c.json({ error: 'アカウントの種類を、一覧から選び直してください。' }, 400);
-  if (listUsers().some((u) => u.id === id)) {
+  // 大文字・小文字だけが違うID（adm と ADM）も、同じIDとして断る。見分けにくく、ログインのときに取り違えるため（最終デバッグ第3回 乱7）
+  if (listUsers().some((u) => u.id.toLowerCase() === id.toLowerCase())) {
     return c.json({ error: `そのIDはすでに使われています: ${id}。別のIDにしてください。` }, 409);
   }
 

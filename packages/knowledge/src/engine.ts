@@ -1,9 +1,9 @@
 import type { Answers, Value } from './condition.ts';
-import { PCS_INPUT_MAX, countOf, maxCountOf } from './counts.ts';
+import { PCS_INPUT_MAX, countDigits, countOf, maxCountOf } from './counts.ts';
 import { pickOwn } from './own.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 import { evaluate, fillTemplate } from './condition.ts';
-import { PROPERTY_AT_DS, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
+import { PROPERTY_AT_DS, RELAY_SYMBOL_CODES, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
 import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DT_CABLE, DUAL_DT, DUAL_JUNCTION, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, UPSTREAM_POLE, UPSTREAM_REST, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
@@ -97,8 +97,35 @@ export function effectiveAnswers(answers: Answers): Answers {
   return withAutoValues({ ...QUESTION_DEFAULTS, ...(normalized.hasAuxTr === undefined ? { hasAuxTr: 'no' } : {}), ...normalized });
 }
 
+/**
+ * 図面に書く定格の文字に、単位を付ける。すでに単位が付いていれば、足さない（手入力で「200A」と打つと「200AA」になっていた）。
+ * 全角の数字・単位も、半角にそろえる。数字でない書き方（「-」など）は、そのまま。最終デバッグ第3回 記3
+ */
+export function withUnit(v: unknown, unit: string): string {
+  if (v === undefined || v === null) return '';
+  const t = String(v).normalize('NFKC').trim();
+  if (t === '') return '';
+  const units = unit === 'mm2' ? ['mm2', 'mm²', 'sq'] : [unit];
+  if (units.some((u) => t.toLowerCase().endsWith(u.toLowerCase()))) return unit === 'mm2' ? t.replace(/(mm²|sq)$/i, 'mm2') : t;
+  return /^\d+(\.\d+)?$/.test(t) ? `${t}${unit}` : t;
+}
+
+/** 件数の欄（〜Count。エリアの a2: や、繰り返しの __2 が付くものも） */
+const COUNT_KEY = /Count(__\d+)?$/;
+
 export function normalizeAnswers(answers: Answers): Answers {
   let out = answers;
+  // 件数の欄の、全角の数字・単位つきの書き方（「５５」「5台」）を、半角の数字にそろえて読む。
+  // 読めないままだと、台数が0や1として組み立てられ、機器が黙って図面から消えるため（最終デバッグ第3回 乱3）
+  for (const k in answers) {
+    const v = answers[k];
+    if (typeof v !== 'string' || !COUNT_KEY.test(k)) continue;
+    const d = countDigits(v);
+    if (d !== null && d !== v) {
+      if (out === answers) out = { ...answers };
+      out[k] = d;
+    }
+  }
   if (out.sectionalizer === undefined && out.hasPas !== undefined) {
     out = { ...out, sectionalizer: out.hasPas === 'no' ? 'none' : 'pas' };
   }
@@ -392,8 +419,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   // PASの定格（例: 7200V 300A）。電圧と電流のあいだは半角スペース（LBS・DS・VCBの書き方と同じ）。
   // 片方しか分からないときは分かる方だけ書く
   d.pasRatingText = [
-    answers.pasRatedVoltage ? `${answers.pasRatedVoltage}V` : '',
-    answers.pasRatedCurrent ? `${answers.pasRatedCurrent}A` : '',
+    withUnit(answers.pasRatedVoltage, 'V'),
+    withUnit(answers.pasRatedCurrent, 'A'),
   ]
     .filter(Boolean)
     .join(' ');
@@ -407,7 +434,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.midPasBuiltinText = midBuiltin.length ? `${midBuiltin.join(',')}内蔵型` : '';
   d.midPasSymbol = midBuiltin.length ? 'pas-builtin' : 'pas';
   d.midPasZpdSymbol = answers.midBuiltinLa === 'yes' ? 'zpd-pas-boxed' : 'zpd-pas';
-  d.midRatingText = [answers.midRatedVoltage ? `${answers.midRatedVoltage}V` : '', answers.midRatedCurrent ? `${answers.midRatedCurrent}A` : ''].filter(Boolean).join(' ');
+  d.midRatingText = [withUnit(answers.midRatedVoltage, 'V'), withUnit(answers.midRatedCurrent, 'A')].filter(Boolean).join(' ');
 
   // 送り出しの、GS（ガス開閉器）の定格の文字（1〜4段目）
   for (const k of [1, 2, 3, 4]) {
@@ -429,13 +456,13 @@ export function withDerived(rawAnswers: Answers): Answers {
     d.deSymbol = box ? (builtin.length ? 'pas-builtin' : 'pas') : kind === 'gs' ? 'gs' : 'as';
     d.deZpdSymbol = answers.deBuiltinLa === 'yes' ? 'zpd-pas-boxed' : 'zpd-pas';
     // GSは、定格電流が不明なら「7200V -A」（ほかの開閉器は、入れたものだけ）
-    d.deRatingText = kind === 'gs' ? gsRating(answers.deRatedVoltage, answers.deRatedCurrent) : [answers.deRatedVoltage ? `${answers.deRatedVoltage}V` : '', answers.deRatedCurrent ? `${answers.deRatedCurrent}A` : ''].filter(Boolean).join(' ');
+    d.deRatingText = kind === 'gs' ? gsRating(answers.deRatedVoltage, answers.deRatedCurrent) : [withUnit(answers.deRatedVoltage, 'V'), withUnit(answers.deRatedCurrent, 'A')].filter(Boolean).join(' ');
     const dest = String(answers.deDestination ?? '').trim();
     d.deDestinationText = dest;
   }
 
   // 送り出しのLBSのパワーヒューズ（例: PF 30A）。定格電流が分からないときは、書かない
-  d.linkFuseText = answers.linkFuseCurrent ? `PF ${answers.linkFuseCurrent}A` : '';
+  d.linkFuseText = answers.linkFuseCurrent ? `PF ${withUnit(answers.linkFuseCurrent, 'A')}` : '';
 
   // 送り出しの盤の名称（「高圧動力盤No.1」）とVCBの番号（「No.2」→「VCB(No.2)」）。盤の名称は、1段目の、いちばん上の開閉器に書く
   // （DS → VCB → LBS → AS → GS → VCS の順で、最初に付いているもの）。1つの開閉器にだけ付けるため、役割ごとに別のキーにする
@@ -458,7 +485,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   }
 
   // 2か所目以降のPAS・ASの定格（例: 7200V 300A）。片方しか分からないときは分かる方だけ書く
-  const rating = (v: unknown, a: unknown) => [v ? `${v}V` : '', a ? `${a}A` : ''].filter(Boolean).join(' ');
+  const rating = (v: unknown, a: unknown) => [withUnit(v, 'V'), withUnit(a, 'A')].filter(Boolean).join(' ');
   d.areaPasRatingText = rating(answers.areaPasRatedVoltage, answers.areaPasRatedCurrent);
   d.areaAsRatingText = rating(answers.areaAsRatedVoltage, answers.areaAsRatedCurrent);
   // 2か所目以降のPAS：GR・DGRがあるとき、VTを内蔵できる。内蔵の機器（VT・LA）が入るときは、枠を少し広げた図記号を使う（1か所目のPASと同じ決まり）
@@ -476,7 +503,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.generatorText = [
     pickOwn(GENERATOR_USAGE_LABEL, String(answers.generatorUsage)) ?? '',
     answers.generatorCapacity ? String(answers.generatorCapacity) : '',
-    answers.generatorRatedVoltage ? `${answers.generatorRatedVoltage}V` : '',
+    withUnit(answers.generatorRatedVoltage, 'V'),
     pickOwn(GENERATOR_FUEL_LABEL, String(answers.generatorFuel)) ?? (answers.generatorFuel ? String(answers.generatorFuel) : ''),
   ]
     .filter(Boolean)
@@ -578,8 +605,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   //   長さ不明は「- m」。実測でないときは「約20m」（現場で歩測しただけ、という場面が多い）
   const cableSpec = (voltage: unknown, crossSection: unknown, length: unknown, approx: unknown): string =>
     [
-      voltage ? `${voltage}V` : '',
-      crossSection ? `${crossSection}mm2` : '',
+      withUnit(voltage, 'V'),
+      withUnit(crossSection, 'mm2'),
       length === undefined || length === null || length === '' ? '- m' : `${approx === 'yes' ? '約' : ''}${length}m`,
     ]
       .filter(Boolean)
@@ -598,7 +625,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 2段目〜4段目（送り出しの段）：LBSのパワーヒューズの文字・ケーブルの注記
   for (const k of [2, 3, 4]) {
     const p = `link${k}`;
-    d[`${p}FuseText`] = answers[`${p}FuseCurrent`] ? `PF ${answers[`${p}FuseCurrent`]}A` : '';
+    d[`${p}FuseText`] = answers[`${p}FuseCurrent`] ? `PF ${withUnit(answers[`${p}FuseCurrent`], 'A')}` : '';
     d[`${p}CableInstallationLabel`] = pickOwn(CABLE_INSTALLATION_LABEL, String(answers[`${p}CableInstallation`])) ?? '';
     d[`${p}CableSpecLine`] = cableSpec(answers[`${p}CableVoltage`], answers[`${p}CableCrossSection`], answers[`${p}CableLength`], answers[`${p}CableLengthApprox`]);
   }
@@ -652,12 +679,12 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.motorCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.motorCableInstallation)) ?? '';
   d.motorCableSpecLine = cableSpec(answers.motorCableVoltage, answers.motorCableCrossSection, answers.motorCableLength, answers.motorCableLengthApprox);
   d.motorCapacityText = [
-    answers.motorCapacity !== undefined && answers.motorCapacity !== null && answers.motorCapacity !== '' ? `${answers.motorCapacity}kW` : '',
-    answers.motorRatedVoltage !== undefined && answers.motorRatedVoltage !== null && answers.motorRatedVoltage !== '' ? `${answers.motorRatedVoltage}V` : '',
+    withUnit(answers.motorCapacity, 'kW'),
+    withUnit(answers.motorRatedVoltage, 'V'),
   ]
     .filter(Boolean)
     .join(' ');
-  d.motorFuseText = answers.motorFuseCurrent ? `PF ${answers.motorFuseCurrent}A` : '';
+  d.motorFuseText = answers.motorFuseCurrent ? `PF ${withUnit(answers.motorFuseCurrent, 'A')}` : '';
 
   // CT・VTの台数。2台以上のときだけ「CT×2」「VT＋PF×2」のように書く
   const times = (v: unknown) => {
@@ -701,7 +728,11 @@ export function withDerived(rawAnswers: Answers): Answers {
   }
 
   // 継電器の記号（OCR→relay-ocr）。種類がまだ無いときは、記号を決めない
-  d.relaySymbol = answers.relayType ? `relay-${String(answers.relayType).toLowerCase()}` : '';
+  // 一覧にない種類（「51」など）を手で入れたときは、空の箱に、種類の名前を添えて描く（以前は、継電器が黙って消えていた。最終デバッグ第3回 記1）
+  const relayCode = String(answers.relayType ?? '').normalize('NFKC').trim().toUpperCase();
+  const knownRelay = RELAY_SYMBOL_CODES.includes(relayCode);
+  d.relaySymbol = relayCode === '' ? '' : knownRelay ? `relay-${relayCode.toLowerCase()}` : 'relay-other';
+  d.relayOtherName = relayCode !== '' && !knownRelay ? String(answers.relayType).trim() : '';
 
   // 補助変圧器。結線方式がまだ無いときは、円の中が空の記号を使う
   d.auxTrSymbol = answers.auxTrConnection ? String(answers.auxTrConnection) : 'tr-blank';
@@ -722,20 +753,24 @@ export function withDerived(rawAnswers: Answers): Answers {
   //   LBS … 1行目「LBS」／2行目「7200V 200A」／（3行目 PF×本数）／最後「G40A T30A 40kA」（半角スペース区切り）
   const pfLine = (g: Value, kind: Value, amp: Value, ka: Value): string => {
     const parts: string[] = [];
-    if (g) parts.push(`G${g}`);
-    if (kind && amp) parts.push(`${kind}${amp}`);
-    if (ka) parts.push(String(ka));
+    if (g) parts.push(`G${withUnit(g, 'A')}`);
+    if (kind && amp) parts.push(`${kind}${withUnit(amp, 'A')}`);
+    if (ka) parts.push(withUnit(ka, 'kA'));
     return parts.join(' ');
   };
   // 受電側のLBS（主遮断装置・エリアのLBS）の2行目：「7200V 200A」（定格電圧と定格電流。入れてあるものだけ）。
   // 変圧器・コンデンサの手前のLBSと同じ形（LBS／7200V 200A／PF×3／ヒューズの定格）にそろえる
-  d.lbsRatingLine = [answers.lbsRatedVoltage ? `${answers.lbsRatedVoltage}V` : '', answers.lbsRatedCurrent ? `${answers.lbsRatedCurrent}A` : ''].filter(Boolean).join(' ');
+  d.lbsRatingLine = [withUnit(answers.lbsRatedVoltage, 'V'), withUnit(answers.lbsRatedCurrent, 'A')].filter(Boolean).join(' ');
+  // 励磁突入電流抑制開閉器・補助変圧器盤のMCCB：単位が付いていれば、足さない（最終デバッグ第3回 記3）
+  d.inrushRatedVoltageText = withUnit(answers.inrushRatedVoltage, 'V');
+  d.inrushRatedCurrentText = withUnit(answers.inrushRatedCurrent, 'A');
+  d.auxTrMccbText = withUnit(answers.auxTrMccb, 'A');
   // 受電側のLBSのヒューズの行：「G40A 40kA」（PFの定格電流Gと、短絡電流だけ。T・C・Mの電流は書かない）。
   // 以前の「ヒューズ定格」（自由な文字。例：7200V G50A T40A）だけが入っている案件は、その中の G と kA を使う
   const legacySpec = String(answers.lbsFuseSpec ?? '');
   const lbsG = answers.lbsPfG ? String(answers.lbsPfG) : (/G(\d+(?:\.\d+)?A)/.exec(legacySpec)?.[1] ?? '');
   const lbsKa = answers.lbsPfKa ? String(answers.lbsPfKa) : (/(\d+(?:\.\d+)?kA)/i.exec(legacySpec)?.[1] ?? '');
-  d.lbsPfLine = [lbsG ? `G${lbsG}` : '', lbsKa].filter(Boolean).join(' ');
+  d.lbsPfLine = [lbsG ? `G${withUnit(lbsG, 'A')}` : '', withUnit(lbsKa, 'kA')].filter(Boolean).join(' ');
   for (const prefix of ['tr', 'cap'] as const) {
     // 定格を入れていないときは、せめて記号名を出す
     d[`${prefix}PcHead`] = answers[`${prefix}PcRating`] || 'PC';
@@ -747,7 +782,7 @@ export function withDerived(rawAnswers: Answers): Answers {
       d[`${prefix}PcFuseCountLine`] = `F×${n}`;
     }
     // LBSの2行目：「7200V 200A」（定格電圧と定格電流。入れてあるものだけ）
-    d[`${prefix}LbsRatingLine`] = [answers[`${prefix}LbsVoltage`] ? `${answers[`${prefix}LbsVoltage`]}V` : '', answers[`${prefix}LbsRating`] ? String(answers[`${prefix}LbsRating`]) : ''].filter(Boolean).join(' ');
+    d[`${prefix}LbsRatingLine`] = [withUnit(answers[`${prefix}LbsVoltage`], 'V'), withUnit(answers[`${prefix}LbsRating`], 'A')].filter(Boolean).join(' ');
     d[`${prefix}PfLine`] = pfLine(
       answers[`${prefix}PfG`],
       // 変圧器の手前は、PFの負荷側が必ず変圧器（T）、コンデンサの手前はコンデンサ（C）。答え（以前の案件で別の記号が入っているもの）があれば、それを使う

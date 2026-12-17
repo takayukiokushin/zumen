@@ -330,7 +330,8 @@ export const transformerSymbols: SymbolDef[] = [
     nameJa: '単相変圧器 並行運転（倍容量）',
     category: 'transformer',
     tags: ['変圧器', '単相', '並行運転'],
-    box: { w: 84 * SCALE, h: 68 * SCALE },
+    // 下の端は、出口のすぐ下（ほかの変圧器と同じく、出口から少しだけ）。以前は出口より 12 下まであり、出口から右へ出す線が記号の中を通っていた（最終デバッグ第3回 乱1）
+    box: { w: 84 * SCALE, h: 62 * SCALE },
     shapes: grow([
       vline(42, 0, 8),
       hline(8, 22, 62),

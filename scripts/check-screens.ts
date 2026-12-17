@@ -2003,6 +2003,14 @@ try {
         const sh = document.querySelector('.shell.on-drawing') as HTMLElement | null;
         if (sh) sh.scrollTop = sh.scrollHeight;
         const eb = document.querySelector('.editor-body') as HTMLElement;
+        // 最終デバッグ第3回 ユ2：下へ送ったとき、タブの帯（使い方・設定などの行）が、図面の上に重なって残らない
+        const tb = document.querySelector('.tabbar') as HTMLElement | null;
+        const cw = document.querySelector('.canvas-wrap') as HTMLElement | null;
+        if (tb && cw) {
+          const t = tb.getBoundingClientRect();
+          const c = cw.getBoundingClientRect();
+          if (t.height > 0 && t.bottom > c.top + 1 && t.top < c.bottom) return 9999;
+        }
         return Math.round(eb.getBoundingClientRect().bottom - innerHeight);
       });
       await page.evaluate(() => {
@@ -2011,7 +2019,7 @@ try {
       });
       if (over > 1) {
         failed++;
-        problems.push(`スマホの編集中の枠の検査（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：図面の表示エリアの下の辺が、画面の下より ${over}px 外に出ています`);
+        problems.push(over === 9999 ? `スマホの図面の画面（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：下へ送ると、タブの帯（使い方・設定など）が図面の上に重なって残ります` : `スマホの編集中の枠の検査（幅 ${w}px・倍率 ${Math.round(sc * 100)}%）：図面の表示エリアの下の辺が、画面の下より ${over}px 外に出ています`);
       }
       if (rows > 2) {
         failed++;

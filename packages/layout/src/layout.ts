@@ -288,6 +288,15 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let feederAnchorY: number | null = null;
   /** 変圧器ごとの低圧側の出口（1台目から順に）。低圧の回線はここからぶら下げる */
   const transformerOut: { x: number; y: number; /** 記号の下の端（並行運転の変圧器のように、出口が下の端より上にあるもの） */ bottom: number }[] = [];
+  /**
+   * その変圧器の出口から右へ横の線を出すとき、線が通り抜けてしまう、背の高い変圧器の下の端（自分を含め、右にあるもののうち、いちばん下）。
+   * ふつうの変圧器は、出口のすぐ下（4.5）が下の端なので、出口＋TAP_OFFSET の線は当たらない。当たるときだけ、その下の端を返す（無ければ undefined）
+   */
+  const tallBottomRightOf = (o: { x: number; y: number }): number | undefined => {
+    let low: number | undefined;
+    for (const q of transformerOut) if (q && q.x >= o.x - 0.5 && q.bottom > o.y + TAP_OFFSET - 2) low = Math.max(low ?? -Infinity, q.bottom);
+    return low;
+  };
   /** 置いた並列の機器の、下の出口の位置（「役割:何件目」ごと） */
   const placedByUnit = new Map<string, { x: number; exitY: number }>();
   /** 開閉器（役割:何件目）の二次側から出る並びの、縦線の位置 */
@@ -406,9 +415,21 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const pfLabel = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-vt-pf'))?.label ?? [];
       return BRANCH_OFFSET + pf.box.h + 14 + vd.box.w + LABEL_GAP + labelWidth([...pfLabel, ...vt.label]) + 40;
     };
+    /**
+     * 幅の広い記号（並行運転の変圧器など、幅 100 を超えるもの）がある列は、記号の幅と、右に書く文字の幅のぶん、隣の列との間を空ける。
+     * ふつうの記号だけの列は、これまでどおり（PARALLEL_GAP で足りる）。最終デバッグ第3回 乱1
+     */
+    const widestIn = (lane: number) => Math.max(0, ...parallels.filter((p) => p.lane === lane).map((p) => findSymbol(p.symbolId)?.box.w ?? 0));
+    const wideNeed = (a: number, b: number): number => {
+      const wa = widestIn(a);
+      const wb = widestIn(b);
+      if (wa <= 100 && wb <= 100) return 0;
+      const labelA = Math.max(0, ...parallels.filter((p) => p.lane === a).map((p) => labelWidth(p.label)));
+      return wa / 2 + LABEL_GAP + labelA + wb / 2 + 16;
+    };
     const colX: number[] = [0];
     for (let j = 1; j < lanes.length; j++) {
-      const widen = LANE_GAP + spanUnder(lanes[j - 1]!) / 2 + spanUnder(lanes[j]!) / 2;
+      const widen = Math.max(LANE_GAP + spanUnder(lanes[j - 1]!) / 2 + spanUnder(lanes[j]!) / 2, wideNeed(lanes[j - 1]!, lanes[j]!));
       // この列の開閉器の二次側から、別のエリアへ線を出すとき：すぐ右に、送り出しの並びを置く広さを空ける
       const linkOut = outCount.has(lanes[j - 1]!) ? devOffsetOf(lanes[j - 1]!) + DEV_STACK_WIDTH * outCount.get(lanes[j - 1]!)! : 0;
       colX.push(colX[j - 1]! + Math.max(PARALLEL_GAP, widen, linkOut, laneBranchNeed(lanes[j - 1]!)));
@@ -1118,7 +1139,10 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       }
       // 変圧器が見つからないときだけ、主回路の末端からぶら下げる
       const anchor = transformerOut[t] ?? { x: feederAnchorX, y: feederAnchorY ?? spineY };
-      const busY = anchor.y + GAP;
+      // 右に、背の高い変圧器（並行運転など。下の端が、この変圧器の出口より下）があるときは、低圧の回線の母線を、その下の端より下げる。
+      // 変圧器の二次側から右のエリアへ出す線を、その変圧器の下の端と、この母線のあいだに通すため（最終デバッグ第3回 乱1）
+      const tallRight = tallBottomRightOf(anchor);
+      const busY = tallRight !== undefined ? Math.max(anchor.y + GAP, tallRight + TAP_OFFSET + 8) : anchor.y + GAP;
       const base = anchor.x;
       wires.push({ x1: base, y1: anchor.y, x2: base, y2: busY });
       // 列の間隔は、ふつうは LANE_GAP。電動機の文字が広いときだけ、広げる（全体を、変圧器の真下に中央そろえ）
@@ -1260,7 +1284,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     ...(portY('dual-lbs', 'out', 'sec') !== undefined ? { dualLbsOut: { x: SPINE, y: portY('dual-lbs', 'out', 'sec')! } } : {}),
     ...(placed.get('dual-dt') && portY('dual-dt', 'l') !== undefined ? { dualDt: { y: placed.get('dual-dt')!.sym.y, portY: portY('dual-dt', 'l')!, inletEnd: dtInletEnd ?? placed.get('dual-dt')!.sym.y } } : {}),
     devOut: Object.fromEntries([...placedByUnit].map(([k, v]) => [k, { x: v.x, y: v.exitY, stackX: stackXOf.get(k) ?? v.x + DEV_STACK_OFFSET }])),
-    trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, lv: trWithLv.has(t) } : null)),
+    trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, bottom: tallBottomRightOf(transformerOut[t]!), lv: trWithLv.has(t) } : null)),
     end: spineY,
   };
   return { symbols, wires, frames, bounds: { x0, y0, x1, y1 }, taps };
@@ -2227,7 +2251,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     if (y !== undefined) y = clearRunY(src.result, y, t.bus ? t.bus.y - 8 : t.end);
     // 位置が決まらないときは、高圧母線の右端（母線が無ければ、主回路の末端）から出る
     // 変圧器の二次側から出る横線は、記号の下の端より下を通す（並行運転の変圧器は、出口が、記号の下の端より上にあるため）
-    const sy = (trTap ? Math.max(trTap.y, trTap.bottom ?? trTap.y) + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
+    const sy = (trTap ? (trTap.bottom !== undefined ? trTap.bottom : trTap.y) + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
     const sx = trTap ? trTap.x : devPt ? devPt.x : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
     linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [] });
   }

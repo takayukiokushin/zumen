@@ -61,7 +61,8 @@ app.get('/api/company', requireAuth, (c) => c.json(companySettings()));
 app.post('/api/auth/login', async (c) => {
   const body = await readBody(c);
   // 文字以外（数字・配列など）が届いても、エラーにせず、「入力してください」と返す
-  const userId = text(body.userId);
+  // 前後の空白（スマホの予測変換で入りやすい）と、全角の英数字は、そろえてから調べる（最終デバッグ第3回 乱7）
+  const userId = text(body.userId).normalize('NFKC').trim();
   const password = text(body.password);
   if (!userId || !password) return c.json({ error: 'IDとパスワードを入力してください。' }, 400);
   const r = await login(c, userId, password);

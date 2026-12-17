@@ -40,21 +40,40 @@ export function maxCountOf(id: string): number {
  */
 export const MAX_TEXT_LENGTH = 100;
 
+/**
+ * 件数の文字を、半角の数字にそろえる（最終デバッグ第3回 乱3）。
+ * 日本語入力のまま打った全角の数字（「５５」）や、単位を付けた書き方（「5台」「3 組」「2か所」）も、数として読めるようにする。
+ * 数として読めないもの（「abc」「-3」「2.7」など）は、null。
+ */
+export function countDigits(v: unknown): string | null {
+  if (typeof v === 'number') return Number.isInteger(v) && v >= 0 ? String(v) : null;
+  if (typeof v !== 'string') return null;
+  const t = v.normalize('NFKC').replace(/\s+/g, '').replace(/(台|組|本|個|基|面|か所|ヶ所|ケ所|箇所|カ所|件)$/, '');
+  return /^\d+$/.test(t) ? String(Number(t)) : null;
+}
+
 /** 件数として読む。小数は切り捨て、max（省略すると MAX_COUNT）より大きいものは max、数でないものは min にする */
 export function countOf(v: unknown, min = 1, max: number = MAX_COUNT): number {
-  const n = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
+  const d = countDigits(v);
+  const n = d !== null ? Number(d) : typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN;
   if (Number.isNaN(n)) return min;
   return Math.min(max, Math.max(min, Math.floor(n)));
 }
 
 /**
  * 台数の入力欄（一覧にない数を手入力できるもの）に打たれた文字を、上限におさめる。
- * 数字だけのとき、大きすぎる数は、その項目の上限にする。
- * 数字でないもの（「abc」など）は、そのまま（組み立てるときに、最小の値として読まれる）。
+ * 数として読めるとき（全角・単位つきも）は、半角の数字にそろえ、大きすぎる数は、その項目の上限にする。
+ * 数として読めないもの（「abc」など）は、そのまま（入力欄の下に注意を出す。組み立てるときは、最小の値として読まれる）。
  */
 export function limitCountText(id: string, raw: string): string {
-  const t = raw.normalize('NFKC').trim();
-  if (!/^\d+$/.test(t)) return raw;
+  const d = countDigits(raw);
+  if (d === null) return raw;
   const max = maxCountOf(id);
-  return Number(t) > max ? String(max) : raw;
+  return Number(d) > max ? String(max) : d;
+}
+
+/** 件数の欄（一覧にない数を手入力できるもの）の答えが、数として読めないか（入力欄の下に注意を出す） */
+export function isBadCountText(v: unknown): boolean {
+  if (v === undefined || v === null || v === '') return false;
+  return countDigits(v) === null;
 }

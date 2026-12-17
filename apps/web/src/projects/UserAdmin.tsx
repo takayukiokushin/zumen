@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { api } from '../session/api.ts';
 import type { Role, User } from '../session/api.ts';
 import { useDialogs } from '../Dialogs.tsx';
@@ -110,7 +110,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   /** 知らせを出す場所。「追加する」の結果は、そのボタンのすぐ下に出す（窓のいちばん上だと、下で押した人に見えない。決5） */
-  const [noticeAt, setNoticeAt] = useState<'top' | 'add'>('top');
+  /** 結果の知らせを出す場所。押したボタンの近くに出す（行の操作は、その行のすぐ下。削除は一覧のすぐ下。最終デバッグ第3回 ユ9） */
+  const [noticeAt, setNoticeAt] = useState<string>('top');
 
   const [id, setId] = useState('');
   const [name, setName] = useState('');
@@ -149,7 +150,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
   }, [onClose]);
 
   /** 画面の操作をまとめて行う。成功したら一覧を読み直す */
-  const run = async (work: () => Promise<unknown>, message: string, at: 'top' | 'add' = 'top') => {
+  const run = async (work: () => Promise<unknown>, message: string, at: string = 'top') => {
     setError(null);
     setDone(null);
     setNoticeAt(at);
@@ -183,12 +184,12 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
       secret: true,
     });
     if (!pw) return;
-    void run(() => api.setUserPassword(u.id, pw), t('users.pwChanged', { id: u.id }));
+    void run(() => api.setUserPassword(u.id, pw), t('users.pwChanged', { id: u.id }), `row:${u.id}`);
   };
 
   const remove = async (u: User) => {
     if (!(await ask({ title: t('users.removeTitle', { name: u.name, id: u.id }), message: [t('users.removeMsg', { name: u.name, id: u.id })], confirmLabel: t('users.remove'), danger: true }))) return;
-    void run(() => api.removeUser(u.id), t('users.removed', { id: u.id }));
+    void run(() => api.removeUser(u.id), t('users.removed', { id: u.id }), 'list');
   };
 
   return (
@@ -225,7 +226,8 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
               </thead>
               <tbody>
                 {users.map((u) => (
-                  <tr key={u.id}>
+                  <Fragment key={u.id}>
+                  <tr>
                     <td>
                       <span className={`role role-${u.role}`}>{t(`role.${u.role}`)}</span>
                     </td>
@@ -241,7 +243,7 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
                       <button
                         type="button"
                         className="btn"
-                        onClick={() => void run(() => api.unlockUser(u.id), t('users.unlocked', { id: u.id }))}
+                        onClick={() => void run(() => api.unlockUser(u.id), t('users.unlocked', { id: u.id }), `row:${u.id}`)}
                       >
                         {t('users.unlock')}
                       </button>
@@ -255,10 +257,18 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
                       </button>
                     </td>
                   </tr>
+                  {noticeAt === `row:${u.id}` && (error || done) && (
+                    <tr className="row-result">
+                      <td colSpan={4}>{error ? <p className="err" role="alert">{error}</p> : <p className="ok-note" role="status">{done}</p>}</td>
+                    </tr>
+                  )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
           )}
+          {noticeAt === 'list' && error && <p className="err" role="alert">{error}</p>}
+          {noticeAt === 'list' && done && <p className="ok-note" role="status">{done}</p>}
           <p className="hint">{t('users.unlockNote')}</p>
         </section>
 
@@ -273,6 +283,9 @@ export function UserAdmin({ me, onClose }: { me: User; onClose: () => void }) {
                 onChange={(e) => setId(e.target.value)}
                 placeholder="eigyo"
                 autoComplete="off"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
               />
               <span className="hint field-rule">{t('users.idRule')}</span>
             </label>

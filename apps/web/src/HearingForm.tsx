@@ -18,6 +18,8 @@ import { useTrends } from './trends.ts';
 const DUAL_STRUCT_IDS: ReadonlySet<string> = new Set(['dualFeed', 'dualForm', 'dualBus', 'busTieLink', 'dualSystem', 'dualDtPlace']);
 
 interface Props {
+  /** 閲覧のみ（ほかの場所で編集中）。すべての項目を広げて見せる */
+  readOnly?: boolean;
   /** 利用者が実際に入力した回答 */
   answers: Answers;
   /** 既定値を下敷きにした、実際に効いている回答 */
@@ -75,7 +77,7 @@ interface Block {
 export const AREA_COLOR_COUNT = 5;
 const areaColorClass = (index: number) => `area-c${(index % AREA_COLOR_COUNT) + 1}`;
 
-export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing, focusKey, onFocusDone, memoryKey }: Props) {
+export function HearingForm({ answers, effective, onChange, drawingEdited = false, showNav = true, sketchRead = false, stepwise = false, headExtra, onOpenAll, onOpenDrawing, focusKey, onFocusDone, memoryKey, readOnly = false }: Props) {
   const t = useT();
   const tx = useTx();
   /** 過去の案件の傾向（参考表示）。同じ受電の形の案件で数える */
@@ -403,7 +405,8 @@ export function HearingForm({ answers, effective, onChange, drawingEdited = fals
     for (const id of newStartClosed) seenStartClosed.current.add(id);
     setClosed((prev) => new Set([...prev, ...newStartClosed]));
   }, [newStartClosed.join('|')]);
-  const isClosed = (id: string) => closed.has(id);
+  // 閲覧のみのときは、見出しのボタンが押せない（画面全体が押せなくなる）ので、すべての項目を広げて、中身を見られるようにする（最終デバッグ第3回 ユ7）
+  const isClosed = (id: string) => !readOnly && closed.has(id);
   function openSec(id: string) {
     setClosed((prev) => {
       if (!prev.has(id)) return prev;

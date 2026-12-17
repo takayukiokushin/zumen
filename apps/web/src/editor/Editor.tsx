@@ -24,7 +24,7 @@ import { TextWindow } from './TextWindow.tsx';
 import type { Pos } from './FloatingWindow.tsx';
 import type { Doc, DocSymbol } from './doc.ts';
 import { rebuildWithOverrides } from './overrides.ts';
-import { convertDocOnWire, migrateBattery, migrateOnWire, needsBatteryMigration, needsOnWireMigration } from './onwireMigrate.ts';
+import { openSavedDoc } from './openDoc.ts';
 import { addSectionalizerSet, isSectionalizer, setThumb, swapSectionalizerSet, answersForSet } from './sectionalizerSets.ts';
 import { SheetHandle, rememberedSheetPct } from './SheetHandle.tsx';
 import { SideResizer, rememberedSideWidth, sideVars } from './SideResizer.tsx';
@@ -41,7 +41,7 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, groupRootOf, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, groupRootOf, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, unconnectedFree, BOUNDARY_FREE_ID, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -155,24 +155,11 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
     return fresh;
   });
   function startHistory(): History {
-    // 手で直していない図面は、いつでも回答から作り直してよい。
-    // 手で直したものは、手で直した内容を残したまま、回答が変わっていれば、作り直す（下の useEffect）
-    if (!initialDoc || initialDoc.edited !== true) {
-      // 印刷の向きとレイヤー（停電範囲図など）は、元の図面を作り直しても、引き継ぐ
-      return { past: [], present: initialDoc ? dedupeIds(carryOver(generated, initialDoc)) : generated, future: [] };
-    }
-    // 保存してあった図面も一度「整える」を通して、結線を接続点に結び直しておく。
-    // 自動で作った図面の控えが無い古い図面は、いまの回答から作った図面を控えにする（回答が同じなら、ほぼ同じ図面）
-    // 縦線のある古い形の VCT・CT・ZCT が入った図面は、新しい形（線の上に乗せる記号。第20弾 項目2）に直す（手で直した内容は、残す）
-    const migrate = needsOnWireMigration(initialDoc);
-    if (migrate) onWireUpgraded.current = true;
-    const start1 = migrate ? (initialDoc.base ? migrateOnWire(initialDoc, generated) : convertDocOnWire(initialDoc)) : initialDoc;
-    // 古い形の蓄電池ユニット（外形が横96）が入った図面は、新しい外形（横56。第20弾 項目4）に直す
-    const migrateBatt = needsBatteryMigration(start1);
-    if (migrateBatt) onWireUpgraded.current = true;
-    const start0 = migrateBatt ? migrateBattery(start1) : start1;
-    const tidy = tidyDoc(dedupeIds(start0));
-    return { past: [], present: tidy.base ? tidy : { ...tidy, base: generated.base }, future: [] };
+    // 手で直していない図面は、いつでも回答から作り直してよい。手で直したものは、手で直した内容を残したまま、回答が変わっていれば、作り直す（下の useEffect）。
+    // 開くときの手順（古い形の記号を新しい形に直す・整える など）は、openSavedDoc にまとめてある（古い案件の検査と同じ手順）
+    const { doc, upgraded } = openSavedDoc(generated, initialDoc);
+    if (upgraded) onWireUpgraded.current = true;
+    return { past: [], present: doc, future: [] };
   }
   // 「操作を戻す」の記録を、App に預ける（タブを移って戻ったときに、引き継ぐ）
   useEffect(() => {
@@ -381,6 +368,15 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   const titleH = layoutTitle(sheetTitle, sheetMm.w, SHEET_MARGIN).titleH;
 
   const selectedSymbol = selected?.kind === 'symbol' ? (selected as DocSymbol) : null;
+  /**
+   * 「記号を追加」で、いま足したばかりの記号。足した記号は選んだ状態になるが、続けて一覧を押したときは、差し替えではなく、もう1つ足す
+   * （以前は、2つ目を押すと、1つ目が差し替わっていた。最終デバッグ第3回 ユ3）。図面の上で記号を選び直すと、ふつうの差し替えに戻る
+   */
+  const justAdded = useRef<string | null>(null);
+  useEffect(() => {
+    if (selection.length !== 1 || selection[0] !== justAdded.current) justAdded.current = null;
+  }, [selection]);
+  const replaceTarget = selectedSymbol && selectedSymbol.id !== justAdded.current ? selectedSymbol : null;
 
   const apply = useCallback(
     (next: Doc) => {
@@ -455,12 +451,15 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
         lines.push(t('print.check.notices', { n: c.notices.length, example: first.length > 40 ? `${first.slice(0, 40)}…` : first }));
       }
       if (c.boundaryUnset) lines.push(t('print.check.boundary'));
+      if (c.unconnected > 0) lines.push(t('print.check.unconnected', { n: c.unconnected }));
       lines.push(t('print.check.ask'));
       if (!(await ask({ title: t('print.check.title'), message: lines, confirmLabel: t('print.check.go'), cancelLabel: t('print.check.back') }))) {
         // 「戻って直す」：直すところを、図面の上の帯に一覧で出し、図面には赤い印を出す（押すと、その場所へ移る。決2）
         setPrintFix(c);
         setIssues(c.issues.length > 0 ? c.issues : null);
         setTidyNote(null);
+        // 印刷プレビューのままだと、赤い印が出ず、直せない。プレビューを閉じて、図面に戻す（最終デバッグ第3回 ユ6）
+        setSheetView(false);
         return;
       }
     }
@@ -966,6 +965,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   const onPaletteClick = (symbolId: string) => {
     // 「その他図記号」（正相・逆相）は、印として置くもの：選んでいる記号の差し替えにはしない（機器を、印に差し替えてしまわないように）
     const isMark = (id: string) => getSymbol(id).category === 'other';
+    const selectedSymbol = replaceTarget;
     if (selectedSymbol && !isMark(symbolId) && !isMark(selectedSymbol.symbolId)) {
       // 線の上に乗せる記号（VCT・CT・ZCT）と、ほかの記号（接続点で線をつなぐ記号）は、差し替えられない（形のつなぎ方が違う）
       if (!!getSymbol(selectedSymbol.symbolId).onWire !== !!getSymbol(symbolId).onWire) {
@@ -982,7 +982,10 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
       const { doc: next, id } = addSymbol(doc, symbolId, (b.x0 + b.x1) / 2, b.y1 + Math.max(60, getSymbol(symbolId).box.h / 2 + 20));
       const placed = nudgeSymbolLabel(next, id);
       apply(placed);
+      justAdded.current = id;
       setSelectedId(id);
+      // スマホ：下から出る「記号を追加」の窓が高いと、足した記号が、窓に隠れて見えない。窓を低くして、図面を見えるようにする（最終デバッグ第3回 ユ4）
+      if (document.documentElement.dataset.uw?.split(' ').includes('700')) setSheetPct((p) => Math.min(p, 35));
       // 図面のいちばん下に置くので、拡大して見ているときは、画面の外になる。足した記号まで、画面を動かす（決14）
       const it = placed.items.find((i) => i.id === id);
       if (it) revealSoon(itemBounds(it));
@@ -1535,6 +1538,26 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
                 </button>
               </li>
             )}
+            {printFix.unconnected > 0 && (
+              <li>
+                <span className="tag">{t('print.fix.unconnectedTag')}</span>
+                <span>{t('print.fix.unconnected', { n: printFix.unconnected })}</span>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => {
+                    const id = unconnectedFree(docRef.current).find((x) => x !== BOUNDARY_FREE_ID);
+                    const it = id ? docRef.current.items.find((i) => i.id === id) : undefined;
+                    if (it) {
+                      setSelection([it.id]);
+                      revealSoon(itemBounds(it));
+                    }
+                  }}
+                >
+                  {t('print.fix.goUnconnected')}
+                </button>
+              </li>
+            )}
             {printFix.issues.slice(0, 20).map((is, i) => (
               <li key={`i${i}`}>
                 <span className="tag">{issueLabel(is.kind)}</span>
@@ -1932,7 +1955,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             <p className="hint">
               {paletteCategory === SET_LIST
                 ? selectedSymbol && isSectionalizer(selectedSymbol) ? t('editor.palette.setHintSwap') : t('editor.palette.setHint')
-                : selectedSymbol
+                : replaceTarget
                   ? t('editor.palette.replace')
                   : t('editor.palette.add')}
             </p>

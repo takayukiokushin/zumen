@@ -561,7 +561,7 @@ export function App() {
         await leaveCurrent();
         const p = await api.getProject(id);
         // 保存していない入力を、自動で控えた下書きがあれば、復元するか尋ねる（他の人が編集中で、自分は見るだけのときは、尋ねない）
-        const busyByOther = p.lock && user && !lockIsMine(p.lock, user.id) && !(user.role === 'admin' && p.lock.userId !== user.id);
+        const busyByOther = p.lock && user && !lockIsMine(p.lock, user.id);
         const draft = !busyByOther && p.draft ? p.draft : null;
         const restore = draft
           ? await ask({
@@ -728,6 +728,19 @@ export function App() {
     }
   };
 
+  // ブラウザの「戻る」（スマホの戻る操作も）：案件を開いているときは、アプリから出ずに、図面一覧に戻る（最終デバッグ第3回 ユ10）。
+  // 案件を開いたときに、履歴に1つ足しておき、「戻る」で、その1つが外れたら、一覧を出す
+  const listingNow = showList || !projectId;
+  useEffect(() => {
+    if (listingNow) return;
+    if ((window.history.state as { zumen?: string } | null)?.zumen !== 'job') window.history.pushState({ zumen: 'job' }, '');
+  }, [listingNow]);
+  useEffect(() => {
+    const onPop = () => setShowList(true);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
   // 一覧を開いているときに Esc キーを押すと、一覧を閉じて、開く前の画面に戻る
   // （設定・使い方・利用者の管理の窓が開いているときは、そちらを邪魔しない）
   const canCloseListWithEsc = showList && projectId !== null && !settingsOpen && !helpOpen && !usersOpen;
@@ -762,7 +775,7 @@ export function App() {
     }
   }, [dirty]);
   useEffect(() => {
-    const timer = setInterval(() => {
+    const sendDraft = (keepalive = false) => {
       const s = draftState.current;
       if (!s.dirty || !s.projectId || s.readOnly || s.saving) {
         if (!s.dirty) {
@@ -777,13 +790,17 @@ export function App() {
       if (sig === draftSig.current) return;
       draftSig.current = sig;
       api
-        .saveDraft(s.projectId, {
-          name: s.projectName,
-          answers: s.answers,
-          drawing: s.drawing,
-          sketchRead: s.sketchRead,
-          baseUpdatedAt: s.baseUpdatedAt,
-        })
+        .saveDraft(
+          s.projectId,
+          {
+            name: s.projectName,
+            answers: s.answers,
+            drawing: s.drawing,
+            sketchRead: s.sketchRead,
+            baseUpdatedAt: s.baseUpdatedAt,
+          },
+          keepalive,
+        )
         .then((r) => {
           draftFails.current = 0;
           setDraftFailing(false);
@@ -795,8 +812,20 @@ export function App() {
           draftFails.current += 1;
           if (draftFails.current >= 3) setDraftFailing(true);
         });
-    }, 20_000);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(() => sendDraft(), 20_000);
+    // 画面が裏に回る・閉じられるときは、20秒を待たずに、すぐ控える（スマホでアプリを上にはらって消すと、確認が出ないため。最終デバッグ第3回 乱5）
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') sendDraft(true);
+    };
+    const onPageHide = () => sendDraft(true);
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onPageHide);
+    };
   }, []);
 
   /**
@@ -1148,7 +1177,7 @@ export function App() {
                 className={`app${showNav ? '' : ' no-nav'}${showPreview ? '' : ' no-preview'}`}
                 style={{ '--nav-w': `${navW}px`, '--preview-w': `${previewW}px` } as React.CSSProperties}
               >
-                <HearingForm key={projectId ?? 'none'} memoryKey={projectId ?? 'none'} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} focusKey={focusField} onFocusDone={() => setFocusField(null)} />
+                <HearingForm key={projectId ?? 'none'} memoryKey={projectId ?? 'none'} readOnly={readOnly} headExtra={short ? panelToggles : undefined} answers={answers} effective={effective} onChange={updateAnswers} drawingEdited={drawing?.edited === true} showNav={showNav} sketchRead={sketchRead} stepwise={isStepStart(answers)} onOpenAll={() => updateAnswers((prev) => openStartMode(prev))} onOpenDrawing={() => setTab('drawing')} focusKey={focusField} onFocusDone={() => setFocusField(null)} />
                 {showPreview && <CompositionPreview answers={effective} />}
                 {showNav && (
                   <ColResizer

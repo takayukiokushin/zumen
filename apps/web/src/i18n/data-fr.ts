@@ -1205,5 +1205,7 @@ const data: Record<string, string> = {
   "このコンデンサはどこに接続しますか？": "Où ce condensateur est-il raccordé ?",
   "この発電機はどこに接続しますか？": "Où ce générateur est-il raccordé ?",
   "この電動機はどこに接続しますか？": "Où ce moteur est-il raccordé ?",
+  "継電器": "Relais",
+  "継電器（一覧にない種類）": "Relais (type absent de la liste)",
 };
 export default data;

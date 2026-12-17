@@ -80,6 +80,10 @@ export function Login({ onDone }: { onDone: (user: User) => void }) {
           value={userId}
           maxLength={64}
           autoComplete="username"
+          // スマホで、頭文字が勝手に大文字になったり、予測変換で直されたりしないように（最終デバッグ第3回 乱7）
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           disabled={locked}
           onChange={(e) => setUserId(e.target.value)}
         />

@@ -179,8 +179,8 @@ console.log('\n■ 貼り付けた文章の読み取り');
   for (const [name, text, want] of [
     ['空', '', 'アプリ用のデータが含まれていません'],
     ['聞き返しの文章だけ', 'はい、続けてください。', 'アプリ用のコードブロックで出してください'],
-    ['答えなし', `{"format":"${VOICE_FORMAT}","version":"${VOICE_VERSION}"}`, '"answers"'],
-    ['別のJSON', '```json\n{"name":"田中","age":30}\n```', '"answers"'],
+    ['答えなし', `{"format":"${VOICE_FORMAT}","version":"${VOICE_VERSION}"}`, '答えの一覧'],
+    ['別のJSON', '```json\n{"name":"田中","age":30}\n```', '答えの一覧'],
     ['壊れたJSON', `{"format":"${VOICE_FORMAT}",`, 'アプリ用のデータが含まれていません'],
   ] as const) {
     const r = parseVoiceResult(text);
@@ -197,7 +197,7 @@ console.log('\n■ 貼り付けた文章の読み取り');
   ok(otherFormat.ok && otherFormat.result?.answers.sourceType === 'cabinet', '別の目印の文章が、読み取れません');
   // "answers" の枠が無く、項目IDが並んでいる
   const flat = parseVoiceResult('```json\n{"format":"zumen-voice","sourceType":"pole","mainBreakerForm":"pfs","trCapacity":150}\n```');
-  ok(flat.ok && flat.result?.answers.mainBreakerForm === 'pfs' && flat.result.answers.trCapacity === 150 && flat.warnings.some((w) => w.includes('answers')), '項目IDが直接並んだ文章が、読み取れません');
+  ok(flat.ok && flat.result?.answers.mainBreakerForm === 'pfs' && flat.result.answers.trCapacity === 150 && flat.warnings.some((w) => w.includes('答えの一覧の枠')), '項目IDが直接並んだ文章が、読み取れません');
   // [{key,value}] の並び
   const arr = parseVoiceResult(`${JSON.stringify({ format: VOICE_FORMAT, version: VOICE_VERSION, answers: [{ key: 'sourceType', value: 'pole' }, { id: 'trCapacity', value: 200 }] })}`);
   ok(arr.ok && arr.result?.answers.sourceType === 'pole' && arr.result.answers.trCapacity === 200, '{key,value} の並びが、読み取れません');

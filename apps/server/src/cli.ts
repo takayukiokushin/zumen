@@ -77,6 +77,9 @@ try {
         if (badId) throw new Error(badId);
         const weak = checkPassword(password, id);
         if (weak) throw new Error(weak);
+        // 大文字・小文字だけが違うIDも、同じIDとして断る（最終デバッグ第3回 乱7）
+        const same = listUsers().find((u) => u.id !== id && u.id.toLowerCase() === id.toLowerCase());
+        if (same) throw new Error(`大文字・小文字だけが違うID（${same.id}）が、すでにあります。別のIDにしてください。`);
       }
       if (!ROLES.includes(role as Role)) {
         throw new Error('種類は admin（管理用）／ member（標準）／ sandbox（練習用）のどれかです。');

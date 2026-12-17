@@ -322,7 +322,9 @@ export const api = {
   saveDraft: (
     id: string,
     draft: { name: string; answers: Answers; drawing: Doc | null; sketchRead: boolean; baseUpdatedAt: string | null },
-  ) => call<{ ok: true; savedAt: string }>(`/api/projects/${id}/draft`, { method: 'PUT', body: JSON.stringify(draft) }, true),
+    /** 画面が閉じられる・裏に回るときに送る（ページが消えても、送り終えるまで続けてもらう。大きな図面は、ブラウザの上限で送れないことがある） */
+    keepalive = false,
+  ) => call<{ ok: true; savedAt: string }>(`/api/projects/${id}/draft`, { method: 'PUT', body: JSON.stringify(draft), ...(keepalive ? { keepalive: true } : {}) }, true),
   /** 消す。本当には消えず、ごみ箱へ入る（30日間は戻せる） */
   deleteProject: (id: string) => call<{ ok: true }>(`/api/projects/${id}`, { method: 'DELETE' }),
   /** 練習用のアカウントだけ：コピーできる本番の案件の一覧 */

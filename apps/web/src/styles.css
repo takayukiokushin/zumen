@@ -1926,6 +1926,8 @@ select:not([multiple]):not([size]) { -webkit-appearance: none; appearance: none;
    図面のエリアの高さ（--draw-h）は、App が、画面の高さから、いちばん上の段の高さを引いて入れる */
 :where(html[data-uw~="700"]) .shell.on-drawing { display: block; overflow-y: auto; overscroll-behavior: contain; }
 :where(html[data-uw~="700"]) .shell.on-drawing > .projectbar { position: sticky; top: 0; z-index: 30; }
+/* その下のタブの帯（使い方・設定などの行）は、ふだんは上に貼り付く作り。図面の画面では、図面の上に重ならないように、いっしょに上へ流す（最終デバッグ第3回 ユ2） */
+:where(html[data-uw~="700"]) .shell.on-drawing .tabbar { position: static; }
 :where(html[data-uw~="700"]) .shell.on-drawing > .body { display: block; overflow: visible; height: auto; }
 :where(html[data-uw~="700"]) .shell.on-drawing > .body > *, :where(html[data-uw~="700"]) .shell.on-drawing > .body > .shield > * { height: auto; }
 :where(html[data-uw~="700"]) .shell.on-drawing .editor { display: block; height: auto; overflow: visible; container-type: normal; }

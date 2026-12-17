@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Question, TrendEntry } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
-import { evaluate, isBlankStart, limitCountText, MAX_TEXT_LENGTH, rangeIssueOf, startsWithYesOnly } from '@zumen/knowledge';
+import { evaluate, isBadCountText, isBlankStart, limitCountText, MAX_TEXT_LENGTH, rangeIssueOf, startsWithYesOnly } from '@zumen/knowledge';
 import { useT, useTx } from './i18n/useT.ts';
 import { useSettings } from './settings/settings.tsx';
 import { TrendHint } from './TrendHint.tsx';
@@ -109,6 +109,8 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
   // 打っている途中（0.85 を打つ途中の「0」など）には出さない。欄から離れたときに出す
   const [typing, setTyping] = useState(false);
   const issue = q.type === 'number' && !typing ? rangeIssueOf(q.range, value) : null;
+  // 台数の欄（その他の手入力）：数として読めない文字（「abc」「-3」「2.7」など）は、欄の下に注意を出す（最終デバッグ第3回 乱3）
+  const countIssue = /Count$/.test(q.id) && !typing && isBadCountText(value);
   const unitText = q.unit ? tx(q.unit) : '';
   const issueText =
     issue === null
@@ -197,7 +199,15 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
               placeholder={t('field.otherPlaceholder')}
               value={q.options?.some((o) => o.value === String(current)) ? '' : String(current)}
               // 台数の欄に、大きすぎる数を打つと、その数だけ繰り返して組み立てて、画面が固まる。上限におさめる
-              onChange={(e) => set(e.target.value ? (/Count$/.test(q.id) ? limitCountText(q.id, e.target.value) : e.target.value) : undefined)}
+              // 全角の数字・「5台」のような書き方は、欄から離れたときに半角の数字にそろえる（打っている途中に書き換えると、日本語入力が崩れるため）
+              onChange={(e) => {
+                setTyping(true);
+                set(e.target.value ? e.target.value : undefined);
+              }}
+              onBlur={(e) => {
+                setTyping(false);
+                if (e.target.value && /Count$/.test(q.id)) set(limitCountText(q.id, e.target.value));
+              }}
             />
           )}
         </>
@@ -250,6 +260,11 @@ export function Field({ question: question, fieldKey, value, onChange, context, 
       {issueText && (
         <p className="field-range" role="status">
           {issueText}
+        </p>
+      )}
+      {countIssue && (
+        <p className="field-range" role="status">
+          {t('field.countInvalid')}
         </p>
       )}
       {q.help && !hideHelp && <p className="help" title={tx(q.help)}>{tx(q.help)}</p>}

@@ -39,7 +39,6 @@ const fail = (msg: string) => {
 let total = 0;
 let id = 0;
 const crossingsByArea = new Map<number, number>();
-let knownTrThrough = 0;
 const t0 = Date.now();
 for (const area of [1, 2, 3, 4, 5]) {
   for (const sp of SPECIAL) {
@@ -77,12 +76,7 @@ for (const area of [1, 2, 3, 4, 5]) {
           const L = layout(buildComposition(a), a);
           total++;
           const bad = inspectDrawing(fromLayout(L), 'A4', 'portrait').filter((i) => i.kind !== 'paper');
-          // 既知の制限（第23弾で見つかった）：エリア4か所以上で、変圧器の二次側から、ほかのエリアへ線を出し、その右に、背の高い変圧器（並行運転など）があり、
-          // 二次側の下に低圧の回線も下がっているときは、横の線が、その変圧器を通ってしまう（どの高さを通しても、何かに当たる）。数だけ知らせる（図面の点検にも出るので、手で直せる）
-          const trTapLink = Object.entries(a).some(([k, v]) => /^a\d+:linkTap$/.test(k) && v === 'tr-secondary');
-          const knownTr = area >= 4 && trTapLink && bad.length > 0 && bad.every((i) => i.kind === 'through' && /（TR）/.test(i.message));
-          if (knownTr) knownTrThrough++;
-          else if (bad.length > 0) fail(`${name}：${bad[0]!.message}（ほか${bad.length - 1}件）`);
+          if (bad.length > 0) fail(`${name}：${bad[0]!.message}（ほか${bad.length - 1}件）`);
           const near = findLabelCollisions(L);
           if (near.length > 0) fail(`${name}：${near[0]}（ほか${near.length - 1}件）`);
           const cx = L.cableCrossings ?? 0;
@@ -96,7 +90,6 @@ for (const area of [1, 2, 3, 4, 5]) {
   }
 }
 console.log(`  ${total}通りを調べた（${Math.round((Date.now() - t0) / 100) / 10}秒）（突き抜け・重なり・近すぎ・斜め・浮き・狭いすきま。問題があれば、上に「NG」で出る）`);
-console.log(`  既知の制限（エリア4か所以上・変圧器の二次側から出す線が、右の背の高い変圧器を通る）：${knownTrThrough}件`);
 console.log(`  ケーブルの線の交わり（エリア4・5か所は、3本以上がからむ組み合わせで残ることがある）：${[...crossingsByArea.entries()].map(([k, v]) => `${k}か所 ${v}`).join('／')}`);
 
 console.log(failed === 0 ? '\n✓ 図面の組み合わせは、問題ありませんでした' : `\n✗ ${failed}件の問題があります`);

@@ -1,5 +1,5 @@
 import type { Question } from './types.ts';
-import { COUNT_OPTIONS, DRAWOUT_OPTIONS, slotHasBreaker, NOT_POWER_ONLY, NOT_LIGHT_ONLY, RECEIVING_NOT_3300, MIXED_V, THREE_WINDING, YES_NO } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, slotHasBreaker, NOT_POWER_ONLY, NOT_LIGHT_ONLY, MIXED_V, RECEIVING_NOT_3300, SYSTEM_3300, THREE_WINDING, YES_NO } from './common.ts';
 
 /** 質問の定義：変圧器、高圧進相設備 */
 export const TRANSFORMER_QUESTIONS: Question[] = [
@@ -91,9 +91,13 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     label: '電圧',
     type: 'text',
     placeholder: '6600/210-105V',
-    // 受電電圧は6600V（入力欄は無い。3300Vの現場は、電圧を手で入力する）。結線方式に合わせた電圧が最初から入る（単相三線式・V結線＝6600/210-105V、Y-Δ＝6600/210V、
-    // ほかの結線方式は「6600/」だけ）。消しても書き換えてもよい
+    // 結線方式に合わせた電圧が最初から入る（単相三線式・V結線＝6600/210-105V、Y-Δ＝6600/210V、ほかの結線方式は「6600/」だけ）。消しても書き換えてもよい。
+    // 3300V の系統（区分開閉器・ケーブルなどで 3300V を選んだエリア）では、一次側を 3300 にする（VTの変圧比と同じ条件。最終デバッグ第3回 記2）。
+    // 以前の「受電電圧」を 3300V で保存した古い案件は、これまでどおり、自動では入れない（保存済みの図面を変えないため）
     autoValue: [
+      { when: { all: [SYSTEM_3300, RECEIVING_NOT_3300, { key: 'trConnection', in: ['tr-1p', 'tr-vv'] }] }, value: '3300/210-105V' },
+      { when: { all: [SYSTEM_3300, RECEIVING_NOT_3300, { key: 'trConnection', eq: 'tr-3p-yd' }] }, value: '3300/210V' },
+      { when: { all: [SYSTEM_3300, RECEIVING_NOT_3300] }, value: '3300/', afterAnswered: 'trUsage' },
       { when: { all: [RECEIVING_NOT_3300, { key: 'trConnection', in: ['tr-1p', 'tr-vv'] }] }, value: '6600/210-105V' },
       { when: { all: [RECEIVING_NOT_3300, { key: 'trConnection', eq: 'tr-3p-yd' }] }, value: '6600/210V' },
       // 白紙で始めた案件は、用途を選んだあとに、先頭の「6600/」が入る
@@ -110,7 +114,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
   { id: 'trVcsRating', group: 'transformer', label: '変圧器手前のVCSの定格', type: 'text', placeholder: '7200V 200A', showIf: { key: 'trHasVcs', eq: 'yes' }, ask: 'always', help: '任意。図面には、VCSの文字の下に、そのまま書く。空欄なら、書かない' },
   // 変圧器の枝の中の、VT・CT（第20弾・図面再現の診断から。受電側の開閉器が無いエリア（VEM）の、変圧器の手前のVT・CT）。付けた変圧器だけに付く
   { id: 'trHasVt', group: 'transformer', label: 'この変圧器の手前にVT（PF付）を付けますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'この変圧器の枝の中に付ける。LBSがあれば、LBSの下で右へ分かれ、必ずPFが付く。主回路全体のVT（受電設備内のVT）とは別' },
-  { id: 'trVtRatio', group: 'transformer', label: 'VTの変圧比', type: 'text', placeholder: '6600/110V', autoValue: [{ value: '6600/110V' }], showIf: { key: 'trHasVt', eq: 'yes' }, ask: 'always' },
+  { id: 'trVtRatio', group: 'transformer', label: 'VTの変圧比', type: 'text', placeholder: '6600/110V', autoValue: [{ when: SYSTEM_3300, value: '3300/110V' }, { value: '6600/110V' }], showIf: { key: 'trHasVt', eq: 'yes' }, ask: 'always' },
   { id: 'trHasCt', group: 'transformer', label: 'この変圧器の手前にCTを付けますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'この変圧器の枝の中に付ける。LBSがあれば、LBSと変圧器のあいだに入る。主回路全体のCT（受電設備内のCT）とは別' },
   { id: 'trCtRatio', group: 'transformer', label: 'CTの定格', type: 'text', placeholder: '40/5A', showIf: { key: 'trHasCt', eq: 'yes' }, ask: 'always', help: '数字だけ（40）なら、「40/5A」と書く' },
 

@@ -1,7 +1,7 @@
 import type { Question } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { CT_AT_VALUES, CT_SHOWN, VT_AT_VALUES, VT_SHOWN } from '../composition.ts';
-import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, connectionCableQuestions, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, connectionCableQuestions, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES, SYSTEM_3300 } from './common.ts';
 
 /** 質問の定義：受電設備の構成（VT・CT・保護継電器を含む） */
 export const COMPOSITION_QUESTIONS: Question[] = [
@@ -314,25 +314,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     // 最初から入れておく。同じエリアのどこかで 3300V を選んでいたら（区分開閉器・ケーブル・電動機のケーブルなどの電圧）、自動で 3300/110V にする。
     // 手で直した値は、いつもそちらが優先される。
     // （defaultValue は置かない：置くと、2か所目以降のエリアで、最初から 6600/110V が入ってしまい、そのエリアの電圧から決める autoValue が効かない）
-    autoValue: [
-      {
-        when: {
-          any: [
-            'pasRatedVoltage',
-            'areaPasRatedVoltage',
-            'areaAsRatedVoltage',
-            'preCableVoltage',
-            'dtCableVoltage',
-            'cableVoltage',
-            'motorCableVoltage',
-            'linkCableVoltage',
-            'receivingVoltage',
-          ].map((key) => ({ key, in: ['3300', 3300] })),
-        },
-        value: '3300/110V',
-      },
-      { value: '6600/110V' },
-    ],
+    autoValue: [{ when: SYSTEM_3300, value: '3300/110V' }, { value: '6600/110V' }],
     ask: 'ai-uncertain',
   },
   // ---- CT（組ごと）。1組目は、これまでの答え（ctCount・ctRatio）をそのまま使う ----

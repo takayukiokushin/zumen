@@ -1,4 +1,4 @@
-import { QUESTIONS, QUESTION_GROUPS, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS } from '@zumen/knowledge';
+import { QUESTIONS, QUESTION_GROUPS, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS, MAX_TEXT_LENGTH, limitCountText, rangeIssueOf } from '@zumen/knowledge';
 import type { Condition, Question } from '@zumen/knowledge';
 import type { AnalysisResult } from './schema.ts';
 import { DOMAIN_RULES } from './prompt.ts';
@@ -400,13 +400,13 @@ export function checkKey(key: string): { q?: Question; reason?: string } {
   const q = QUESTION_BY_ID.get(id);
   if (!q) return { reason: 'アプリにない項目です（指示文が古い可能性があります）' };
   if (q.noAi) return { reason: 'AIには渡さない項目です（アプリの画面で入力してください）' };
-  if (area !== undefined && (area < 2 || area > 20)) return { reason: 'エリアの番号（a2: など）が正しくありません' };
-  if (area !== undefined && !PER_AREA_QUESTION_IDS.has(id)) return { reason: 'エリアごとに答える項目ではないので、a2: は付けられません' };
+  if (area !== undefined && (area < 2 || area > 20)) return { reason: 'エリアの番号の付け方が正しくありません' };
+  if (area !== undefined && !PER_AREA_QUESTION_IDS.has(id)) return { reason: 'エリアごとに答える項目ではないので、エリアの番号は付けられません' };
   if (unit !== undefined) {
     const group = GROUP_BY_ID.get(q.group);
     // 繰り返しの2件目以降（__2）。エリアそのものの質問（areaForm__2 など）も同じ書き方
     const repeatable = PER_UNIT_QUESTION_IDS.has(id) || (group?.repeatCountKey !== undefined && !q.shared && id !== group.repeatCountKey);
-    if (unit < 2 || unit > 50 || !repeatable) return { reason: '繰り返す項目ではないので、__2 のような番号（2件目以降を表す印）は付けられません' };
+    if (unit < 2 || unit > 50 || !repeatable) return { reason: '繰り返す項目ではないので、2件目以降を表す番号は付けられません' };
   }
   return { q };
 }
@@ -420,17 +420,29 @@ export function checkValue(q: Question, v: unknown): { value?: string | number; 
   if (typeof v === 'boolean') v = v ? 'yes' : 'no';
   if (typeof v === 'object') return { reason: '値が文字や数字ではありません' };
   if (q.type === 'number') {
-    if (typeof v === 'number') return Number.isFinite(v) ? { value: v } : { reason: `数字ではありません（「${String(v)}」）` };
+    // ふつうの範囲から外れた数（マイナス・大きすぎる数など）は、入力画面と同じ決まりで断る（確認画面で、直してから反映してもらう。最終デバッグ第3回 乱4）
+    const ranged = (n: number, reread?: { from: string; to: string }) => {
+      const issue = rangeIssueOf(q.range, n);
+      return issue ? { reason: `ふつうの範囲から外れた数です（「${String(v)}」）` } : { value: n, ...(reread ? { reread } : {}) };
+    };
+    if (typeof v === 'number') return Number.isFinite(v) ? ranged(v) : { reason: `数字ではありません（「${String(v)}」）` };
     // 全角の数字・カンマ・単位つき（「300kVA」「7,200 V」）も、数字だけにして読む
     const s = String(v).normalize('NFKC').replace(/[,，]/g, '').trim();
     const plain = Number(s);
-    if (s !== '' && Number.isFinite(plain)) return { value: plain };
+    if (s !== '' && Number.isFinite(plain)) return ranged(plain);
     const m = /^(-?\d+(?:\.\d+)?)\s*([^\d\s.][^\d]{0,5})$/.exec(s);
-    if (m) return { value: Number(m[1]), reread: { from: String(v), to: m[1]! } };
+    if (m) return ranged(Number(m[1]), { from: String(v), to: m[1]! });
     return { reason: `数字ではありません（「${String(v)}」）` };
   }
   const raw = String(v).trim();
   const text = raw.normalize('NFKC').trim();
+  // 入力画面の欄と同じく、100文字まで（長すぎる文字が図面を大きく広げ、印刷で読めなくなるため。最終デバッグ第3回 乱4）
+  if ([...raw].length > MAX_TEXT_LENGTH) return { reason: `文字が長すぎます（${MAX_TEXT_LENGTH}文字まで）` };
+  // 台数の欄は、全角の数字・「5台」も、半角の数字にそろえ、上限におさめる（最終デバッグ第3回 乱3）
+  if (/Count$/.test(q.id) && q.allowFreeInput) {
+    const fixed = limitCountText(q.id, raw);
+    if (fixed !== raw && /^\d+$/.test(fixed)) return { value: fixed, reread: { from: raw, to: fixed } };
+  }
   if (q.type === 'select' && q.options?.length && !q.allowFreeInput) {
     const opts = q.options;
     if (opts.some((o) => o.value === raw)) return { value: raw };
@@ -508,7 +520,7 @@ export function parseVoiceResult(text: string): VoiceParse {
     if (Object.keys(top).length === 0) {
       return {
         ok: false,
-        error: 'Claudeの出力に、アプリ用のデータの形（"answers"）が見つかりませんでした。Claudeに「アプリ用のコードブロックを、指示文の見本の形で出してください」と伝えてください。',
+        error: 'Claudeの出力に、アプリ用のデータ（答えの一覧）が見つかりませんでした。Claudeに「アプリ用のコードブロックを、指示文の見本の形で出してください」と伝えてください。',
         rejected,
         warnings,
       };
@@ -519,7 +531,7 @@ export function parseVoiceResult(text: string): VoiceParse {
 
   if (obj.format !== VOICE_FORMAT) {
     warnings.push(
-      'この文章には、アプリ用の目印（"format"）がありませんが、答えの一覧が読み取れたので、取り込みました。' +
+      'この文章には、アプリ用の目印（版の情報）がありませんが、答えの一覧が読み取れたので、取り込みました。' +
         'Claude のプロジェクトの指示文が、古い、または、途中までしか入っていない可能性があります。' +
         '確認画面で内容をよく確かめ、続くようなら、「Claude用の指示文をコピー」で、新しい指示文を、プロジェクトの「指示」の欄に入れ直してください。',
     );
@@ -529,7 +541,7 @@ export function parseVoiceResult(text: string): VoiceParse {
         'Claude のプロジェクトの「指示」の欄を、アプリの「Claude用の指示文をコピー」で取った、新しい文章に入れ替えてください。',
     );
   }
-  if (noAnswersKey) warnings.push('"answers" の枠が無く、項目IDが直接並んでいたので、それを答えとして読みました。確認画面で、内容を確かめてください。');
+  if (noAnswersKey) warnings.push('答えの一覧の枠が無く、項目が直接並んでいたので、それを答えとして読みました。確認画面で、内容を確かめてください。');
 
   const answers: AnalysisResult['answers'] = {};
   const manualHit: string[] = [];

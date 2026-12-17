@@ -157,8 +157,11 @@ console.log('\n■ サーバーの点検：画面が作る図面は通し、悪�
   // 空・無い欄は通る
   const d2 = JSON.parse(JSON.stringify(doc)) as typeof doc;
   d2.items.find((i) => i.kind === 'symbol')!.labelDx = null;
-  delete d2.items.find((i) => i.kind === 'wire')!.x1;
-  if (checkDrawing(d2)) fail('空（null）や無い欄は、通るはずです');
+  if (checkDrawing(d2)) fail('空（null）の欄は、通るはずです');
+  // 線の端（x1 など）が無い線は、開く側で描けないので断る（最終デバッグ第3回 乱6・コ4）
+  const dNoEnd = JSON.parse(JSON.stringify(doc)) as typeof doc;
+  delete dNoEnd.items.find((i) => i.kind === 'wire')!.x1;
+  if (!checkDrawing(dNoEnd)) fail('線の端が無い線は、断るはずです');
   // 数字の形をした文字（古いデータにありうる。記号を含まないので害が無い）は通る。数字に記号が続くものは断る
   const d3 = JSON.parse(JSON.stringify(doc)) as typeof doc;
   d3.items.find((i) => i.kind === 'symbol')!.rotate = '90';

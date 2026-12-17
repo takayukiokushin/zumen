@@ -68,7 +68,7 @@ sleep 10
 if curl -sf -o /dev/null http://127.0.0.1:8787/api/health; then
   echo "  → 起動しています。ブラウザで http://127.0.0.1:8787 を開いてください。"
 else
-  echo "  → まだ応答がありません。data/server.log を見てください。"
+  echo "  → まだ応答がありません。~/zumen-data/server.log を見てください。"
 fi
 echo
 read -r -p "Enterキーで閉じます"

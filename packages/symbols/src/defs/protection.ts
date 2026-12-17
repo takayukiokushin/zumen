@@ -103,6 +103,27 @@ const relay = (t: RelayType): SymbolDef => ({
 export const protectionSymbols: SymbolDef[] = [
   ...RELAY_TYPES.map(relay),
   {
+    // 一覧にない継電器の種類を、手で入れたとき（「51」「DFR」など）に描く、空の箱（最終デバッグ第3回 記1）。
+    // 以前は、記号が見つからず、継電器が黙って図面から消えていた。種類の名前は、箱の右横に書く
+    id: 'relay-other',
+    abbr: '継電器',
+    nameJa: '継電器（一覧にない種類）',
+    category: 'protection',
+    tags: ['保護継電器', 'その他'],
+    box: { w: 38, h: 24 },
+    shapes: [rect(0, 0, 38, 24)],
+    ports: [
+      { id: 'l', x: 0, y: 12, dir: 'left', role: 'secondary' },
+      { id: 'r', x: 38, y: 12, dir: 'right', role: 'secondary' },
+      { id: 'top', x: 19, y: 0, dir: 'up', role: 'secondary' },
+    ],
+    labelLines: ['{name}'],
+    fields: [{ key: 'name', label: '継電器の種類', type: 'text', defaultValue: '継電器' }],
+    status: 'confirmed',
+    statusNote: '一覧にない継電器の種類を手で入れたときに使う、空の箱。種類の名前は、箱の右横に書く。',
+    note: '「継電器の種類」で、一覧にない名前を手で入れたときの記号。一覧にある種類は、それぞれの記号（OCR＝I > など）で描く。',
+  },
+  {
     id: 'trip-coil',
     abbr: 'TC',
     nameJa: 'トリップコイル（遮断器の引外しコイル）',

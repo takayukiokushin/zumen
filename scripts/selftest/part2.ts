@@ -220,15 +220,19 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
   const kanri = await login('kanri');
   const renshu = await login('renshu');
 
-  // 管理用は、他の人が編集中でも確認なしで奪える
+  // 管理用も、他の人が編集中のときは、確認なしでは奪えない（「編集を引き継ぐ」＝確認の窓のあと force で引き継ぐ。最終デバッグ第3回 ユ1）
   await call(a, `/api/projects/${created.id}/lock`, { method: 'POST', body: '{}' });
-  const adminGrab = await call(kanri, `/api/projects/${created.id}/lock`, { method: 'POST', body: '{}' });
-  check('管理用は編集中でも引き継げる', adminGrab.ok, `${adminGrab.status}`);
+  const adminPeek = await call(kanri, `/api/projects/${created.id}/lock`, { method: 'POST', body: '{}' });
+  check('管理用も、他の人が編集中のときは、確認なしでは引き継げない（409）', adminPeek.status === 409, `${adminPeek.status}`);
+  const adminBlockedSave = await call(kanri, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ name: '管理者が直した' }) });
+  check('管理用も、他の人が編集中のときは、保存できない（409）', adminBlockedSave.status === 409, `${adminBlockedSave.status}`);
+  const adminGrab = await call(kanri, `/api/projects/${created.id}/lock`, { method: 'POST', body: JSON.stringify({ force: true }) });
+  check('管理用は「編集を引き継ぐ」（force）で引き継げる', adminGrab.ok, `${adminGrab.status}`);
   const adminSave = await call(kanri, `/api/projects/${created.id}`, {
     method: 'PUT',
     body: JSON.stringify({ name: '管理者が直した' }),
   });
-  check('管理用は編集中でも保存できる', adminSave.ok, `${adminSave.status}`);
+  check('引き継いだあとは、管理用が保存できる', adminSave.ok, `${adminSave.status}`);
   // 名前と編集中の印を元に戻し、続きの検査に影響させない
   await call(kanri, `/api/projects/${created.id}`, {
     method: 'PUT',
@@ -405,6 +409,15 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     check('断った図面は、保存されていない', !JSON.stringify(kept.drawing ?? {}).includes('onmouseover'));
     const r4 = await putDrawing(good);
     check('ふつうの図面（文字に < を含む機器名つき）は、これまでどおり保存できる', r4.ok, `${r4.status}`);
+    // 最終デバッグ第3回 乱6・コ4：位置の無い記号など、開けなくなる形の図面は断る。数字の形の文字（"90"）は、数に直して保存する
+    const noPos = await putDrawing({ items: [{ kind: 'symbol', id: 's1', symbolId: 'ds' }] });
+    check('位置の無い記号を含む図面は、保存を断る（400）', noPos.status === 400, `${noPos.status}`);
+    const badLines = await putDrawing({ items: [{ kind: 'text', id: 't1', x: 0, y: 0, lines: 5, anchor: 'start' }] });
+    check('文字の行が並びでない図面は、保存を断る（400）', badLines.status === 400, `${badLines.status}`);
+    const numText = await putDrawing({ items: [{ kind: 'symbol', id: 's1', symbolId: 'ds', x: '90', y: 10, rotate: 0, label: [] }] });
+    const keptNum = (await (await call(a, `/api/projects/${created.id}`)).json()) as { drawing: { items: { x: unknown }[] } };
+    check('数字の形の文字（"90"）は、数に直して保存する', numText.ok && keptNum.drawing.items[0]?.x === 90, `${numText.status}・${JSON.stringify(keptNum.drawing.items[0]?.x)}`);
+    await putDrawing(good);
   }
 
   // 図面を複製して新しい案件を作る（本番のアカウント）：設備の内容と手直しは残し、名前・番号・メモは空にする
@@ -538,7 +551,7 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const J = (r: Response) => r.json() as Promise<any>;
     const srcSave = await call(a, `/api/projects/${created.id}`, {
       method: 'PUT',
-      body: JSON.stringify({ answers: { siteName: '本番の現場', trCapacity: 100 }, drawing: { items: [{ kind: 'text', id: 't1' }] } }),
+      body: JSON.stringify({ answers: { siteName: '本番の現場', trCapacity: 100 }, drawing: { items: [{ kind: 'text', id: 't1', x: 0, y: 0, lines: ['練習元'], anchor: 'start' }] } }),
     });
     check('（練習のコピー元）本番の案件に回答と図面を入れられる', srcSave.ok, `${srcSave.status}`);
     const up = await call(a, `/api/projects/${created.id}/files`, {
@@ -647,6 +660,11 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     body: JSON.stringify({ id: 'tsuika', name: '追加した人', password: 'Mizu-Kawa-7391', role: 'member' }),
   });
   check('管理用は利用者を追加できる', made.status === 201, `${made.status}`);
+  // 最終デバッグ第3回 乱7：大文字・小文字だけが違うIDは断る。ログインのIDの前後の空白・全角は、そろえて調べる
+  const caseDup = await call(kanri, '/api/admin/users', { method: 'POST', body: JSON.stringify({ id: 'TSUIKA', name: '大文字', password: 'Mizu-Kawa-7391', role: 'member' }) });
+  check('大文字・小文字だけが違うIDは、追加できない（409）', caseDup.status === 409, `${caseDup.status}`);
+  const spaced = await tryLogin(' kanri ', 'testpass123');
+  check('ログインのIDの前後の空白は、取ってから調べる', spaced.ok, `${spaced.status}`);
   const shortPw = await call(kanri, '/api/admin/users', {
     method: 'POST',
     body: JSON.stringify({ id: 'mijikai', name: '短い', password: 'abc', role: 'member' }),
