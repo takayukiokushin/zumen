@@ -333,7 +333,14 @@ console.log('\n■ ZPD・LAをつなぐ位置');
       ok(!ids(base).has('capPfLoad') && ids({ ...base, capPfLoad: 'T' }).has('capPfLoad') && !ids({ ...base, capPfLoad: 'C' }).has('capPfLoad'), 'コンデンサの手前のLBSで、「PFの負荷側につなぐもの」が聞かれています（Cのはず。C以外が入っているときだけ出す）');
       ok(QUESTIONS.find((q) => q.id === 'capPfLoadAmp')?.label === 'パワーヒューズの用途ごとの定格電流（C）', 'コンデンサの「パワーヒューズの用途ごとの定格電流」に、「（C）」が付いていません');
       const capLine = (a: Answers) => String(withDerived(effectiveAnswers(a)).capPfLine);
-      ok(capLine({ ...base, capPfG: '50A', capPfLoadAmp: '30A' }) === 'G50A C30A', `白紙の案件で、コンデンサのPFの文字に C が付いていません（${capLine({ ...base, capPfG: '50A', capPfLoadAmp: '30A' })}）`);
+      // コンデンサの手前のLBSも、白紙で始めた案件で、PFの短絡電流（40kA）が初めから入る（2026-12-17 利用者の決めごと）
+      ok(capLine({ ...base, capPfG: '50A', capPfLoadAmp: '30A' }) === 'G50A C30A 40kA', `白紙の案件で、コンデンサのPFの文字に C が付いていない／40kA が入っていません（${capLine({ ...base, capPfG: '50A', capPfLoadAmp: '30A' })}）`);
+      {
+        const ea = effectiveAnswers(base as Answers);
+        ok(String(ea.capLbsVoltage) === '7200' && String(ea.capLbsRating) === '200A' && String(ea.capPfKa) === '40kA', `白紙の案件で、コンデンサの手前のLBSに、初めから 7200V・200A・40kA が入っていません（${ea.capLbsVoltage}・${ea.capLbsRating}・${ea.capPfKa}）`);
+        const cl = String(withDerived(ea).capLbsRatingLine);
+        ok(cl === '7200V 200A', `白紙の案件で、コンデンサの手前のLBSの文字が「7200V 200A」になっていません（${cl}）`);
+      }
       ok(QUESTIONS.find((q) => q.id === 'trPfLoadAmp')?.label === 'パワーヒューズの用途ごとの定格電流（T）', '変圧器の「パワーヒューズの用途ごとの定格電流」に、「（T）」が付いていません');
       const line = (a: Answers) => String(withDerived(effectiveAnswers(a)).trPfLine);
       ok(line({ ...base, trPfG: '50A', trPfLoadAmp: '30A', trPfKa: '40kA' }) === 'G50A T30A 40kA', `白紙の案件で、PFの文字に T が付いていません（${line({ ...base, trPfG: '50A', trPfLoadAmp: '30A', trPfKa: '40kA' })}）`);

@@ -225,16 +225,16 @@ export function breakerRatings(
     },
     {
       id: P('LbsVoltage'), group, label: 'LBS本体の定格電圧', type: 'select',
-      // 変圧器の手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18）
-      ...(prefix === 'tr' ? { blankDefault: true } : {}),
+      // 変圧器・コンデンサの手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18、コンデンサは2026-12-17 利用者の決めごと）
+      blankDefault: true,
       options: [{ value: '7200', label: '7200V' }, { value: '6600', label: '6600V' }],
       allowFreeInput: true, defaultValue: '7200', showIf: hasLbs, ask: 'always',
       help: 'ふつうは7200V。図面には「7200V 200A」のように、定格電流と並べて書く',
     },
     {
       id: P('LbsRating'), group, label: 'LBS本体の定格電流', type: 'select',
-      // 変圧器の手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18）
-      ...(prefix === 'tr' ? { blankDefault: true } : {}),
+      // 変圧器・コンデンサの手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18、コンデンサは2026-12-17 利用者の決めごと）
+      blankDefault: true,
       options: LBS_RATINGS, allowFreeInput: true, defaultValue: '200A',
       showIf: hasLbs, ask: 'always',
       help: 'ふつうは200A。図面には「200A」のように、記号なしで書く',
@@ -261,8 +261,8 @@ export function breakerRatings(
     },
     {
       id: P('PfKa'), group, label: 'PFの許容できる短絡電流', type: 'select',
-      // 変圧器の手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18）
-      ...(prefix === 'tr' ? { blankDefault: true } : {}),
+      // 変圧器・コンデンサの手前のLBSは、白紙で始めた案件でも、初めから入れておく（7200V・200A・40kA。変えられる。第23弾 項目18、コンデンサは2026-12-17 利用者の決めごと）
+      blankDefault: true,
       options: SHORT_CIRCUIT, allowFreeInput: true, defaultValue: '40kA',
       showIf: hasLbs, ask: 'always',
       help: 'ふつうは40kA',
