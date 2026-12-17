@@ -1212,5 +1212,6 @@ const data: Record<string, string> = {
   "この電動機はどこに接続しますか？": "Where is this motor connected?",
   "継電器": "Relay",
   "継電器（一覧にない種類）": "Relay (type not in the list)",
+  "図面には、電動機の文字のいちばん下の行に書く。空欄なら、書かない": "Written on the bottom line of the motor’s text on the drawing. Not written if left blank.",
 };
 export default data;

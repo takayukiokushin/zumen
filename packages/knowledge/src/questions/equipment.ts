@@ -363,6 +363,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     label: '設置場所',
     type: 'text',
     ask: 'always',
+    help: '図面には、電動機の文字のいちばん下の行に書く。空欄なら、書かない',
   },
 
   /* ---- 電動機の接続元と、途中にあるもの（第13弾 項目25）。台ごとに答える ---- */

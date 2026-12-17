@@ -106,3 +106,21 @@ console.log('\n■ 最終デバッグ第3回：手入力の定格に単位を付
   for (const m of bad) fail(m);
   if (!bad.length) console.log('  ✓ 単位が無ければ足す・あれば足さない・全角はそろえる（変圧器の手前のLBS「7200V 200A」）');
 }
+
+console.log('\n■ 電動機の設置場所を、図面に書く（決めごと：最終デバッグ第3回のあと 1番）');
+{
+  const bad: string[] = [];
+  const motors = (extra: Partial<Answers>) =>
+    buildComposition(effectiveAnswers(dropHiddenChoices({ ...base, hasMotor: 'yes', motorCount: '2', motorCapacity: '75', ...extra } as Answers))).filter((i) => i.role === 'motor');
+  // 接続元なし（図面の下に置く）・母線から・変圧器の二次側から、のどれでも、いちばん下の行に書く
+  for (const src of [undefined, 'bus', 'secondary']) {
+    const ms = motors({ motorSource: src, motorPlace: '屋上 冷却塔', motorPlace__2: '地下ポンプ室' } as Partial<Answers>);
+    const last = ms.map((m) => (m.label ?? []).filter(Boolean).at(-1));
+    if (ms.length !== 2 || last[0] !== '屋上 冷却塔' || last[1] !== '地下ポンプ室') bad.push(`接続元 ${src ?? '空'}：${JSON.stringify(ms.map((m) => m.label))}`);
+  }
+  // 空欄なら、書かない（空の行も出ない）
+  const empty = motors({ motorSource: 'bus' } as Partial<Answers>);
+  if (empty.some((m) => (m.label ?? []).some((l) => l === '' || /\{/.test(String(l))))) bad.push(`空欄のとき：${JSON.stringify(empty.map((m) => m.label))}`);
+  for (const m of bad) fail(m);
+  if (!bad.length) console.log('  ✓ 電動機の設置場所は、文字のいちばん下の行に出る（接続元によらず・空欄なら書かない）');
+}

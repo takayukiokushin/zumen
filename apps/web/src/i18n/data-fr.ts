@@ -1206,5 +1206,6 @@ const data: Record<string, string> = {
   "この電動機はどこに接続しますか？": "Où ce moteur est-il raccordé ?",
   "継電器": "Relais",
   "継電器（一覧にない種類）": "Relais (type absent de la liste)",
+  "図面には、電動機の文字のいちばん下の行に書く。空欄なら、書かない": "Écrit sur la dernière ligne du texte du moteur sur le schéma. Rien n’est écrit si le champ est vide.",
 };
 export default data;

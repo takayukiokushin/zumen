@@ -1411,7 +1411,8 @@ const MOTOR_SECONDARY: Condition = { all: [MOTOR_ON, { key: 'motorSource', eq: '
 const MOTOR_FREE: Condition = { all: [MOTOR_ON, { not: { key: 'motorSource', in: ['bus', 'secondary'] } }] };
 const MOTOR_VCS: Condition = { key: 'motorSwitch2', eq: 'vcs' };
 const MOTOR_CABLE: Condition = { key: 'motorCable', eq: 'yes' };
-const MOTOR_LABEL = ['{motorStartMethod}', '{motorCapacityText}', '{motorCurrentLine}'];
+// 設置場所は、いちばん下の行に書く（発電機と同じ。空欄なら、書かない）
+const MOTOR_LABEL = ['{motorStartMethod}', '{motorCapacityText}', '{motorCurrentLine}', '{motorPlace}'];
 const MOTOR_CABLE_LABEL = ['{motorCableInstallationLabel}', '{motorCableStructure}', '{motorCableSpecLine}'];
 const MOTOR_LANE_BASE = 1000;
 const MOTOR_ITEMS: Placement[] = [
