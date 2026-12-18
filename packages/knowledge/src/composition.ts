@@ -18,7 +18,7 @@ const LA_ITEMS: Placement[] = [
     upright: true,
     when: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: v }] },
     // PCのときは、定格電流・ヒューズの本数・ヒューズの定格電流も書く（入れてあるものだけ。第20弾・図面再現の診断から）
-    labelTemplate: v === 'pc' ? ['PC', '{laPcRating}', '{laPcFuseCountLine}', 'F:{laPcFuse}'] : [v.toUpperCase()],
+    labelTemplate: v === 'pc' ? ['PC', '{laPcRating}', '{laPcFuseCountLine}', '{laPcFuseText}'] : [v.toUpperCase()],
     note: 'LAの上側（主回路の側）に付く開閉器。LAは、この開閉器の真下につなぐ',
   })),
   {
@@ -1179,7 +1179,8 @@ export const SENDOUT: Placement[] = [
   ...[1, 2, 3, 4].flatMap((k): Placement[] => {
     const sw = k === 1 ? 'linkSwitch' : `link${k}Switch`;
     const p = k === 1 ? 'link' : `link${k}`;
-    const fuse = k === 1 ? '{linkFuseText}' : `{link${k}FuseText}`;
+    // LBS（PF付）の文字：変圧器の手前と同じ形（LBS／7200V 200A／PF×3／G30A 40kA）。2026-12-17 利用者の決めごと
+    const lbsLines = [`{${p}LbsRatingLine}`, 'PF×3', `{${p}PfLine}`];
     const suffix = k === 1 ? '' : `-${k}`;
     // 2段目以降は、段の数が足りているときだけ
     const here: Condition = k === 1 ? { key: 'areaNo', gt: 1 } : { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkStageCount', in: [2, 3, 4].filter((n) => n >= k).flatMap((n) => [String(n), n]) }] };
@@ -1187,12 +1188,12 @@ export const SENDOUT: Placement[] = [
       { role: `sendout-ds${suffix}`, symbolId: `{${p}DsSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelDs}', 'DS', `{${p}DsRating}`, `{${p}DsFuseText}`] : ['DS', `{${p}DsRating}`, `{${p}DsFuseText}`] },
       { role: `sendout-vcb${suffix}`, symbolId: `{${p}VcbSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcb', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcb}', '{linkVcbLine}', `{${p}VcbRating}`] : ['VCB', `{${p}VcbRating}`] },
       {
-        role: `sendout-lbs${suffix}`, symbolId: 'lbs-pf', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['lbs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelLbs}', 'LBS', fuse] : ['LBS', fuse],
-        ...(k === 1 ? { note: '送り出しのLBS。PF（パワーヒューズ）の定格電流が分かっていれば、「PF 30A」のように書く' } : {}),
+        role: `sendout-lbs${suffix}`, symbolId: 'lbs-pf', kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['lbs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelLbs}', 'LBS', ...lbsLines] : ['LBS', ...lbsLines],
+        ...(k === 1 ? { note: '送り出しのLBS。変圧器の手前のLBSと同じく、「7200V 200A」「PF×3」「G30A 40kA」のように書く（入れたものだけ）' } : {}),
       },
       { role: `sendout-as${suffix}`, symbolId: 'as', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'as' }] }, labelTemplate: k === 1 ? ['{linkPanelAs}', 'AS'] : ['AS'] },
       { role: `sendout-gs${suffix}`, symbolId: 'gs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'gs' }] }, labelTemplate: k === 1 ? ['{linkPanelGs}', 'GS', `{${p}GsRatingText}`] : ['GS', `{${p}GsRatingText}`] },
-      { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRating}`, `{${p}PcFuse}`] : ['PC', `{${p}PcRating}`, `{${p}PcFuse}`] },
+      { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRating}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] : ['PC', `{${p}PcRating}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] },
       { role: `sendout-vcs${suffix}`, symbolId: `{${p}VcsSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcs}', 'VCS'] : ['VCS'] },
     ];
   }),
@@ -1291,7 +1292,7 @@ export const TRANSFORMER: Placement[] = [
     kind: 'parallel',
     row: ROW.pc,
     when: { key: 'trHasPc', eq: 'yes' },
-    labelTemplate: ['{trPcHead}', '{trPcFuseCountLine}', 'F:{trPcFuse}'],
+    labelTemplate: ['{trPcHead}', '{trPcFuseCountLine}', '{trPcFuseText}'],
     repeatCountKey: 'transformerCount',
     zeroOk: true,
   },
@@ -1419,7 +1420,7 @@ const MOTOR_ITEMS: Placement[] = [
   // ---- 母線から分岐する電動機（高圧母線から下へぶら下がる列） ----
   { role: 'motor-ds', symbolId: 'ds', kind: 'parallel', row: ROW.pc, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['ds', 'ds-vcb'] }] }, labelTemplate: ['DS'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-vcb', symbolId: '{motorVcbSymbol}', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }] }, labelTemplate: ['VCB'], repeatCountKey: 'motorCount', zeroOk: true },
-  { role: 'motor-lbs', symbolId: 'lbs-pf', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs' }] }, labelTemplate: ['LBS', '{motorFuseText}'], repeatCountKey: 'motorCount', zeroOk: true },
+  { role: 'motor-lbs', symbolId: 'lbs-pf', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs' }] }, labelTemplate: ['LBS', '{motorLbsRatingLine}', 'PF×3', '{motorPfLine}'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-lbs-plain', symbolId: 'lbs', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs-plain' }] }, labelTemplate: ['LBS'], repeatCountKey: 'motorCount', zeroOk: true },
   // 2段目の開閉器（VCS）。1段目（DS・VCB・LBS）の次、ケーブルの前に入る
   { role: 'motor-vcs', symbolId: '{motorVcsSymbol}', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_VCS] }, labelTemplate: ['VCS'], repeatCountKey: 'motorCount', zeroOk: true },
@@ -1471,7 +1472,7 @@ export const EXTRAS: Placement[] = [
     kind: 'parallel',
     row: ROW.pc,
     when: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { key: 'capHasPc', eq: 'yes' }] },
-    labelTemplate: ['{capPcHead}', '{capPcFuseCountLine}', 'F:{capPcFuse}'],
+    labelTemplate: ['{capPcHead}', '{capPcFuseCountLine}', '{capPcFuseText}'],
     repeatCountKey: 'capacitorCount',
   },
   {

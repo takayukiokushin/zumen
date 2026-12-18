@@ -315,7 +315,7 @@ console.log('\n■ 送り出しの開閉器（1か所目 → 2か所目の線の
     else if (findLabelCollisions(d).length > 0) fail(`${kind}：送り出しの開閉器を入れたら、文字が重なりました`);
     else console.log(`  ${kind}：母線から横に出て、90度曲がって、下向きに並び、前後が線でつながる。文字は重ならない`);
   }
-  if (draw({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).symbols.find((s) => s.id === 'a2:sendout-lbs')?.label.join('|') !== 'LBS|PF 30A') fail('LBSの文字が「LBS／PF 30A」になっていません');
+  if (!/^LBS\|(7200V 200A\|)?PF×3\|G30A( 40kA)?$/.test(draw({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).symbols.find((s) => s.id === 'a2:sendout-lbs')?.label.join('|') ?? '')) fail(`LBSの文字が「LBS／PF×3／G30A」の形になっていません（${draw({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).symbols.find((s) => s.id === 'a2:sendout-lbs')?.label.join('|')}）`);
   if (draw({}).symbols.some((s) => /^(a\d+:)?sendout/.test(s.id))) fail('「なし」のとき、送り出しの開閉器が描かれています');
 }
 

@@ -3,7 +3,7 @@
  * 共有するものは common.ts。scripts/check-knowledge.ts から、part1 → part2 → part3 の順に呼ばれる。
  */
 import { fillLabelLines, findSymbol, initialLabelValues, labelFields, SYMBOLS } from '../../packages/symbols/src/index.ts';
-import { inputNotices, buildComposition, evaluate, missingRequired, QUESTIONS, QUESTION_GROUPS, areaView, areaKey, dropHiddenChoices, resolveDrawingName, viewAt, visibleQuestions, withAutoValues, QUESTION_DEFAULTS, withDerived, normalizeAnswers } from '../../packages/knowledge/src/index.ts';
+import { inputNotices, buildComposition, evaluate, missingRequired, QUESTIONS, QUESTION_GROUPS, areaView, areaKey, dropHiddenChoices, resolveDrawingName, viewAt, visibleQuestions, withAutoValues, QUESTION_DEFAULTS, withDerived, normalizeAnswers, effectiveAnswers } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { fail } from './common.ts';
 import { answers } from './part1.ts';
@@ -148,8 +148,13 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (full !== 'motor-mccb:feeder:0,motor-cable-source:feeder:0,motor-cable-site:feeder:0,motor:feeder:0') fail(`二次側＋MCCB＋ケーブルの並びが違います（${full}）`);
     const busFull = sig({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'ds-vcb', motorCable: 'yes' });
     if (busFull !== 'motor-ds:parallel:0,motor-vcb:parallel:0,motor-cable-source:parallel:0,motor-cable-site:parallel:0,motor:parallel:0') fail(`母線＋DS＋VCB＋ケーブルの並びが違います（${busFull}）`);
-    const lbs = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs', motorFuseCurrent: '30', motorStartMethod: 'インバータ始動', motorCapacity: 200 });
-    if (lbs.find((i) => i.role === 'motor-lbs')?.label.join('|') !== 'LBS|PF 30A') fail('母線＋LBSの文字が「LBS／PF 30A」になっていません');
+    // 画面と同じく、既定値（LBSの 7200V・200A・40kA）を入れた答えで組み立てる
+    const mrolesE = (a: Answers) => buildComposition(effectiveAnswers({ ...answers, mainBreakerForm: 'cb', transformerCount: 2, ...a } as Answers)).filter((i) => /^motor/.test(i.role));
+    const lbs = mrolesE({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs', motorFuseCurrent: '30', motorStartMethod: 'インバータ始動', motorCapacity: 200 });
+    // 電動機のLBS：変圧器の手前と同じ形（2026-12-17 利用者の決めごと）。M は入れたときだけ
+    if (lbs.find((i) => i.role === 'motor-lbs')?.label.join('|') !== 'LBS|7200V 200A|PF×3|G30A 40kA') fail(`母線＋LBSの文字が「LBS／7200V 200A／PF×3／G30A 40kA」になっていません（${lbs.find((i) => i.role === 'motor-lbs')?.label.join('|')}）`);
+    const lbsM = mrolesE({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs', motorFuseCurrent: '30', motorPfLoadAmp: '20A', motorPfKa: '31.5kA', motorLbsRating: '100A' });
+    if (lbsM.find((i) => i.role === 'motor-lbs')?.label.join('|') !== 'LBS|7200V 100A|PF×3|G30A M20A 31.5kA') fail(`電動機のLBSで、M の電流が書かれていません（${lbsM.find((i) => i.role === 'motor-lbs')?.label.join('|')}）`);
     if (lbs.find((i) => i.role === 'motor')?.label.join('|') !== 'インバータ始動|200kW') fail(`電動機の文字が「始動方式／容量」になっていません（${lbs.find((i) => i.role === 'motor')?.label.join('|')}）`);
     const cab = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorCable: 'yes', motorCableInstallation: 'buried', motorCableLength: 30, motorCableStructure: 'CVT', motorCableVoltage: '6600', motorCableCrossSection: '60' });
     if (cab.find((i) => i.role === 'motor-cable-site')?.label.join('|') !== '埋ケ|CVT|6600V 60mm2 30m') fail(`電動機のケーブルの文字が違います（${cab.find((i) => i.role === 'motor-cable-site')?.label.join('|')}）`);
@@ -365,7 +370,7 @@ console.log('\n■ 主遮断装置「それ以外（高圧マンション・電�
   console.log(`  LBSのパワーヒューズ：${pf.join(' / ')}（150Aは無し）`);
   // 図面には、PC本体は「50A」、ヒューズは「F:」から始めて書く
   const pcLabel = buildComposition({ ...answers, transformerCount: 1, trHasPc: 'yes', trPcRating: '50A', trPcFuse: '12.5A' }).find((i) => i.role === 'tr-pc')?.label.join('|');
-  if (pcLabel !== '50A|F×3|F:12.5A') fail(`PCの図面の文字が違います（${pcLabel}）`);
+  if (pcLabel !== '50A|F×3|F12.5A') fail(`PCの図面の文字が違います（${pcLabel}）`);
   else console.log(`  図面の文字：${pcLabel}`);
 }
 
@@ -390,7 +395,7 @@ console.log('\n■ 変圧器ごとのPC・LBS（1台目は無し、2台目だけ
   const lbs = comp.filter((i) => i.role === 'tr-lbs');
   const pc = comp.filter((i) => i.role === 'tr-pc');
   if (lbs.length !== 1 || pc.length !== 1) fail(`図面に出るPC・LBSの数が違います（LBS ${lbs.length}・PC ${pc.length}）`);
-  else if (!lbs[0]!.label.join('|').includes('300A') || !pc[0]!.label.join('|').includes('50A|F×3|F:12.5A')) fail(`図面の文字が違います（${lbs[0]!.label.join('|')} / ${pc[0]!.label.join('|')}）`);
+  else if (!lbs[0]!.label.join('|').includes('300A') || !pc[0]!.label.join('|').includes('50A|F×3|F12.5A')) fail(`図面の文字が違います（${lbs[0]!.label.join('|')} / ${pc[0]!.label.join('|')}）`);
   else console.log(`  図面：LBS（2台目だけ）${lbs[0]!.label.join('|')} ／ PC（3台目だけ）${pc[0]!.label.join('|')}`);
   // 画面に出ている既定値（LBS本体の電圧・電流、PFの負荷側 T、短絡電流 40kA）は、2台目以降も、図面に出る。
   // 以前は、2台目以降では、既定値が図面に出ず、「LBS／G30A」だけになっていた
@@ -550,8 +555,8 @@ console.log('\n■ 編集画面で記号を足したときの文字（定格電�
   }
   const at = (id: string, v: Record<string, string>) => fillLabelLines(findSymbol(id)!, { ...initialLabelValues(findSymbol(id)!), ...v });
   const rows: [string, string[], string[]][] = [
-    ['PC（足した直後）', at('pc', {}), ['PC', '7200V', 'A', 'F:A']],
-    ['PC（数字を入れたあと）', at('pc', { ratedCurrent: '100', fuseCurrent: '50' }), ['PC', '7200V', '100A', 'F:50A']],
+    ['PC（足した直後）', at('pc', {}), ['PC', '7200V', 'A', 'FA']],
+    ['PC（数字を入れたあと）', at('pc', { ratedCurrent: '100', fuseCurrent: '50' }), ['PC', '7200V', '100A', 'F50A']],
     ['DS（足した直後）', at('ds', {}), ['DS', '7200V', 'A']],
     ['LBS（PF付）', at('lbs-pf', { ratedCurrent: '200', fuseSpec: '7200V G50A T40A' }), ['LBS', '7200V', '200A', 'PF×3', '7200V G50A T40A']],
     ['変圧器（用途を選ぶと、日本語で書く）', at('tr-3p-dy', { usage: 'light', capacity: '100' }), ['電灯', 'TR', '3φ100kVA']],
@@ -630,8 +635,8 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
   ok(send({ 'a2:linkSwitch': 'ds' }).join() === 'a2:sendout-ds:ds:DS', `DSの送り出しが違います（${send({ 'a2:linkSwitch': 'ds' }).join()}）`);
   ok(send({ 'a2:linkSwitch': 'vcb' }).join() === 'a2:sendout-vcb:vcb:VCB', 'VCBの送り出しが違います');
   ok(send({ 'a2:linkSwitch': 'ds-vcb' }).join() === 'a2:sendout-ds:ds:DS,a2:sendout-vcb:vcb:VCB', 'DS＋VCBの送り出しが違います（DS → VCB の順）');
-  ok(send({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).join() === 'a2:sendout-lbs:lbs-pf:LBS/PF 30A', `LBSの送り出し（PF 30A）が違います（${send({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).join()}）`);
-  ok(send({ 'a2:linkSwitch': 'lbs' }).join() === 'a2:sendout-lbs:lbs-pf:LBS', 'PFの容量が空のとき、LBSの文字だけになっていません');
+  ok(send({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).join() === 'a2:sendout-lbs:lbs-pf:LBS/7200V 200A/PF×3/G30A 40kA', `LBSの送り出し（変圧器の手前と同じ形）が違います（${send({ 'a2:linkSwitch': 'lbs', 'a2:linkFuseCurrent': '30' }).join()}）`);
+  ok(send({ 'a2:linkSwitch': 'lbs' }).join() === 'a2:sendout-lbs:lbs-pf:LBS/7200V 200A/PF×3/40kA', `PFの容量（G）が空のとき、G だけを書かないはずです（${send({ 'a2:linkSwitch': 'lbs' }).join()}）`);
   ok(buildComposition({ ...answers, areaCount: 1, 'a2:linkSwitch': 'vcb' }).every((i) => i.kind !== 'sendout'), 'エリアが1か所なのに、送り出しの開閉器が入っています');
   // 2か所目以降のエリアの名前（任意）：エリアの枠の文字の、いちばん前に書く。1か所目には付かない
   const frameLabel = (extra: Answers, role: string) => buildComposition({ ...answers, areaCount: 3, ...extra }).find((i) => i.role === role)?.label.join('|');

@@ -1,6 +1,6 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
-import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, FUSE_CURRENT_OPTIONS, GS_CURRENTS, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, GS_CURRENTS, PC_FUSES, pfLbsQuestions, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, LINK_RELAY_SPECIAL_KEY, anyLinkRelay, anySpecialLinkRelay, linkPartKey, linkPartOpen, linkPartPositions, linkRelayKey } from '../link-parts.ts';
 
 /**
@@ -198,19 +198,8 @@ export const AREAS_QUESTIONS: Question[] = [
     help: '任意。例：No.2。図面では、VCBの文字を「VCB(No.2)」のように書く。空欄なら、「VCB」だけ',
   },
   ...ratingQuestions(1),
-  {
-    id: 'linkFuseCurrent',
-    group: 'link',
-    label: 'LBSのパワーヒューズの容量（定格電流）',
-    type: 'select',
-    options: FUSE_CURRENT_OPTIONS,
-    allowFreeInput: true,
-    dropdown: true,
-    unit: 'A',
-    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkSwitch', in: ['lbs', 'lbs-vcs'] }] },
-    ask: 'always',
-    help: '送り出しがLBSのときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
-  },
+  // 送り出しが LBS（PF付）のとき：変圧器の手前の LBS と同じ欄（2026-12-17 利用者の決めごと）
+  ...pfLbsQuestions({ prefix: 'link', group: 'link', showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkSwitch', in: ['lbs', 'lbs-vcs'] }] } }),
   {
     // 送り出しの開閉器（VCB・LBS）に付く地絡継電器。DGRは、送り出す側のエリアにZPDがあるときだけ選べる
     id: 'linkGroundRelay',
@@ -281,9 +270,9 @@ function ratingQuestions(k: number): Question[] {
       help: '「はい」のとき、DSの図記号が、ヒューズ付き断路器（斜め線の部分がヒューズ）になる',
     },
     {
-      ...base, id: `${p}DsFuseSpec`, label: 'DSのヒューズの定格', placeholder: 'F:50A',
+      ...base, id: `${p}DsFuseSpec`, label: 'DSのヒューズの定格', placeholder: 'G50A',
       showIf: { all: [when, { key: `${p}Switch`, in: ['ds', 'ds-vcb', 'ds-vcb-vcs'] }, { key: `${p}DsFuse`, eq: 'yes' }] },
-      help: '任意。図面には、DSの定格の下に、そのまま書く（例：F:50A）。空欄なら、書かない',
+      help: '任意。図面には、DSの定格の下に、そのまま書く（例：G50A。DSに付くのはパワーヒューズなので、先頭は G）。空欄なら、書かない',
     },
     {
       ...base, id: `${p}VcbRating`, label: 'VCBの定格', placeholder: '7200V 400A 12.5kA',
@@ -301,10 +290,17 @@ function ratingQuestions(k: number): Question[] {
       showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
       help: '任意。図面には、PCの文字の下に、そのまま書く。空欄なら、書かない',
     },
+    // PCのヒューズ：本数と定格を、別の欄で（変圧器の手前のPCと同じ。2026-12-17 利用者の決めごと）。
+    // 図面には「F×3」「F30A」と書く。以前の自由な文字（「F×3 30A」）が入っている案件は、その中から読む
     {
-      ...base, id: `${p}PcFuse`, label: 'PCのヒューズ', placeholder: 'F×3 30A',
+      ...base, id: `${p}PcFuseCount`, label: 'PCのヒューズの本数', type: 'select', options: [{ value: '2', label: '2' }, { value: '3', label: '3' }],
       showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
-      help: '任意。ヒューズの本数と電流。図面には、PCの定格の下に、そのまま書く（例：F×3 30A）。空欄なら、書かない',
+      help: '図面には「F×2」のように書く。空欄のときは、3本',
+    },
+    {
+      ...base, id: `${p}PcFuse`, label: 'PCのヒューズの定格電流', type: 'select', options: PC_FUSES, allowFreeInput: true, dropdown: true,
+      showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
+      help: '任意。図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄なら、書かない',
     },
     // GS（ガス開閉器）の定格：図面には「7200V 200A」の形（電圧と電流のあいだは半角スペース1つ）。電流が不明なら「7200V -A」
     {
@@ -335,12 +331,7 @@ function stageQuestions(k: number): Question[] {
       help: `追加の開閉器（${k - 1}つ目）。VCSの入る組み合わせも選べる。低圧用の開閉器は、選べない`,
     },
     ...ratingQuestions(k),
-    {
-      id: `${p}FuseCurrent`, noTrend: true, group: 'link', section: sec,
-      label: 'LBSのパワーヒューズの容量（定格電流）', type: 'select', options: FUSE_CURRENT_OPTIONS, allowFreeInput: true, dropdown: true, unit: 'A',
-      showIf: { all: [when, { key: `${p}Switch`, in: ['lbs', 'lbs-vcs'] }] }, ask: 'always',
-      help: 'LBSのときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
-    },
+    ...pfLbsQuestions({ prefix: p, group: 'link', section: sec, noTrend: true, showIf: { all: [when, { key: `${p}Switch`, in: ['lbs', 'lbs-vcs'] }] } }),
     {
       id: `${p}Cable`, bothChoices: true, noTrend: true, group: 'link', section: sec,
       label: 'この送り先へは、ケーブルでつなぎますか？', type: 'select', options: YES_NO_Q, defaultValue: 'yes', showIf: when, ask: 'always',

@@ -627,7 +627,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     allowFreeInput: true,
     showIf: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: 'pc' }] },
     ask: 'always',
-    help: '図面には「F:30A」のように、先頭にF:を付けて書く。空欄でもよい',
+    help: '図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄でもよい',
   },
   {
     id: 'laPcFuseCount',

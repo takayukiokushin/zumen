@@ -24,10 +24,10 @@ console.log('\n■ 引込みの LA・PC の定格（空欄でもよい）');
   const a = make({});
   if (label(a.items, 'site-la') !== 'LA') bad.push(`空欄のとき、LAの文字が「LA」だけではありません（${label(a.items, 'site-la')}）`);
   if (label(a.items, 'la-switch') !== 'PC/F×3') bad.push(`空欄のとき、PCの文字が「PC/F×3」ではありません（${label(a.items, 'la-switch')}）`);
-  // 入力：図面1と同じ（PC 30A・F×3・F:30A、LA 8.4kV・2.5kA）
+  // 入力：図面1と同じ（PC 30A・F×3・F30A、LA 8.4kV・2.5kA）
   const b = make({ laRatedVoltage: '8.4kV', laDischargeCurrent: '2.5kA', laPcRating: '30A', laPcFuse: '30A' });
   if (label(b.items, 'site-la') !== 'LA/8.4kV/2.5kA') bad.push(`LAの文字が「LA/8.4kV/2.5kA」ではありません（${label(b.items, 'site-la')}）`);
-  if (label(b.items, 'la-switch') !== 'PC/30A/F×3/F:30A') bad.push(`PCの文字が「PC/30A/F×3/F:30A」ではありません（${label(b.items, 'la-switch')}）`);
+  if (label(b.items, 'la-switch') !== 'PC/30A/F×3/F30A') bad.push(`PCの文字が「PC/30A/F×3/F30A」ではありません（${label(b.items, 'la-switch')}）`);
   // 本数の答え
   const c = make({ laPcFuseCount: '2' });
   if (label(c.items, 'la-switch') !== 'PC/F×2') bad.push('PCの本数の答え（2）が、使われていません');
@@ -59,9 +59,9 @@ console.log('\n■ 電流が未記入のときの「-A」（第20弾・図面再
     const opts = QUESTIONS.find((x) => x.id === id)?.options?.map((o) => o.value) ?? [];
     if (!opts.includes('-A')) bad.push(`${id} の選択肢に「-A」がありません`);
   }
-  // PC のヒューズ：「F:-A」
+  // PC のヒューズ：「F-A」（2026-12-17 から、「F:」ではなく「F」）
   const pc = label(make({ trHasPc: 'yes', trHasLbs: 'no', trPcRating: '30A', trPcFuse: '-A' }), 'tr-pc');
-  if (!pc || !pc.endsWith('F:-A')) bad.push(`PCのヒューズが「F:-A」になりません（${pc}）`);
+  if (!pc || !pc.endsWith('F-A')) bad.push(`PCのヒューズが「F-A」になりません（${pc}）`);
   // LBS の PF：「G-A T-A 40kA」
   const lbs = make({ trHasLbs: 'yes', trHasPc: 'no', trPfG: '-A', trPfLoadAmp: '-A', trPfKa: '40kA' }).find((i) => i.role === 'tr-lbs')?.label.join('/');
   if (!lbs || !lbs.includes('G-A T-A 40kA')) bad.push(`PFの文字が「G-A T-A 40kA」になりません（${lbs}）`);

@@ -1,7 +1,7 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { MAX_COUNT, PCS_INPUT_MAX, COUNT_LIMITS } from '../counts.ts';
-import { DRAWOUT_OPTIONS, slotHasBreaker, BUS_SWITCH_OPTIONS, CABLE_VOLTAGE_OPTIONS, COUNT_OPTIONS, FUSE_CURRENT_OPTIONS, YES_NO, YES_NO_Q, TRANSFORMER_CHOICES, RELAY_COUNT_OPTIONS, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, slotHasBreaker, BUS_SWITCH_OPTIONS, CABLE_VOLTAGE_OPTIONS, COUNT_OPTIONS, YES_NO, pfLbsQuestions, YES_NO_Q, TRANSFORMER_CHOICES, RELAY_COUNT_OPTIONS, connectionCableQuestions } from './common.ts';
 
 /** 電動機：変圧器があるエリアか（変圧器が0台のエリアは、二次側から接続できない） */
 const MOTOR_HAS_TR: Condition = { not: { key: 'transformerCount', lte: 0 } };
@@ -468,19 +468,8 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     showIf: { any: [{ key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }, { key: 'motorSwitch2', eq: 'vcs' }, slotHasBreaker('motor', ['Dn'])] },
     ask: 'always',
   },
-  {
-    id: 'motorFuseCurrent',
-    group: 'motor', section: '接続元',
-    label: 'LBSのパワーヒューズの容量（定格電流）',
-    type: 'select',
-    options: FUSE_CURRENT_OPTIONS,
-    allowFreeInput: true,
-    dropdown: true,
-    unit: 'A',
-    showIf: { key: 'motorSwitch', eq: 'lbs' },
-    ask: 'always',
-    help: 'LBS（PF付）のときだけ聞く。LBSには、PF（パワーヒューズ）が付く。図面には「PF 30A」のように書く。分からなければ、空欄にする',
-  },
+  // 電動機の LBS（PF付）：変圧器の手前の LBS と同じ欄。用途ごとの定格電流（M）は、任意（2026-12-17 利用者の決めごと）
+  ...pfLbsQuestions({ prefix: 'motor', group: 'motor', section: '接続元', showIf: { key: 'motorSwitch', eq: 'lbs' }, motor: true }),
 
   /* ---------------- 太陽光（PCS。容量ごとのまとまりで入力） ---------------- */
   {

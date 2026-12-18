@@ -361,7 +361,7 @@ const switchgearRaw: SymbolDef[] = [
     fields: [
       RATED_VOLTAGE,
       RATED_CURRENT,
-      { key: 'fuseSpec', label: 'ヒューズ定格', type: 'text', help: '図面の記載例: F:50A（任意）' },
+      { key: 'fuseSpec', label: 'ヒューズ定格', type: 'text', help: '図面の記載例: F50A（任意）' },
     ],
     status: 'confirmed',
     statusNote: 'DSの可動刃の部分がヒューズになった形（LBS（PF付）から丸の印を除いた形）。可動刃は左上がり。',
@@ -438,7 +438,7 @@ const switchgearRaw: SymbolDef[] = [
   },
   {
     id: 'pc',
-    labelLines: ['PC', '{ratedVoltage}V', '{ratedCurrent}A', 'F:{fuseCurrent}A'],
+    labelLines: ['PC', '{ratedVoltage}V', '{ratedCurrent}A', 'F{fuseCurrent}A'],
     abbr: 'PC',
     nameJa: '高圧カットアウト',
     category: 'switchgear',
@@ -454,7 +454,7 @@ const switchgearRaw: SymbolDef[] = [
     fields: [
       RATED_VOLTAGE,
       RATED_CURRENT,
-      { key: 'fuseCurrent', label: 'ヒューズの定格電流', type: 'number', unit: 'A', help: '図面の記載例: F:50A' },
+      { key: 'fuseCurrent', label: 'ヒューズの定格電流', type: 'number', unit: 'A', help: '図面の記載例: F50A' },
       { key: 'fuseCount', label: 'ヒューズ本数', type: 'number', unit: '本', defaultValue: 2, help: '図面の記載例: F×2' },
     ],
     status: 'confirmed',
@@ -465,7 +465,7 @@ const switchgearRaw: SymbolDef[] = [
     // 構内柱（PAS・PGS）の外づけのLA（避雷器）の手前に付くPC専用（第20弾 項目1）。ふつうのPCを、70%に縮めた形。
     // LA（避雷器）の図記号が小さめなので、つり合うように小さくしてある。変圧器・コンデンサなどの手前のPC（pc）は、変えない
     id: 'pc-pas-la',
-    labelLines: ['PC', '{ratedVoltage}V', '{ratedCurrent}A', 'F:{fuseCurrent}A'],
+    labelLines: ['PC', '{ratedVoltage}V', '{ratedCurrent}A', 'F{fuseCurrent}A'],
     abbr: 'PC',
     nameJa: '高圧カットアウト（構内柱の外づけLA用）',
     nameFormal: '高圧カットアウト',
@@ -487,7 +487,7 @@ const switchgearRaw: SymbolDef[] = [
     fields: [
       RATED_VOLTAGE,
       RATED_CURRENT,
-      { key: 'fuseCurrent', label: 'ヒューズの定格電流', type: 'number', unit: 'A', help: '図面の記載例: F:50A' },
+      { key: 'fuseCurrent', label: 'ヒューズの定格電流', type: 'number', unit: 'A', help: '図面の記載例: F50A' },
       { key: 'fuseCount', label: 'ヒューズ本数', type: 'number', unit: '本', defaultValue: 2, help: '図面の記載例: F×2' },
     ],
     status: 'confirmed',

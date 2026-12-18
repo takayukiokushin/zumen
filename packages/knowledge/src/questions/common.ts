@@ -159,7 +159,7 @@ export const YES_NO_Q: Choice[] = [
 
 /* 開閉器とヒューズの定格電流。一覧から選べて、手入力もできる */
 export const amps = (...vals: string[]): Choice[] => vals.map((v) => ({ value: v, label: v }));
-/** 図面に電流が「-A」と書かれている（まだ決まっていない・未記入）ときの選択肢。図面には「T-A」「F:-A」のように、そのまま出る */
+/** 図面に電流が「-A」と書かれている（まだ決まっていない・未記入）ときの選択肢。図面には「T-A」「F-A」のように、そのまま出る */
 export const UNFILLED_AMP: Choice = { value: '-A', label: '-A（未記入）' };
 /** PC本体の定格電流。実際に使われるのは、30A・50A・100A（200Aは、選択肢に入れない。必要なときは、手で入力できる） */
 export const PC_RATINGS = amps('30A', '50A', '100A');
@@ -177,6 +177,46 @@ export const PF_LOAD_KIND: Choice[] = [
   { value: 'C', label: 'C（コンデンサ）' },
   { value: 'M', label: 'M（モーター）' },
 ];
+
+/**
+ * 送り出し・電動機の LBS（PF付）の入力欄（2026-12-17 利用者の決めごと：変圧器の手前の LBS と同じ欄にそろえる）。
+ * 本体の定格電圧・定格電流、PFの定格電流（G）、（電動機だけ）用途ごとの定格電流（M。任意）、PFの許容できる短絡電流。
+ * G の欄の名前（id）は、以前の「LBSのパワーヒューズの容量」（〜FuseCurrent）のまま（以前の案件の答えを、そのまま G として使う）。
+ * 図面には「7200V 200A」「PF×3」「G30A M30A 40kA」のように書く（入れたものだけ）
+ */
+export function pfLbsQuestions(o: { prefix: string; group: Question['group']; section?: string; showIf: Condition; noTrend?: boolean; motor?: boolean }): Question[] {
+  const base = { group: o.group, ...(o.section ? { section: o.section } : {}), ...(o.noTrend ? { noTrend: true } : {}), showIf: o.showIf, ask: 'always' as const };
+  return [
+    {
+      ...base, id: `${o.prefix}LbsVoltage`, label: 'LBS本体の定格電圧', type: 'select', blankDefault: true,
+      options: [{ value: '7200', label: '7200V' }, { value: '6600', label: '6600V' }],
+      allowFreeInput: true, defaultValue: '7200',
+      help: 'ふつうは7200V。図面には「7200V 200A」のように、定格電流と並べて書く',
+    },
+    {
+      ...base, id: `${o.prefix}LbsRating`, label: 'LBS本体の定格電流', type: 'select', blankDefault: true,
+      options: LBS_RATINGS, allowFreeInput: true, defaultValue: '200A',
+      help: 'ふつうは200A。図面には「200A」のように、記号なしで書く',
+    },
+    {
+      ...base, id: `${o.prefix}FuseCurrent`, label: 'PF（パワーヒューズ）の定格電流（G）', type: 'select',
+      options: FUSE_CURRENT_OPTIONS, allowFreeInput: true, dropdown: true, unit: 'A',
+      help: '図面には「G50A」のように、先頭にGを付けて書く',
+    },
+    ...(o.motor
+      ? [{
+          ...base, id: `${o.prefix}PfLoadAmp`, label: 'パワーヒューズの用途ごとの定格電流（M）', type: 'select' as const,
+          options: LOAD_AMPS, allowFreeInput: true,
+          help: '任意。図面には「M30A」のように、先頭にMを付けて書く（Mは電動機）。空欄なら、書かない',
+        }]
+      : []),
+    {
+      ...base, id: `${o.prefix}PfKa`, label: 'PFの許容できる短絡電流', type: 'select', blankDefault: true,
+      options: SHORT_CIRCUIT, allowFreeInput: true, defaultValue: '40kA',
+      help: 'ふつうは40kA',
+    },
+  ];
+}
 
 /** 変圧器の手前のPCのヒューズの本数の、自動入力。単相系の結線は2本、三相系は3本。結線が無いときは用途から（電灯は2本、動力・電灯および動力は3本） */
 const SINGLE_PHASE_CONNS = ['tr-1p', 'tr-1p-2w', 'tr-1p-parallel'];
@@ -211,7 +251,7 @@ export function breakerRatings(
     {
       id: P('PcFuse'), group, label: 'PCのヒューズの定格電流', type: 'select',
       options: PC_FUSES, allowFreeInput: true, showIf: hasPc, ask: 'always',
-      help: '図面には「F:10A」のように、先頭にF:を付けて書く',
+      help: '図面には「F10A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）',
     },
     {
       // ヒューズは、必ず2本か3本（1本はない）。変圧器は、結線方式（なければ用途）から、自動で入る：単相は2本、三相・動力・V結線は3本。コンデンサは、空欄なら3本

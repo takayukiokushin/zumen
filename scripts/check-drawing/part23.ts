@@ -30,19 +30,19 @@ console.log('\n■ PC：定格電流の選択肢（30A・50A・100A）・ヒュ�
   const pcLabels = (items: ReturnType<typeof buildComposition>, role: string) => items.filter((i) => i.role === role).map((i) => i.label.join('/'));
   const a = make({});
   const tr = pcLabels(a, 'tr-pc');
-  if (tr[0] !== '200A/F×2/F:50A') bad.push(`電灯（単相）のPCの文字が「200A/F×2/F:50A」ではありません（${tr[0]}）`);
-  if (tr[1] !== '100A/F×3/F:30A') bad.push(`動力のPCの文字が「100A/F×3/F:30A」ではありません（${tr[1]}）`);
+  if (tr[0] !== '200A/F×2/F50A') bad.push(`電灯（単相）のPCの文字が「200A/F×2/F50A」ではありません（${tr[0]}）`);
+  if (tr[1] !== '100A/F×3/F30A') bad.push(`動力のPCの文字が「100A/F×3/F30A」ではありません（${tr[1]}）`);
   const cap = pcLabels(a, 'cap-pc');
-  if (cap[0] !== '30A/F×3/F:10A') bad.push(`コンデンサのPCの文字が「30A/F×3/F:10A」ではありません（${cap[0]}）`);
+  if (cap[0] !== '30A/F×3/F10A') bad.push(`コンデンサのPCの文字が「30A/F×3/F10A」ではありません（${cap[0]}）`);
   // 答えがあれば、それを使う（台ごと）
   const b = make({ trPcFuseCount: '3', trPcFuseCount__2: '2', capPcFuseCount: '2' });
   const trB = pcLabels(b, 'tr-pc');
-  if (trB[0] !== '200A/F×3/F:50A' || trB[1] !== '100A/F×2/F:30A') bad.push(`本数の答えが、台ごとに使われていません（${trB.join(' ')}）`);
-  if (pcLabels(b, 'cap-pc')[0] !== '30A/F×2/F:10A') bad.push('コンデンサの本数の答えが、使われていません');
+  if (trB[0] !== '200A/F×3/F50A' || trB[1] !== '100A/F×2/F30A') bad.push(`本数の答えが、台ごとに使われていません（${trB.join(' ')}）`);
+  if (pcLabels(b, 'cap-pc')[0] !== '30A/F×2/F10A') bad.push('コンデンサの本数の答えが、使われていません');
   // 2・3以外の答え（1本は無い。古い案件など）は、読み飛ばして自動
   for (const v of ['9', '1']) {
     const c = make({ trPcFuseCount: v });
-    if (pcLabels(c, 'tr-pc')[0] !== '200A/F×2/F:50A') bad.push(`2・3以外の本数（${v}）が、自動になっていません`);
+    if (pcLabels(c, 'tr-pc')[0] !== '200A/F×2/F50A') bad.push(`2・3以外の本数（${v}）が、自動になっていません`);
   }
   // 入力欄にも、結線方式（なければ用途）から、自動で入る（保存はしない・選び直せる）
   const auto = (extra: Answers, key = 'trPcFuseCount') => String(effectiveAnswers(dropHiddenChoices({ ...answersSpread, trHasPc: 'yes', ...extra } as Answers))[key] ?? '');
@@ -68,7 +68,7 @@ console.log('\n■ PC：定格電流の選択肢（30A・50A・100A）・ヒュ�
   if (auto({ trUsage: '電灯', trConnection: 'tr-1p', trPcFuseCount: '3' }) !== '3') bad.push('答えた本数が、自動で上書きされました');
   // 自動の本数は、相で決まる（電灯でも、V結線＝三相なら3本）
   const phase = make({ trUsage: '電灯', trConnection: 'tr-vv' });
-  if (pcLabels(phase, 'tr-pc')[0] !== '200A/F×3/F:50A') bad.push(`電灯でもV結線（三相）なら、PCの本数が3本になりません（${pcLabels(phase, 'tr-pc')[0]}）`);
+  if (pcLabels(phase, 'tr-pc')[0] !== '200A/F×3/F50A') bad.push(`電灯でもV結線（三相）なら、PCの本数が3本になりません（${pcLabels(phase, 'tr-pc')[0]}）`);
   // 図面：点検の問題が増えない
   const eff = effectiveAnswers(dropHiddenChoices({ ...answersSpread, trHasPc: 'yes', trPcRating: '200A', trPcFuse: '50A' } as Answers));
   const doc = fromLayout(layout(buildComposition(eff), eff));

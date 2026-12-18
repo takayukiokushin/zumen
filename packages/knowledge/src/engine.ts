@@ -110,6 +110,21 @@ export function withUnit(v: unknown, unit: string): string {
   return /^\d+(\.\d+)?$/.test(t) ? `${t}${unit}` : t;
 }
 
+/** パワーヒューズ（PF）の行：「G50A T30A 40kA」（G＝PFの定格電流、T・C・M＝用途ごとの定格電流、短絡電流。入れたものだけ） */
+function pfLine(g: Value, kind: Value, amp: Value, ka: Value): string {
+  const parts: string[] = [];
+  if (g) parts.push(`G${withUnit(g, 'A')}`);
+  if (kind && amp) parts.push(`${kind}${withUnit(amp, 'A')}`);
+  if (ka) parts.push(withUnit(ka, 'kA'));
+  return parts.join(' ');
+}
+
+/** PCのヒューズの定格：「F30A」。打った文字の先頭に「F」「F:」があれば、付け直さない。空欄なら、書かない */
+function pcFuseText(v: Value): string {
+  const t = String(v ?? '').normalize('NFKC').trim().replace(/^F\s*[:：]?\s*/i, '');
+  return t ? `F${withUnit(t, 'A')}` : '';
+}
+
 /** 件数の欄（〜Count。エリアの a2: や、繰り返しの __2 が付くものも） */
 const COUNT_KEY = /Count(__\d+)?$/;
 
@@ -461,8 +476,21 @@ export function withDerived(rawAnswers: Answers): Answers {
     d.deDestinationText = dest;
   }
 
-  // 送り出しのLBSのパワーヒューズ（例: PF 30A）。定格電流が分からないときは、書かない
-  d.linkFuseText = answers.linkFuseCurrent ? `PF ${withUnit(answers.linkFuseCurrent, 'A')}` : '';
+  // 送り出しの開閉器の、PC と LBS（PF付）の文字（1〜4段目）。2026-12-17 利用者の決めごと：
+  //   PC … 「F×3」（本数）と「F30A」（ヒューズの定格）。以前の自由な文字（「F×3 30A」）だけが入っている案件は、その中から本数と電流を読む
+  //   LBS … 変圧器の手前と同じ形：「7200V 200A」／「PF×3」／「G30A 40kA」
+  for (const k of [1, 2, 3, 4]) {
+    const p = k === 1 ? 'link' : `link${k}`;
+    const raw = String(answers[`${p}PcFuse`] ?? '').trim();
+    const legacyCount = /[×xX*]\s*([23])/.exec(raw)?.[1];
+    const given = String(answers[`${p}PcFuseCount`] ?? '').trim();
+    d[`${p}PcFuseCountLine`] = `F×${/^[23]$/.test(given) ? given : (legacyCount ?? '3')}`;
+    // 本数を取り除いた残り（「F×3 30A」→「30A」）。数字が無ければ、書いてあるとおりに出す
+    const amp = raw.replace(/F?\s*[×xX*]\s*[23]/, '').trim();
+    d[`${p}PcFuseText`] = /\d/.test(amp) ? pcFuseText(amp) : amp;
+    d[`${p}LbsRatingLine`] = [withUnit(answers[`${p}LbsVoltage`], 'V'), withUnit(answers[`${p}LbsRating`], 'A')].filter(Boolean).join(' ');
+    d[`${p}PfLine`] = pfLine(answers[`${p}FuseCurrent`], '', '', answers[`${p}PfKa`]);
+  }
 
   // 送り出しの盤の名称（「高圧動力盤No.1」）とVCBの番号（「No.2」→「VCB(No.2)」）。盤の名称は、1段目の、いちばん上の開閉器に書く
   // （DS → VCB → LBS → AS → GS → VCS の順で、最初に付いているもの）。1つの開閉器にだけ付けるため、役割ごとに別のキーにする
@@ -625,7 +653,6 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 2段目〜4段目（送り出しの段）：LBSのパワーヒューズの文字・ケーブルの注記
   for (const k of [2, 3, 4]) {
     const p = `link${k}`;
-    d[`${p}FuseText`] = answers[`${p}FuseCurrent`] ? `PF ${withUnit(answers[`${p}FuseCurrent`], 'A')}` : '';
     d[`${p}CableInstallationLabel`] = pickOwn(CABLE_INSTALLATION_LABEL, String(answers[`${p}CableInstallation`])) ?? '';
     d[`${p}CableSpecLine`] = cableSpec(answers[`${p}CableVoltage`], answers[`${p}CableCrossSection`], answers[`${p}CableLength`], answers[`${p}CableLengthApprox`]);
   }
@@ -684,7 +711,9 @@ export function withDerived(rawAnswers: Answers): Answers {
   ]
     .filter(Boolean)
     .join(' ');
-  d.motorFuseText = answers.motorFuseCurrent ? `PF ${withUnit(answers.motorFuseCurrent, 'A')}` : '';
+  // 電動機のLBS（PF付）：変圧器の手前と同じ形（「7200V 200A」／「PF×3」／「G30A M30A 40kA」。M は入れたときだけ。2026-12-17 利用者の決めごと）
+  d.motorLbsRatingLine = [withUnit(answers.motorLbsVoltage, 'V'), withUnit(answers.motorLbsRating, 'A')].filter(Boolean).join(' ');
+  d.motorPfLine = pfLine(answers.motorFuseCurrent, 'M', answers.motorPfLoadAmp, answers.motorPfKa);
 
   // CT・VTの台数。2台以上のときだけ「CT×2」「VT＋PF×2」のように書く
   const times = (v: unknown) => {
@@ -749,15 +778,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.trCtRatioText = /^\d+(\.\d+)?$/.test(trCt) ? `${trCt}/5A` : trCt;
 
   // PC・LBSの定格の書き方
-  //   PC  … 1行目「30A」／2行目「F:10A」
+  //   PC  … 1行目「30A」／「F×3」／「F10A」（PCは、ふつうのヒューズなので F。PF・G は付けない）
   //   LBS … 1行目「LBS」／2行目「7200V 200A」／（3行目 PF×本数）／最後「G40A T30A 40kA」（半角スペース区切り）
-  const pfLine = (g: Value, kind: Value, amp: Value, ka: Value): string => {
-    const parts: string[] = [];
-    if (g) parts.push(`G${withUnit(g, 'A')}`);
-    if (kind && amp) parts.push(`${kind}${withUnit(amp, 'A')}`);
-    if (ka) parts.push(withUnit(ka, 'kA'));
-    return parts.join(' ');
-  };
   // 受電側のLBS（主遮断装置・エリアのLBS）の2行目：「7200V 200A」（定格電圧と定格電流。入れてあるものだけ）。
   // 変圧器・コンデンサの手前のLBSと同じ形（LBS／7200V 200A／PF×3／ヒューズの定格）にそろえる
   d.lbsRatingLine = [withUnit(answers.lbsRatedVoltage, 'V'), withUnit(answers.lbsRatedCurrent, 'A')].filter(Boolean).join(' ');
@@ -781,6 +803,8 @@ export function withDerived(rawAnswers: Answers): Answers {
       const n = /^[23]$/.test(given) ? Number(given) : auto;
       d[`${prefix}PcFuseCountLine`] = `F×${n}`;
     }
+    // PCのヒューズの定格：「F30A」（PCは、ふつうのヒューズなので、先頭は F。パワーヒューズの PF・G は付けない。2026-12-17 利用者の決めごと）
+    d[`${prefix}PcFuseText`] = pcFuseText(answers[`${prefix}PcFuse`]);
     // LBSの2行目：「7200V 200A」（定格電圧と定格電流。入れてあるものだけ）
     d[`${prefix}LbsRatingLine`] = [withUnit(answers[`${prefix}LbsVoltage`], 'V'), withUnit(answers[`${prefix}LbsRating`], 'A')].filter(Boolean).join(' ');
     d[`${prefix}PfLine`] = pfLine(
@@ -796,6 +820,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   {
     const given = String(answers.laPcFuseCount ?? '').trim();
     d.laPcFuseCountLine = `F×${/^[23]$/.test(given) ? given : '3'}`;
+    d.laPcFuseText = pcFuseText(answers.laPcFuse);
   }
 
   /*

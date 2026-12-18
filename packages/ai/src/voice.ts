@@ -57,7 +57,8 @@ function compactCondition(c: Condition): string | undefined {
   if (!QUESTION_BY_ID.has(c.key)) return undefined;
   if ('eq' in c) return `${c.key}=${String(c.eq)}`;
   if ('ne' in c) return `${c.key}≠${String(c.ne)}`;
-  if ('in' in c) return `${c.key}=${c.in.map(String).join('/')}`;
+  // 文字と数の両方で書いた値（'2' と 2）は、1つにまとめる（指示文を短くするため）
+  if ('in' in c) return `${c.key}=${[...new Set(c.in.map(String))].join('/')}`;
   if ('gt' in c) return `${c.key}>${c.gt}`;
   if ('lte' in c) return `${c.key}≦${c.lte}`;
   return `${c.key}に答えあり`;
@@ -85,14 +86,25 @@ function valueForm(q: Question): string {
   return q.unit ? `文字（${q.unit}）` : '文字';
 }
 
-/** 質問1件ぶんの説明（1行） */
-function describeQuestion(q: Question): string {
+/**
+ * 質問1件ぶんの説明（1行）。
+ * 長い値の書き方（選択肢の一覧）が、前に載せた項目と同じときは、「〇〇と同じ」と書く（指示文を6万文字以内におさめるため。
+ * 送り出しの2〜4段目、変圧器とコンデンサの手前のLBS など、同じ選択肢が何度も出る）
+ */
+function describeQuestion(q: Question, seen?: Map<string, string>): string {
   const cond = q.showIf ? compactCondition(q.showIf) : undefined;
-  return `- ${q.id}：${q.label.replace(/[？?]$/, '')}｜${valueForm(q)}${cond ? `｜条件：${cond}` : ''}`;
+  let form = valueForm(q);
+  if (seen && form.length >= 30) {
+    const first = seen.get(form);
+    if (first) form = `${first} と同じ`;
+    else seen.set(form, q.id);
+  }
+  return `- ${q.id}：${q.label.replace(/[？?]$/, '')}｜${form}${cond ? `｜条件：${cond}` : ''}`;
 }
 
 /** 項目の一覧（指示文の最後。グループごと） */
 function buildQuestionList(): string {
+  const seen = new Map<string, string>();
   return QUESTION_GROUPS.map((g) => {
     const qs = voiceQuestions().filter((q) => q.group === g.id);
     if (qs.length === 0) return '';
@@ -107,7 +119,7 @@ function buildQuestionList(): string {
       const c = compactCondition(g.showIf);
       if (c) notes.push(`このまとまりを聞くのは ${c}`);
     }
-    return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${qs.map(describeQuestion).join('\n')}`;
+    return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${qs.map((q) => describeQuestion(q, seen)).join('\n')}`;
   })
     .filter(Boolean)
     .join('\n\n');
@@ -245,7 +257,7 @@ ${DOMAIN_RULES}
 
 # 項目の一覧（版：${version}）
 
-項目の書き方：\`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき\`。「条件」が無い項目は、いつでも答えてよい項目です。
+項目の書き方：\`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき\`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
 ${buildQuestionList()}
 `;
