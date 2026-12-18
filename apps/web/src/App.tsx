@@ -909,7 +909,8 @@ export function App() {
             // 「保存してログアウト」：保存できなかったら、ログアウトしない（エラーの帯が出て、画面に残る）
             if (withSave && !(await save()) && !goneRef.current) return;
             void leaveCurrent();
-            void api.logout();
+            // 通信が切れているときは、サーバーに届かない（失敗しても、画面の上ではログアウトする。エラーを、画面の外に投げっぱなしにしない。でたらめ操作の探索で見つけた）
+            void api.logout().catch(() => undefined);
             setUser(null);
           })();
         }}

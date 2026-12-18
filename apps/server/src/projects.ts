@@ -2,7 +2,7 @@ import { closeSync, fsyncSync, openSync, readdirSync, readFileSync, statfsSync, 
 import { resolve } from 'node:path';
 import { Hono } from 'hono';
 import { FILES_DIR, db, inTransaction, now } from './db.ts';
-import { isPlainObject, parseObject, readBody, text } from './input.ts';
+import { cleanAnswers, isPlainObject, parseObject, readBody, text } from './input.ts';
 import { checkDrawing, withNumericFields } from './drawing-check.ts';
 import { keepOnlyLayers, summarizeLayers, wouldDropLayers } from './layers.ts';
 import { searchFields, searchTerms } from './search.ts';
@@ -651,7 +651,7 @@ projects.post('/', async (c) => {
   const id = newId();
   const t = now();
   // 最初から入れておく回答（図面の名称を事業場名称の初期値にするなど）。オブジェクト以外は無視する
-  const initial = answers && typeof answers === 'object' && !Array.isArray(answers) ? answers : {};
+  const initial = isPlainObject(answers) ? cleanAnswers(answers) : {};
   inTransaction(() => {
     db.prepare(
       'INSERT INTO projects (id, name, created_at, updated_at, updated_by, answers, owner) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -721,6 +721,8 @@ projects.put('/:id', async (c) => {
   if ((body.answers != null && !isPlainObject(body.answers)) || (body.drawing != null && !isPlainObject(body.drawing))) {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
+  // 回答の値は、文字・数・はい/いいえ・空だけを残す（入れ物・並びは取り除く）
+  if (isPlainObject(body.answers)) body.answers = cleanAnswers(body.answers);
   // 数の欄に文字が入っているなど、画面が作らない形の図面は、断る（ほかの人の画面で悪い命令が動くのを防ぐ）
   if (body.drawing != null) {
     const bad = checkDrawing(body.drawing);
@@ -869,6 +871,7 @@ projects.put('/:id/draft', async (c) => {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
   if (body.drawing != null) body.drawing = withNumericFields(body.drawing);
+  body.answers = cleanAnswers(body.answers as Record<string, unknown>);
   const t = now();
   db.prepare(
     `INSERT INTO project_drafts (project_id, user_id, name, answers, drawing, sketch_read, base_updated_at, saved_at)
@@ -902,7 +905,8 @@ projects.post('/:id/lock', async (c) => {
   }
   const user = c.get('user');
   if (!canTouch(user, id)) return c.json({ error: '案件が見つかりません。すでに削除されたか、見られない案件です。「図面一覧」から選び直してください。' }, 404);
-  const { force, device, refresh, peek } = (await c.req.json().catch(() => ({}))) as { force?: boolean; device?: unknown; refresh?: boolean; peek?: boolean };
+  // 本文が「null」「数」などでも、落ちないように読む（でたらめ入力の探索で、本文 null のとき 500 になっていた）
+  const { force, device, refresh, peek } = (await readBody(c)) as { force?: boolean; device?: unknown; refresh?: boolean; peek?: boolean };
   const client = clientOf(c);
   // 見るだけの画面が、編集中の印が外れたかを確かめる（印には触らない。第23弾 項目5）
   if (peek === true) return c.json({ lock: currentLock(id) });

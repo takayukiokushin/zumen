@@ -418,6 +418,20 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
     const keptNum = (await (await call(a, `/api/projects/${created.id}`)).json()) as { drawing: { items: { x: unknown }[] } };
     check('数字の形の文字（"90"）は、数に直して保存する', numText.ok && keptNum.drawing.items[0]?.x === 90, `${numText.status}・${JSON.stringify(keptNum.drawing.items[0]?.x)}`);
     await putDrawing(good);
+    const origAns = ((await (await call(a, `/api/projects/${created.id}`)).json()) as { answers: Record<string, unknown> }).answers;
+    // 回答の値に、入れ物・並びが混ざったもの（画面を通さずに送ったもの）は、その値だけ取り除いて保存する。図面に「[object Object]」と出るため（でたらめ入力の探索で見つけた）
+    const objAns = await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: { a: 1 }, customerNo: '123', trCapacity: [1, 2] } }) });
+    const keptAns = (await (await call(a, `/api/projects/${created.id}`)).json()) as { answers: Record<string, unknown> };
+    check('回答の値が入れ物・並びのものは、その値だけ取り除いて保存する', objAns.ok && !('siteName' in keptAns.answers) && !('trCapacity' in keptAns.answers) && keptAns.answers.customerNo === '123', `${objAns.status}・${JSON.stringify(keptAns.answers).slice(0, 80)}`);
+    const arrDraft = await call(a, `/api/projects/${created.id}/draft`, { method: 'PUT', body: JSON.stringify({ name: 'x', answers: { trCapacity: [1, 2], siteName: '名前', hasLa: true, memo: null, n: 5 }, drawing: null, sketchRead: false }) });
+    const keptDraft = (await (await call(a, `/api/projects/${created.id}`)).json()) as { draft: { answers: Record<string, unknown> } | null };
+    check('下書きでも、並びの値だけ取り除き、文字・数・はい/いいえ・空は残す', arrDraft.ok && keptDraft.draft !== null && !('trCapacity' in keptDraft.draft.answers) && keptDraft.draft.answers.siteName === '名前' && keptDraft.draft.answers.hasLa === true && keptDraft.draft.answers.memo === null && keptDraft.draft.answers.n === 5, `${arrDraft.status}・${JSON.stringify(keptDraft.draft?.answers ?? null).slice(0, 100)}`);
+    const objNew = await call(a, '/api/projects', { method: 'POST', body: JSON.stringify({ name: '入れ物の回答', answers: { siteName: ['x'], drawingName: '図' } }) });
+    const newId = ((await objNew.json()) as { id: string }).id;
+    const newAns = (await (await call(a, `/api/projects/${newId}`)).json()) as { answers: Record<string, unknown> };
+    check('新しい案件の最初の回答も、並びの値だけ取り除く', objNew.ok && !('siteName' in newAns.answers) && newAns.answers.drawingName === '図', JSON.stringify(newAns.answers).slice(0, 80));
+    await call(a, `/api/projects/${newId}`, { method: 'DELETE' });
+    await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: origAns }) });
   }
 
   // 図面を複製して新しい案件を作る（本番のアカウント）：設備の内容と手直しは残し、名前・番号・メモは空にする

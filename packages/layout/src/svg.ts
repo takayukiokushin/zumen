@@ -242,7 +242,9 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
   const areaW = W - M * 2 - PAD * 2;
   const areaH = H - M * 2 - TITLE_H - PAD * 2 - 18;
 
-  const { x0, y0, x1, y1 } = drawing.bounds;
+  // 記号が1つも無い図面（白紙で始めたばかり）は、範囲が求まらない（無限大）。そのときは、0 の位置の点として扱う
+  const fin = [drawing.bounds.x0, drawing.bounds.y0, drawing.bounds.x1, drawing.bounds.y1].every(Number.isFinite);
+  const { x0, y0, x1, y1 } = fin ? drawing.bounds : { x0: 0, y0: 0, x1: 0, y1: 0 };
   const cw = Math.max(x1 - x0, 1);
   const ch = Math.max(y1 - y0, 1);
   const scale = Math.min(areaW / cw, areaH / ch, 1);

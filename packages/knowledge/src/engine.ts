@@ -133,7 +133,14 @@ export function normalizeAnswers(answers: Answers): Answers {
   // 件数の欄の、全角の数字・単位つきの書き方（「５５」「5台」）を、半角の数字にそろえて読む。
   // 読めないままだと、台数が0や1として組み立てられ、機器が黙って図面から消えるため（最終デバッグ第3回 乱3）
   for (const k in answers) {
-    const v = answers[k];
+    const v = answers[k] as unknown;
+    // 答えは、文字・数・はい/いいえ だけ。並び・入れ物（画面を通さずに保存されたもの）は、無いものとして扱う
+    // （そのまま使うと、図面に「[object Object]」と出る。探索で見つけた）
+    if (v !== null && typeof v === 'object') {
+      if (out === answers) out = { ...answers };
+      delete out[k];
+      continue;
+    }
     if (typeof v !== 'string' || !COUNT_KEY.test(k)) continue;
     const d = countDigits(v);
     if (d !== null && d !== v) {
