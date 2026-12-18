@@ -18,6 +18,7 @@ import { rebuildWithOverrides } from '../apps/web/src/editor/overrides.ts';
 import { buildComposition, dropHiddenChoices, evaluate, missingRequiredFields } from '../packages/knowledge/src/index.ts';
 import type { Answers } from '../packages/knowledge/src/index.ts';
 import { layout } from '../packages/layout/src/index.ts';
+import { chooseSheet, tidyDrawing } from '../apps/web/src/editor/inspect.ts';
 
 const SCALE = Math.max(1, Number(process.env.FUZZ_COUNT ?? 1));
 const SEEDS = Array.from({ length: 4 * SCALE }, (_, i) => i + 1);
@@ -83,6 +84,9 @@ const fail = (m: string) => {
 };
 const stat: Record<number, { n: number; bad: number }> = { 1: { n: 0, bad: 0 }, 2: { n: 0, bad: 0 }, 3: { n: 0, bad: 0 } };
 const examples: string[] = [];
+/** 崩れた図面に「結線を整える」を押して、突き抜けが残ったもの */
+const tidyFailed: string[] = [];
+let tidyChecked = 0;
 let sameBad = 0;
 let sameTotal = 0;
 for (const area of [1, 2, 3]) {
@@ -122,6 +126,15 @@ for (const area of [1, 2, 3]) {
       sameTotal++;
       if (after > before + auto) {
         s.bad++;
+        // 崩れても、「結線を整える」を1回押せば、線の突き抜けは直る（2026-12-18 利用者の決めごと：作り直しの崩れは直さず、ボタンで直せればよい）
+        {
+          const rb = rebuildWithOverrides(g2, prev).doc;
+          const sh = chooseSheet(rb, { site: '', name: 'x', footer: '' });
+          const t = tidyDrawing(rb, sh.paper, sh.orientation).doc;
+          const left = inspectDrawing(t, 'A4', 'portrait').filter((i) => i.kind === 'through').length;
+          tidyChecked++;
+          if (left > 0) tidyFailed.push(`${area === 1 ? '1:' : 'n:'}エリア${area}か所・種${seed}・${name}を足す（${log.join('→')}）：突き抜け ${left}件`);
+        }
         if (examples.length < 4) examples.push(`エリア${area}か所・種${seed}・${name}を足す（${log.join('→')}）：問題 ${before}＋自動${auto} → ${after}`);
       }
     }
@@ -130,9 +143,18 @@ for (const area of [1, 2, 3]) {
 for (const area of [1, 2, 3]) {
   const s = stat[area]!;
   console.log(`  エリア${area}か所：${s.n}通り中、崩れ ${s.bad}件`);
-  if (area === 1 && s.bad > 0) fail(`エリア1か所で、崩れた図面が ${s.bad}件あります（例：${examples[0] ?? ''}）`);
+  // エリア1か所は、全体の2%まで（以前は0件。まれに起きる崩れ（乱2）は、直さずに「結線を整える」で直す、と利用者が決めた。2026-12-18。
+  // 下で、崩れた図面が、すべて「結線を整える」1回で直ることを確かめる）
+  if (area === 1 && s.bad > Math.ceil(s.n * 0.02)) fail(`エリア1か所で、崩れた図面が ${s.bad}件（全体の${Math.round((s.bad / Math.max(1, s.n)) * 100)}%）あります（例：${examples[0] ?? ''}）`);
   if (area > 1 && s.bad > Math.ceil(s.n * 0.1)) fail(`エリア${area}か所で、崩れた図面が ${s.bad}件（全体の${Math.round((s.bad / Math.max(1, s.n)) * 100)}%）あります（例：${examples[0] ?? ''}）`);
 }
+
+console.log(`  崩れた図面に「結線を整える」を1回押す：${tidyChecked}件中、突き抜けが残ったもの ${tidyFailed.length}件`);
+// エリア1か所は、すべて直る。複数エリアは、送り出しのケーブル端末の上を、長い線が通るときなど、まれに直らない
+// （記号をずらすと、ケーブルの線が浮くので、ずらさない。点検には出るので、手で少し動かせば直る）。崩れた図面の2割まで（1件までは許す）
+const tidyOne = tidyFailed.filter((x) => x.startsWith('1:'));
+if (tidyOne.length > 0) fail(`エリア1か所で、「結線を整える」で突き抜けが直らない図面があります（例：${tidyOne[0]!.slice(2)}）`);
+if (tidyFailed.length > Math.max(1, Math.floor(tidyChecked * 0.2))) fail(`「結線を整える」で、突き抜けが直らない図面が ${tidyFailed.length}件あります（例：${tidyFailed[0]!.slice(2)}）`);
 
 // 同じ入力のままの重ね直し：エリア1か所は1件も崩れない。複数エリアは、全体の2%まで
 console.log(`  同じ入力のままの重ね直し：${sameTotal}通り中、崩れ ${sameBad}件`);

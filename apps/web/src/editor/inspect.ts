@@ -1187,6 +1187,52 @@ export function throughPairs(doc: Doc, wires: DocWire[] = wiresOf(doc), symbols:
   return out;
 }
 
+/**
+ * まっすぐな線（縦・横）が、その線とつながっていない記号を突き抜けているとき、記号（と、その中の機器・文字）を、
+ * 線の外へ、いちばん少ない量だけずらす（縦の線なら左右へ、横の線なら上下へ）。
+ * ずらしたことで、ほかの問題（浮き・斜め・突き抜け・重なり）が増えるときは、ずらさない。
+ */
+function clearThroughSymbols(doc: Doc): { doc: Doc; fixed: number } {
+  const MARGIN = 6;
+  const KINDS: IssueKind[] = ['floating', 'skew', 'through', 'stray', 'overlap'];
+  const score = (d: Doc) => {
+    const c: Record<string, number> = {};
+    for (const i of inspectDrawing(d, 'A3', 'landscape')) if (KINDS.includes(i.kind)) c[i.kind] = (c[i.kind] ?? 0) + 1;
+    return c;
+  };
+  // 突き抜けが減って、ほかの種類の問題が、1つも増えないときだけ、よいとする
+  const better = (a: Record<string, number>, b: Record<string, number>) =>
+    (a.through ?? 0) < (b.through ?? 0) && KINDS.every((k) => k === 'through' || (a[k] ?? 0) <= (b[k] ?? 0));
+  let cur = doc;
+  let fixed = 0;
+  for (let round = 0; round < 10; round++) {
+    const pairs = throughPairs(cur).filter((p) => (isVertical(p.wire) || isHorizontal(p.wire)) && !p.symbol.parent);
+    if (pairs.length === 0) break;
+    const before = score(cur);
+    let done = false;
+    for (const { wire: w, symbol: sym } of pairs) {
+      const box = symbolBox(sym);
+      const tries: [number, number][] = isVertical(w)
+        ? [[w.x1 - box.x1 - MARGIN, 0], [w.x1 - box.x0 + MARGIN, 0]]
+        : [[0, w.y1 - box.y1 - MARGIN], [0, w.y1 - box.y0 + MARGIN]];
+      tries.sort((a, b) => Math.abs(a[0] + a[1]) - Math.abs(b[0] + b[1]));
+      for (const [dx, dy] of tries) {
+        if (Math.abs(dx) > 80 || Math.abs(dy) > 80) continue;
+        const moved = moveItem(cur, sym.id, dx, dy);
+        if (better(score(moved), before)) {
+          cur = moved;
+          fixed++;
+          done = true;
+          break;
+        }
+      }
+      if (done) break;
+    }
+    if (!done) break;
+  }
+  return { doc: cur, fixed };
+}
+
 /** 直さずに調べるだけ（直したあとの確かめにも使う） */
 export function inspectDrawing(doc: Doc, paper: PaperSize, orientation: Orientation, titleH?: number): Issue[] {
   const issues: Issue[] = [];
@@ -1422,6 +1468,12 @@ export function tidyDrawing(
   const d = spreadLabels(next);
   next = d.doc;
   fixed.overlap += d.fixed;
+
+  // まっすぐな線が、つながっていない記号を突き抜けているときは、記号のほうを、線の横へ少しずらす
+  // （手で縮小・拡大した図面に、入力で機器を足して作り直したとき、まれに起きる。乱2）
+  const ct = clearThroughSymbols(next);
+  next = ct.doc;
+  fixed.through += ct.fixed;
 
   // 直したあと、もう一度調べ直す。つなぐ相手が一つに決まらなかった端は、その旨を説明に書く
   const unsure = bridgeBrokenWires(next).unsure;
