@@ -132,13 +132,50 @@ export function healBeforeRemove(doc: Doc, id: string): Doc {
     const touching = items.filter((x) => (x.kind === 'wire' && (here(x.x1, x.y1) || here(x.x2, x.y2))) || (x.kind === 'symbol' && portsOf(x).some((pp) => here(pp.x, pp.y))));
     const dangling = touching.filter((x): x is DocWire => x.kind === 'wire' && ((here(x.x1, x.y1) && !x.at1) || (here(x.x2, x.y2) && !x.at2)));
     // その点に、ほかのものが何も触れていなければ（その線の先端だけが、そこにある）、行き止まり
-    if (touching.length === 1 && dangling.length === 1 && !dangling[0]!.dashed) items = items.filter((x) => x.id !== dangling[0]!.id);
+    if (touching.length === 1 && dangling.length === 1 && !dangling[0]!.dashed) {
+      const d = dangling[0]!;
+      // ただし、その線の途中に、ほかの線・記号がつながっているとき（母線の端の変圧器を消したときの、母線など）は、
+      // 線ごと消さずに、いちばん近くでつながっている点まで、縮める（残りの機器の線が、宙に浮かないように）
+      const cut = nearestTouch(items, d, here(d.x1, d.y1) ? 1 : 2);
+      if (cut) items = items.map((x) => (x.id === d.id ? ({ ...d, ...(here(d.x1, d.y1) ? { x1: cut.x, y1: cut.y } : { x2: cut.x, y2: cut.y }) } as DocWire) : x));
+      else items = items.filter((x) => x.id !== d.id);
+    }
   }
   return { ...doc, items };
 }
 
+/**
+ * まっすぐな線 w の、端 end（1 か 2）から見て、いちばん近い「途中でつながっている点」（ほかの線の端・記号の接続点が乗っている点）。
+ * 途中に何もつながっていなければ null（そのときは、線ごと消してよい）
+ */
+function nearestTouch(items: DocItem[], w: DocWire, end: 1 | 2): { x: number; y: number } | null {
+  if (!isVert(w) && !isHorz(w)) return null;
+  const v = isVert(w);
+  const from = end === 1 ? (v ? w.y1 : w.x1) : v ? w.y2 : w.x2;
+  const to = end === 1 ? (v ? w.y2 : w.x2) : v ? w.y1 : w.x1;
+  const lo = Math.min(from, to);
+  const hi = Math.max(from, to);
+  let best: number | null = null;
+  const consider = (x: number, y: number) => {
+    const onLine = v ? Math.abs(x - w.x1) < EPS : Math.abs(y - w.y1) < EPS;
+    const t = v ? y : x;
+    if (!onLine || t <= lo + 1 || t >= hi - 1) return;
+    if (best === null || Math.abs(t - from) < Math.abs(best - from)) best = t;
+  };
+  for (const x of items) {
+    if (x.kind === 'wire' && x.id !== w.id) {
+      consider(x.x1, x.y1);
+      consider(x.x2, x.y2);
+    } else if (x.kind === 'symbol') {
+      for (const p of portsOf(x)) consider(p.x, p.y);
+    }
+  }
+  if (best === null) return null;
+  return v ? { x: w.x1, y: best } : { x: best, y: w.y1 };
+}
+
 /* ------------------------------------------------------------------ */
-/* ② 線の上に離したとき                                                */
+/* ② 線の上に離したとき                                               */
 /* ------------------------------------------------------------------ */
 
 export interface InsertTarget {

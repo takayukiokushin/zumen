@@ -124,3 +124,29 @@ console.log('\n■ 電動機の設置場所を、図面に書く（決めごと�
   for (const m of bad) fail(m);
   if (!bad.length) console.log('  ✓ 電動機の設置場所は、文字のいちばん下の行に出る（接続元によらず・空欄なら書かない）');
 }
+
+console.log('\n■ 母線の端の機器を消しても、母線ごと消えない（残りの機器の線が浮かない）');
+{
+  const { fromLayout, removeItem } = await import('../../apps/web/src/editor/doc.ts');
+  const { inspectDrawing } = await import('../../apps/web/src/editor/inspect.ts');
+  const { layout } = await import('../../packages/layout/src/index.ts');
+  const bad: string[] = [];
+  const floats = (d: ReturnType<typeof fromLayout>) => inspectDrawing(d, 'A3', 'portrait').filter((i) => i.kind === 'floating').length;
+  for (const n of ['2', '3']) {
+    const a = effectiveAnswers(dropHiddenChoices({ ...base, transformerCount: n } as Answers));
+    const doc = fromLayout(layout(buildComposition(a), a));
+    const trs = doc.items.filter((i) => i.kind === 'symbol' && /^transformer(-\d+)?$/.test(i.id)) as { id: string; x: number; y: number }[];
+    if (trs.length < 2) { bad.push(`変圧器${n}台の図面に、変圧器が${trs.length}台しかありません`); continue; }
+    // 左端・右端の変圧器を、それぞれ消す。白紙で始めた案件のように、変圧器の下（二次側）に何もつながっていないときに起きていた
+    // （母線の端の変圧器への枝線を消すとき、母線まで「行き止まり」として、まるごと消していた）
+    for (const t of [trs.reduce((p, c) => (c.x < p.x ? c : p)), trs.reduce((p, c) => (c.x > p.x ? c : p))]) {
+      const below = new Set(doc.items.filter((w) => w.kind === 'wire' && ((w.at1?.item === t.id && w.y1 > t.y + 10) || (w.at2?.item === t.id && w.y2 > t.y + 10))).map((w) => w.id));
+      const bare = { ...doc, items: doc.items.filter((w) => !below.has(w.id)) };
+      const before = floats(bare);
+      const after = floats(removeItem(bare, t.id));
+      if (after > before) bad.push(`変圧器${n}台：${t.id} を消すと、線の浮きが ${before}→${after} に増えます`);
+    }
+  }
+  for (const m of bad) fail(m);
+  if (!bad.length) console.log('  ✓ 母線の端の変圧器を消すと、母線は、残りの機器のところまで縮む（線が浮かない）');
+}
