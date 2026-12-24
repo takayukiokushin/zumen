@@ -12,7 +12,7 @@ echo "  場所: $DIR"
 echo
 
 if ! command -v node >/dev/null 2>&1; then
-  echo "Node.js が見つかりません。先に https://nodejs.org/ja から 22 の版を入れてください（手順書 2-1）。"
+  echo "Node.js が見つかりません。先に https://nodejs.org/ja から 26 の版を入れてください（手順書 2-1）。"
   read -r -p "Enterキーで閉じます"
   exit 1
 fi

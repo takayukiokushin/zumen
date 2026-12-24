@@ -14,27 +14,27 @@ import { APP_ROOT, dataHome, migrateLegacy } from './data-home.ts';
 const LEGACY_ENV_FILE = join(APP_ROOT, '.env');
 
 /**
- * Node.js の版の確認。動作を確かめてあるのは 22 系（22.13 以上）。
+ * Node.js の版の確認。標準は 26 系。22 系（22.13 以上）も、当面は使える（どちらも動作を確かめてある）。
  *   ・22.13 より古い：Node標準のデータベース（node:sqlite）が、そのままでは使えないので、分かりやすい言葉で知らせて止める
- *   ・23 以上：確かめていない版。知らせるだけで、そのまま動かす（自動更新などで、いつのまにか版が上がっても、止めないため）
+ *   ・22・26 以外（23〜25、27 以上）：確かめていない版。知らせるだけで、そのまま動かす（自動更新などで、いつのまにか版が上がっても、止めないため）
  */
-export function checkNodeVersion(version: string = process.versions.node): 'ok' | 'old' | 'newer' {
+export function checkNodeVersion(version: string = process.versions.node): 'ok' | 'old' | 'untested' {
   const [major = 0, minor = 0] = version.split('.').map(Number);
   if (major < 22 || (major === 22 && minor < 13)) return 'old';
-  return major > 22 ? 'newer' : 'ok';
+  return major === 22 || major === 26 ? 'ok' : 'untested';
 }
 {
   const state = checkNodeVersion();
   if (state === 'old') {
     console.error(
       `Node.js の版が古いため、起動できません（いまの版：${process.version}）。\n` +
-        'Node.js は「22」の版を使います。https://nodejs.org/ja/download で、バージョンの欄から 22 を選んで入れ直してください。\n' +
+        'Node.js は「26」の版を使います。https://nodejs.org/ja/download で、バージョンの欄から 26 を選んで入れ直してください。\n' +
         '（入れ終わったら、ターミナルを一度閉じて、開き直します）',
     );
     process.exit(1);
   }
-  if (state === 'newer') {
-    console.warn(`※ Node.js の版が新しすぎます（いまの版：${process.version}）。動作を確かめてあるのは「22」の版です。このまま動かしますが、おかしいときは、22 の版に入れ直してください。`);
+  if (state === 'untested') {
+    console.warn(`※ この Node.js の版は、動作を確かめていません（いまの版：${process.version}）。動作を確かめてあるのは「26」の版です（「22」も使えます）。このまま動かしますが、おかしいときは、26 の版に入れ直してください。`);
   }
 }
 

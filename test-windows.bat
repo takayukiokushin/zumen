@@ -23,7 +23,7 @@ rem ---- Node.js があるか ----
 where node >nul 2>nul
 if errorlevel 1 (
   echo [×] Node.js が見つかりません。
-  echo     https://nodejs.org/ja から 22 の版（「LTS」の表示があるもの。一番新しい版は選ばない）を入れてから、もう一度実行してください。
+  echo     https://nodejs.org/ja から 26 の版（バージョンの欄から 26 を選ぶ）を入れてから、もう一度実行してください。
   echo Node.js が見つかりません >> "%LOG%"
   pause
   exit /b 1

@@ -1742,10 +1742,13 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
           await Promise.all(Array.from({ length: 12 }, worker));
           return rss();
         };
+        // 1回目は、慣らし（Node.js の版によっては、最初に記憶を多めに確保する。26 は、1回目のあとで 40MB ほど増えて、そこで止まる）。
+        // 慣らしのあとの3回で、増え続けないかを見る
+        const r0 = await round();
         const r1 = await round();
         const r2 = await round();
         const r3 = await round();
-        check(`連続して大量に操作しても（${N}回ずつ3回）、サーバーの記憶は増え続けない（1回目→3回目で、増えたのが 40MB 以内）`, up && r3 - r1 < 40, `${r1.toFixed(0)}MB → ${r2.toFixed(0)}MB → ${r3.toFixed(0)}MB`);
+        check(`連続して大量に操作しても（${N}回ずつ、慣らしのあと3回）、サーバーの記憶は増え続けない（慣らしのあとの1回目→3回目で、増えたのが 40MB 以内）`, up && r3 - r1 < 40, `慣らし ${r0.toFixed(0)}MB → ${r1.toFixed(0)}MB → ${r2.toFixed(0)}MB → ${r3.toFixed(0)}MB`);
         check('大量に操作したあとも、サーバーは普通に答える', await fetch(`${sb}/api/health`).then((r) => r.ok).catch(() => false));
       } finally {
         srv.kill('SIGKILL');
