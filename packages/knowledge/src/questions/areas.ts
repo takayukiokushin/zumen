@@ -74,7 +74,8 @@ export const AREAS_QUESTIONS: Question[] = [
       { value: 'ds-vcb', label: 'DSとVCBの間' },
       { value: 'vcb-load', label: 'VCBの負荷側（CTの下）' },
       { value: 'bus', label: '高圧母線（変圧器の手前）' },
-      { value: 'tr-secondary', label: '変圧器の二次側' },
+      // 送り出す側の変圧器が0台のときは、選べない（第24弾 項目6）
+      { value: 'tr-secondary', label: '変圧器の二次側', showIf: { key: 'linkSenderNoTr', ne: 'yes' } },
       { value: 'device', label: 'ほかの機器の開閉器の二次側' },
     ],
     showIf: { key: 'areaNo', gt: 1 },

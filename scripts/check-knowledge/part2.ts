@@ -3,10 +3,11 @@
  * 共有するものは common.ts。scripts/check-knowledge.ts から、part1 → part2 → part3 の順に呼ばれる。
  */
 import { fillLabelLines, findSymbol, initialLabelValues, labelFields, SYMBOLS } from '../../packages/symbols/src/index.ts';
-import { inputNotices, buildComposition, evaluate, missingRequired, QUESTIONS, QUESTION_GROUPS, areaView, areaKey, dropHiddenChoices, resolveDrawingName, viewAt, visibleQuestions, withAutoValues, QUESTION_DEFAULTS, withDerived, normalizeAnswers, effectiveAnswers } from '../../packages/knowledge/src/index.ts';
+import { inputNotices, buildComposition, evaluate, missingRequired, QUESTIONS, QUESTION_GROUPS, areaView, areaKey, dropHiddenChoices, resolveDrawingName, viewAt, visibleQuestions, withAutoValues, QUESTION_DEFAULTS, withDerived, normalizeAnswers, effectiveAnswers, missingRequiredFields, totalTransformerKva } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { fail } from './common.ts';
 import { answers } from './part1.ts';
+import { layout } from '../../packages/layout/src/index.ts';
 
 console.log('\n■ VTの変圧比（6600/110V固定の初期値）とCTの変流比（/5Aを自動で付ける）');
 {
@@ -133,10 +134,53 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (ids2({ motorSource: 'bus', motorCable: 'yes' }).split(',').filter((x) => /^motorCable(?!Dn)/.test(x)).length !== 6) fail(`ケーブルが「はい」のとき、ケーブルの入力欄（6つ）が出ていません（${ids2({ motorSource: 'bus', motorCable: 'yes' })}）`);
     if (/motorCableLength/.test(ids2({ motorCable: 'no' }))) fail('ケーブルが「いいえ」なのに、ケーブルの入力欄が出ています');
     if (!ids2({ motorSwitch: 'lbs', motorSource: 'bus' }).includes('motorFuseCurrent') || ids2({ motorSwitch: 'ds', motorSource: 'bus' }).includes('motorFuseCurrent')) fail('LBSのときだけ、パワーヒューズの容量を聞くはずです');
-    // 変圧器0台：2か所目以降のエリアだけ。1か所目は、1台以上
+    // 変圧器0台：設置場所が2か所以上のときだけ（1か所目も選べる。第24弾 項目6）。1か所だけのときは、1台以上
     const tc = QUESTIONS.find((q) => q.id === 'transformerCount')!;
     const zero = tc.options!.find((o) => o.value === '0')!;
-    if (evaluate(zero.showIf, { areaNo: 1 } as Answers) || !evaluate(zero.showIf, { areaNo: 2 } as Answers)) fail('変圧器の台数の「0（なし）」が、2か所目以降のエリアだけに出ていません');
+    if (evaluate(zero.showIf, { areaCount: 1 } as Answers) || evaluate(zero.showIf, {} as Answers) || !evaluate(zero.showIf, { areaCount: 2 } as Answers) || !evaluate(zero.showIf, { areaNo: 2, areaCount: 2 } as Answers)) fail('変圧器の台数の「0（なし）」が、設置場所が2か所以上のときだけに出ていません');
+    {
+      // 1か所目が0台：変圧器を描かない・合計の容量は2か所目だけ・2か所目は「変圧器の二次側」から分岐できない
+      const two = { ...answers, areaCount: 2, transformerCount: '0', 'a2:transformerCount': '1', 'a2:trCapacity': 100, 'a2:linkTap': 'bus' };
+      const items = buildComposition(two);
+      if (items.some((i) => (i.area ?? 0) === 0 && i.symbolId.startsWith('tr-'))) fail('1か所目が0台なのに、1か所目に変圧器が入っています');
+      if (!items.some((i) => i.area === 1 && i.role === 'a2:transformer')) fail('1か所目が0台のとき、2か所目の変圧器が入っていません');
+      const kva = totalTransformerKva(two);
+      if (kva.total !== 100 || !kva.allKnown) fail(`1か所目が0台のとき、合計の容量が2か所目だけ（100kVA）になりません（${kva.total}・${kva.allKnown}）`);
+      const tapOpts = (a: Answers) => (QUESTIONS.find((q) => q.id === 'linkTap')!.options ?? []).filter((o) => evaluate(o.showIf, normalizeAnswers(areaView(normalizeAnswers(a), 1)))).map((o) => o.value);
+      if (tapOpts(two).includes('tr-secondary')) fail('送り出す側の変圧器が0台なのに、「変圧器の二次側」を選べます');
+      if (!tapOpts({ ...two, transformerCount: '1' }).includes('tr-secondary')) fail('送り出す側に変圧器があるのに、「変圧器の二次側」を選べません');
+      if (!tapOpts({ ...answers, areaCount: 2, startMode: 'blank' }).includes('tr-secondary')) fail('送り出す側の台数がまだ空なのに、「変圧器の二次側」が消えています');
+      // 1か所だけに戻したら、「0台」の答えは外れる（1台以上に戻る）
+      if (dropHiddenChoices({ ...answers, areaCount: 1, transformerCount: '0' }).transformerCount === '0') fail('設置場所を1か所に戻しても、変圧器の「0台」が残っています');
+      // 白紙から、1か所目を0台にして、最後まで入力できる（行き止まりにならない）
+      let finished = 0;
+      for (let n = 0; n < 12; n++) {
+        let seed = (n * 104729 + 3) >>> 0;
+        const rnd = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+        let a: Answers = { startMode: 'blank' };
+        for (const id of ['hasGenerator', 'hasPv', 'hasMotor']) if (rnd() < 0.3) a = { ...a, [id]: 'yes' };
+        for (let i = 0; i < 700; i++) {
+          const m = missingRequiredFields(a);
+          if (!m.length) { finished++; break; }
+          const f = m[0]!;
+          const q = f.question;
+          let v: Answers[string];
+          if (f.key === 'areaCount') v = String(2 + Math.floor(rnd() * 2));
+          else if (f.key === 'transformerCount') v = '0';
+          else if (q.type === 'number') v = 1 + Math.floor(rnd() * 300);
+          else if (q.type === 'select') {
+            const vals = (q.options ?? []).filter((o) => evaluate(o.showIf, f.context)).map((o) => o.value);
+            if (!vals.length) { if (q.allowFreeInput) v = '1'; else { fail(`1か所目が0台のとき、答えられない質問があります（${q.id}）`); break; } }
+            else if (vals.every((x) => /^\d+$/.test(x))) { const small = vals.filter((x) => +x <= 2); v = small[Math.floor(rnd() * small.length)] ?? vals[0]!; }
+            else v = vals[Math.floor(rnd() * vals.length)]!;
+          } else v = 'テスト';
+          a = dropHiddenChoices({ ...a, [f.key]: v });
+          try { layout(buildComposition(a), a); } catch (e) { fail(`1か所目が0台のとき、図面が描けません（${(e as Error).message.slice(0, 80)}）`); break; }
+        }
+        if (a.transformerCount !== '0') fail('1か所目の「0台」が、途中で外れました');
+      }
+      if (finished !== 12) fail(`1か所目が0台のとき、白紙から最後まで入力できないことがあります（${finished}/12）`);
+    }
     if (buildComposition({ ...answers, areaCount: 2, 'a2:transformerCount': 0, 'a2:areaIntake': 'ds-vcb' }).some((i) => i.area === 1 && i.role === 'a2:transformer')) fail('変圧器が0台のエリアに、変圧器が入っています');
     if (!buildComposition({ ...answers, areaCount: 1 }).some((i) => i.role === 'transformer')) fail('1か所目に、変圧器が入っていません');
     // 電動機の構成（第13弾 項目26）：接続元で、列が変わる。台数ぶん描く。文字は、始動方式と容量

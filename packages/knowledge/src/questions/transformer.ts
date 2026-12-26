@@ -9,8 +9,8 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     group: 'transformer',
     label: '変圧器の台数',
     type: 'select',
-    // 0台は、2か所目以降のエリアだけ（電動機だけを置くエリアなど。1か所目は、1台以上）
-    options: [{ value: '0', label: '0（なし）', showIf: { key: 'areaNo', gt: 1 } }, ...COUNT_OPTIONS],
+    // 0台は、設置場所が2か所以上のときだけ（電動機だけを置くエリア・受電だけをして、変圧器は2か所目以降にある、など。第24弾 項目6）。1か所だけのときは、1台以上
+    options: [{ value: '0', label: '0（なし）', showIf: { any: [{ key: 'areaNo', gt: 1 }, { key: 'areaCount', gt: 1 }] } }, ...COUNT_OPTIONS],
     allowFreeInput: true,
     unit: '台',
     defaultValue: '1',

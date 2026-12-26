@@ -1304,7 +1304,10 @@ export function areaView(answers: Answers, area: number): Answers {
   }
   // 送り出す側のエリア（このエリアへ線を送るエリア）にZPDがあるか。送り出しのDGRが、零相電圧を、そのZPDから得るため
   const from = linkFromOf(out, area);
-  out.linkSenderZpd = (from === 0 ? answers.hasZpd : areaView(answers, from).hasZpd) === 'yes' ? 'yes' : 'no';
+  const sender = from === 0 ? answers : areaView(answers, from);
+  out.linkSenderZpd = sender.hasZpd === 'yes' ? 'yes' : 'no';
+  // 送り出す側のエリアの変圧器が0台か（そのときは、「変圧器の二次側」から送り出せない。第24弾 項目6）。まだ答えていないときは、0台と見なさない
+  out.linkSenderNoTr = isAnswered(sender.transformerCount) && countOf(sender.transformerCount, 0, maxCountOf('transformerCount')) === 0 ? 'yes' : 'no';
   // 送り出す側が1か所目で、電柱の上に開閉器（PAS・PGS・AS）があるか。あれば、「電柱の上」から分岐できる（地上キャビネットで受電するとき・UGSのときは、電柱の上の開閉器が無い）
   out.linkPoleSwitch = from === 0 && hasPoleSwitch(answers) ? 'yes' : 'no';
   // 送り出しの、地絡継電器（GR・DGR）が付く段：段のうち、はじめに、VCB・LBS（を含む組み合わせ）がある段。DS・VCSだけの段には付かない。無ければ0
@@ -1430,6 +1433,7 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'dualNoLoad',
   'linkLastCable',
   'linkSenderZpd',
+  'linkSenderNoTr',
   'linkPoleSwitch',
   'linkGroundStage',
   LINK_PART_CT_COUNT,
@@ -2230,7 +2234,10 @@ export function totalTransformerKva(raw: Answers): { total: number; allKnown: bo
     const mixed = v.trConnection === 'tr-vv' && v.trUsage === '電灯・動力';
     const threeWinding = isThreeWindingConn(v.trConnection);
     const unit = mixed ? num(v.trCapacityLight) + num(v.trCapacityPower) : num(threeWinding ? v.trCapacityW1 : v.trCapacity);
-    return unit * Math.max(1, num(v.transformerCount) || 1);
+    // 0台のエリア（第24弾 項目6）は、0kVA。容量を入れていなくても「分からない」にしない
+    const n = countOf(v.transformerCount, 0, maxCountOf('transformerCount'));
+    if (isAnswered(v.transformerCount) && n === 0) return 0;
+    return unit * Math.max(1, n || 1);
   };
   const parts = [areaKva(a)];
   for (let n = 1; n < areaCountOf(a); n++) parts.push(areaKva(normalizeAnswers(areaView(a, n))));
