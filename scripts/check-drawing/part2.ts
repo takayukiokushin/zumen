@@ -11,6 +11,7 @@ import { TITLE_MIN_FONT, rotatedBox, LABEL_FONT, SHEET_MARGIN, SHEET_PAD, findLa
 import { getSymbol as getSymbolDef } from '../../packages/symbols/src/index.ts';
 import { insertTarget, moveWithInsert } from '../../apps/web/src/editor/rewire.ts';
 import { inspectDrawing, nudgeSymbolLabel, tidyDrawing } from '../../apps/web/src/editor/inspect.ts';
+import { buildSheetSvg } from '../../apps/web/src/editor/exportSheet.ts';
 import { fail, answers, spreadUnits } from './common.ts';
 
 /* ---------- 14. 高圧進相設備（SC・SR）の図記号 ---------- */
@@ -917,9 +918,40 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       if (!s('a3:area-ohpole1') || !s('a3:area-pas-pole') || s('a3:area-oh-head')) fail('分けた先（3か所目）の構内柱・電柱の印の描き方が違います');
       if (syms.some((i) => /^a[23]:.*boundary/.test(i.id))) fail('送り先のPASに、分界点の線が描かれています');
       const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      // 保存して開き直しても、印刷（PDF）でも、架空電線は太い線のまま（保存は、図面をそのまま文字にして持つ）
+      const reopened = JSON.parse(JSON.stringify(doc)) as Doc;
+      const heavyCount = (d: Doc) => d.items.filter((i) => i.kind === 'wire' && i.heavy).length;
+      if (heavyCount(reopened) !== heavyCount(doc) || heavyCount(doc) === 0) fail('保存して開き直すと、架空電線の太い線の印が消えます');
+      const sheet = buildSheetSvg(reopened, { site: 'x', name: 'x', footer: '' }, 'A3', 'landscape');
+      if ((sheet.match(/stroke-width="2\.6"/g) ?? []).length < heavyCount(doc)) fail('印刷用の図面（PDF）で、架空電線が太い線になっていません');
       if (problems.length) fail(`架空電線の図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
       else console.log('  架空電線：受ける端末 → 構内柱1 → 構内柱2（3か所目へ分ける）→ PAS（左に電柱の印）→ ケーブル → 枠。電柱のあいだと分ける線は太い線');
     }
+  }
+  // 第24弾 整合チェック：① TCからOCRへ降りる線が、途中のVTの試験端子を突き抜けない（CTの継電器を二次側からつなぐようにして、OCRが主回路に近づいたため）
+  //                     ② 変圧器をまとめて受ける回路のとき、変圧器の横のVTの分岐が、その変圧器の列の広さとして数えられる（隣の変圧器と重ならない）
+  {
+    const cases: [string, Record<string, unknown>][] = [
+      ['TCからOCRへの線と、VTの試験端子', { ...base, mainBreakerForm: 'cb', relayCount: '2', ctPosition: 'after-vt', vtPosition: 'secondary' }],
+      ['まとめて受ける回路と、変圧器の横のVT', { ...base, transformerCount: 3, trGroupCount: '2', trFrom: 'trg:0', trFrom__2: 'trg:0', trFrom__3: 'trg:1', trHasVt: 'yes', trHasLbs: 'yes', trHasLbs__2: 'yes', trHasLbs__3: 'yes' }],
+    ];
+    let bad = 0;
+    for (const [name, a] of cases) {
+      const comp = buildComposition(a as never);
+      const doc = fromLayout(layout(comp, a as never));
+      const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      if (problems.length) {
+        bad++;
+        fail(`${name}：図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+      }
+      const tr1 = comp.find((i) => i.id === 'transformer-1');
+      const vt1 = comp.find((i) => i.id === 'tr-vt-1');
+      if (tr1 && vt1 && tr1.lane !== vt1.lane) {
+        bad++;
+        fail(`${name}：変圧器の横のVTの列（${vt1.lane}）が、変圧器の列（${tr1.lane}）と違います`);
+      }
+    }
+    if (!bad) console.log('  TCからOCRへの線は、VTの試験端子をよける。まとめて受ける回路の変圧器の横のVTは、その変圧器の列に入る');
   }
   // 送り出しのZCT（ケーブルに付けるとき）は、ケーブル端末のすぐ手前（上）。CT → ZCT → ケーブル端末（第24弾 項目4）
   {

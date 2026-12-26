@@ -1734,7 +1734,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
 /* 接続元（ほかの機器の開閉器の二次側から分かれる）の選択肢（第18弾 F-②）  */
 /* ------------------------------------------------------------------ */
 
-/** 分かれる元にできる、開閉器の役割（機器の列にある、手前・あとの開閉器と、機器の手前のPC・LBS・VCS） */
+/** 分かれる元にできる、開閉器の役割（機器の列にある、手前・あとの開閉器と、機器の手前のPC・LBS・VCS・VCB） */
 const FEED_SOURCE_ROLE = /^((tr|cap|gen)-cable-(up|dn)[123]|(tr|cap)-(pc|lbs)|cap-ds|(tr|cap)-vcs|tr-vcb|motor-(ds|vcb|lbs|lbs-plain|vcs)|motor-cable-dn[123])$/;
 const FEED_DEVICE_ROLE: Record<string, string> = { tr: 'transformer', cap: 'capacitor', gen: 'generator', motor: 'motor' };
 const FEED_SWITCH_NAME: Record<string, string> = { ds: 'DS', vcb: 'VCB', lbs: 'LBS', 'lbs-pf': 'LBS', vcs: 'VCS', as: 'AS', gs: 'GS', pc: 'PC' };
@@ -1873,6 +1873,8 @@ function arrangeFeeds(out: PlacedItem[]): PlacedItem[] {
   const newLane = new Map(order.map((l, i) => [l, i]));
   void laneOfKey;
   return out.map((i) => {
+    // 列の横に付く分岐（VT・OCR・TC など）も、列と一緒に番号を付け直す（付け直さないと、隣の列の分岐として、広さを数えてしまう。第24弾 整合チェック）
+    if (i.kind === 'lane-branch' && i.lane !== undefined) return { ...i, lane: newLane.get(i.lane) ?? i.lane };
     if (i.kind !== 'parallel' || i.lane === undefined) return i;
     const { feedFrom: _drop, ...rest } = i;
     return { ...rest, lane: newLane.get(i.lane) ?? i.lane, ...(feed.has(i.lane) ? { feedFrom: feed.get(i.lane)!.key } : {}) };

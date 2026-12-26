@@ -652,6 +652,48 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     return x;
   };
 
+  /**
+   * TCからOCRの上へ、まっすぐ降りる線（x の位置）が、途中にある記号・文字（VTの継電器・試験端子など）を突き抜けないよう、
+   * 当たるものがあれば、その右へずらした x を返す（第24弾 整合チェック。CTの継電器を二次側からつなぐようにして、OCRが主回路に近づいたため）。
+   * bottomY：OCRの上の端子の高さ
+   */
+  const coilDropClearX = (x0: number, bottomY: number): number => {
+    if (!coilItem) return x0;
+    const breaker = coilItem.attachTo ? placed.get(coilItem.attachTo) : undefined;
+    const cdef = findSymbol(coilItem.symbolId);
+    const cl = cdef ? portOf(cdef, 'l') : undefined;
+    const cbp = cdef ? portOf(cdef, 'b') : undefined;
+    if (!breaker || !cl || !cbp) return x0;
+    const topY = breaker.sym.y + breaker.def.box.h / 2 - cl.y + cbp.y;
+    const boxes: Rect[] = [];
+    for (const p of placed.values()) {
+      const rb = rotatedBox(p.def.box, p.sym.rotate);
+      boxes.push({ x0: p.sym.x + rb.dx, y0: p.sym.y + rb.dy, x1: p.sym.x + rb.dx + rb.w, y1: p.sym.y + rb.dy + rb.h });
+      if (p.sym.label.length > 0) boxes.push(labelRect(p.sym.labelAt, p.sym.label));
+    }
+    let x = x0;
+    for (let moved = true, n = 0; moved && n < 50; n++) {
+      moved = false;
+      for (const r of boxes) {
+        if (r.x1 <= SPINE || r.y1 <= topY + 2 || r.y0 >= bottomY - 2) continue;
+        if (x > r.x0 - 24 && x < r.x1 + 4) {
+          x = r.x1 + 12;
+          moved = true;
+        }
+      }
+      // 縦の線（継電器へ分かれる線など）と、近すぎて重なって見えないように
+      for (const w of wires) {
+        if (Math.abs(w.x1 - w.x2) > 0.5 || w.x1 <= SPINE + 1) continue;
+        if (Math.max(w.y1, w.y2) <= topY + 2 || Math.min(w.y1, w.y2) >= bottomY - 2) continue;
+        if (Math.abs(x - w.x1) < 10) {
+          x = w.x1 + 12;
+          moved = true;
+        }
+      }
+    }
+    return x;
+  };
+
   for (const item of items) {
     const def = findSymbol(item.symbolId);
     if (!def) continue;
@@ -1195,7 +1237,10 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       let x = dir > 0 ? railX + BRANCH_OFFSET : railX - BRANCH_OFFSET - def.box.w;
       // トリップコイルがつながるOCRは、コイルの真下に来る位置（主回路から COIL_MIN_X 以上）まで右へ寄せる
       const coilTop = dir > 0 && coilTargets.has(item.id) ? portOf(def, 'top') : undefined;
-      if (coilTop) x = Math.max(x, Math.max(SPINE + COIL_MIN_X, groundColumnX()) - coilTop.x);
+      if (coilTop) {
+        x = Math.max(x, Math.max(SPINE + COIL_MIN_X, groundColumnX()) - coilTop.x);
+        x = coilDropClearX(x + coilTop.x, midY - entry.y + coilTop.y) - coilTop.x;
+      }
       // 同じ機器の二次側につなぐ2つ目以降は、1つ目の下に並べる（並列）
       const stackKey = item.sourceLabel === 'below' && sources.length === 1 ? sources[0]!.from.sym.id : undefined;
       const stack = stackKey ? stacks.get(stackKey) : undefined;
@@ -1305,7 +1350,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     const coilTop2 = dir > 0 && !chain && coilTargets.has(item.id) ? portOf(def, 'top') : undefined;
     if (coilTop2) {
       const topX = x + rb.dx + coilTop2.x;
-      const minTop = Math.max(SPINE + COIL_MIN_X, groundColumnX());
+      const minTop = coilDropClearX(Math.max(SPINE + COIL_MIN_X, groundColumnX(), topX), tapY - ery + coilTop2.y);
       if (topX < minTop) {
         x += minTop - topX;
         // 主回路から出た線も、その分、長くする（さきほど引いた線を、置き直す）
