@@ -1035,6 +1035,14 @@ export const AREA_CHAIN: Placement[] = [
     note: '架空電線が通る、構内の電柱。下の線（次の電柱・PASまで）は、架空電線（太い線）',
   })),
   {
+    // 送り先にPASがあるとき：前のエリアからのケーブルを受ける端末は、PASの上（ケーブルは、PASで終わる。第24弾の続き A）
+    role: 'cable-head-site',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { key: 'linkHeadAtPas', eq: 'yes' },
+    note: '前のエリアからのケーブルを、PASの上で受ける端末（180°回して使う）',
+  },
+  {
     // このエリアの受電側にも電柱があって、PAS（区分開閉器）が付いている場合（2か所目以降だけ）。1か所目と同じに、PASは、外箱の線（エリアの枠）の外（上）に置く。ASとは別の機器。ASとは別の機器
     role: 'area-pas',
     // 内蔵機器（VT・LA）が入るときは、枠を少し広げたほうを使う（engine の areaPasSymbol）
@@ -1116,8 +1124,8 @@ export const AREA_CHAIN: Placement[] = [
     role: 'cable-head-site',
     symbolId: 'cable-head',
     kind: 'series',
-    when: { all: [{ key: 'linkLastCable', ne: 'no' }, { not: { key: 'areaForm', eq: 'apartment-pole' } }] },
-    note: 'エリアの枠の中の、ケーブルを受ける端末（最後の段のケーブルがあるとき）',
+    when: { all: [{ key: 'linkLastCable', ne: 'no' }, { not: { key: 'areaForm', eq: 'apartment-pole' } }, { key: 'linkHeadAtPas', ne: 'yes' }] },
+    note: 'エリアの枠の中の、ケーブルを受ける端末（最後の段のケーブルがあるとき。PASがあるときは、PASの上に描く）',
   },
   {
     // 電気室などにAS（気中開閉器）が付いていて、そこから設備につながっている場合（2か所目以降だけ）

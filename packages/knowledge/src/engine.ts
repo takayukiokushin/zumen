@@ -659,6 +659,9 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 送り出しの、最後の段のケーブルの有無（受け側の端末は、これで出る・出ないが決まる。以前は、1段目のケーブルの有無で決めていたので、2段以上のとき、食い違った）
   // 架空電線（構内の電柱を通る）のときは、ケーブルは1本目の電柱で終わるので、枠の中には、受ける端末を描かない（第24弾 項目5）
   d.linkLastCable = String(answers[`${linkStagePrefix(linkStageCountOf(answers))}Cable`] ?? 'yes') === 'no' || answers.linkOverhead === 'yes' ? 'no' : 'yes';
+  // 送り先にPAS（区分開閉器）があるときは、前のエリアからのケーブルは、PASで終わる。受ける端末は、PASの上に描く
+  // （枠の中には、PASからのケーブルの端末だけ。以前は、枠の中に2つ並んでいた。第24弾の続き A）
+  d.linkHeadAtPas = d.linkLastCable === 'yes' && answers.areaPas === 'yes' && Number(answers.areaNo ?? 1) > 1 && answers.areaForm !== 'apartment-pole' ? 'yes' : 'no';
   // 2か所目以降のエリアの、前のエリアからのケーブルの注記
   d.linkCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.linkCableInstallation)) ?? '';
   d.linkCableSpecLine = cableSpec(answers.linkCableVoltage, answers.linkCableCrossSection, answers.linkCableLength, answers.linkCableLengthApprox);
@@ -1504,6 +1507,7 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'dualMerged',
   'dualNoLoad',
   'linkLastCable',
+  'linkHeadAtPas',
   'linkSenderZpd',
   'linkSenderNoTr',
   'linkPoleSwitch',

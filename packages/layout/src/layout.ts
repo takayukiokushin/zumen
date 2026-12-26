@@ -2342,7 +2342,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const topOf = (r: AreaLayout): number => {
     const fy = r.frames[0]?.y;
     if (fy === undefined) return Math.min(0, ...r.symbols.map((s) => s.y));
-    const above = r.symbols.filter((s) => /(^|:)(area-pas|area-oh-head|area-ohpole\d+)$/.test(s.role ?? s.id) || /(^|:)(area-pas|area-oh-head|area-ohpole\d+)$/.test(s.id));
+    const above = r.symbols.filter((s) => /(^|:)(area-pas|area-oh-head|area-ohpole\d+|cable-head-site)$/.test(s.role ?? s.id) || /(^|:)(area-pas|area-oh-head|area-ohpole\d+|cable-head-site)$/.test(s.id));
     const top = Math.min(...above.map((s) => s.y));
     return above.length > 0 && top < fy ? top : fy;
   };

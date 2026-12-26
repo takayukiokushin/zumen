@@ -928,6 +928,22 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       else console.log('  架空電線：受ける端末 → 構内柱1 → 構内柱2（3か所目へ分ける）→ PAS（左に電柱の印）→ ケーブル → 枠。電柱のあいだと分ける線は太い線');
     }
   }
+  // 第24弾の続き A：送り先にPASがあって、ケーブルで送るとき、前のエリアからのケーブルを受ける端末は、PASの上に1つ。枠の中は、PASからのケーブルの端末だけ（以前は、枠の中に2つ並んでいた）
+  {
+    const a = { ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'yes', 'a2:linkCableInstallation': 'buried', 'a2:areaPas': 'yes', 'a2:transformerCount': 1 };
+    const doc = fromLayout(layout(buildComposition(a), a));
+    const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
+    const pas = syms.find((i) => i.id === 'a2:area-pas');
+    const heads = syms.filter((i) => i.id === 'a2:cable-head-site');
+    const inner = syms.find((i) => i.id === 'a2:area-pas-cable-site');
+    if (!pas || heads.length !== 1 || !inner) fail(`PASのある送り先：受ける端末の数が違います（PASの上 ${heads.length}・枠の中 ${inner ? 1 : 0}）`);
+    else if (!(heads[0]!.y < pas.y && inner.y > pas.y)) fail('PASのある送り先：前のエリアからのケーブルの端末が、PASの上にありません');
+    else {
+      const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      if (problems.length) fail(`PASのある送り先の図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+      else console.log('  PASのある送り先：前のエリアからのケーブルは、PASの上の端末で受ける（枠の中は、PASからのケーブルの端末だけ）');
+    }
+  }
   // 第24弾 整合チェック：① TCからOCRへ降りる線が、途中のVTの試験端子を突き抜けない（CTの継電器を二次側からつなぐようにして、OCRが主回路に近づいたため）
   //                     ② 変圧器をまとめて受ける回路のとき、変圧器の横のVTの分岐が、その変圧器の列の広さとして数えられる（隣の変圧器と重ならない）
   {
