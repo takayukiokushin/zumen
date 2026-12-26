@@ -3,7 +3,7 @@ import { PCS_INPUT_MAX, countDigits, countOf, maxCountOf } from './counts.ts';
 import { pickOwn } from './own.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 import { evaluate, fillTemplate } from './condition.ts';
-import { PROPERTY_AT_DS, RELAY_SYMBOL_CODES, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
+import { DUAL_D_POLE, MID_POLE, POLE_TOP, PROPERTY_AT_DS, RELAY_SYMBOL_CODES, VCT_BELOW_BREAKER, isThreeWindingConn } from './questions/common.ts';
 import { BLANK_DEFAULTS, QUESTIONS, QUESTION_DEFAULTS, QUESTION_GROUPS } from './questions.ts';
 import type { Question, QuestionGroup } from './questions.ts';
 import { AREA_CHAIN, BLANK_AREA_GATES, BLANK_CHAIN_GATE, BLANK_GATES, BUS_TIE, CHAIN_BY_FORM, DT_CABLE, DUAL_DT, DUAL_JUNCTION, DUAL_LBS, UPSTREAM_BACK, UPSTREAM_FRONT, UPSTREAM_POLE, UPSTREAM_REST, CT_SHOWN, DOWNSTREAM, EXTRAS, FEEDERS, MAIN_GROUND_ON, SENDOUT, TRANSFORMER, UPSTREAM } from './composition.ts';
@@ -1971,7 +1971,7 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
   // 区分開閉器なし＋電力会社のケーブルのときは、VCTを主遮断装置より下には置けない（古い案件に、その位置が残っていても、「ケーブルの次」として描く）
   const vctTap = String(answers.vctTap ?? 'cable');
   const vctAt = evaluate(PROPERTY_AT_DS, answers) && (VCT_BELOW_BREAKER as readonly string[]).includes(vctTap) ? 'cable' : vctTap;
-  return placeBoundaryAtVct(placeVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), vctAt));
+  return placeBoundaryAtVct(placeVct(placePoleVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), answers), vctAt));
 }
 
 
@@ -2290,6 +2290,13 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
       text: 'VCTの置き場所が「主遮断装置（VCB・LBS）より下」になっていますが、区分開閉器が「なし」で、引込ケーブルが電力会社のものなので、その位置には置けません（財産分界点が、責任分界点より下流になるため）。「ケーブルの次」として描いています。置き場所を選び直してください。',
     });
   }
+  // 柱上のVCTを選んだのに、図面に電柱が無いとき（第24弾 項目7・問11）
+  if (Number(dv.areaNo ?? 1) <= 1 && vctPoleWithoutPole(dv)) {
+    out.push({
+      group: 'vct',
+      text: 'VCTの位置が「電柱上」ですが、図面に電柱がありません（引込が地上のキャビネットで、途中の開閉器も電柱に付いていません）。VCTの位置を「電気設備内」にするか、電柱に付く開閉器があれば入力してください（図面は、区分開閉器のすぐ下に描きます）。',
+    });
+  }
   if (dv.hasGc === 'yes' && (evaluate({ key: 'intakeVcb', eq: 'yes' }, dv) || evaluate({ key: 'intakeLbs', eq: 'yes' }, dv)) && !evaluate(MAIN_GROUND_ON, dv)) {
     out.push({
       group: 'receiving',
@@ -2446,6 +2453,27 @@ function placeVct(items: PlacedItem[], pos: string): PlacedItem[] {
   const without = moved.filter((_, k) => k !== bd);
   const lastVct = without.reduce((m, i, k) => (i.role === 'vct-indoor' ? k : m), -1);
   return [...without.slice(0, lastVct + 1), line, ...without.slice(lastVct + 1)];
+}
+
+/**
+ * 柱上のVCTを、電柱の上にある機器のすぐ下に置く（第24弾 項目7）。
+ * 区分開閉器が地上のUGS（キャビネットの中）で、その先の途中の開閉器（PAS・PGS）が構内の電柱に付くときは、
+ * 電柱の上にあるのは途中の開閉器なので、VCTを、UGSの下から、途中の開閉器（と、それに付くもの）のすぐ下へ移す。
+ * VCTについていく責任分界点の線は、このあとの placeBoundaryAtVct で、VCTについていく。
+ */
+function placePoleVct(items: PlacedItem[], answers: Answers): PlacedItem[] {
+  if (answers.sectionalizer !== 'ugs' || !evaluate(MID_POLE, answers)) return items;
+  const vcts = items.filter((i) => i.role === 'vct-pole');
+  if (vcts.length === 0) return items;
+  const rest = items.filter((i) => i.role !== 'vct-pole');
+  const last = rest.reduce((m, i, k) => (i.role.startsWith('mid-pas') || i.role === 'mid-customer-pole' ? k : m), -1);
+  if (last < 0) return items;
+  return [...rest.slice(0, last + 1), ...vcts, ...rest.slice(last + 1)];
+}
+
+/** 柱上のVCTを選んだのに、図面に電柱が無い構成か（引込が地上のキャビネットで、途中の開閉器も電柱に付かない。第24弾 項目7） */
+export function vctPoleWithoutPole(view: Answers): boolean {
+  return view.vctLocation === 'pole' && view.sourceType === 'cabinet' && !evaluate(MID_POLE, view) && !evaluate(POLE_TOP, view) && !evaluate(DUAL_D_POLE, view);
 }
 
 /**

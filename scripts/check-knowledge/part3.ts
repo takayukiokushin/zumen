@@ -671,6 +671,24 @@ console.log('\n■ 変圧器の初期値の自動入力（用途→結線方式�
     if (QUESTION_DEFAULTS.vctTap !== 'cable') fail('VCTを置く位置の初期値が、ケーブルの次ではありません');
     console.log('  VCTを置く位置：初期値＝ケーブルの次。DSとVCBの間・VCBとCTの間・LBSの次・変圧器の手前を選べる（2台はまとめて動く。電柱上は対象外）');
   }
+  // 柱上のVCT：電柱の上にある機器のすぐ下に付ける（第24弾 項目7）。地上のUGSの先に、構内の電柱のPAS・PGSがあるときは、そのPAS・PGSの下
+  {
+    const mid = { sourceType: 'cabinet', sectionalizer: 'ugs', midSwitch: 'yes', midPlace: 'pole', midControl: 'dgr', midCableInstallation: 'buried', vctLocation: 'pole', vctCount: 1, mainBreakerForm: 'cb' };
+    const seq = (a: Answers) => buildComposition({ ...answers, ...a }).map((i) => i.role).filter((r) => ['pas', 'vct-pole', 'mid-cable-source', 'mid-pas', 'mid-customer-pole', 'cable-head-source'].includes(r)).join('>');
+    const ok = (c: boolean, m: string) => { if (!c) fail(m); };
+    ok(/^pas>mid-cable-source>mid-pas>mid-customer-pole>vct-pole>/.test(seq({ ...mid, midKind: 'pas' })), `UGS→構内柱のPASのとき、柱上のVCTが、PASの下にありません（${seq({ ...mid, midKind: 'pas' })}）`);
+    ok(/^pas>mid-cable-source>mid-pas>mid-customer-pole>vct-pole>/.test(seq({ ...mid, midKind: 'pgs' })), `UGS→構内柱のPGSのとき、柱上のVCTが、PGSの下にありません（${seq({ ...mid, midKind: 'pgs' })}）`);
+    ok(/vct-pole>vct-pole>cable-head-source/.test(seq({ ...mid, midKind: 'pas', vctCount: 2 })), `UGS→構内柱のPASで、VCTが2台のとき、2台ともPASの下にありません（${seq({ ...mid, midKind: 'pas', vctCount: 2 })}）`);
+    // 電柱の上のPASが区分開閉器のときは、これまでどおり（区分開閉器のすぐ下）。PAS→ケーブル→構内柱のPASでも、1本目の電柱のまま（問10）
+    ok(/^pas>vct-pole>/.test(seq({ sourceType: 'pole', sectionalizer: 'pas', vctLocation: 'pole', vctCount: 1 })), '区分開閉器が電柱の上のPASのとき、柱上のVCTの位置が変わっています');
+    ok(/^pas>vct-pole>mid-cable-source>mid-pas/.test(seq({ ...mid, sourceType: 'pole', sectionalizer: 'pas', midKind: 'pas' })), 'PAS→ケーブル→構内柱のPASのとき、柱上のVCTが、1本目の電柱のままではありません');
+    // 図面に電柱が無いのに「電柱上」：知らせる（問11）
+    const noticed = (a: Answers) => inputNotices(areaView(normalizeAnswers({ ...answers, ...a }), 0)).some((n) => n.group === 'vct' && n.text.includes('図面に電柱がありません'));
+    ok(noticed({ sourceType: 'cabinet', sectionalizer: 'ugs', midSwitch: 'no', vctLocation: 'pole' }), 'UGSだけで「電柱上」のとき、知らせが出ません');
+    ok(noticed({ sourceType: 'cabinet', sectionalizer: 'ugs', midSwitch: 'yes', midKind: 'pas', midPlace: 'wall', vctLocation: 'pole' }), 'UGS→建物の壁のPASで「電柱上」のとき、知らせが出ません');
+    ok(!noticed({ ...mid, midKind: 'pas' }) && !noticed({ sourceType: 'pole', sectionalizer: 'pas', vctLocation: 'pole' }) && !noticed({ sourceType: 'cabinet', sectionalizer: 'ugs', vctLocation: 'indoor' }), '電柱がある構成（または電気設備内）なのに、「電柱がありません」と知らせています');
+    console.log('  柱上のVCT：UGS→構内柱のPAS・PGSのときは、そのPAS・PGSの下（2台とも）。区分開閉器が電柱の上なら、これまでどおり。電柱が無ければ知らせる');
+  }
   // 区分開閉器が「なし」のとき：引込ケーブルが電力会社のものなら、財産分界点は、DSの一次側（DSが無ければ、LBSの一次側）に移る
   {
     const ordered = (a: Answers) => buildComposition({ ...answers, ...a }).map((i) => i.role);

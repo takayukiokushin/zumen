@@ -1204,5 +1204,6 @@ const data: Record<string, string> = {
   "任意。図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄なら、書かない": "Facultatif. Écrit avec « F » devant, comme « F30A », sur le schéma (un PC a un fusible ordinaire : on n’ajoute ni PF ni G). Rien n’est écrit si le champ est vide.",
   "パワーヒューズの用途ごとの定格電流（M）": "Courant assigné du fusible de puissance par usage (M)",
   "任意。図面には「M30A」のように、先頭にMを付けて書く（Mは電動機）。空欄なら、書かない": "Facultatif. Écrit avec « M » devant, comme « M30A », sur le schéma (M = moteur). Rien n’est écrit si le champ est vide.",
+  "VCTの位置が「電柱上」ですが、図面に電柱がありません（引込が地上のキャビネットで、途中の開閉器も電柱に付いていません）。VCTの位置を「電気設備内」にするか、電柱に付く開閉器があれば入力してください（図面は、区分開閉器のすぐ下に描きます）。": "La position du TC/TT de comptage (VCT) est « sur poteau », mais le schéma ne comporte aucun poteau (l’arrivée se fait dans une armoire au sol et l’interrupteur intermédiaire n’est pas non plus sur un poteau). Choisissez « dans l’installation électrique » ou saisissez l’interrupteur monté sur poteau s’il existe (le schéma dessine le VCT juste sous l’interrupteur de sectionnement).",
 };
 export default data;

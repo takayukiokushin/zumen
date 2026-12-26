@@ -1210,5 +1210,6 @@ const data: Record<string, string> = {
   "任意。図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄なら、書かない": "Optional. Written with “F” in front, like “F30A”, on the drawing (a PC has an ordinary fuse, so PF and G are not added). Not written if left blank.",
   "パワーヒューズの用途ごとの定格電流（M）": "Rated current of the power fuse for each application (M)",
   "任意。図面には「M30A」のように、先頭にMを付けて書く（Mは電動機）。空欄なら、書かない": "Optional. Written with “M” in front, like “M30A”, on the drawing (M = motor). Not written if left blank.",
+  "VCTの位置が「電柱上」ですが、図面に電柱がありません（引込が地上のキャビネットで、途中の開閉器も電柱に付いていません）。VCTの位置を「電気設備内」にするか、電柱に付く開閉器があれば入力してください（図面は、区分開閉器のすぐ下に描きます）。": "The VCT position is “on the pole”, but there is no pole in the drawing (the service comes into a ground-mounted cabinet, and the intermediate switch is not on a pole either). Change the VCT position to “inside the electrical facility”, or enter the switch mounted on the pole if there is one (the drawing shows the VCT right below the sectionalizing switch).",
 };
 export default data;
