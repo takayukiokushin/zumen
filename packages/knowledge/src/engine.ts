@@ -212,8 +212,12 @@ export function withAutoValues(given: Answers): Answers {
   return out;
 }
 
-/** 白紙で始めた案件でも、自動で値を入れてよい必須の項目（第23弾 項目16） */
-const BLANK_AUTO_REQUIRED: ReadonlySet<string> = new Set(['areaCount']);
+/**
+ * 白紙で始めた案件でも、自動で値を入れてよい必須の項目（第23弾 項目16）
+ *   ・電気設備のか所の数（2回線受電にしたとき）
+ *   ・変圧器の結線方式（用途を選んだときだけ入る。同じ欄の容量が空のうちは、次の欄へ進まない。第24弾 項目2）
+ */
+const BLANK_AUTO_REQUIRED: ReadonlySet<string> = new Set(['areaCount', 'trConnection']);
 
 function autoFillView(answers: Answers): Answers {
   let out = answers;
@@ -227,7 +231,7 @@ function autoFillView(answers: Answers): Answers {
   const base = withoutUnitKeys(out);
   for (const q of QUESTIONS) {
     if (!q.autoValue) continue;
-    // 白紙で始めた案件では、必須の項目（継電器の個数・変圧器の結線方式・補助変圧器の台数・途中の開閉器の取り付け場所など）に、自動で値を入れない。
+    // 白紙で始めた案件では、必須の項目（継電器の個数・補助変圧器の台数・途中の開閉器の取り付け場所など）に、自動で値を入れない。
     // 自動で入ると、触っていないのに「入力済み」になり、次の欄へ進んでしまうため。自分で選ぶまで、未入力のまま（第23弾 項目16）。
     // 例外：2回線受電にしたときの、電気設備のか所の数（2か所にしないと、図面が組めない）
     if (blank && q.required && !BLANK_AUTO_REQUIRED.has(q.id)) continue;

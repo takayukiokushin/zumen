@@ -260,9 +260,15 @@ console.log('\n■ ZPD・LAをつなぐ位置');
     ok(legacy.vctLocation === 'pole' && legacy.hasPv === 'no' && legacy.sourceType === 'pole' && String(legacy.transformerCount) === '1' && legacy.hasAuxTr === 'no', '印が無い案件（以前の案件）の初期値が、変わっています');
     ok(effectiveAnswers({ startMode: 'blank-open' }).vctLocation === undefined, '「全部を開く」にした案件も、初期値を使わないはずです');
     // 状況に応じた自動入力は、答えたあとに働く：用途を選ぶと、電圧の先頭「6600/」が入る（選ぶ前は空）
-    // 結線方式（必須）は、白紙で始めた案件では、自動では入らない（第23弾 項目16）。用途だけなら「6600/」、結線方式を選ぶと「6600/210V」
-    ok(effectiveAnswers({ startMode: 'blank' }).trVoltage === undefined && effectiveAnswers({ startMode: 'blank', trUsage: '動力' }).trVoltage === '6600/' && effectiveAnswers({ startMode: 'blank', trUsage: '動力', trConnection: 'tr-3p-yd' }).trVoltage === '6600/210V', '白紙で始めた案件の変圧器の電圧は、用途を選んだあとに入る（選ぶ前は空）はずです');
-    ok(effectiveAnswers({ startMode: 'blank', trUsage: '動力' }).trConnection === undefined && effectiveAnswers({ startMode: 'blank', intakeVcb: 'yes', ctSetCount: '1' }).relayCount === undefined, '白紙で始めた案件で、必須の項目（結線方式・継電器の個数）に、自動で値が入っています');
+    // 結線方式は、白紙で始めた案件でも、用途を選ぶと自動で入る（第24弾 項目2。第23弾 項目16 で止まっていたのを戻した）。
+    // 電灯→単相3線式・動力→三相 Y-Δ・電灯・動力→V-V。電圧も「6600/210V」まで入る。手で選んだ結線方式は、そちらが優先
+    const bl = (a: Record<string, unknown>) => effectiveAnswers({ startMode: 'blank', ...a });
+    ok(bl({}).trVoltage === undefined && bl({}).trConnection === undefined, '白紙で始めた案件で、用途を選ぶ前に、結線方式・電圧が入っています');
+    ok(bl({ trUsage: '電灯' }).trConnection === 'tr-1p' && bl({ trUsage: '動力' }).trConnection === 'tr-3p-yd' && bl({ trUsage: '電灯・動力' }).trConnection === 'tr-vv', '白紙で始めた案件で、用途を選んでも、結線方式が自動で入りません');
+    ok(bl({ trUsage: '動力' }).trVoltage === '6600/210V' && bl({ trUsage: '電灯' }).trVoltage === '6600/210-105V', '白紙で始めた案件で、用途を選んでも、電圧が「6600/210V」まで入りません');
+    ok(bl({ trUsage: '動力', trConnection: 'tr-3p-dy' }).trConnection === 'tr-3p-dy', '手で選んだ結線方式が、自動の値で上書きされています');
+    ok(bl({ transformerCount: 2, trUsage__2: '動力' }).trConnection__2 === 'tr-3p-yd' && bl({ areaCount: 2, 'a2:trUsage': '動力' })['a2:trConnection'] === 'tr-3p-yd', '2台目・2か所目の変圧器で、結線方式が自動で入りません');
+    ok(bl({ intakeVcb: 'yes', ctSetCount: '1' }).relayCount === undefined && bl({}).transformerCount === undefined, '白紙で始めた案件で、ほかの必須の項目（継電器の個数・変圧器の台数）に、自動で値が入っています');
     ok(effectiveAnswers({ trUsage: '動力' }).trVoltage === '6600/210V' && effectiveAnswers({}).trVoltage === '6600/', '以前の案件の変圧器の電圧が、変わっています');
     // 複製・「全部を開く」：1つずつ開く印だけが外れる（初期値を使わないのは、そのまま）
     ok(openStartMode({ startMode: 'blank', siteName: 'A' }).startMode === 'blank-open' && clearForDuplicate({ startMode: 'blank', siteName: 'A' }).startMode === 'blank-open' && !isStepStart(openStartMode({ startMode: 'blank' })) && isStepStart({ startMode: 'blank' }) && !isStepStart({}), '1つずつ開く印の扱いが違います');
