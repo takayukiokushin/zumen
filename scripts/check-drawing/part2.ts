@@ -819,6 +819,35 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
     console.log(`  ${name}：トリップコイル ${coils.length}個、OCRへの線はすべてまっすぐ`);
   }
 
+  // CTにつなぐ継電器は、CTの二次側（右の端子）から線を出す。主回路（高圧の線）から直接は引かない。試験端子はCT1組に1つ（第24弾 項目1）
+  {
+    const relayCases: [string, Answers][] = [
+      ['CT1組目にOCR（試験端子あり）', { ...base, relayCount: '1', relayType: 'OCR', relayAt: 'ct-1', relayTest: 'yes' }],
+      ['CT1組目にOCR（試験端子なし）', { ...base, relayCount: '1', relayType: 'OCR', relayAt: 'ct-1', relayTest: 'no' }],
+      ['CT2組・2組目にOCR', { ...base, ctSetCount: '2', relayCount: '1', relayType: 'OCR', relayAt: 'ct-2', relayTest: 'yes' }],
+      ['同じCTにOCRと2E（試験端子は1つ）', { ...base, relayCount: '2', relayType: 'OCR', relayAt: 'ct-1', relayTest: 'yes', relayType__2: '2E', relayAt__2: 'ct-1', relayTest__2: 'yes' }],
+      ['2か所目のOCR', { ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:mainBreakerForm': 'cb', 'a2:relayCount': '1', 'a2:relayType': 'OCR', 'a2:relayAt': 'ct-1' }],
+    ];
+    for (const [name, a0] of relayCases) {
+      const a = spreadUnits(a0);
+      const doc = fromLayout(layout(buildComposition(a), a));
+      const wires = doc.items.filter((i): i is DocWire => i.kind === 'wire');
+      const sym = (id: string) => doc.items.find((i) => i.kind === 'symbol' && i.id === id) as DocSymbol | undefined;
+      const ctRelays = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol' && /(^|:)relay(-\d+)?$/.test(i.id) && i.symbolId !== 'relay-uvr' && i.symbolId !== 'relay-ovr');
+      const tts = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol' && /(^|:)relay-tt(-\d+)?$/.test(i.id));
+      if (ctRelays.length === 0) { fail(`${name}：継電器が描かれていません`); continue; }
+      // 試験端子（なければ継電器）へ入る線の、つなぎ元が、CTの二次側（sec）であること（主回路から直接引いていない）
+      const isCtSec = (x?: { item: string; port: string }) => !!x && /(^|:)ct(-\d+)?$/.test(x.item) && x.port === 'sec';
+      const linked = (id: string) => wires.some((w) => (w.at1?.item === id && isCtSec(w.at2)) || (w.at2?.item === id && isCtSec(w.at1)));
+      const heads = tts.length ? tts : ctRelays.slice(0, 1);
+      const bad = heads.filter((h) => !linked(h.id));
+      if (bad.length) fail(`${name}：${bad.map((h) => h.id).join('・')} が、CTの二次側とつながっていません`);
+      else if (a0.relayCount === '2' && tts.length !== 1) fail(`${name}：試験端子が ${tts.length}個あります（CT1組に1つのはず）`);
+      else console.log(`  ${name}：CTの二次側から、${tts.length ? '試験端子 → ' : ''}継電器へつながる${tts.length ? `（試験端子 ${tts.length}個）` : ''}`);
+      void sym;
+    }
+  }
+
   // 「図面に任意で配置」の継電器：線をつながず、図面の下に、浮かせて置く（OCRの真上の名前だけ、をやめた。第21弾 項目28）
   {
     const d = layout(buildComposition(multi), multi);
@@ -1205,9 +1234,11 @@ console.log('\n■ 記号を消したあとの「結線を整える」（余白�
     return b.y1 - b.y0;
   };
   // 主回路の途中の機器を消すと、そのぶん図面が縮む。線・文字の問題は出ない
-  // （VCBは、トリップコイルが同じ高さに残るので、トリップコイルも一緒に消して試す）
+  // （VCBは、トリップコイルが同じ高さに残るので、トリップコイルも一緒に消して試す。
+  //   CTも、二次側につながる試験端子・継電器が同じ高さに残るので、一緒に消して試す。第24弾 項目1）
+  const ctBranch = base.items.filter((i) => i.kind === 'symbol' && /^relay(-tt)?(-\d+)?$/.test(i.id) && !/vt/.test(i.id)).map((i) => i.id);
   for (const id of ['vct-indoor-1', 'ds', 'main-breaker', 'ct']) {
-    const cut = id === 'main-breaker' ? removeItem(removeItem(base, id), 'trip-coil') : removeItem(base, id);
+    const cut = id === 'main-breaker' ? removeItem(removeItem(base, id), 'trip-coil') : id === 'ct' ? removeItems(base, [id, ...ctBranch, 'trip-coil']) : removeItem(base, id);
     const r = tidyDrawing(cut, 'A3', 'landscape');
     const h0 = height(cut);
     const h1 = height(r.doc);

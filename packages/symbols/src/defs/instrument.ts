@@ -99,7 +99,7 @@ export const instrumentSymbols: SymbolDef[] = [
     fields: [{ key: 'ratio', label: 'CTの定格', type: 'text', help: '図面の記載例: 100/5A（二次側はふつう5A）' }],
     status: 'confirmed',
     statusNote: '実図面のとおり、導体に巻いたコイルの形にしました。',
-    note: 'CB形では、VCBのすぐ下にCT、その次に試験端子を挟んでOCRが入る。',
+    note: 'CB形では、VCBのすぐ下にCT。OCRは、CTの二次側（右の端子）から、試験端子を挟んでつなぐ。',
   },
   {
     id: 'test-terminal',

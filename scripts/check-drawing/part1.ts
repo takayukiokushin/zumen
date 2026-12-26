@@ -374,7 +374,8 @@ console.log('\n■ 縦方向のバランス（母線と手前の機器の間隔�
   ] as [string, Answers][]) {
     const d = layout(buildComposition(a), a);
     // 高圧母線＝いちばん長い横線（変圧器の列をつなぐ線）
-    const bus = d.wires.filter((w) => w.y1 === w.y2).sort((p, q) => Math.abs(q.x2 - q.x1) - Math.abs(p.x2 - p.x1))[0];
+    // （トリップコイルへの点線は、母線ではないので除く）
+    const bus = d.wires.filter((w) => w.y1 === w.y2 && !w.dashed).sort((p, q) => Math.abs(q.x2 - q.x1) - Math.abs(p.x2 - p.x1))[0];
     if (!bus) {
       fail(`${name}：高圧母線が見つかりません`);
       continue;

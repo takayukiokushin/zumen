@@ -455,7 +455,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     autoValue: [{ value: 'yes' }],
     showIf: { key: 'relayAt', in: [...CT_AT_VALUES, ...VT_AT_VALUES] },
     ask: 'always',
-    help: 'あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る',
+    help: 'あり・なしの両方がある。答えなければ「あり」として描く。試験端子は、CT・VTの1組ごとに1つだけ（CT→試験端子→OCR・2E、VT→試験端子→UVR・OVR）。同じCT・VTにつく継電器のどれか1つでも「あり」なら、その1つが入る',
   },
   {
     id: 'hasZpd',

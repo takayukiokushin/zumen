@@ -359,7 +359,7 @@ const data: Record<string, string> = {
   "「A系・B系で分けて」：A系の母線とB系の母線のあいだに、母線連絡の遮断器（52AB1・52AB2）を、横向きに置く。「共通の1本」：A系・B系の母線を、1本の線でつなぐ": "“Separate buses”: the bus-tie breakers (52AB1 / 52AB2) are placed horizontally between the bus of system A and that of system B. “One common bus”: the buses of A and B are joined by a single line.",
   "置き場所は決まっていない（名前だけ書く）": "Position not decided (write the name only)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Is there a test terminal (test terminal block) in front of the relay?",
-  "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Both with and without exist. If not answered, it is drawn as “Yes”. For relays on a VT (UVR, OVR), there is only one test terminal per VT (VT → test terminal → UVR / OVR). If even one is “Yes”, that one is included",
+  "あり・なしの両方がある。答えなければ「あり」として描く。試験端子は、CT・VTの1組ごとに1つだけ（CT→試験端子→OCR・2E、VT→試験端子→UVR・OVR）。同じCT・VTにつく継電器のどれか1つでも「あり」なら、その1つが入る": "Both with and without exist. If not answered, it is drawn as “Yes”. There is only one test terminal per CT or VT set (CT → test terminal → OCR / 2E, VT → test terminal → UVR / OVR). If even one relay on the same CT or VT is “Yes”, that one is included",
   "ZPDはありますか？": "Is there a ZPD?",
   "受電設備側に零相電圧検出装置を置く場合": "When a zero-phase voltage detector is placed on the receiving equipment side",
   "ZPD・LA・接地": "ZPD, LA, grounding",

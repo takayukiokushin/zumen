@@ -1985,8 +1985,8 @@ const INSTRUMENT_ROLES: ReadonlySet<string> = new Set([...VT_ROLES, 'ct', 'relay
  *   1 VT（主遮断装置の一次側）→ 2 CT（一次側）→ [主遮断装置] → 4 CT（二次側）→ 5 VT（二次側）→ 6 CT（VTのあと）
  *   継電器は、つながる先のCT・VTのすぐあと。置き場所が決まっていない継電器は、最後に置く。
  * つなぎ方：
- *   - CTにつく継電器：主回路から右へ。試験端子があれば、試験端子→継電器の順に線でつなぐ
- *   - VTにつく継電器：VTの右の端から、試験端子→継電器の順に、横へ続ける
+ *   - CT・VTにつく継電器：CT・VTの二次側（右の端子）から、試験端子→継電器の順に、横へ続ける。
+ *     試験端子は、CT・VTの1組ごとに1つ（第24弾 項目1）
  *   - つながる先（CT・VT）が無い継電器と、置き場所が決まっていない継電器は、OCR（なければOVGR）の真上に名前だけ書く
  *   - トリップコイルは、VCBとOCRの両方があるときだけ入れ、OCRとつなぐ
  */
@@ -2047,16 +2047,20 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
     else r.note = i;
     relays.set(unitOf(i), r);
   }
-  // VTにつく継電器の試験端子は、VTごとに1つ（そのVTにつく継電器のうち、最初に試験端子ありとされたもの）
-  const vtTest = new Map<number, PlacedItem>();
-  const vtFirst = new Map<number, number>();
-  const vtTestPut = new Set<number>();
+  // CT・VTにつく継電器の試験端子は、CT・VTの1組ごとに1つ（その組につく継電器のうち、最初に試験端子ありとされたもの）（第24弾 項目1）
+  const ownerKey = (kind: string, ou: number) => `${kind}-${ou}`;
+  const sharedTest = new Map<string, PlacedItem>();
+  const firstOf = new Map<string, number>();
+  const testPut = new Set<string>();
   for (const [u, r] of [...relays.entries()].sort((a, b) => a[0] - b[0])) {
-    const m = /^vt-(\d+)$/.exec((r.relay ?? r.note)?.ref ?? '');
-    if (!m || !r.relay || !vtOf.get(Number(m[1]) - 1)) continue;
-    const ou = Number(m[1]) - 1;
-    if (!vtFirst.has(ou)) vtFirst.set(ou, u);
-    if (r.tt && !vtTest.has(ou)) vtTest.set(ou, r.tt);
+    const m = /^(ct|vt)-(\d+)$/.exec((r.relay ?? r.note)?.ref ?? '');
+    if (!m || !r.relay) continue;
+    const ou = Number(m[2]) - 1;
+    const owner = m[1] === 'ct' ? ctOf.get(ou) : vtOf.get(ou);
+    if (!owner || (m[1] === 'ct' && owner.pos === 'free')) continue;
+    const k = ownerKey(m[1]!, ou);
+    if (!firstOf.has(k)) firstOf.set(k, u);
+    if (r.tt && !sharedTest.has(k)) sharedTest.set(k, r.tt);
   }
   const noted: PlacedItem[] = [];
   for (const [u, r] of [...relays.entries()].sort((a, b) => a[0] - b[0])) {
@@ -2076,33 +2080,22 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
       continue;
     }
     const stage = m[1] === 'ct' ? ctStage(owner) : vtStage(owner);
-    if (m[1] === 'ct') {
-      // CTにつく継電器：主回路から右へ。試験端子があれば、試験端子→継電器
-      if (r.tt) {
-        r.tt.separate = true;
-        r.relay.connectFrom = [r.tt.id];
-        r.relay.separate = false;
-        put(r.tt, stage, ownerUnit, 2 + u * 2);
-      } else {
-        r.relay.separate = true;
-      }
-      put(r.relay, stage, ownerUnit, 3 + u * 2);
-    } else {
-      // VTにつく継電器：VT → 試験端子 → 継電器。試験端子は、VTごとに1つだけ（継電器ごとには付けない）。
-      // 継電器が複数あるときは、試験端子（なければVT）の二次側から、並列につなぐ（上下に並ぶ）
-      const shared = vtTest.get(ownerUnit);
-      if (shared && !vtTestPut.has(ownerUnit)) {
-        vtTestPut.add(ownerUnit);
-        shared.connectFrom = [owner.id];
-        shared.sourceLabel = 'below';
-        shared.separate = false;
-        put(shared, stage, ownerUnit, 2 + (vtFirst.get(ownerUnit) ?? u) * 2);
-      }
-      r.relay.connectFrom = [shared?.id ?? owner.id];
-      r.relay.sourceLabel = 'below';
-      r.relay.separate = false;
-      put(r.relay, stage, ownerUnit, 3 + u * 2);
+    // CT・VT → 試験端子 → 継電器。CTも、VTと同じく、二次側の端子から線を出す（主回路から直接は引かない。第24弾 項目1）。
+    // 試験端子は、CT・VTの1組ごとに1つだけ（継電器ごとには付けない）。
+    // 継電器が複数あるときは、試験端子（なければCT・VT）の二次側から、並列につなぐ（上下に並ぶ）
+    const k = ownerKey(m[1]!, ownerUnit);
+    const shared = sharedTest.get(k);
+    if (shared && !testPut.has(k)) {
+      testPut.add(k);
+      shared.connectFrom = [owner.id];
+      shared.sourceLabel = 'below';
+      shared.separate = false;
+      put(shared, stage, ownerUnit, 2 + (firstOf.get(k) ?? u) * 2);
     }
+    r.relay.connectFrom = [shared?.id ?? owner.id];
+    r.relay.sourceLabel = 'below';
+    r.relay.separate = false;
+    put(r.relay, stage, ownerUnit, 3 + u * 2);
   }
 
   const ocr = out.find((i) => i.role === 'relay' && i.symbolId === 'relay-ocr');

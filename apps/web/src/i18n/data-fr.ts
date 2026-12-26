@@ -353,7 +353,7 @@ const data: Record<string, string> = {
   "「A系・B系で分けて」：A系の母線とB系の母線のあいだに、母線連絡の遮断器（52AB1・52AB2）を、横向きに置く。「共通の1本」：A系・B系の母線を、1本の線でつなぐ": "« Séparés » : les disjoncteurs de couplage (52AB1 / 52AB2) sont placés horizontalement entre le jeu de barres du système A et celui du système B. « Commun » : les jeux de barres A et B sont reliés par une seule ligne.",
   "置き場所は決まっていない（名前だけ書く）": "Emplacement non défini (seul le nom est inscrit)",
   "継電器の手前に、試験端子（テストターミナル）はありますか？": "Y a-t-il des bornes d’essai (bornier d’essai) en amont du relais ?",
-  "あり・なしの両方がある。答えなければ「あり」として描く。VTにつく継電器（UVR・OVR）の試験端子は、VTごとに1つだけ（VT→試験端子→UVR・OVR）。どれか1つでも「あり」なら、その1つが入る": "Il peut y avoir des cas avec et sans. Sans réponse, il est dessiné comme « Oui ». Pour les relais sur VT (UVR, OVR), il n’y a qu’un seul bornier d’essai par VT (VT → bornier d’essai → UVR, OVR). Si un seul est sur « Oui », ce bornier est ajouté.",
+  "あり・なしの両方がある。答えなければ「あり」として描く。試験端子は、CT・VTの1組ごとに1つだけ（CT→試験端子→OCR・2E、VT→試験端子→UVR・OVR）。同じCT・VTにつく継電器のどれか1つでも「あり」なら、その1つが入る": "Il peut y avoir des cas avec et sans. Sans réponse, il est dessiné comme « Oui ». Il n’y a qu’un seul bornier d’essai par jeu de TC ou de TT (TC → bornier d’essai → OCR / 2E, TT → bornier d’essai → UVR / OVR). Si au moins un relais sur le même TC ou TT est « Oui », ce bornier est ajouté",
   "ZPDはありますか？": "Y a-t-il un ZPD ?",
   "受電設備側に零相電圧検出装置を置く場合": "Si un détecteur de tension homopolaire est placé côté installation de réception",
   "ZPD・LA・接地": "ZPD, LA, mise à la terre",

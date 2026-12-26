@@ -987,10 +987,14 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (stackKey && !stack) stacks.set(stackKey, { railX, x, bottom: sym.y + def.box.h });
       else if (stack) stack.bottom = Math.max(stack.bottom, sym.y + def.box.h);
       if (item.sourceLabel === 'below') {
-        // つなぎ元（VT）の文字は、右へ続く線と重ならないよう、記号の下へ動かす。下端が増えるぶん、次の機器を下げる
+        // つなぎ元（VT・CT）の文字は、右へ続く線と重ならないよう、記号の下へ動かす。下端が増えるぶん、次の機器を下げる
         for (const v of sources) {
           if (v.from.sym.label.length === 0) continue;
-          v.from.sym.labelAt = { x: v.from.sym.x, y: v.from.sym.y + v.from.def.box.h + 12, anchor: 'start' };
+          const csec = v.from.sym.symbolId === 'ct' ? portOf(v.from.def, 'sec') : undefined;
+          // CT：文字は右のまま、二次側の線の下へ（送り出しの回路のCTと同じ。第24弾 項目1）。VT：記号の下へ
+          v.from.sym.labelAt = csec
+            ? { x: v.from.sym.labelAt.x, y: v.from.sym.y + csec.y + 22, anchor: 'start' }
+            : { x: v.from.sym.x, y: v.from.sym.y + v.from.def.box.h + 12, anchor: 'start' };
           const lines = v.from.sym.label.length;
           branchBottom = Math.max(branchBottom, v.from.sym.labelAt.y + (lines - 1) * LABEL_LINE + 4);
         }
