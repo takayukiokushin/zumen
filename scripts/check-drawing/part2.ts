@@ -928,6 +928,17 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       else console.log('  架空電線：受ける端末 → 構内柱1 → 構内柱2（3か所目へ分ける）→ PAS（左に電柱の印）→ ケーブル → 枠。電柱のあいだと分ける線は太い線');
     }
   }
+  // 第24弾の続き B：変圧器の横のVT（PF付）で、手前に開閉器が無いとき、母線（まとめて受ける回路は、元からの横の線）がVT・PFを突き抜けない
+  for (const [name, extra] of [
+    ['変圧器2台・どちらも手前に開閉器なし', { transformerCount: 2, trHasVt: 'yes', trHasVt__2: 'yes' }],
+    ['まとめて受ける回路・手前に開閉器なし', { transformerCount: 3, trGroupCount: '1', trFrom: 'trg:0', trFrom__2: 'trg:0', trHasVt: 'yes', trHasVt__2: 'yes' }],
+  ] as const) {
+    const a = { ...base, ...extra };
+    const doc = fromLayout(layout(buildComposition(a), a));
+    const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+    if (problems.length) fail(`変圧器の横のVT（${name}）：図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+    else console.log(`  変圧器の横のVT（${name}）：横の線が、VT・PFを突き抜けない`);
+  }
   // 第24弾の続き A：送り先にPASがあって、ケーブルで送るとき、前のエリアからのケーブルを受ける端末は、PASの上に1つ。枠の中は、PASからのケーブルの端末だけ（以前は、枠の中に2つ並んでいた）
   {
     const a = { ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'yes', 'a2:linkCableInstallation': 'buried', 'a2:areaPas': 'yes', 'a2:transformerCount': 1 };

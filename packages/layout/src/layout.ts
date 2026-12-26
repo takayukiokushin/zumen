@@ -213,6 +213,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   const wires: Wire[] = [];
   const frames: FrameMark[] = [];
   const placed = new Map<string, { sym: PlacedSymbol; def: SymbolDef }>();
+  /** 変圧器の横のVTが分かれる高さ（列の最初の機器の上で分かれるときだけ。機器の id ごと） */
+  const vtTapY = new Map<string, number>();
 
   const SPINE = 0;
   /** 直前の主回路の出口の高さ */
@@ -520,6 +522,21 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (ds.length === 1 && front.length === 0 && !hasVcs) switchRowOverride.set(ds[0]!, ROW.pc);
     }
     const rowOf = (p: PlacedItem) => switchRowOverride.get(p) ?? p.row ?? ROW_COUNT - 1;
+    /*
+     * 変圧器の横のVT（PF付）が、列の最初の機器（CT・変圧器）の真上で分かれるとき（手前に開閉器が無い）：
+     * そのままだと、分かれる位置が母線（分かれて出る列は、元からの横の線）に近すぎて、横の線がVT・PFを突き抜ける。
+     * その機器の上だけ、間を広げる（分かれる位置は、間の真ん中。第24弾の続き B）
+     */
+    const vtPfDef = findSymbol('pf');
+    const vtDef = findSymbol('vt');
+    const VT_TAP_GAP = 2 * (Math.max(vtPfDef?.box.w ?? 40, vtDef?.box.h ?? 30) / 2 + 6);
+    const vtTapFirst = new Set<PlacedItem>();
+    for (const lb of items) {
+      if (lb.kind !== 'lane-branch' || !/(^|:)tr-vt-pf$/.test(lb.role)) continue;
+      const inLane = parallels.filter((p) => (p.lane ?? 0) === (lb.lane ?? 0)).sort((a, b) => rowOf(a) - rowOf(b));
+      const next = inLane.find((p) => /(^|:)tr-ct$/.test(p.role) && (p.unit ?? 0) === (lb.unit ?? 0)) ?? inLane.find((p) => p.role === 'transformer' && (p.unit ?? 0) === (lb.unit ?? 0));
+      if (next && inLane[0] === next) vtTapFirst.add(next);
+    }
     const rowHeight = Array.from({ length: ROW_COUNT }, () => 0);
     for (const p of parallels) {
       const def = findSymbol(p.symbolId);
@@ -532,12 +549,16 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     // 誰も使わない段は詰める（1台だけの図面を無駄に縦長にしないため）
     const rowTop = Array.from({ length: ROW_COUNT }, () => busY);
     let cursor = busY;
+    let firstRow = true;
     for (let r = 0; r < ROW_COUNT; r++) {
       if (rowHeight[r] === 0) {
         rowTop[r] = cursor;
         continue;
       }
-      cursor += GAP;
+      // いちばん上の段に、母線のすぐ下でVTが分かれる機器があるときは、その段の上の間を広げる
+      const wide = firstRow && [...vtTapFirst].some((p) => !feedOf.has(p.lane ?? 0) && rowOf(p) === r);
+      firstRow = false;
+      cursor += wide ? VT_TAP_GAP : GAP;
       rowTop[r] = cursor;
       cursor += rowHeight[r]!;
     }
@@ -570,7 +591,10 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         const entry = rot === 180 && outP ? { x: flip(def, outP.x, outP.y, rot)[0], y: flip(def, outP.x, outP.y, rot)[1] } : inP;
         const exit = rot === 180 ? { x: flip(def, inP.x, inP.y, rot)[0], y: flip(def, inP.x, inP.y, rot)[1] } : outP;
         // 分かれて出る列は、元の開閉器の二次側から、上から順に積む（機器の段だけ、ほかの列とそろえる）
-        const top = fed ? (rowOf(item) === ROW.main ? Math.max(ly + GAP, rowTop[ROW.main]!) : ly + GAP) : rowTop[rowOf(item)]!;
+        const gapAbove = vtTapFirst.has(item) ? VT_TAP_GAP : GAP;
+        const top = fed ? (rowOf(item) === ROW.main ? Math.max(ly + gapAbove, rowTop[ROW.main]!) : ly + gapAbove) : rowTop[rowOf(item)]!;
+        // VTが分かれる位置（この機器の上の、間の真ん中）。手前に開閉器が無いときは、母線（元からの横の線）から離す
+        if (vtTapFirst.has(item)) vtTapY.set(item.id, (ly + top) / 2);
         const x = laneX(lane) - entry.x;
         const yy = top - entry.y;
         wires.push({ x1: laneX(lane), y1: ly, x2: laneX(lane), y2: top, ...(prevDashed ? { dashed: true } : {}) });
@@ -920,7 +944,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const rb = rotatedBox(def.box, rotate);
       const [erx, ery] = rotatedPort(def.box, entry.x, entry.y, rotate);
       if (isPf) {
-        const tapY = next.sym.y + nIn.y - GAP / 2;
+        const tapY = vtTapY.get(next.sym.id) ?? next.sym.y + nIn.y - GAP / 2;
         const x = laneX + BRANCH_OFFSET - rb.dx;
         wires.push({ x1: laneX, y1: tapY, x2: x + erx, y2: tapY });
         const sym = add(item, def, x, tapY - ery, rotate, 'right');
