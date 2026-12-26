@@ -97,6 +97,9 @@ export function dataOf(lang: Exclude<Lang, 'ja'>): Record<string, string> {
  * 機器：tr・cap・gen・motor／位置：up（ケーブルの手前）・dn（ケーブルのあと）・own（機器の手前）・mup（電動機の手前）
  */
 function feedLabel(lang: Lang, text: string): string | undefined {
+  // 変圧器をまとめて受ける回路（第24弾 項目4）
+  const g = /^feed:trg:(\d+)$/.exec(text);
+  if (g) return translator(lang)('feed.trg', { n: g[1]! });
   const m = /^feed:(tr|cap|gen|motor):(\d+):([^:]+):(up|dn|own|mup):(\d+)$/.exec(text);
   if (!m) return undefined;
   const t = translator(lang);

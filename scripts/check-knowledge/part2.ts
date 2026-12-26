@@ -8,6 +8,7 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { fail } from './common.ts';
 import { answers } from './part1.ts';
 import { layout } from '../../packages/layout/src/index.ts';
+import { feedChoices, trGroupWithoutTransformer } from '../../packages/knowledge/src/engine.ts';
 
 console.log('\n■ VTの変圧比（6600/110V固定の初期値）とCTの変流比（/5Aを自動で付ける）');
 {
@@ -134,6 +135,36 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (ids2({ motorSource: 'bus', motorCable: 'yes' }).split(',').filter((x) => /^motorCable(?!Dn)/.test(x)).length !== 6) fail(`ケーブルが「はい」のとき、ケーブルの入力欄（6つ）が出ていません（${ids2({ motorSource: 'bus', motorCable: 'yes' })}）`);
     if (/motorCableLength/.test(ids2({ motorCable: 'no' }))) fail('ケーブルが「いいえ」なのに、ケーブルの入力欄が出ています');
     if (!ids2({ motorSwitch: 'lbs', motorSource: 'bus' }).includes('motorFuseCurrent') || ids2({ motorSwitch: 'ds', motorSource: 'bus' }).includes('motorFuseCurrent')) fail('LBSのときだけ、パワーヒューズの容量を聞くはずです');
+    // 変圧器をまとめて受ける回路（第24弾 項目4）
+    {
+      const grp = (x: Answers) => ofGroup({ transformerCount: 2, ...x }, 'trgroup');
+      if (!grp({}).includes('trGroupCount')) fail('回路の数の質問が出ていません');
+      const one = grp({ trGroupCount: '1' });
+      if (!['trgDs', 'trgVt', 'trgVcb', 'trgCt', 'trgZctPos', 'trgOcr'].every((k) => one.includes(k)) || one.includes('trgGr') || one.includes('trgTest')) fail(`回路1つのときの質問が違います（${one}）`);
+      if (grp({ trGroupCount: '1', trgVcb: 'no' }).some((k) => k === 'trgOcr' || k === 'trgGr')) fail('VCBが無い回路に、継電器の質問が出ています（継電器が切るものが無い）');
+      const zg = grp({ trGroupCount: '1', trgZctPos: 'ct-below', trgGr: 'yes' });
+      if (!zg.includes('trgGr') || !zg.includes('trgTest')) fail(`ZCTがあってGRを選んだのに、GR・試験端子の質問が出ません（${zg}）`);
+      const roles = (x: Answers) => buildComposition({ ...answers, transformerCount: 3, ...x }).filter((i) => i.role.startsWith('trg-') || i.role === 'transformer');
+      if (roles({}).some((i) => i.role.startsWith('trg-'))) fail('回路を答えていないのに、回路が描かれています（以前の案件が変わる）');
+      const r = roles({ trGroupCount: '1', trFrom: 'trg:0', trFrom__2: 'trg:0', trFrom__3: 'bus' });
+      const tr = r.filter((i) => i.role === 'transformer');
+      if (!r.some((i) => i.role === 'trg-ds') || !r.some((i) => i.role === 'trg-vcb') || !r.some((i) => i.role === 'trg-ct')) fail('回路の初めの機器（DS・VCB・CT）が描かれていません');
+      if (tr[0]?.feedFrom !== 'trg-ct:0' || tr[1]?.feedFrom !== 'trg-ct:0' || tr[2]?.feedFrom !== undefined) fail(`回路から受ける変圧器が、回路のいちばん下（CT）につながっていません（${tr.map((i) => i.feedFrom).join(',')}）`);
+      const z = roles({ trGroupCount: '1', trgZctPos: 'ct-below', trFrom: 'trg:0' }).find((i) => i.role === 'transformer');
+      if (z?.feedFrom !== 'trg-zct-bot:0') fail(`ZCTがCTの下のとき、変圧器がZCTの下につながっていません（${z?.feedFrom}）`);
+      // 想定外の値：無い回路・変な名前は、母線から受ける（落ちない）
+      const bad = roles({ trGroupCount: '9', trFrom: 'trg:7', trFrom__2: '__proto__', trFrom__3: 'trg:x', trgZctPos: '<script>', trgCtRatio: '<script>alert(1)</script>' });
+      if (bad.filter((i) => i.role === 'transformer').some((i) => i.feedFrom !== undefined)) fail('無い回路・変な値の接続元が、母線から受ける形になっていません');
+      if (new Set(bad.filter((i) => i.role === 'trg-ds').map((i) => i.unit)).size !== 4) fail('回路の数が、上限（4）で止まっていません');
+      // 接続元の選択肢：変圧器には、回路が出る（コンデンサには出ない）
+      const ch = feedChoices({ ...answers, transformerCount: 2, trGroupCount: '2' }, 'tr', 1).map((c) => c.value);
+      if (!ch.includes('trg:0') || !ch.includes('trg:1')) fail(`変圧器の接続元に、回路が出ていません（${ch}）`);
+      if (feedChoices({ ...answers, transformerCount: 1, hasCapacitor: 'yes', capacitorCount: 1, trGroupCount: '1' }, 'cap', 0).some((c) => c.value.startsWith('trg:'))) fail('コンデンサの接続元に、回路が出ています');
+      // 知らせ：変圧器がつながっていない回路
+      if (!trGroupWithoutTransformer({ transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0' })) fail('変圧器がつながっていない回路の知らせが出ません');
+      if (trGroupWithoutTransformer({ transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0', trFrom__2: 'trg:1' })) fail('どの回路にも変圧器があるのに、知らせが出ます');
+      if (!inputNotices({ transformerCount: 1, trGroupCount: '1' }).some((n) => n.group === 'trgroup')) fail('回路の知らせが、入力画面に出ません');
+    }
     // 変圧器の手前のVCB（第24弾 項目3）：「はい」のとき、定格・OCR・引き出し型・CTの定格を聞く。CTを付けるかは聞かない（VCBの組で必ず付く）
     {
       const ids = (x: Answers) => ofGroup({ transformerCount: 1, ...x }, 'transformer');

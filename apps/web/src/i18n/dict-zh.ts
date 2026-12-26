@@ -597,6 +597,7 @@ export const zh: Dict = {
   'sketch.confirm.ack': '已确认',
   'sketch.confirm.checked': '已确认',
   'feed.opt': '{device}第{n}台：{sw}的二次侧（{pos}）',
+  'feed.trg': '集中受电回路{n}',
   'feed.device.tr': '变压器',
   'feed.device.cap': '电容器',
   'feed.device.gen': '发电机',

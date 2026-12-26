@@ -599,6 +599,7 @@ export const ko: Dict = {
   'sketch.confirm.ack': '확인함',
   'sketch.confirm.checked': '확인 완료',
   'feed.opt': '{device} {n}번째: {sw}의 2차 측({pos})',
+  'feed.trg': '묶어서 받는 회로 {n}',
   'feed.device.tr': '변압기',
   'feed.device.cap': '콘덴서',
   'feed.device.gen': '발전기',

@@ -1,3 +1,4 @@
+import { TRG_CT, TRG_DS, TRG_GR, TRG_OCR, TRG_TT, TRG_VCB, TRG_VT } from './questions/trgroup.ts';
 import type { Condition } from './condition.ts';
 import { COUNT_LIMITS, MAX_COUNT } from './counts.ts';
 import { DEAD_END, DUAL_D_POLE, MID_AS, MID_CABLE, MID_PAS, MID_POLE, MID_SOG, NO_SECTIONALIZER_SPLIT, PROPERTY_AT_DS, POLE_TOP, SPLIT_BOUNDARY } from './questions/common.ts';
@@ -225,8 +226,9 @@ export interface Placement {
 /** 並列の段。読みやすさのために名前を付けておく */
 /** cable：電動機のケーブルの向かい側の端末。VCSがある列で、ケーブルの電源側の端末（reactorの段）の次に置く（誰も使わない段は、詰めて描く） */
 /** vcb：変圧器の手前のVCB（第24弾 項目3。LBSの次、VCSの手前） */
-export const ROW = { up1: 0, up2: 1, up3: 2, cableS: 3, cableT: 4, dn1: 5, dn2: 6, dn3: 7, ds: 8, pc: 9, lbs: 10, vcb: 11, vcs: 12, reactor: 13, cable: 14, mdn1: 15, mdn2: 16, mdn3: 17, main: 18 } as const;
-export const ROW_COUNT = 19;
+// gZt〜gZb：変圧器をまとめて受ける回路（第24弾 項目4）の段（ZCT・DS・VCB・CT・ZCT）。誰も使わない段は、詰めて描く（回路が無い図面は変わらない）
+export const ROW = { gZt: 0, gDs: 1, gVcb: 2, gCt: 3, gZb: 4, up1: 5, up2: 6, up3: 7, cableS: 8, cableT: 9, dn1: 10, dn2: 11, dn3: 12, ds: 13, pc: 14, lbs: 15, vcb: 16, vcs: 17, reactor: 18, cable: 19, mdn1: 20, mdn2: 21, mdn3: 22, main: 23 } as const;
+export const ROW_COUNT = 24;
 
 /**
  * 変圧器・高圧進相設備（コンデンサ）・高圧の発電機の、電源側の高圧ケーブル（第18弾 F）。
@@ -1283,8 +1285,33 @@ export const BUS_TIE: Placement[] = [
   },
 ];
 
-/** 変圧器（台数分くり返す） */
+/**
+ * 変圧器をまとめて受ける回路（第24弾 項目4。回路の数ぶんくり返す）。母線から下がる1本の列：
+ * （ZCT）→ DS → VT（右へ分岐）→ VCB → CT →（ZCT）。回路のいちばん下から、右へ横の線を引き、その回路を選んだ変圧器が、そこからぶら下がる
+ * （変圧器の「接続元」の答え trFrom＝'trg:何件目'。engine の arrangeFeeds が、回路のいちばん下の機器に置き換える）。
+ * OCR（CTの二次側から）・GR（ZCTから）は、TC（VCBの横。VCBと点線で連動）へつなぐ
+ */
+const TRG_REP = { repeatCountKey: 'trGroupCount', zeroOk: true } as const;
+export const TR_GROUP: Placement[] = [
+  { role: 'trg-zct-top', symbolId: 'zct', kind: 'parallel', row: ROW.gZt, when: { key: 'trgZctPos', eq: 'ds-source' }, ...TRG_REP },
+  { role: 'trg-ds', symbolId: 'ds', kind: 'parallel', row: ROW.gDs, when: TRG_DS, labelTemplate: ['DS', '{trgDsRating}'], ...TRG_REP },
+  { role: 'trg-vcb', symbolId: '{trgVcbSymbol}', kind: 'parallel', row: ROW.gVcb, when: TRG_VCB, labelTemplate: ['VCB', '{trgVcbRating}'], ...TRG_REP },
+  { role: 'trg-ct', symbolId: 'ct', kind: 'parallel', row: ROW.gCt, when: TRG_CT, labelTemplate: ['CT', '{trgCtRatioText}'], props: { ratio: 'trgCtRatioText' }, ...TRG_REP },
+  { role: 'trg-zct-bot', symbolId: 'zct', kind: 'parallel', row: ROW.gZb, when: { key: 'trgZctPos', eq: 'ct-below' }, ...TRG_REP },
+  // VT（PF付）：VCB（無ければCT・下のZCT）の真上で、右へ分かれる
+  { role: 'trg-vt-pf', symbolId: 'pf', kind: 'lane-branch', when: TRG_VT, labelTemplate: ['VT＋PF', '{trgVtRatio}'], ...TRG_REP },
+  { role: 'trg-vt', symbolId: 'vt', kind: 'lane-branch', when: TRG_VT, props: { ratio: 'trgVtRatio' }, ...TRG_REP },
+  // 継電器：CTの二次側（右）→ 試験端子 → OCR。ZCT → 試験端子 → GR。どちらも、TCへ
+  { role: 'trg-ocr-tt', symbolId: 'test-terminal', kind: 'lane-branch', when: { all: [TRG_OCR, TRG_TT] }, ...TRG_REP },
+  { role: 'trg-ocr', symbolId: 'relay-ocr', kind: 'lane-branch', when: TRG_OCR, ...TRG_REP },
+  { role: 'trg-gr-tt', symbolId: 'test-terminal', kind: 'lane-branch', when: { all: [TRG_GR, TRG_TT] }, ...TRG_REP },
+  { role: 'trg-gr', symbolId: 'relay-gr', kind: 'lane-branch', when: TRG_GR, ...TRG_REP },
+  { role: 'trg-trip-coil', symbolId: 'trip-coil', kind: 'lane-branch', when: { any: [TRG_OCR, TRG_GR] }, note: '回路のVCBのトリップコイル。VCBと点線で連動し、OCR・GRとつなぐ', ...TRG_REP },
+];
+
+/** 変圧器（台数分くり返す）。前に、変圧器をまとめて受ける回路（TR_GROUP）を置く（回路の列が、変圧器の列より左に来る） */
 export const TRANSFORMER: Placement[] = [
+  ...TR_GROUP,
   ...deviceCablePlacements('tr', 'transformerCount', { all: [] }, true),
   // 変圧器は主回路から「分岐」して並列に入る（直列ではない）。
   // PCやLBSが手前に付く場合は、その変圧器と同じ列の上に入る。

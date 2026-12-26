@@ -409,17 +409,34 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     const devOffsetOf = (lane: number): number => Math.max(DEV_STACK_OFFSET, spanUnder(lane) / 2 + 130);
     /** 列の右に、VT（PF付）の分岐を置くときの、列からの広さ（PF・VT・文字の幅。隣の列にかからないように） */
     const vtBranchNeed = (lane: number): number => {
-      const vt = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-vt'));
+      const vt = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && /(^|:)trg?-vt$/.test(i.role));
       if (!vt) return 0;
       const vd = findSymbol(vt.symbolId);
       const pf = findSymbol('pf');
       if (!vd || !pf) return 0;
-      const pfLabel = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-vt-pf'))?.label ?? [];
+      const pfLabel = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && /(^|:)trg?-vt-pf$/.test(i.role))?.label ?? [];
       return BRANCH_OFFSET + pf.box.h + 14 + vd.box.w + LABEL_GAP + labelWidth([...pfLabel, ...vt.label]) + 40;
+    };
+    /** 変圧器をまとめて受ける回路の、OCR・GRの列の左の端（列からの距離）：CT・ZCTの二次側の右（試験端子があれば、その右）。VTの分岐があれば、その文字の右 */
+    const trgRelayLeft = (lane: number, vtNeed: number): number => {
+      const has = (re: RegExp) => items.some((i) => i.kind === 'lane-branch' && i.lane === lane && re.test(i.role));
+      const secOff = (id: string) => {
+        const d = getSymbol(id);
+        const a = portOf(d, 'in');
+        const b = portOf(d, 'sec');
+        return a && b ? b.x - a.x : d.box.w / 2;
+      };
+      const ttW = getSymbol('test-terminal').box.w + LANE_OCR_GAP;
+      const ocrLeft = has(/(^|:)trg-ocr$/) ? secOff('ct') + LANE_OCR_GAP + (has(/(^|:)trg-ocr-tt$/) ? ttW : 0) : 0;
+      const grLeft = has(/(^|:)trg-gr$/) ? secOff('zct') + LANE_OCR_GAP + (has(/(^|:)trg-gr-tt$/) ? ttW : 0) : 0;
+      return Math.max(ocrLeft, grLeft, vtNeed > 0 ? vtNeed - 40 + 10 : 0);
     };
     /** 列の右に、変圧器の手前のVCBのOCR・TCを置くときの、列からの広さ（第24弾 項目3）。VTの分岐もあれば、OCRの列は、その右 */
     const laneBranchNeed = (lane: number): number => {
       const vtNeed = vtBranchNeed(lane);
+      // 変圧器をまとめて受ける回路（第24弾 項目4）：OCR・GRの列（試験端子のぶんも）と、TC・GRからTCへの線のぶん
+      const trgRel = items.filter((i) => i.kind === 'lane-branch' && i.lane === lane && /(^|:)trg-(ocr|gr)$/.test(i.role));
+      if (trgRel.length > 0) return Math.max(vtNeed, trgRelayLeft(lane, vtNeed) + getSymbol('relay-ocr').box.w + LANE_OCR_GAP + 40);
       const ocr = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-ocr'));
       if (!ocr) return vtNeed;
       const tt = items.some((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-ocr-tt'));
@@ -554,6 +571,12 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         add(item, def, x, yy, rot, 'right');
         prevDashed = item.dashedAfter === true;
         ly = exit ? yy + exit.y : yy + def.box.h;
+        // 変圧器をまとめて受ける回路（第24弾 項目4）の、いちばん下の機器：そこから変圧器へ分かれる横の線は、CTの文字（二次側の線の下に書く）の下を通す
+        if (item === inLane.at(-1) && /(^|:)trg-/.test(item.role) && [...feedOf.values()].includes(unitKey(item))) {
+          const drop = /(^|:)trg-ct$/.test(item.role) ? Math.max(GAP, item.label.length * LABEL_LINE + 12) : GAP;
+          wires.push({ x1: laneX(lane), y1: ly, x2: laneX(lane), y2: ly + drop });
+          ly += drop;
+        }
         placedByUnit.set(unitKey(item), { x: laneX(lane), exitY: ly });
         if (item.role === 'transformer') {
           transformerOut[item.unit ?? 0] = { x: laneX(lane), y: ly, bottom: Math.max(ly, yy + def.box.h) };
@@ -561,8 +584,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
           if (!exit) transformerNoOut.add(item.unit ?? 0);
         }
       }
-      // 低圧の回線は、1台目の変圧器の真下から出す
-      if (lane === lanes[0]) {
+      // 低圧の回線は、1台目の変圧器の真下から出す（変圧器をまとめて受ける回路の列は、変圧器の列ではないので、変圧器のある最初の列。無ければ、いちばん左の列）
+      if (lane === (lanes.find((l) => parallels.some((p) => (p.lane ?? 0) === l && p.role === 'transformer')) ?? lanes[0])) {
         feederAnchorX = laneX(lane);
         feederAnchorY = ly;
       }
@@ -653,6 +676,130 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (!parallelDrawn) {
         drawParallelSection();
         parallelDrawn = true;
+      }
+      continue;
+    }
+
+    /* ---- 変圧器をまとめて受ける回路（第24弾 項目4）：VT（PF付）の分岐・試験端子・OCR・GR・TC ---- */
+    if (item.kind === 'lane-branch' && /(^|:)trg-(vt-pf|vt|ocr-tt|ocr|gr-tt|gr|trip-coil)$/.test(item.role)) {
+      const unit = item.unit ?? 0;
+      const find = (role: string) => (item.id === item.role ? placed.get(role) : placed.get(`${role}-${unit + 1}`));
+      const base = item.role.replace(/trg-(vt-pf|vt|ocr-tt|ocr|gr-tt|gr|trip-coil)$/, '');
+      const kind = item.role.slice(base.length + 4);
+      // VT：VCB（無ければCT・下のZCT）の真上で、右へ分かれる。PFの文字は、VTの文字にまとめる（変圧器の手前のVTと同じ）
+      if (kind === 'vt-pf' || kind === 'vt') {
+        const isPf = kind === 'vt-pf';
+        const entry = portOf(def, 'in', 'l') ?? def.ports[0]!;
+        const rotate = isPf && entry.dir === 'up' && def.box.h > def.box.w ? -90 : 0;
+        const rb = rotatedBox(def.box, rotate);
+        const [erx, ery] = rotatedPort(def.box, entry.x, entry.y, rotate);
+        if (isPf) {
+          const next = find(`${base}trg-vcb`) ?? find(`${base}trg-ct`) ?? find(`${base}trg-zct-bot`);
+          const nIn = next ? portOf(next.def, 'in') : undefined;
+          if (!next || !nIn) continue;
+          const lx = next.sym.x + nIn.x;
+          const tapY = next.sym.y + nIn.y - GAP / 2;
+          const x = lx + BRANCH_OFFSET - rb.dx;
+          wires.push({ x1: lx, y1: tapY, x2: x + erx, y2: tapY });
+          const sym = add(item, def, x, tapY - ery, rotate, 'right');
+          laneBranch.set(`${item.role}:${unit}`, { sym, def });
+        } else {
+          const pf = laneBranch.get(`${item.role}-pf:${unit}`);
+          if (!pf) continue;
+          const pOut = portOf(pf.def, 'out', 'sec') ?? pf.def.ports[pf.def.ports.length - 1]!;
+          const pr = rotatedPort(pf.def.box, pOut.x, pOut.y, pf.sym.rotate);
+          const px = pf.sym.x + pr[0]!;
+          const tapY = pf.sym.y + pr[1]!;
+          const x = px + 14 - rb.dx;
+          wires.push({ x1: px, y1: tapY, x2: x + erx, y2: tapY });
+          const sym = add(item, def, x, tapY - ery, rotate, 'right');
+          sym.label = [...pf.sym.label, ...sym.label];
+          pf.sym.label = [];
+          sym.labelAt = { x: sym.x + rb.dx + rb.w + LABEL_GAP, y: sym.y + rb.dy + 10, anchor: 'start' };
+        }
+        continue;
+      }
+      // 継電器の列の左の端：CT・ZCTの二次側の右（試験端子があれば、その右）。VTの文字があれば、その右。OCRとGRは、同じ列（縦にそろえる）
+      const ct = find(`${base}trg-ct`);
+      const zct = find(`${base}trg-zct-top`) ?? find(`${base}trg-zct-bot`);
+      const vt = find(`${base}trg-vt`);
+      const lane0 = ct ?? zct;
+      const lIn = lane0 ? portOf(lane0.def, 'in') : undefined;
+      if (!lane0 || !lIn) continue;
+      const lx = lane0.sym.x + lIn.x;
+      const ttW = getSymbol('test-terminal').box.w + LANE_OCR_GAP;
+      const has = (k: string) => items.some((i) => i.kind === 'lane-branch' && i.lane === item.lane && i.role === `${base}trg-${k}`);
+      const secOf = (s?: { sym: PlacedSymbol; def: SymbolDef }) => {
+        const sp = s ? portOf(s.def, 'sec') : undefined;
+        return s && sp ? { x: s.sym.x + sp.x, y: s.sym.y + sp.y } : undefined;
+      };
+      const cSec = secOf(ct);
+      const zSec = secOf(zct);
+      const vtRight = vt ? vt.sym.x + vt.def.box.w + LABEL_GAP + labelWidth(vt.sym.label) + 10 : -Infinity;
+      const relayW = getSymbol('relay-ocr').box.w;
+      const colLeft = Math.max(
+        has('ocr') && cSec ? cSec.x + LANE_OCR_GAP + (has('ocr-tt') ? ttW : 0) : -Infinity,
+        has('gr') && zSec ? zSec.x + LANE_OCR_GAP + (has('gr-tt') ? ttW : 0) : -Infinity,
+        vtRight - relayW / 2,
+        lx,
+      );
+      if (kind === 'ocr-tt' || kind === 'gr-tt') {
+        const sec = kind === 'ocr-tt' ? cSec : zSec;
+        if (!sec) continue;
+        const l = portOf(def, 'in') ?? def.ports[0]!;
+        const x = sec.x + LANE_OCR_GAP - l.x;
+        wires.push({ x1: sec.x, y1: sec.y, x2: x + l.x, y2: sec.y });
+        add(item, def, x, sec.y - l.y, 0, 'right');
+        continue;
+      }
+      if (kind === 'ocr' || kind === 'gr') {
+        const sec = kind === 'ocr' ? cSec : zSec;
+        if (!sec) continue;
+        const tt = find(`${base}trg-${kind}-tt`);
+        const ttOut = tt ? portOf(tt.def, 'out') : undefined;
+        const fromX = tt && ttOut ? tt.sym.x + ttOut.x : sec.x;
+        const l = portOf(def, 'l')!;
+        wires.push({ x1: fromX, y1: sec.y, x2: colLeft + l.x, y2: sec.y });
+        add(item, def, colLeft - l.x, sec.y - l.y, 0, 'right');
+        // CTの文字は、右の、二次側の引出線の下に書く（線・試験端子・OCRにかからない）
+        if (kind === 'ocr' && ct) ct.sym.labelAt = { x: ct.sym.labelAt.x, y: sec.y + 22, anchor: 'start' };
+        continue;
+      }
+      // TC：VCBの真ん中の高さで、継電器の列の真上。VCBの真ん中から、点線で連動。
+      // OCR：TCの下へ、まっすぐ。GR（TCより下）：右へ出て、上へ、OCRからTCへの線に合流（OCRが無ければ、GRの上からTCの下へ）。
+      // GR（TCより上。ZCTがDSの電源側）：右へ出て、下へ、左へ、TCの上へ
+      const vcb = find(`${base}trg-vcb`);
+      const cl = portOf(def, 'l');
+      const cb = portOf(def, 'b');
+      const ctp = portOf(def, 't');
+      if (!vcb || !cl || !cb || !ctp) continue;
+      const topX = colLeft + relayW / 2;
+      const bIn = portOf(vcb.def, 'in');
+      const linkY = vcb.sym.y + vcb.def.box.h / 2;
+      const linkX = vcb.sym.x + dashedStartX(vcb.def, bIn ? bIn.x : vcb.def.box.w / 2, vcb.def.box.h / 2);
+      keepLabelAbove(vcb.sym, linkY);
+      const sym = add(item, def, topX - cb.x, linkY - cl.y, 0, 'right');
+      wires.push({ x1: linkX, y1: linkY, x2: sym.x + cl.x, y2: linkY, dashed: true });
+      const tcBottom = sym.y + cb.y;
+      const tcTop = sym.y + ctp.y;
+      const ocr = find(`${base}trg-ocr`);
+      const gr = find(`${base}trg-gr`);
+      const topOf = (r: { sym: PlacedSymbol; def: SymbolDef }) => r.sym.y + portOf(r.def, 'top')!.y;
+      if (ocr) wires.push({ x1: topX, y1: tcBottom, x2: topX, y2: topOf(ocr) });
+      if (gr) {
+        const gr0 = portOf(gr.def, 'r')!;
+        const rx = gr.sym.x + gr0.x;
+        const ry = gr.sym.y + gr0.y;
+        const outX = rx + LANE_OCR_GAP;
+        if (ry > tcBottom) {
+          if (ocr) {
+            const joinY = (tcBottom + topOf(ocr)) / 2;
+            wires.push({ x1: rx, y1: ry, x2: outX, y2: ry }, { x1: outX, y1: ry, x2: outX, y2: joinY }, { x1: outX, y1: joinY, x2: topX, y2: joinY });
+          } else wires.push({ x1: topX, y1: tcBottom, x2: topX, y2: topOf(gr) });
+        } else {
+          const midY = tcTop - GAP / 2;
+          wires.push({ x1: rx, y1: ry, x2: outX, y2: ry }, { x1: outX, y1: ry, x2: outX, y2: midY }, { x1: outX, y1: midY, x2: topX, y2: midY }, { x1: topX, y1: midY, x2: topX, y2: tcTop });
+        }
       }
       continue;
     }
@@ -3011,7 +3158,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         ext(xs, entryY, xs, y);
         return sym;
       };
-      // ZCTの位置：primary＝開閉器（VCB・LBS）の一次側（手前）、secondary＝二次側（すぐ後ろ）、cable（初期値）＝ケーブル端末の後ろ（ケーブル側）
+      // ZCTの位置：primary＝開閉器（VCB・LBS）の一次側（手前）、secondary＝二次側（すぐ後ろ）、cable（初期値）＝ケーブル端末のすぐ手前（CT → ZCT → ケーブル端末の順。第24弾 項目4）
       const zctPos = gr?.zct.pos === 'bus-primary' || gr?.zct.pos === 'bus-secondary' ? gr.zct.pos : 'cable';
       let zsym: PlacedSymbol | undefined;
       const putZct = () => {
@@ -3182,8 +3329,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         }
         if (hadSwitch) putParts(`sw${k}`);
         if (last) {
-          // 送り出し側のケーブル端末：頂点が下（ケーブル側）を向く、ふつうの向き
+          // 送り出し側のケーブル端末：頂点が下（ケーブル側）を向く、ふつうの向き。ZCTは、端末のすぐ手前（上）
           if (tr.cable) {
+            if (k === groundStage && zctPos === 'cable') putZct();
             const hid0 = `${base}cable-head-send${sfx}`;
             sendHeads.push({ from: tr.from, sym: stackPut(hid0, hid0, 'cable-head', tr.links[0]!.name) });
           }
@@ -3191,8 +3339,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           // 途中の段のケーブル：下向きの端末と、向かい側の端末（180°回す）を並べる。注記は、向かい側の端末の右に書く。埋設は、2つの端末のあいだを点線にする
           // （名前は、-s1 のように「s」を付ける。-1 や -3 だけだと、最終段の端末・3か所目への端末と、手で直した図面の作り直しで取り違える）
           const hs = `${base}cable-head-send${sfx}-s${k}`;
-          sendHeads.push({ from: tr.from, sym: stackPut(hs, hs, 'cable-head', []) });
           if (k === groundStage && zctPos === 'cable') putZct();
+          sendHeads.push({ from: tr.from, sym: stackPut(hs, hs, 'cable-head', []) });
           const hr = `${base}cable-head-site${sfx}-s${k}`;
           stackPut(hr, hr, 'cable-head', st.label, { rotate: 180, dashedIn: st.dashed });
         }

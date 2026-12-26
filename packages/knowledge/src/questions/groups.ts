@@ -78,6 +78,16 @@ export const QUESTION_GROUPS: QuestionGroup[] = [
     // PFS形（LBS）は、CT・VTが無くても、保護継電器があるかどうかを聞く（CT・VTの有無が決まっていないときは、置き場所を聞き返す）
     showIf: { all: [{ not: { key: 'dualMerged', eq: 'yes' } }, { any: [VT_SHOWN, CT_SHOWN, { key: 'intakeLbs', eq: 'yes' }] }] },
   },
+  {
+    // 変圧器をまとめて受ける回路（第24弾 項目4）。母線から、DS・VCBなどを通って、何台かの変圧器へ分かれる回路。回路ごとに入力する
+    id: 'trgroup',
+    label: '変圧器をまとめて受ける回路',
+    description: '母線から、DS・VT・VCB・CTを通って、何台かの変圧器へ分かれる回路。ふつうは無い（0）',
+    repeatCountKey: 'trGroupCount',
+    repeatUnit: '回路',
+    perArea: true,
+    showIf: notDeadEnd(NOT_NO_LOAD),
+  },
   { id: 'transformer', label: '変圧器', repeatCountKey: 'transformerCount', repeatUnit: '台', perArea: true, showIf: notDeadEnd(NOT_NO_LOAD) },
   {
     id: 'compensation',

@@ -600,6 +600,7 @@ export const en: Dict = {
   'sketch.confirm.ack': 'Checked',
   'sketch.confirm.checked': 'Checked',
   'feed.opt': '{device} #{n}: secondary of {sw} ({pos})',
+  'feed.trg': 'Grouped feeder circuit {n}',
   'feed.device.tr': 'Transformer',
   'feed.device.cap': 'Capacitor',
   'feed.device.gen': 'Generator',

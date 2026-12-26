@@ -6,6 +6,7 @@ import { RECEIVING_QUESTIONS } from './questions/receiving.ts';
 import { MIDSWITCH_QUESTIONS } from './questions/midswitch.ts';
 import { COMPOSITION_QUESTIONS } from './questions/composition.ts';
 import { TRANSFORMER_QUESTIONS } from './questions/transformer.ts';
+import { TR_GROUP_QUESTIONS } from './questions/trgroup.ts';
 import { EQUIPMENT_QUESTIONS } from './questions/equipment.ts';
 import { AREAS_QUESTIONS } from './questions/areas.ts';
 import { DEADEND_QUESTIONS } from './questions/deadend.ts';
@@ -33,6 +34,7 @@ export const QUESTIONS: Question[] = withNumberRanges(withDeviceCableQuestions([
   ...RECEIVING_QUESTIONS,
   ...MIDSWITCH_QUESTIONS,
   ...COMPOSITION_QUESTIONS,
+  ...TR_GROUP_QUESTIONS,
   ...TRANSFORMER_QUESTIONS,
   ...EQUIPMENT_QUESTIONS,
   ...AREAS_QUESTIONS,

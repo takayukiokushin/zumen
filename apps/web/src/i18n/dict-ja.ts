@@ -601,6 +601,7 @@ export const ja = {
   'sketch.confirm.ack': '確認した',
   'sketch.confirm.checked': '確認済み',
   'feed.opt': '{device}{n}台目：{sw}の二次側（{pos}）',
+  'feed.trg': 'まとめて受ける回路{n}',
   'feed.device.tr': '変圧器',
   'feed.device.cap': 'コンデンサ',
   'feed.device.gen': '発電機',

@@ -17,6 +17,8 @@ export const COUNT_LIMITS: Readonly<Record<string, number>> = {
   transformerCount: 100,
   capacitorCount: 100,
   pcsCount: 100,
+  // 変圧器をまとめて受ける回路（第24弾 項目4）
+  trGroupCount: 4,
 };
 
 /**

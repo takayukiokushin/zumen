@@ -436,7 +436,8 @@ export function withDerived(rawAnswers: Answers): Answers {
     d[`${lp}DsSymbol`] = fused ? 'ds-fuse' : 'ds';
     d[`${lp}DsFuseText`] = fused ? String(answers[`${lp}DsFuseSpec`] ?? '').trim() : '';
   }
-  for (const dp of ['tr', 'cap', 'gen', 'motor']) {
+  // trg：変圧器をまとめて受ける回路（第24弾 項目4）
+  for (const dp of ['tr', 'cap', 'gen', 'motor', 'trg']) {
     d[`${dp}VcbSymbol`] = drawn(answers[`${dp}Drawout`], 'vcb');
     d[`${dp}VcsSymbol`] = drawn(answers[`${dp}Drawout`], 'vcs');
   }
@@ -789,6 +790,9 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 変圧器の手前のCT（変圧器ごと）も、同じ書き方
   const trCt = String(answers.trCtRatio ?? '').trim();
   d.trCtRatioText = /^\d+(\.\d+)?$/.test(trCt) ? `${trCt}/5A` : trCt;
+  // 変圧器をまとめて受ける回路のCT（第24弾 項目4）も、同じ書き方
+  const trgCt = String(answers.trgCtRatio ?? '').trim();
+  d.trgCtRatioText = /^\d+(\.\d+)?$/.test(trgCt) ? `${trgCt}/5A` : trgCt;
 
   // PC・LBSの定格の書き方
   //   PC  … 1行目「30A」／「F×3」／「F10A」（PCは、ふつうのヒューズなので F。PF・G は付けない）
@@ -1713,6 +1717,12 @@ export function feedChoices(view: Answers, p: string, unit: number, given?: Plac
   const me = items.find((i) => i.role === devRole && (i.unit ?? 0) === unit);
   if (!me) return [];
   const out: { value: string; label: string; lane: number; row: number }[] = [];
+  // 変圧器をまとめて受ける回路（第24弾 項目4）：回路ごとに1つ（変圧器だけが選べる。回路の列は、変圧器の列より左にある）
+  if (p === 'tr') {
+    const units = new Map<number, number>();
+    for (const i of items) if (i.role.startsWith('trg-') && !units.has(i.unit ?? 0)) units.set(i.unit ?? 0, i.lane ?? 0);
+    for (const [u, lane] of [...units].sort((a, b) => a[0] - b[0])) out.push({ value: `trg:${u}`, label: `feed:trg:${u + 1}`, lane, row: -1 });
+  }
   for (const i of items) {
     if (!FEED_SOURCE_ROLE.test(i.role) || (i.lane ?? 0) >= (me.lane ?? 0)) continue;
     const dev = i.role.startsWith('tr') ? 'tr' : i.role.startsWith('cap') ? 'cap' : i.role.startsWith('gen') ? 'gen' : 'motor';
@@ -1736,12 +1746,34 @@ function feedKeyOf(role: string): string | undefined {
 }
 
 /**
+ * 変圧器をまとめて受ける回路（第24弾 項目4）から受ける変圧器：接続元の答え「trg:何件目」を、その回路の、いちばん下の機器（段の番号が大きいもの）に置き換える。
+ * 回路が無い（数より大きい・機器が1つも無い）ときは、接続元を消す（母線から受ける）
+ */
+function resolveGroupFeeds(out: PlacedItem[]): PlacedItem[] {
+  const bottom = new Map<number, PlacedItem>();
+  for (const i of out) {
+    if (i.kind !== 'parallel' || !i.role.startsWith('trg-')) continue;
+    const u = i.unit ?? 0;
+    const cur = bottom.get(u);
+    if (!cur || (i.row ?? 0) > (cur.row ?? 0)) bottom.set(u, i);
+  }
+  return out.map((i) => {
+    const m = /^trg:(\d+)$/.exec(i.feedFrom ?? '');
+    if (!i.feedFrom?.startsWith('trg:')) return i;
+    const src = m ? bottom.get(Number(m[1])) : undefined;
+    const { feedFrom: _drop, ...rest } = i;
+    return src ? { ...rest, feedFrom: `${src.role}:${src.unit ?? 0}` } : rest;
+  });
+}
+
+/**
  * 母線以外（ほかの機器の開閉器の二次側）から分かれる列を、分かれる元の列の、すぐ右に並べ直す（第18弾 F-②）。
  * ・分かれる元は、自分より前（左）の列の開閉器だけ。元が見つからない・自分より後ろの列のものは、母線から出るものとして扱う（feedFrom を消す）
  * ・同じ元の列の中で、低い位置の開閉器から分かれる列ほど、元の列の近くに置く（横に分かれる線が、ほかの列の縦の線と交わらない）
  * ・並べ直したあとの列の番号（lane）を付け直す。何も分かれていなければ、何も変えない
  */
 function arrangeFeeds(out: PlacedItem[]): PlacedItem[] {
+  if (out.some((i) => i.feedFrom?.startsWith('trg:'))) out = resolveGroupFeeds(out);
   const par = out.filter((i) => i.kind === 'parallel' && i.lane !== undefined);
   if (!par.some((i) => i.feedFrom)) return out;
   const byKey = new Map(par.map((i) => [`${i.role}:${i.unit ?? 0}`, i]));
@@ -2289,6 +2321,10 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
       out.push({ group: 'ctset', text }, { group: 'relay', text });
     }
   }
+  // 変圧器をまとめて受ける回路（第24弾 項目4）に、変圧器が1台もつながっていないとき：回路の下の線が、どこにもつながらないので、知らせる
+  if (trGroupWithoutTransformer(view)) {
+    out.push({ group: 'trgroup', text: '変圧器が1台もつながっていない「まとめて受ける回路」があります。「変圧器」の欄の「この変圧器はどこに接続しますか？」で、その回路を選んでください（このままだと、回路の下の線が、どこにもつながりません）。' });
+  }
   // GC（接地コンデンサ）があるのに、主遮断装置の地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す（第13弾 項目21）
   const dv = withDerived(view);
   // VCTの置き場所が、主遮断装置より下になっているのに、区分開閉器なし＋電力会社のケーブルのとき（古い案件）：その位置には置けないので、「ケーブルの次」として描いている
@@ -2544,4 +2580,17 @@ export function clearForDuplicate(answers: Answers): Answers {
     out[key] = value;
   }
   return out;
+}
+
+/** 変圧器をまとめて受ける回路（第24弾 項目4）のうち、変圧器が1台もつながっていない回路があるか（view：そのエリアの答え） */
+export function trGroupWithoutTransformer(view: Answers): boolean {
+  const groups = countOf(view.trGroupCount, 0, maxCountOf('trGroupCount'));
+  if (groups === 0) return false;
+  const used = new Set<number>();
+  const trs = countOf(view.transformerCount, 0, maxCountOf('transformerCount'));
+  for (let i = 0; i < trs; i++) {
+    const m = /^trg:(\d+)$/.exec(String(viewAt(view, i).trFrom ?? ''));
+    if (m) used.add(Number(m[1]));
+  }
+  return Array.from({ length: groups }, (_, n) => n).some((n) => !used.has(n));
 }

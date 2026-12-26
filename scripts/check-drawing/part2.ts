@@ -847,6 +847,58 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       void sym;
     }
   }
+  // 変圧器をまとめて受ける回路（第24弾 項目4）：上から（ZCT）→ DS → VCB → CT →（ZCT）。回路のいちばん下から横の線を引き、選んだ変圧器がぶら下がる。OCR・GRはTCへ、TCはVCBと点線
+  {
+    const cases: [string, Answers, { gr: 'top' | 'bot' | null; ocr: boolean; tt: boolean; vt: boolean }][] = [
+      ['回路（OCR・試験端子）', { ...base, transformerCount: 3, trGroupCount: '1', trgOcr: 'yes', trFrom: 'trg:0', trFrom__2: 'trg:0', trFrom__3: 'bus' }, { gr: null, ocr: true, tt: true, vt: false }],
+      ['回路（ZCTはDSの電源側・GR・OCR・VT）', { ...base, transformerCount: 2, trGroupCount: '1', trgVt: 'yes', trgZctPos: 'ds-source', trgGr: 'yes', trgOcr: 'yes', trFrom: 'trg:0', trFrom__2: 'trg:0' }, { gr: 'top', ocr: true, tt: true, vt: true }],
+      ['回路（ZCTはCTの下・GR・OCR・試験端子なし）', { ...base, transformerCount: 2, trGroupCount: '1', trgZctPos: 'ct-below', trgGr: 'yes', trgOcr: 'yes', trgTest: 'no', trFrom: 'trg:0', trFrom__2: 'trg:0' }, { gr: 'bot', ocr: true, tt: false, vt: false }],
+      ['回路（ZCTはCTの下・GRだけ）', { ...base, transformerCount: 2, trGroupCount: '1', trgZctPos: 'ct-below', trgGr: 'yes', trFrom: 'trg:0', trFrom__2: 'trg:0' }, { gr: 'bot', ocr: false, tt: true, vt: false }],
+      ['2か所目の回路', { ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:transformerCount': 2, 'a2:trGroupCount': '1', 'a2:trgOcr': 'yes', 'a2:trFrom': 'trg:0', 'a2:trFrom__2': 'trg:0' }, { gr: null, ocr: true, tt: true, vt: false }],
+    ];
+    for (const [name, a, want] of cases) {
+      const doc = fromLayout(layout(buildComposition(a), a));
+      const wires = doc.items.filter((i): i is DocWire => i.kind === 'wire');
+      const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
+      const one = (k: string) => syms.find((i) => new RegExp(`(^|:)trg-${k}$`).test(i.id));
+      const ds = one('ds');
+      const vcb = one('vcb');
+      const ct = one('ct');
+      if (!ds || !vcb || !ct) { fail(`${name}：回路のDS・VCB・CTが描かれていません`); continue; }
+      if (!(ds.y < vcb.y && vcb.y < ct.y)) fail(`${name}：回路の並びが、DS → VCB → CT になっていません`);
+      const at = (id: string, port: string) => (x?: { item: string; port: string }) => !!x && x.item === id && x.port === port;
+      const joined = (p: (x?: { item: string; port: string }) => boolean, q: (x?: { item: string; port: string }) => boolean) => wires.some((w) => (p(w.at1) && q(w.at2)) || (p(w.at2) && q(w.at1)));
+      const zct = one(want.gr === 'top' ? 'zct-top' : 'zct-bot');
+      if (want.gr && !zct) fail(`${name}：ZCTが描かれていません`);
+      if (want.gr === 'top' && zct && !(zct.y < ds.y)) fail(`${name}：ZCTが、DSの電源側（上）にありません`);
+      if (want.gr === 'bot' && zct && !(zct.y > ct.y)) fail(`${name}：ZCTが、CTの下にありません`);
+      if (want.vt && !one('vt')) fail(`${name}：VTの分岐が描かれていません`);
+      const ocr = one('ocr');
+      const gr = one('gr');
+      const tc = one('trip-coil');
+      if (want.ocr !== !!ocr || !!want.gr !== !!gr || !tc) { fail(`${name}：OCR・GR・TCの有無が違います（${!!ocr}・${!!gr}・${!!tc}）`); continue; }
+      const ocrTt = one('ocr-tt');
+      const grTt = one('gr-tt');
+      if (ocr && !joined(at(ct.id, 'sec'), at((want.tt ? ocrTt?.id : ocr.id) ?? '', want.tt ? 'in' : 'l'))) fail(`${name}：CTの二次側から、${want.tt ? '試験端子' : 'OCR'}へつながっていません`);
+      if (gr && zct && !joined(at(zct.id, 'sec'), at((want.tt ? grTt?.id : gr.id) ?? '', want.tt ? 'in' : 'l'))) fail(`${name}：ZCTから、${want.tt ? '試験端子' : 'GR'}へつながっていません`);
+      if (!wires.some((w) => w.dashed && (w.at1?.item === tc.id || w.at2?.item === tc.id))) fail(`${name}：VCBとTCの連動（点線）がありません`);
+      // 回路から受ける変圧器：回路のいちばん下から、横の線でつながる（図面の点検で、浮いた線・突き抜けがない）
+      const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      if (problems.length) fail(`${name}：図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+      else console.log(`  ${name}：（ZCT）→ DS → VCB → CT →（ZCT）→ 変圧器。継電器 → TC（VCBと点線で連動）`);
+    }
+  }
+  // 送り出しのZCT（ケーブルに付けるとき）は、ケーブル端末のすぐ手前（上）。CT → ZCT → ケーブル端末（第24弾 項目4）
+  {
+    const a = spreadUnits({ ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'ds-vcb', 'a2:linkGroundRelay': 'gr', 'a2:linkZctPos': 'cable', 'a2:linkPartCount': '1', 'a2:linkPart1Kind': 'ct', 'a2:linkPart1Pos': 'sw1' });
+    const doc = fromLayout(layout(buildComposition(a), a));
+    const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
+    const zct = syms.find((i) => /sendout-zct/.test(i.id));
+    const head = syms.find((i) => /cable-head-send/.test(i.id));
+    if (!zct || !head) fail(`送り出しのZCT・ケーブル端末が描かれていません（${syms.filter((i) => /sendout|cable-head-send/.test(i.id)).map((i) => i.id)}）`);
+    else if (!(zct.y < head.y)) fail('送り出しのZCTが、ケーブル端末の上にありません（CT → ZCT → ケーブル端末の順のはず）');
+    else console.log('  送り出し：CT → ZCT → ケーブル端末の順');
+  }
   // 変圧器の手前のVCB（第24弾 項目3）：VCB → CT → 変圧器。CTの二次側 →（試験端子）→ OCR。OCRの上 → TC。TCは、VCBと点線で連動
   {
     const cases: [string, Answers, { tt: boolean; ocr: boolean }][] = [

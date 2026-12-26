@@ -601,6 +601,7 @@ export const fr: Dict = {
   'sketch.confirm.ack': 'Vérifié',
   'sketch.confirm.checked': 'Vérifié',
   'feed.opt': '{device} n°{n} : secondaire de {sw} ({pos})',
+  'feed.trg': 'Circuit d’alimentation groupée {n}',
   'feed.device.tr': 'Transformateur',
   'feed.device.cap': 'Condensateur',
   'feed.device.gen': 'Générateur',
