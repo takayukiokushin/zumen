@@ -224,8 +224,9 @@ export interface Placement {
 
 /** 並列の段。読みやすさのために名前を付けておく */
 /** cable：電動機のケーブルの向かい側の端末。VCSがある列で、ケーブルの電源側の端末（reactorの段）の次に置く（誰も使わない段は、詰めて描く） */
-export const ROW = { up1: 0, up2: 1, up3: 2, cableS: 3, cableT: 4, dn1: 5, dn2: 6, dn3: 7, ds: 8, pc: 9, lbs: 10, vcs: 11, reactor: 12, cable: 13, mdn1: 14, mdn2: 15, mdn3: 16, main: 17 } as const;
-export const ROW_COUNT = 18;
+/** vcb：変圧器の手前のVCB（第24弾 項目3。LBSの次、VCSの手前） */
+export const ROW = { up1: 0, up2: 1, up3: 2, cableS: 3, cableT: 4, dn1: 5, dn2: 6, dn3: 7, ds: 8, pc: 9, lbs: 10, vcb: 11, vcs: 12, reactor: 13, cable: 14, mdn1: 15, mdn2: 16, mdn3: 17, main: 18 } as const;
+export const ROW_COUNT = 19;
 
 /**
  * 変圧器・高圧進相設備（コンデンサ）・高圧の発電機の、電源側の高圧ケーブル（第18弾 F）。
@@ -1308,6 +1309,17 @@ export const TRANSFORMER: Placement[] = [
     zeroOk: true,
   },
   {
+    // 変圧器の手前のVCB（第24弾 項目3）。PC・LBSがあれば、その次。VCB → CT → 変圧器。TC・OCRは、下の lane-branch
+    role: 'tr-vcb',
+    symbolId: '{trVcbSymbol}',
+    kind: 'parallel',
+    row: ROW.vcb,
+    when: { key: 'trHasVcb', eq: 'yes' },
+    labelTemplate: ['VCB', '{trVcbRating}'],
+    repeatCountKey: 'transformerCount',
+    zeroOk: true,
+  },
+  {
     // 変圧器の手前のVCS（図面の「VS」も、これ）。PC・LBSがあれば、その次（変圧器の側）
     role: 'tr-vcs',
     symbolId: '{trVcsSymbol}',
@@ -1324,7 +1336,8 @@ export const TRANSFORMER: Placement[] = [
     symbolId: 'ct',
     kind: 'parallel',
     row: ROW.reactor,
-    when: { key: 'trHasCt', eq: 'yes' },
+    // VCBを付けたときは、CTも必ず付く（VCB・CT・OCR・TCの組。第24弾 項目3）
+    when: { any: [{ key: 'trHasCt', eq: 'yes' }, { key: 'trHasVcb', eq: 'yes' }] },
     labelTemplate: ['CT', '{trCtRatioText}'],
     props: { ratio: 'trCtRatioText' },
     repeatCountKey: 'transformerCount',
@@ -1356,6 +1369,32 @@ export const TRANSFORMER: Placement[] = [
     kind: 'lane-branch',
     when: { key: 'trHasVt', eq: 'yes' },
     props: { ratio: 'trVtRatio' },
+    repeatCountKey: 'transformerCount',
+    zeroOk: true,
+  },
+  // 変圧器の手前のVCBの、OCR・TC（第24弾 項目3）。CTの二次側（右）→ 試験端子 → OCR。OCRの上 → TC。TCは、VCBの横で、点線で連動
+  {
+    role: 'tr-ocr-tt',
+    symbolId: 'test-terminal',
+    kind: 'lane-branch',
+    when: { all: [{ key: 'trHasVcb', eq: 'yes' }, { not: { key: 'trVcbOcr', in: ['yes', 'no'] } }] },
+    repeatCountKey: 'transformerCount',
+    zeroOk: true,
+  },
+  {
+    role: 'tr-ocr',
+    symbolId: 'relay-ocr',
+    kind: 'lane-branch',
+    when: { all: [{ key: 'trHasVcb', eq: 'yes' }, { not: { key: 'trVcbOcr', eq: 'no' } }] },
+    repeatCountKey: 'transformerCount',
+    zeroOk: true,
+  },
+  {
+    role: 'tr-trip-coil',
+    symbolId: 'trip-coil',
+    kind: 'lane-branch',
+    when: { all: [{ key: 'trHasVcb', eq: 'yes' }, { not: { key: 'trVcbOcr', eq: 'no' } }] },
+    note: '変圧器の手前のVCBのトリップコイル。VCBと点線で連動し、下のOCRとつなぐ',
     repeatCountKey: 'transformerCount',
     zeroOk: true,
   },

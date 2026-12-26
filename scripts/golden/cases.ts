@@ -465,6 +465,19 @@ export const GOLDEN_CASES: GoldenCase[] = [
     midKind: 'as',
     midPlace: 'same-pole',
   }),
+  // ---- 変圧器の手前のVCB（第24弾 項目3） ----
+  mk('42-tr-vcb', '変圧器の手前のVCB：VCB → CT → 変圧器。OCRは、1台目＝試験端子つき・2台目＝試験端子なし・3台目＝なし（TCも無し）', ['vcb=4', 'relay-ocr=3', 'trip-coil=3', 'test-terminal=2', 'ct=4'], CB, {
+    transformerCount: 3,
+    trHasVcb: 'yes',
+    trVcbRating: '7200V 600A',
+    trCtRatio: '30',
+    trVcbOcr: 'tt',
+    trHasVcb__2: 'yes',
+    trVcbOcr__2: 'yes',
+    trHasVcb__3: 'yes',
+    trVcbOcr__3: 'no',
+    trVcbRating__3: '',
+  }),
   // ---- 赤いレイヤー（停電範囲図・絶縁耐力試験範囲図・追加したレイヤー）の印刷 ----
   withLayer(mk('L1-outage', '赤いレイヤー：停電範囲図（メモ・×印・接地・停電範囲の枠・点と印加点の矢印・渡り線）', ['vcb=1', 'tr-3p-dy=3'], CB, { transformerCount: 3 }), outageLayer),
   withLayer(mk('L2-withstand', '赤いレイヤー：絶縁耐力試験範囲図（充電範囲の斜線・印加範囲・4つの形の渡り線・印加点の矢印）', ['vcb=1', 'tr-3p-dy=3'], CB, { transformerCount: 3 }), withstandLayer),

@@ -847,6 +847,46 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       void sym;
     }
   }
+  // 変圧器の手前のVCB（第24弾 項目3）：VCB → CT → 変圧器。CTの二次側 →（試験端子）→ OCR。OCRの上 → TC。TCは、VCBと点線で連動
+  {
+    const cases: [string, Answers, { tt: boolean; ocr: boolean }][] = [
+      ['変圧器のVCB（OCR・試験端子つき）', { ...base, transformerCount: 1, trHasVcb: 'yes', trVcbOcr: 'tt' }, { tt: true, ocr: true }],
+      ['変圧器のVCB（OCR・試験端子なし）', { ...base, transformerCount: 1, trHasVcb: 'yes', trVcbOcr: 'yes' }, { tt: false, ocr: true }],
+      ['変圧器のVCB（OCRなし）', { ...base, transformerCount: 1, trHasVcb: 'yes', trVcbOcr: 'no' }, { tt: false, ocr: false }],
+      ['変圧器のVCB（VTの分岐も）', { ...base, transformerCount: 1, trHasVcb: 'yes', trVcbOcr: 'tt', trHasVt: 'yes' }, { tt: true, ocr: true }],
+      ['変圧器2台・2台目だけVCB', { ...base, transformerCount: 2, trHasVcb: 'no', trHasVcb__2: 'yes', trVcbOcr__2: 'tt' }, { tt: true, ocr: true }],
+      ['2か所目の変圧器のVCB', { ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:transformerCount': 1, 'a2:trHasVcb': 'yes', 'a2:trVcbOcr': 'tt' }, { tt: true, ocr: true }],
+    ];
+    for (const [name, a0, want] of cases) {
+      const a = a0.transformerCount === 2 ? a0 : spreadUnits(a0);
+      const doc = fromLayout(layout(buildComposition(a), a));
+      const wires = doc.items.filter((i): i is DocWire => i.kind === 'wire');
+      const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
+      const one = (re: RegExp) => syms.filter((i) => re.test(i.id));
+      const vcb = one(/(^|:)tr-vcb(-\d+)?$/);
+      const ct = one(/(^|:)tr-ct(-\d+)?$/);
+      const tt = one(/(^|:)tr-ocr-tt(-\d+)?$/);
+      const ocr = one(/(^|:)tr-ocr(-\d+)?$/);
+      const tc = one(/(^|:)tr-trip-coil(-\d+)?$/);
+      if (vcb.length !== 1 || ct.length !== 1) { fail(`${name}：VCB・CTが、1つずつ描かれていません（VCB ${vcb.length}・CT ${ct.length}）`); continue; }
+      if (tt.length !== (want.tt ? 1 : 0) || ocr.length !== (want.ocr ? 1 : 0) || tc.length !== (want.ocr ? 1 : 0)) { fail(`${name}：試験端子・OCR・TCの数が違います（${tt.length}・${ocr.length}・${tc.length}）`); continue; }
+      // 並び：VCB の下に CT
+      if (!(vcb[0]!.y < ct[0]!.y)) fail(`${name}：VCBが、CTより上にありません`);
+      if (!want.ocr) { console.log(`  ${name}：VCB → CT（OCR・TCなし）`); continue; }
+      const at = (id: string, port: string) => (x?: { item: string; port: string }) => !!x && x.item === id && x.port === port;
+      const joined = (p: (x?: { item: string; port: string }) => boolean, q: (x?: { item: string; port: string }) => boolean, dashed = false) =>
+        wires.some((w) => !!w.dashed === dashed && ((p(w.at1) && q(w.at2)) || (p(w.at2) && q(w.at1))));
+      const head = want.tt ? tt[0]! : ocr[0]!;
+      const headPort = want.tt ? 'in' : 'l';
+      if (!joined(at(ct[0]!.id, 'sec'), at(head.id, headPort))) fail(`${name}：CTの二次側から、${want.tt ? '試験端子' : 'OCR'}へつながっていません`);
+      if (want.tt && !joined(at(tt[0]!.id, 'out'), at(ocr[0]!.id, 'l'))) fail(`${name}：試験端子から、OCRへつながっていません`);
+      if (!joined(at(tc[0]!.id, 'b'), at(ocr[0]!.id, 'top'))) fail(`${name}：TCの下から、OCRの上へつながっていません`);
+      if (!wires.some((w) => w.dashed && (w.at1?.item === tc[0]!.id || w.at2?.item === tc[0]!.id || Math.abs(Math.max(w.x1, w.x2) - tc[0]!.x) < 1))) fail(`${name}：VCBとTCの連動（点線）がありません`);
+      const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      if (problems.length) fail(`${name}：図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+      else console.log(`  ${name}：VCB → CT → 変圧器。CTの二次側 → ${want.tt ? '試験端子 → ' : ''}OCR → TC（VCBと点線で連動）`);
+    }
+  }
 
   // 「図面に任意で配置」の継電器：線をつながず、図面の下に、浮かせて置く（OCRの真上の名前だけ、をやめた。第21弾 項目28）
   {

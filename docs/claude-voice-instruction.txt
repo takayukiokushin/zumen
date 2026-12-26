@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1t9xond",
+  "version": "v1o3f9tk",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1t9xond）
+# 項目の一覧（版：v1o3f9tk）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -595,12 +595,12 @@
 - trGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trHasVcs：変圧器の手前にVCS（真空電磁接触器）が入りますか｜yes/no
-- trDrawout：変圧器のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(trHasVcs=yes または (trCableUp1=vcb/vcs または trCableUp2=vcb/vcs または trCableUp3=vcb/vcs または trCableDn1=vcb/vcs または trCableDn2=vcb/vcs または trCableDn3=vcb/vcs))
+- trDrawout：変圧器のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(trHasVcs=yes または trHasVcb=yes または (trCableUp1=vcb/vcs または trCableUp2=vcb/vcs または trCableUp3=vcb/vcs または trCableDn1=vcb/vcs または trCableDn2=vcb/vcs または trCableDn3=vcb/vcs))
 - trVcsRating：変圧器手前のVCSの定格｜文字｜条件：trHasVcs=yes
 - trHasVt：この変圧器の手前にVT（PF付）を付けますか｜yes/no
 - trVtRatio：VTの変圧比｜文字｜条件：trHasVt=yes
 - trHasCt：この変圧器の手前にCTを付けますか｜yes/no
-- trCtRatio：CTの定格｜文字｜条件：trHasCt=yes
+- trCtRatio：CTの定格｜文字｜条件：(trHasCt=yes または trHasVcb=yes)
 - trPcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：transformerCount>0 かつ trHasPc=yes
 - trPcFuse：PCのヒューズの定格電流｜linkPcFuse と同じ｜条件：transformerCount>0 かつ trHasPc=yes
 - trPcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：transformerCount>0 かつ trHasPc=yes

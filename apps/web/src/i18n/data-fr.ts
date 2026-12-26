@@ -1209,5 +1209,12 @@ const data: Record<string, string> = {
   "1台目と同じ": "Identique au premier",
   "2台目のVCTを置く位置は？": "Où placer le deuxième VCT ?",
   "「1台目と同じ」なら、2台目も、1台目と同じ所（1台目の下）に置く。財産・責任分界点の線は、1台目のVCTにつく": "Avec « Identique au premier », le deuxième VCT est placé au même endroit que le premier (en dessous). La ligne du point de séparation de propriété et de responsabilité suit le premier VCT.",
+  "変圧器の手前にVCB（真空遮断器）が入りますか？": "Y a-t-il un VCB (disjoncteur à vide) en amont du transformateur ?",
+  "「はい」のときは、VCB → CT → 変圧器の順に描き、CTの二次側にOCR（過電流継電器）、VCBの横にTC（トリップコイル）を付ける（OCRは、下の質問で「なし」にできる）。PC・LBSがあれば、その次（変圧器の側）": "Si « Oui », on dessine dans l’ordre VCB → CT → transformateur, avec un OCR (relais à maximum de courant) au secondaire du CT et une TC (bobine de déclenchement) à côté du VCB (l’OCR peut être mis à « Aucun » dans la question ci-dessous). S’il y a un PC ou un LBS, il vient après (côté transformateur).",
+  "変圧器手前のVCBの定格": "Caractéristiques du VCB en amont du transformateur",
+  "変圧器手前のVCBのOCR（過電流継電器）は？": "OCR (relais à maximum de courant) du VCB en amont du transformateur ?",
+  "OCRは、CTの二次側（右）につなぎ、OCRの上からTCへ線を引く（TCは、VCBと点線で連動）。「なし」のときは、CTだけを描き、TCも描かない": "L’OCR est raccordé au secondaire du CT (à droite), et une ligne va du haut de l’OCR à la TC (la TC est liée au VCB par un trait pointillé). Avec « Aucun », seul le CT est dessiné, sans TC.",
+  "あり（試験端子つき）": "Oui (avec borne d’essai)",
+  "あり（試験端子なし）": "Oui (sans borne d’essai)",
 };
 export default data;

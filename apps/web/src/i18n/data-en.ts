@@ -1215,5 +1215,12 @@ const data: Record<string, string> = {
   "1台目と同じ": "Same as the first",
   "2台目のVCTを置く位置は？": "Where to place the second VCT?",
   "「1台目と同じ」なら、2台目も、1台目と同じ所（1台目の下）に置く。財産・責任分界点の線は、1台目のVCTにつく": "With “Same as the first”, the second VCT is placed at the same place as the first (below it). The property and responsibility demarcation point line follows the first VCT.",
+  "変圧器の手前にVCB（真空遮断器）が入りますか？": "Is there a VCB (vacuum circuit breaker) in front of the transformer?",
+  "「はい」のときは、VCB → CT → 変圧器の順に描き、CTの二次側にOCR（過電流継電器）、VCBの横にTC（トリップコイル）を付ける（OCRは、下の質問で「なし」にできる）。PC・LBSがあれば、その次（変圧器の側）": "If “Yes”, it is drawn in the order VCB → CT → transformer, with an OCR (overcurrent relay) on the CT secondary and a TC (trip coil) beside the VCB (the OCR can be set to “None” in the question below). If there is a PC or LBS, it comes after them (on the transformer side).",
+  "変圧器手前のVCBの定格": "Rating of the VCB before the transformer",
+  "変圧器手前のVCBのOCR（過電流継電器）は？": "OCR (overcurrent relay) for the VCB before the transformer?",
+  "OCRは、CTの二次側（右）につなぎ、OCRの上からTCへ線を引く（TCは、VCBと点線で連動）。「なし」のときは、CTだけを描き、TCも描かない": "The OCR is connected to the CT secondary (right side), and a line is drawn from the top of the OCR to the TC (the TC is linked to the VCB with a dashed line). With “None”, only the CT is drawn and no TC.",
+  "あり（試験端子つき）": "Yes (with test terminal)",
+  "あり（試験端子なし）": "Yes (without test terminal)",
 };
 export default data;

@@ -134,6 +134,22 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (ids2({ motorSource: 'bus', motorCable: 'yes' }).split(',').filter((x) => /^motorCable(?!Dn)/.test(x)).length !== 6) fail(`ケーブルが「はい」のとき、ケーブルの入力欄（6つ）が出ていません（${ids2({ motorSource: 'bus', motorCable: 'yes' })}）`);
     if (/motorCableLength/.test(ids2({ motorCable: 'no' }))) fail('ケーブルが「いいえ」なのに、ケーブルの入力欄が出ています');
     if (!ids2({ motorSwitch: 'lbs', motorSource: 'bus' }).includes('motorFuseCurrent') || ids2({ motorSwitch: 'ds', motorSource: 'bus' }).includes('motorFuseCurrent')) fail('LBSのときだけ、パワーヒューズの容量を聞くはずです');
+    // 変圧器の手前のVCB（第24弾 項目3）：「はい」のとき、定格・OCR・引き出し型・CTの定格を聞く。CTを付けるかは聞かない（VCBの組で必ず付く）
+    {
+      const ids = (x: Answers) => ofGroup({ transformerCount: 1, ...x }, 'transformer');
+      const on = ids({ trHasVcb: 'yes' });
+      if (!['trVcbRating', 'trVcbOcr', 'trDrawout', 'trCtRatio'].every((k) => on.includes(k)) || on.includes('trHasCt')) fail(`変圧器のVCBを「はい」にしたときの質問が違います（${on}）`);
+      const off = ids({ trHasVcb: 'no' });
+      if (['trVcbRating', 'trVcbOcr'].some((k) => off.includes(k)) || !off.includes('trHasCt')) fail(`変圧器のVCBが「いいえ」のときの質問が違います（${off}）`);
+      if (QUESTION_DEFAULTS.trVcbOcr !== 'tt' || QUESTION_DEFAULTS.trHasVcb !== 'no') fail('変圧器のVCBの初期値（なし）・OCRの初期値（あり・試験端子つき）が違います');
+      const roles = (x: Answers) => buildComposition({ ...answers, transformerCount: 1, ...x }).map((i) => i.role);
+      const r = roles({ trHasVcb: 'yes', trVcbOcr: 'no' });
+      if (!r.includes('tr-vcb') || !r.includes('tr-ct') || r.includes('tr-ocr') || r.includes('tr-trip-coil')) fail(`変圧器のVCB（OCRなし）の組が違います（${r.filter((x) => x.startsWith('tr-')).join(',')}）`);
+      const r2 = roles({ trHasVcb: 'yes' });
+      if (!['tr-vcb', 'tr-ct', 'tr-ocr-tt', 'tr-ocr', 'tr-trip-coil'].every((x) => r2.includes(x))) fail('変圧器のVCBで、OCRを答えていないとき、初期値（あり・試験端子つき）として描いていません');
+      // 以前の案件（VCBの答えが無い）は、何も変わらない
+      if (roles({}).some((x) => /^tr-(vcb|ocr|trip-coil)/.test(x))) fail('変圧器のVCBを答えていないのに、VCBが入っています');
+    }
     // 変圧器0台：設置場所が2か所以上のときだけ（1か所目も選べる。第24弾 項目6）。1か所だけのときは、1台以上
     const tc = QUESTIONS.find((q) => q.id === 'transformerCount')!;
     const zero = tc.options!.find((o) => o.value === '0')!;

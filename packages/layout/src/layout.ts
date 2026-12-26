@@ -137,6 +137,8 @@ const BUS_CLEAR = 36;
 const BRANCH_GAP = 26;
 /** 分岐の記号を主回路から離す距離 */
 const BRANCH_OFFSET = 34;
+/** 変圧器の手前のVCBの、CTの二次側から試験端子・OCRまでの、横の線の長さ（第24弾 項目3） */
+const LANE_OCR_GAP = 12;
 /** 行き先の名前（開閉器の箱の下に1行）を、箱の下の縦線の端から離す間隔 */
 const NOTE_BELOW_GAP = 6;
 /** 記号と、その脇に書く文字の間隔 */
@@ -406,7 +408,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     /** 送り出しの並びを、その列の右に置くときの、列からの距離。変圧器の下に、低圧の回線が並ぶ列は、その幅と文字をよける */
     const devOffsetOf = (lane: number): number => Math.max(DEV_STACK_OFFSET, spanUnder(lane) / 2 + 130);
     /** 列の右に、VT（PF付）の分岐を置くときの、列からの広さ（PF・VT・文字の幅。隣の列にかからないように） */
-    const laneBranchNeed = (lane: number): number => {
+    const vtBranchNeed = (lane: number): number => {
       const vt = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-vt'));
       if (!vt) return 0;
       const vd = findSymbol(vt.symbolId);
@@ -414,6 +416,20 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (!vd || !pf) return 0;
       const pfLabel = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-vt-pf'))?.label ?? [];
       return BRANCH_OFFSET + pf.box.h + 14 + vd.box.w + LABEL_GAP + labelWidth([...pfLabel, ...vt.label]) + 40;
+    };
+    /** 列の右に、変圧器の手前のVCBのOCR・TCを置くときの、列からの広さ（第24弾 項目3）。VTの分岐もあれば、OCRの列は、その右 */
+    const laneBranchNeed = (lane: number): number => {
+      const vtNeed = vtBranchNeed(lane);
+      const ocr = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-ocr'));
+      if (!ocr) return vtNeed;
+      const tt = items.some((i) => i.kind === 'lane-branch' && i.lane === lane && i.role.endsWith('tr-ocr-tt'));
+      const ct = getSymbol('ct');
+      const cIn = portOf(ct, 'in');
+      const cSec = portOf(ct, 'sec');
+      const secOff = cIn && cSec ? cSec.x - cIn.x : ct.box.w / 2;
+      const natural = secOff + LANE_OCR_GAP + (tt ? getSymbol('test-terminal').box.w + LANE_OCR_GAP : 0);
+      const ocrLeft = Math.max(natural, vtNeed > 0 ? vtNeed - 40 + 10 - getSymbol('relay-ocr').box.w / 2 : 0);
+      return Math.max(vtNeed, ocrLeft + getSymbol('relay-ocr').box.w + 40);
     };
     /**
      * 幅の広い記号（並行運転の変圧器など、幅 100 を超えるもの）がある列は、記号の幅と、右に書く文字の幅のぶん、隣の列との間を空ける。
@@ -638,6 +654,57 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         drawParallelSection();
         parallelDrawn = true;
       }
+      continue;
+    }
+
+    /* ---- 変圧器の手前のVCBの、試験端子・OCR・TC（第24弾 項目3）。CTの二次側（右）→ 試験端子 → OCR。OCRの上 → TC。TCは、VCBと点線で連動 ---- */
+    if (item.kind === 'lane-branch' && /tr-(ocr-tt|ocr|trip-coil)$/.test(item.role)) {
+      const unit = item.unit ?? 0;
+      const find = (role: string) => (item.id === item.role ? placed.get(role) : placed.get(`${role}-${unit + 1}`));
+      const base = item.role.replace(/tr-(ocr-tt|ocr|trip-coil)$/, '');
+      const ct = find(`${base}tr-ct`);
+      const cSec = ct ? portOf(ct.def, 'sec') : undefined;
+      if (!ct || !cSec) continue;
+      const secX = ct.sym.x + cSec.x;
+      const secY = ct.sym.y + cSec.y;
+      if (item.role.endsWith('tr-ocr-tt')) {
+        const l = portOf(def, 'in') ?? def.ports[0]!;
+        const x = secX + LANE_OCR_GAP - l.x;
+        wires.push({ x1: secX, y1: secY, x2: x + l.x, y2: secY });
+        add(item, def, x, secY - l.y, 0, 'right');
+        continue;
+      }
+      if (item.role.endsWith('tr-ocr')) {
+        const tt = find(`${base}tr-ocr-tt`);
+        const ttOut = tt ? portOf(tt.def, 'out') : undefined;
+        const fromX = tt && ttOut ? tt.sym.x + ttOut.x : secX;
+        const l = portOf(def, 'l')!;
+        // VTの分岐が同じ列にあるときは、OCRの上の線が、VT・PF・文字にかからないよう、その右に置く
+        const vt = find(`${base}tr-vt`);
+        const vtRight = vt ? vt.sym.x + vt.def.box.w + LABEL_GAP + labelWidth(vt.sym.label) : -Infinity;
+        const left = Math.max(fromX + LANE_OCR_GAP, vtRight + 10 - def.box.w / 2);
+        wires.push({ x1: fromX, y1: secY, x2: left + l.x, y2: secY });
+        add(item, def, left - l.x, secY - l.y, 0, 'right');
+        // CTの文字は、右の、二次側の引出線の下に書く（線・試験端子・OCRにかからない）
+        ct.sym.labelAt = { x: ct.sym.labelAt.x, y: ct.sym.y + cSec.y + 22, anchor: 'start' };
+        continue;
+      }
+      // TC：VCBの真ん中の高さで、OCRの真上。VCBの真ん中から、点線で連動。TCの下から、OCRの上へ
+      const vcb = find(`${base}tr-vcb`);
+      const ocr = find(`${base}tr-ocr`);
+      const top = ocr ? portOf(ocr.def, 'top') : undefined;
+      const cl = portOf(def, 'l');
+      const cb = portOf(def, 'b');
+      if (!vcb || !ocr || !top || !cl || !cb) continue;
+      const ocrX = ocr.sym.x + top.x;
+      const ocrY = ocr.sym.y + top.y;
+      const bIn = portOf(vcb.def, 'in');
+      const linkY = vcb.sym.y + vcb.def.box.h / 2;
+      const linkX = vcb.sym.x + dashedStartX(vcb.def, bIn ? bIn.x : vcb.def.box.w / 2, vcb.def.box.h / 2);
+      keepLabelAbove(vcb.sym, linkY);
+      const sym = add(item, def, ocrX - cb.x, linkY - cl.y, 0, 'right');
+      wires.push({ x1: linkX, y1: linkY, x2: sym.x + cl.x, y2: linkY, dashed: true });
+      wires.push({ x1: ocrX, y1: sym.y + cb.y, x2: ocrX, y2: ocrY });
       continue;
     }
 

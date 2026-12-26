@@ -767,6 +767,7 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 ## 変圧器の手前に VCS（図面の「VS」）を付けられる（第21弾 項目20の9）
 
 - 「変圧器の手前にVCS（真空電磁接触器）が入りますか？」（`trHasVcs`。変圧器ごと。標準は「いいえ」）と、「変圧器手前のVCSの定格」（`trVcsRating`。例：7200V 200A。任意）。図面に「VS」と書かれている真空開閉器は、VCSと同じ記号で描く（利用者に確認ずみ）。図面の文字は、「VCS／定格」。
+- **変圧器の手前のVCB（第24弾 項目3）**：「変圧器の手前にVCB（真空遮断器）が入りますか？」（`trHasVcb`。変圧器ごと。標準は「いいえ」）。「はい」のとき、**VCB → CT → 変圧器**の順に描き（VCBの段は、LBSの次・VCSの手前。`ROW.vcb`）、CTは必ず付く（「CTを付けますか？」は聞かない。CTの定格は聞く）。「変圧器手前のVCBの定格」（`trVcbRating`。任意）と、「変圧器手前のVCBのOCR（過電流継電器）は？」（`trVcbOcr`：あり（試験端子つき）＝初期値／あり（試験端子なし）／なし）。OCRは、CTの二次側（右）から（試験端子を挟んで）つなぎ、OCRの上からTC（トリップコイル）へ線を引く。TCは、VCBの真ん中の高さで、OCRの真上に置き、VCBの真ん中から点線で連動させる（主遮断装置のVCBと同じ描き方）。OCRが「なし」のときは、CTだけで、TCも描かない。VTの分岐（`trHasVt`）が同じ列にあるときは、OCRの列は、VTの文字の右。引き出し型（`trDrawout`）も効く。コンデンサなどの接続元に、このVCBの二次側も選べる。AIの読み取り・音声入力では、まだ聞かない（`noAi`。第24弾 項目9で、指示文の案を出す）。
 - VCS は、PC・LBS の次（変圧器の側）。VCS だけの列は、PC の段にそろう（`tr-vcs`）。
 - VCS の出口は、分かれる元に選べる（`FEED_SOURCE_ROLE` に `tr-vcs` を足した）。コンデンサなどの「どこから接続しますか？」（→第23弾で名前が変わり、いまは「このコンデンサはどこに接続しますか？」など）で選ぶと、VCS の出口の高さから、横へ線を引いて分かれる。
 - 検査：`scripts/check-drawing/part44.ts`。
@@ -1113,7 +1114,7 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 
 - 記号：`vcb-draw`・`vcs-draw`・`vmc`・`vmc-draw`（`packages/symbols/src/defs/switchgear.ts`）。**標準は、すべて固定式**。引き出し型は、`vcb`・`vcs`・`vmc` に、上の端と下の端のマーク（外側＝半円、遮断器の側＝黒い正方形。半円と四角のあいだは空白）を足したもので、マークの分（上下に13ずつ）背が高い。上の端・下の端（半円の頂点）が接続点。
 - VCS（固定式）：VCBの×印の部分が、縦線に接する小さな半円（直径8.5。縦線の右側にふくらむ）になった形。丸は付けない。VMC（真空電磁接触器）：VCSの上に、パワーヒューズ（細長い長方形。接点の半円との隙間は10）が付いた形。VMCは、まだ配置には使っていない（電動機の始動方式のときに決める）。
-- 質問（初期値＝`no`＝固定式。対象は VCB・VCS・VMC だけ）：`vcbDrawout`（受電のVCB）・`busTieDrawout`（母線連絡のVCB）・`trDrawout`（変圧器の手前のVCS・ケーブル前後のVCB/VCS。台ごと）・`capDrawout`・`genDrawout`・`motorDrawout`・`linkDrawout`／`link2Drawout`〜（エリア間の段ごと）。ケーブル前後の開閉器の欄（`slotHasBreaker`）にも効く。
+- 質問（初期値＝`no`＝固定式。対象は VCB・VCS・VMC だけ）：`vcbDrawout`（受電のVCB）・`busTieDrawout`（母線連絡のVCB）・`trDrawout`（変圧器の手前のVCS・VCB（第24弾 項目3）・ケーブル前後のVCB/VCS。台ごと）・`capDrawout`・`genDrawout`・`motorDrawout`・`linkDrawout`／`link2Drawout`〜（エリア間の段ごと）。ケーブル前後の開閉器の欄（`slotHasBreaker`）にも効く。
 - 図記号は、`engine.ts` の `withDerived` が、答えから `vcbSymbol`・`busTieSymbol`・`{p}VcbSymbol`・`{p}VcsSymbol`（p＝tr・cap・gen・motor・link・link2…）を作り、`composition.ts` の記号IDの `{…}` で使う。`vcb-draw` は、VCBとして扱う箇所（トリップコイル・インターロック・ZCTの位置・書き戻し）にも通る。
 - 検証：`scripts/check-drawing/part56.ts`。
 
