@@ -671,6 +671,39 @@ console.log('\n■ 変圧器の初期値の自動入力（用途→結線方式�
     if (QUESTION_DEFAULTS.vctTap !== 'cable') fail('VCTを置く位置の初期値が、ケーブルの次ではありません');
     console.log('  VCTを置く位置：初期値＝ケーブルの次。DSとVCBの間・VCBとCTの間・LBSの次・変圧器の手前を選べる（2台はまとめて動く。電柱上は対象外）');
   }
+  // 2台目のVCTの位置（第24弾 項目8）：初期値は「1台目と同じ」。電柱上・電気設備内（置く位置も）を別に選べる。財産・責任分界点は1台目について行く
+  {
+    const ok = (c: boolean, m: string) => { if (!c) fail(m); };
+    const seq = (a: Answers) => buildComposition({ ...answers, mainBreakerForm: 'cb', sectionalizer: 'pas', cableInstallation: 'buried', hasCapacitor: 'no', vctCount: '2', ...a }).map((i) => i.id).filter((r) => /^(vct-|boundary-|ds$|main-breaker$|ct$|cable-head-site$|pas$)/.test(r)).join('>');
+    const same = seq({ vctLocation: 'indoor', vctTap: 'ds-vcb' });
+    ok(same === seq({ vctLocation: 'indoor', vctTap: 'ds-vcb', vct2Location: 'same' }) && />ds>vct-indoor-1>vct-indoor-2>main-breaker/.test(same), `2台目が「1台目と同じ」のとき、2台が並んでいません（${same}）`);
+    const split = seq({ vctLocation: 'indoor', vct2Location: 'indoor', vct2Tap: 'ct-bus' });
+    ok(/cable-head-site>vct-indoor-1>ds>main-breaker>ct>vct-indoor-2/.test(split), `2台目を「変圧器の手前」にしたとき、位置が違います（${split}）`);
+    const mixed = seq({ vctLocation: 'pole', vct2Location: 'indoor', vct2Tap: 'vcb-ct' });
+    ok(/pas>vct-pole-1>.*main-breaker>vct-indoor-2>ct/.test(mixed), `1台目が電柱上・2台目がVCBとCTの間のとき、位置が違います（${mixed}）`);
+    ok(/pas>vct-pole-2>.*cable-head-site>vct-indoor-1>ds/.test(seq({ vctLocation: 'indoor', vct2Location: 'pole' })), '1台目が電気設備内・2台目が電柱上のとき、位置が違います');
+    // 1台のときは、2台目の答えが残っていても、関係ない
+    ok(seq({ vctCount: '1', vctLocation: 'indoor', vct2Location: 'pole' }) === seq({ vctCount: '1', vctLocation: 'indoor' }), 'VCTが1台なのに、2台目の位置の答えで、図面が変わっています');
+    // 財産・責任分界点（VCTの一次側・二次側）は、1台目について行く
+    const bSec = seq({ boundaryPattern: 'split', safetyAtMain: 'no', safetyBoundaryAt: 'vct-secondary', vctLocation: 'indoor', vct2Location: 'indoor', vct2Tap: 'ct-bus' });
+    if (bSec.includes('boundary-safety-vct')) ok(/vct-indoor-1>boundary-safety-vct>ds/.test(bSec), `責任分界点（VCTの二次側）が、1台目のVCTの下にありません（${bSec}）`);
+    // 区分開閉器なし＋電力会社のケーブル：分界線（boundary-ds）は、1台目のVCTの真下。2台目も、主遮断装置より下には置けない
+    const none = { sectionalizer: 'none', groundCabinet: 'no', vctLocation: 'indoor' };
+    ok(/ds>vct-indoor-1>boundary-ds>main-breaker/.test(seq({ ...none, vctTap: 'ds-vcb', vct2Location: 'indoor', vct2Tap: 'cable' })), '区分開閉器なしで、分界線が1台目のVCTの真下にありません');
+    ok(!/main-breaker>.*vct-indoor-2/.test(seq({ ...none, vct2Location: 'indoor', vct2Tap: 'ct-bus' })), '区分開閉器なし＋電力会社のケーブルなのに、2台目のVCTが主遮断装置より下にあります');
+    // 質問：2台のときだけ。置く位置は、2台目が電気設備内のときだけ
+    const shown = (a: Answers) => new Set(visibleQuestions(a, {}).map((q) => q.id));
+    ok(!shown({ vctCount: '1' }).has('vct2Location') && shown({ vctCount: '2' }).has('vct2Location'), '「2台目のVCTの位置は？」が、2台のときだけ出るようになっていません');
+    ok(!shown({ vctCount: '2' }).has('vct2Tap') && shown({ vctCount: '2', vct2Location: 'indoor' }).has('vct2Tap'), '「2台目のVCTを置く位置は？」が、2台目が電気設備内のときだけ出るようになっていません');
+    ok(QUESTION_DEFAULTS.vct2Location === 'same', '2台目のVCTの位置の初期値が、「1台目と同じ」ではありません');
+    // 悪意ある値・ありえない値（画面を通さない保存）：1台目と同じとして描き、落ちない
+    ok(seq({ vctLocation: 'indoor', vct2Location: '<script>alert(1)</script>', vct2Tap: '../../etc' }) === seq({ vctLocation: 'indoor' }), '2台目の位置に変な値が入ったとき、1台目と同じになっていません');
+    ok(!/vct-indoor-2/.test(seq({ vctLocation: 'pole', vct2Location: 'indoor', vct2Tap: '../x' }).replace(/cable-head-site>vct-indoor-2/, '')), '2台目の置く位置に変な値が入ったとき、引込ケーブルの次になっていません');
+    // 電柱が無いのに、2台目だけ「電柱上」：知らせる
+    const noticed = (a: Answers) => inputNotices(areaView(normalizeAnswers({ ...answers, ...a }), 0)).some((n) => n.group === 'vct' && n.text.includes('図面に電柱がありません'));
+    ok(noticed({ sourceType: 'cabinet', sectionalizer: 'ugs', midSwitch: 'no', vctLocation: 'indoor', vctCount: '2', vct2Location: 'pole' }), '電柱が無いのに、2台目のVCTが「電柱上」のとき、知らせが出ません');
+    console.log('  2台目のVCT：初期値は1台目と同じ。電柱上・電気設備内（置く位置）を別に選べる。分界点は1台目について行く。変な値は1台目と同じ');
+  }
   // 柱上のVCT：電柱の上にある機器のすぐ下に付ける（第24弾 項目7）。地上のUGSの先に、構内の電柱のPAS・PGSがあるときは、そのPAS・PGSの下
   {
     const mid = { sourceType: 'cabinet', sectionalizer: 'ugs', midSwitch: 'yes', midPlace: 'pole', midControl: 'dgr', midCableInstallation: 'buried', vctLocation: 'pole', vctCount: 1, mainBreakerForm: 'cb' };

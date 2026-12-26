@@ -1,6 +1,17 @@
 import type { Condition } from '../condition.ts';
-import type { Question } from './types.ts';
+import type { Choice, Question } from './types.ts';
 import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, DT_CABLE_ASK, DUAL_D, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
+
+/** VCT（電気設備内）を置く位置の選択肢（1台目・2台目で同じ） */
+const VCT_TAP_OPTIONS: Choice[] = [
+  { value: 'cable', label: 'ケーブルとDSの間', showIf: { key: 'mainBreakerForm', eq: 'cb' } },
+  { value: 'cable', label: 'ケーブルとLBSの間', showIf: { not: { key: 'mainBreakerForm', eq: 'cb' } } },
+  { value: 'ds-vcb', label: 'DSとVCBの間', showIf: { key: 'mainBreakerForm', eq: 'cb' } },
+  // 区分開閉器が「なし」で、電力会社のケーブルのときは、主遮断装置より下には置けない（財産分界点が、責任分界点より下流になるため）
+  { value: 'vcb-ct', label: 'VCBとCTの間', showIf: { all: [{ key: 'mainBreakerForm', eq: 'cb' }, { not: PROPERTY_AT_DS }] } },
+  { value: 'lbs-ct', label: 'LBSの次（LBSとCTの間）', showIf: { all: [{ not: { key: 'mainBreakerForm', eq: 'cb' } }, { not: PROPERTY_AT_DS }] } },
+  { value: 'ct-bus', label: '変圧器の手前（CTの下・高圧母線の上）', showIf: { not: PROPERTY_AT_DS } },
+];
 
 /** 質問の定義：PAS、VCT、引込ケーブル、受電設備エリア */
 /**
@@ -219,19 +230,11 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'VCTを置く位置は？',
     type: 'select',
     dropdown: true,
-    options: [
-      { value: 'cable', label: 'ケーブルとDSの間', showIf: { key: 'mainBreakerForm', eq: 'cb' } },
-      { value: 'cable', label: 'ケーブルとLBSの間', showIf: { not: { key: 'mainBreakerForm', eq: 'cb' } } },
-      { value: 'ds-vcb', label: 'DSとVCBの間', showIf: { key: 'mainBreakerForm', eq: 'cb' } },
-      // 区分開閉器が「なし」で、電力会社のケーブルのときは、主遮断装置より下には置けない（財産分界点が、責任分界点より下流になるため）
-      { value: 'vcb-ct', label: 'VCBとCTの間', showIf: { all: [{ key: 'mainBreakerForm', eq: 'cb' }, { not: PROPERTY_AT_DS }] } },
-      { value: 'lbs-ct', label: 'LBSの次（LBSとCTの間）', showIf: { all: [{ not: { key: 'mainBreakerForm', eq: 'cb' } }, { not: PROPERTY_AT_DS }] } },
-      { value: 'ct-bus', label: '変圧器の手前（CTの下・高圧母線の上）', showIf: { not: PROPERTY_AT_DS } },
-    ],
+    options: VCT_TAP_OPTIONS,
     defaultValue: 'cable',
     showIf: { all: [{ key: 'vctLocation', eq: 'indoor' }, { not: { key: 'mainBreakerForm', eq: 'pole-top' } }] },
     ask: 'ai-uncertain',
-    help: 'VCTが2台のときは、2台とも、同じ位置に置く。同じ位置にVT・CTがあるときは、VCTを電源側（上）に置く。区分開閉器が「なし」で、引込ケーブルが電力会社のものなら、財産分界点がVCTの下に来るので、主遮断装置より下（VCB・LBSの次・変圧器の手前）には置けない',
+    help: 'VCTが2台のときは、2台目の位置を、下の「2台目のVCTの位置は？」で別に選べる（初期値は「1台目と同じ」）。同じ位置にVT・CTがあるときは、VCTを電源側（上）に置く。区分開閉器が「なし」で、引込ケーブルが電力会社のものなら、財産分界点がVCTの下に来るので、主遮断装置より下（VCB・LBSの次・変圧器の手前）には置けない',
   },
   {
     id: 'vctCount',
@@ -245,6 +248,37 @@ export const RECEIVING_QUESTIONS: Question[] = [
     defaultValue: '1',
     ask: 'ai-uncertain',
     required: true,
+  },
+  {
+    // 2台目のVCTの位置（第24弾 項目8）。初期値は「1台目と同じ」（以前の案件は、2台とも同じ位置のまま）。
+    // 財産・責任分界点の線は、1台目のVCTについていく（利用者が決めた）
+    id: 'vct2Location',
+    group: 'vct',
+    label: '2台目のVCTの位置は？',
+    type: 'select',
+    options: [
+      { value: 'same', label: '1台目と同じ' },
+      { value: 'pole', label: '電柱上' },
+      { value: 'indoor', label: '電気設備内（キュービクル／電気室）' },
+    ],
+    defaultValue: 'same',
+    showIf: { key: 'vctCount', gt: 1 },
+    ask: 'ai-uncertain',
+    noAi: true,
+    help: '「1台目と同じ」なら、2台目も、1台目と同じ所（1台目の下）に置く。財産・責任分界点の線は、1台目のVCTにつく',
+  },
+  {
+    // 2台目のVCT（電気設備内）を、主回路のどこに置くか。選択肢は、1台目と同じ
+    id: 'vct2Tap',
+    group: 'vct',
+    label: '2台目のVCTを置く位置は？',
+    type: 'select',
+    dropdown: true,
+    options: VCT_TAP_OPTIONS,
+    defaultValue: 'cable',
+    showIf: { all: [{ key: 'vctCount', gt: 1 }, { key: 'vct2Location', eq: 'indoor' }, { not: { key: 'mainBreakerForm', eq: 'pole-top' } }] },
+    ask: 'ai-uncertain',
+    noAi: true,
   },
 
   /* ---------------- 引込点から責任分界点までのケーブル（区分開閉器なし・地上キャビネットなしのとき） ---------------- */

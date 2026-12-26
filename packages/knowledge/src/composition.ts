@@ -480,7 +480,8 @@ export const UPSTREAM: Placement[] = [
     role: 'vct-pole',
     symbolId: 'vct',
     kind: 'series',
-    when: { key: 'vctLocation', eq: 'pole' },
+    // 台ごとの位置（2台目は「2台目のVCTの位置は？」。「1台目と同じ」なら1台目の位置。第24弾 項目8）
+    when: { key: 'vctUnitLocation', eq: 'pole' },
     // 図記号の中に「VCT」の文字は無いので、右横に書く
     labelTemplate: ['VCT'],
     repeatCountKey: 'vctCount',
@@ -637,7 +638,7 @@ export const UPSTREAM: Placement[] = [
     role: 'vct-indoor',
     symbolId: 'vct',
     kind: 'series',
-    when: { key: 'vctLocation', eq: 'indoor' },
+    when: { key: 'vctUnitLocation', eq: 'indoor' },
     labelTemplate: ['VCT'],
     repeatCountKey: 'vctCount',
     props: { location: 'vctLocation' },

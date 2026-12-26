@@ -121,6 +121,19 @@ console.log('\n■ 図面で直した内容を、入力に書き戻す');
     ok(first !== null && !first.leftovers.some((l) => l.kind === 'removed'), '書き戻したのに、「消した記号」が図面にだけ残っています');
   }
 
+  // 7-2. VCTが2台で、2台目を別の位置にしているとき、1台目を消すと、残る1台は、もとの2台目の位置のまま（第24弾 項目8）
+  {
+    const r2: Answers = { ...raw, vctCount: 2, vctLocation: 'pole', vct2Location: 'indoor', vct2Tap: 'ct-bus' };
+    const d0 = buildGenerated(toEff(r2));
+    const v1 = sym(d0, 'vct-pole');
+    ok(v1 !== undefined && sym(d0, 'vct-indoor-2') !== undefined, `VCTを別々の位置にしたのに、図面の記号が違います（${d0.items.filter((i) => i.kind === 'symbol' && sameName(i.id).startsWith('vct')).map((i) => i.id).join(',')}）`);
+    if (v1) {
+      const r = writeBack(r2, edited(removeItem(d0, v1.id)), toEff);
+      ok(r !== null && Number(r.answers.vctCount) === 1, `1台目のVCTを消しても、台数が減っていません（${r?.answers.vctCount}）`);
+      ok(r !== null && r.answers.vctLocation === 'indoor' && r.answers.vctTap === 'ct-bus', `1台目のVCTを消したら、残る1台が、もとの2台目の位置になっていません（${r?.answers.vctLocation}・${r?.answers.vctTap}）`);
+    }
+  }
+
   // 8. 台数：変圧器を1台足す → 台数を増やし、足した台の結線方式も入る
   {
     const d0 = fresh();

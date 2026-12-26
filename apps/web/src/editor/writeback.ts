@@ -819,6 +819,22 @@ function shiftUnit(raw: Answers, doc: Doc, area: number, countKey: string, j: nu
       else out[key] = vals[u - 1]!;
     }
   }
+  // VCTが2台で、1台目を消したとき：2台目の位置（「2台目のVCTの位置は？」）を、1台目の位置に入れ替える（残る1台が、もとの2台目の所に残るように。第24弾 項目8）
+  if (countKey === 'vctCount' && j === 1 && n === 2) {
+    const k = (id: string) => qKey(id, area);
+    const own2 = raw[k('vct2Location')] === 'pole' || raw[k('vct2Location')] === 'indoor';
+    if (own2) {
+      const loc1 = raw[k('vctLocation')];
+      const tap1 = raw[k('vctTap')];
+      out[k('vctLocation')] = raw[k('vct2Location')]!;
+      if (raw[k('vct2Tap')] === undefined) delete out[k('vctTap')];
+      else out[k('vctTap')] = raw[k('vct2Tap')]!;
+      if (loc1 === undefined) delete out[k('vct2Location')];
+      else out[k('vct2Location')] = loc1;
+      if (tap1 === undefined) delete out[k('vct2Tap')];
+      else out[k('vct2Tap')] = tap1;
+    }
+  }
   // 接続元など、「役割:何台目」で台を指している答え
   const areaOfKey = (key: string): number => {
     const m = /^a(\d+):/.exec(key);

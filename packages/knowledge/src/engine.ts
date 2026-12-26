@@ -386,6 +386,10 @@ export function withDerived(rawAnswers: Answers): Answers {
   const answers = normalizeAnswers(rawAnswers);
   const d: Answers = { ...answers };
 
+  // VCTの台ごとの位置（第24弾 項目8）。2台目は「2台目のVCTの位置は？」で、電柱上・電気設備内を選んだときだけ、別の位置。ほかは1台目と同じ
+  const vct2Own = Number(answers.unitNo) === 2 && countOf(answers.vctCount, 1, 2) >= 2 && (answers.vct2Location === 'pole' || answers.vct2Location === 'indoor');
+  d.vctUnitLocation = vct2Own ? answers.vct2Location : answers.vctLocation;
+
   // UGSが入っているキャビネットの名称。「キャビネット番号：」だけで名称がまだ無いときは、書かない
   const ugsCabinet = String(answers.ugsCabinetName ?? '').trim();
   d.ugsCabinetLabel = answers.sectionalizer === 'ugs' && !/^キャビネット番号\s*[：:]?$/.test(ugsCabinet) ? ugsCabinet : '';
@@ -407,10 +411,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   // 図面に書く名前。PGSはキャビネット内の区分開閉器で、PASとは書かない
   d.sectionalizerName = sectionalizer === 'pgs' ? 'PGS' : sectionalizer === 'ugs' ? 'UGS' : 'PAS';
   // 区分開閉器が無いとき、地上キャビネットの種類の名前（図面に書く）
-  d.groundCabinetTypeName =
-    ({ 'mold-discon': 'モールドディスコン', 't-shelter': 'T型シェルター', 'three-pole': '三極連動' } as Record<string, string>)[
-      String(answers.groundCabinetType)
-    ] ?? '';
+  // 表に無い名前（__proto__ など、画面を通さずに入った値）は、書かない（pickOwn）
+  d.groundCabinetTypeName = pickOwn({ 'mold-discon': 'モールドディスコン', 't-shelter': 'T型シェルター', 'three-pole': '三極連動' }, String(answers.groundCabinetType)) ?? '';
 
   // PASの内蔵表記（例: VT,LA内蔵型）。
   // VTはSOG（GR/DGR）があるときだけ入る。回答が残っていても、SOGが無ければ書かない
@@ -1973,9 +1975,8 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
     }
   }
   // 区分開閉器なし＋電力会社のケーブルのときは、VCTを主遮断装置より下には置けない（古い案件に、その位置が残っていても、「ケーブルの次」として描く）
-  const vctTap = String(answers.vctTap ?? 'cable');
-  const vctAt = evaluate(PROPERTY_AT_DS, answers) && (VCT_BELOW_BREAKER as readonly string[]).includes(vctTap) ? 'cable' : vctTap;
-  return placeBoundaryAtVct(placeVct(placePoleVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), answers), vctAt));
+  const taps = vctTapsOf(answers);
+  return placeBoundaryAtVct(placeVct(placePoleVct(placeByTap(arrangeInstruments(arrangeFeeds(out))), answers), taps));
 }
 
 
@@ -2291,7 +2292,9 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   // GC（接地コンデンサ）があるのに、主遮断装置の地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す（第13弾 項目21）
   const dv = withDerived(view);
   // VCTの置き場所が、主遮断装置より下になっているのに、区分開閉器なし＋電力会社のケーブルのとき（古い案件）：その位置には置けないので、「ケーブルの次」として描いている
-  if (evaluate({ key: 'vctLocation', eq: 'indoor' }, dv) && evaluate(PROPERTY_AT_DS, dv) && (VCT_BELOW_BREAKER as readonly string[]).includes(String(view.vctTap ?? ''))) {
+  const below = (tap: unknown) => (VCT_BELOW_BREAKER as readonly string[]).includes(String(tap ?? ''));
+  const vct2Indoor = countOf(dv.vctCount, 1, 2) >= 2 && dv.vct2Location === 'indoor';
+  if (evaluate(PROPERTY_AT_DS, dv) && ((evaluate({ key: 'vctLocation', eq: 'indoor' }, dv) && below(view.vctTap)) || (vct2Indoor && below(view.vct2Tap)))) {
     out.push({
       group: 'vct',
       text: 'VCTの置き場所が「主遮断装置（VCB・LBS）より下」になっていますが、区分開閉器が「なし」で、引込ケーブルが電力会社のものなので、その位置には置けません（財産分界点が、責任分界点より下流になるため）。「ケーブルの次」として描いています。置き場所を選び直してください。',
@@ -2301,7 +2304,7 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   if (Number(dv.areaNo ?? 1) <= 1 && vctPoleWithoutPole(dv)) {
     out.push({
       group: 'vct',
-      text: 'VCTの位置が「電柱上」ですが、図面に電柱がありません（引込が地上のキャビネットで、途中の開閉器も電柱に付いていません）。VCTの位置を「電気設備内」にするか、電柱に付く開閉器があれば入力してください（図面は、区分開閉器のすぐ下に描きます）。',
+      text: 'VCTの位置（2台目を含む）が「電柱上」ですが、図面に電柱がありません（引込が地上のキャビネットで、途中の開閉器も電柱に付いていません）。VCTの位置を「電気設備内」にするか、電柱に付く開閉器があれば入力してください（図面は、区分開閉器のすぐ下に描きます）。',
     });
   }
   if (dv.hasGc === 'yes' && (evaluate({ key: 'intakeVcb', eq: 'yes' }, dv) || evaluate({ key: 'intakeLbs', eq: 'yes' }, dv)) && !evaluate(MAIN_GROUND_ON, dv)) {
@@ -2411,11 +2414,11 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
 function placeBoundaryAtVct(items: PlacedItem[]): PlacedItem[] {
   const b = items.find((i) => i.role === 'boundary-safety-vct');
   if (!b) return items;
-  const isVct = (i: PlacedItem) => i.role === 'vct-pole' || i.role === 'vct-indoor';
   const rest = items.filter((i) => i !== b);
-  const first = rest.findIndex(isVct);
-  const last = rest.reduce((m, i, k) => (isVct(i) ? k : m), -1);
-  if (first < 0) return [...rest, { ...b, kind: 'free', pos: undefined }];
+  // 1台目のVCT（と、すぐ下に続く同じ位置の2台目）につく。2台目を別の位置にしたときも、1台目のほう（第24弾 項目8）
+  const block = vctBlockOf(rest);
+  if (!block) return [...rest, { ...b, kind: 'free', pos: undefined }];
+  const [first, last] = block;
   if (b.pos === 'vct-secondary') return [...rest.slice(0, last + 1), { ...b, followId: rest[last]!.id }, ...rest.slice(last + 1)];
   return [...rest.slice(0, first), { ...b, followId: rest[first]!.id }, ...rest.slice(first)];
 }
@@ -2429,37 +2432,78 @@ function placeBoundaryAtVct(items: PlacedItem[]): PlacedItem[] {
  * - lbs-ct：LBSの次（LBSとCTの間）。LBSが無いときは、動かさない
  * - ct-bus：変圧器の手前（CT・VT・継電器のあと、高圧母線の上）
  * VCBに並列に付く励磁突入電流抑制開閉器や、責任分界点の印は、VCBについているので、その次に入れる。
- * VCTが2台のときは、2台とも、同じ位置にまとめて動かす（上下の並びは、そのまま）。
+ * VCTが2台のときは、台ごとの位置へ動かす（2台目が「1台目と同じ」なら、2台とも同じ位置にまとめて、上下の並びは、そのまま。第24弾 項目8）。
  * 区分開閉器なし＋電力会社のケーブルのときの分界線（boundary-ds）は、動かしたVCTの真下に移す。
  */
-function placeVct(items: PlacedItem[], pos: string): PlacedItem[] {
-  if (pos === 'cable') return items;
+function placeVct(items: PlacedItem[], taps: readonly [string, string]): PlacedItem[] {
   const vcts = items.filter((i) => i.role === 'vct-indoor');
   if (vcts.length === 0) return items;
-  const rest = items.filter((i) => i.role !== 'vct-indoor');
-  let at = -1;
-  if (pos === 'ds-vcb') at = rest.findIndex((i) => i.role === 'ds');
-  else if (pos === 'vcb-ct' || pos === 'lbs-ct') {
-    const m = rest.findIndex((i) => i.role === 'main-breaker' && (pos === 'vcb-ct' ? i.symbolId.startsWith('vcb') : i.symbolId.startsWith('lbs')));
-    if (m >= 0) {
-      at = m;
-      // VCBについている（並列・重ねて描く）ものは、その次に入れる
-      while (rest[at + 1] && (rest[at + 1]!.attachTo === rest[m]!.role || rest[at + 1]!.attachTo === rest[m]!.id)) at++;
-    }
-  } else if (pos === 'ct-bus') {
-    const bus = rest.findIndex((i) => ['parallel', 'feeder', 'free', 'sendout'].includes(i.kind));
-    at = (bus < 0 ? rest.length : bus) - 1;
+  const tapOf = (v: PlacedItem) => taps[(v.unit ?? 0) >= 1 ? 1 : 0];
+  // 置けないとき（PFS形で「DSとVCBの間」など）は、動かさない（もとの位置：引込ケーブルの次）
+  const others = items.filter((i) => i.role !== 'vct-indoor');
+  const moving = vcts.filter((v) => tapOf(v) !== 'cable' && vctAnchor(others, tapOf(v)) >= 0);
+  if (moving.length === 0) return items;
+  let list = items.filter((i) => !moving.includes(i));
+  // 置く位置ごとに、まとめて入れる（同じ位置の2台は、1台目が上）
+  for (const pos of [...new Set(moving.map(tapOf))]) {
+    const group = moving.filter((v) => tapOf(v) === pos);
+    const at = vctAnchor(list, pos);
+    list = [...list.slice(0, at + 1), ...group, ...list.slice(at + 1)];
   }
-  if (at < 0) return items;
-  const moved = [...rest.slice(0, at + 1), ...vcts, ...rest.slice(at + 1)];
   // 区分開閉器なし＋電力会社のケーブルのときの「財産・責任分界点」の線（boundary-ds）は、VCT（電力会社の持ち物）の下にある。
   // VCTを初期位置以外へ動かしたら、線も、VCTの真下へ移す（そうしないと、電力会社の持ち物が、線の需要家側に入ってしまう）（第13弾 項目55 修正12／A-9）
-  const bd = moved.findIndex((i) => i.role === 'boundary-ds');
-  if (bd < 0) return moved;
-  const line = moved[bd]!;
-  const without = moved.filter((_, k) => k !== bd);
-  const lastVct = without.reduce((m, i, k) => (i.role === 'vct-indoor' ? k : m), -1);
-  return [...without.slice(0, lastVct + 1), line, ...without.slice(lastVct + 1)];
+  // 2台目を別の位置にしたときは、1台目（と、すぐ下に続く2台目）の真下（第24弾 項目8）
+  const bd = list.findIndex((i) => i.role === 'boundary-ds');
+  if (bd < 0) return list;
+  const line = list[bd]!;
+  const without = list.filter((_, k) => k !== bd);
+  const block = vctBlockOf(without);
+  if (!block) return list;
+  return [...without.slice(0, block[1] + 1), line, ...without.slice(block[1] + 1)];
+}
+
+/** VCT（電気設備内）を、その位置へ入れるときの、直前の部品の番号。見つからなければ -1 */
+function vctAnchor(rest: PlacedItem[], pos: string): number {
+  if (pos === 'ds-vcb') return rest.findIndex((i) => i.role === 'ds');
+  if (pos === 'vcb-ct' || pos === 'lbs-ct') {
+    const m = rest.findIndex((i) => i.role === 'main-breaker' && (pos === 'vcb-ct' ? i.symbolId.startsWith('vcb') : i.symbolId.startsWith('lbs')));
+    if (m < 0) return -1;
+    let at = m;
+    // VCBについている（並列・重ねて描く）ものは、その次に入れる
+    while (rest[at + 1] && (rest[at + 1]!.attachTo === rest[m]!.role || rest[at + 1]!.attachTo === rest[m]!.id)) at++;
+    return at;
+  }
+  if (pos === 'ct-bus') {
+    const bus = rest.findIndex((i) => ['parallel', 'feeder', 'free', 'sendout'].includes(i.kind));
+    return (bus < 0 ? rest.length : bus) - 1;
+  }
+  return -1;
+}
+
+const isVctItem = (i: PlacedItem) => i.role === 'vct-pole' || i.role === 'vct-indoor';
+
+/**
+ * 1台目のVCTと、そのすぐ下に続くVCT（同じ位置の2台目）の、上の端・下の端の番号。財産・責任分界点の線は、ここにつく（第24弾 項目8）。
+ * VCTが無ければ undefined
+ */
+function vctBlockOf(items: PlacedItem[]): [number, number] | undefined {
+  let first = items.findIndex((i) => isVctItem(i) && (i.unit ?? 0) === 0);
+  if (first < 0) first = items.findIndex(isVctItem);
+  if (first < 0) return undefined;
+  let last = first;
+  while (items[last + 1] && isVctItem(items[last + 1]!)) last++;
+  return [first, last];
+}
+
+/**
+ * VCT（電気設備内）を置く位置：1台目・2台目。2台目は、「2台目のVCTの位置は？」が「電気設備内」のときだけ、自分の位置（ほかは1台目と同じ）。
+ * 区分開閉器なし＋電力会社のケーブルのときは、主遮断装置より下には置けない（古い案件に、その位置が残っていても、「ケーブルの次」として描く）
+ */
+function vctTapsOf(answers: Answers): [string, string] {
+  const clamp = (tap: string) => (evaluate(PROPERTY_AT_DS, answers) && (VCT_BELOW_BREAKER as readonly string[]).includes(tap) ? 'cable' : tap);
+  const first = clamp(String(answers.vctTap ?? 'cable'));
+  const second = answers.vct2Location === 'indoor' ? clamp(String(answers.vct2Tap ?? 'cable')) : answers.vctLocation === 'indoor' ? first : 'cable';
+  return [first, second];
 }
 
 /**
@@ -2480,7 +2524,8 @@ function placePoleVct(items: PlacedItem[], answers: Answers): PlacedItem[] {
 
 /** 柱上のVCTを選んだのに、図面に電柱が無い構成か（引込が地上のキャビネットで、途中の開閉器も電柱に付かない。第24弾 項目7） */
 export function vctPoleWithoutPole(view: Answers): boolean {
-  return view.vctLocation === 'pole' && view.sourceType === 'cabinet' && !evaluate(MID_POLE, view) && !evaluate(POLE_TOP, view) && !evaluate(DUAL_D_POLE, view);
+  const pole = view.vctLocation === 'pole' || (countOf(view.vctCount, 1, 2) >= 2 && view.vct2Location === 'pole');
+  return pole && view.sourceType === 'cabinet' && !evaluate(MID_POLE, view) && !evaluate(POLE_TOP, view) && !evaluate(DUAL_D_POLE, view);
 }
 
 /**
