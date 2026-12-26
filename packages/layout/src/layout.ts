@@ -54,6 +54,8 @@ export interface Wire {
   dashed?: boolean;
   /** インターロック線（長い点線で描く。回路ではない） */
   interlock?: boolean;
+  /** 架空電線（構内の電柱を通る。太い実線で描く。第24弾 項目5） */
+  heavy?: boolean;
 }
 
 export interface FrameMark {
@@ -185,6 +187,8 @@ interface AreaLayout extends DrawingLayout {
 interface AreaTaps {
   /** 電柱の上の開閉器（PAS・PGS。無ければAS）の、二次側の出口。ここから、別のエリアへ線を出せる */
   poleOut?: number;
+  /** 架空電線（構内の電柱を通る）の、線が通る電柱の、真ん中の高さ（上から順に）。ここから、別のエリアへ、架空電線を分けられる（第24弾 項目5） */
+  ohPoles?: number[];
   dsEntry?: number;
   dsExit?: number;
   breakerEntry?: number;
@@ -215,6 +219,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let spineY = 0;
   let started = false;
   let pendingDashed = false;
+  /** 次に引く主回路の線を、太い線（架空電線）にするか */
+  let pendingHeavy = false;
   let pendingGap = GAP;
   /** 直前に置いた横分岐（続けて横につなぐかの判定に使う） */
   let lastBranch: { role: string; dir: number; sym: PlacedSymbol; def: SymbolDef; unit?: number } | null = null;
@@ -1097,11 +1103,12 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
         continue;
       }
       const fy = started ? spineY + Math.max(pendingGap, GAP) : spineY;
-      if (started) wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: fy, dashed: pendingDashed });
+      if (started) wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: fy, dashed: pendingDashed, ...(pendingHeavy ? { heavy: true } : {}) });
       frames.push({ x: SPINE - FRAME_HALF, y: fy, w: FRAME_HALF * 2, label: item.label[0] });
       spineY = fy;
       started = true;
       pendingDashed = false;
+      pendingHeavy = false;
       pendingGap = 0;
       lastBranch = null;
       continue;
@@ -1111,7 +1118,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     if (item.kind === 'series') {
       if (item.role === 'dual-dt') dtInletEnd = spineY;
       // 受電側のケーブル端末は180°回して頂点をケーブル側に向ける
-      const rotate = item.role === 'cable-head-site' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' || item.role === 'area-pas-cable-site' || item.role === 'dt-cable-site' ? 180 : 0;
+      const rotate = item.role === 'cable-head-site' || item.role === 'area-oh-head' || item.role === 'pre-cable-site' || item.role === 'mid-cable-site' || item.role === 'area-pas-cable-site' || item.role === 'dt-cable-site' ? 180 : 0;
       const inPort = portOf(def, 'in');
       const outPort = portOf(def, 'out') ?? portOf(def, 'sec');
       // 180°回すと上下が入れ替わるので、入口と出口も入れ替える
@@ -1121,7 +1128,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (entryPort) {
         const yy = started ? spineY + pendingGap : spineY;
         if (started && pendingGap > 0) {
-          wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: yy, dashed: pendingDashed });
+          wires.push({ x1: SPINE, y1: spineY, x2: SPINE, y2: yy, dashed: pendingDashed, ...(pendingHeavy ? { heavy: true } : {}) });
         }
         const [ex, ey] = flip(def, entryPort.x, entryPort.y, rotate);
         const placedSym = add(item, def, SPINE - ex, yy - ey, rotate, 'right');
@@ -1139,6 +1146,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       }
       started = true;
       pendingDashed = item.dashedAfter ?? false;
+      pendingHeavy = item.heavyAfter === true;
       pendingGap = Math.max(item.gapAfter ?? GAP, cableHeadOverhang > 0 ? cableHeadOverhang + 12 : 0);
       cableHeadOverhang = 0;
       lastBranch = null;
@@ -1493,6 +1501,10 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   };
   const taps: AreaTaps = {
     poleOut: portY('pas', 'out') ?? portY('as', 'out'),
+    ohPoles: [...placed.entries()]
+      .filter(([k]) => /^area-ohpole\d+$/.test(k))
+      .map(([, p]) => p.sym.y + p.def.box.h / 2)
+      .sort((a, b) => a - b),
     dsEntry: portY('ds', 'in'),
     dsExit: portY('ds', 'out', 'sec'),
     breakerEntry: portY('main-breaker', 'in'),
@@ -2055,6 +2067,9 @@ function betterOf(a: DrawingLayout, b: DrawingLayout): DrawingLayout {
   return a;
 }
 
+/** 構内柱（架空電線が通る電柱）の丸の、右の端（主回路の縦線からの距離）。ここから、架空電線を分ける（第24弾 項目5） */
+const OH_POLE_TAP_X = 14;
+
 /** 2回線受電（本線予備線）か（A系・B系が、横に並ぶ） */
 function isDualPair(answers: Answers): boolean {
   return String(answers.dualFeed ?? 'no') === 'yes';
@@ -2278,11 +2293,13 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
 
   /** 枠の上端（無ければ、いちばん上の記号）。ここを、エリアどうしでそろえる */
   // エリアの上端（つなぐ線が、ここまで下りる。段の位置も、ここをそろえる）：外箱の線。ただし、2か所目以降で、外箱の線の上にPASがあるときは、そのPASの上端
+  // （架空電線で受けるときは、枠の上に、ケーブルの受ける端末・構内の電柱・PASが並ぶので、そのいちばん上。第24弾 項目5）
   const topOf = (r: AreaLayout): number => {
     const fy = r.frames[0]?.y;
     if (fy === undefined) return Math.min(0, ...r.symbols.map((s) => s.y));
-    const pas = r.symbols.find((s) => /(^|:)area-pas$/.test(s.role ?? s.id) || /(^|:)area-pas$/.test(s.id));
-    return pas && pas.y < fy ? pas.y : fy;
+    const above = r.symbols.filter((s) => /(^|:)(area-pas|area-oh-head|area-ohpole\d+)$/.test(s.role ?? s.id) || /(^|:)(area-pas|area-oh-head|area-ohpole\d+)$/.test(s.id));
+    const top = Math.min(...above.map((s) => s.y));
+    return above.length > 0 && top < fy ? top : fy;
   };
   const baseTop = topOf(parts[0]!.result);
 
@@ -2430,7 +2447,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
    * 間にほかのエリアがあっても、その上を通るので、エリアの中を横切らない。
    * 同じ位置から出る線は、1本の縦線（幹）を共有し、高さごとに横へ分かれる。
    */
-  type LinkInfo = { n: number; from: number; sx: number; sy: number; /** 送り出しの段（1段目から順に）ごとの、線（ケーブル／電線）の様子。最後の段が、送り先のエリアへ向かう */ stages: { cable: boolean; dashed: boolean; label: string[] }[]; /** 変圧器の二次側から出すとき、出口の高さ（低圧の回線が無いときだけ。ここから分岐の高さまで、線を引く） */ feedFrom?: number; /** ほかの機器の開閉器の二次側から出すとき（第18弾 F-③）。dx：開閉器の列から、送り出しの並びの縦線までの距離 */ dev?: boolean; stackDx?: number; label: string[]; dashed: boolean; cable: boolean; /** 送り先名称（送り出し側の端末の近くに書く） */ name: string[] };
+  type LinkInfo = { n: number; from: number; sx: number; sy: number; /** 送り出しの段（1段目から順に）ごとの、線（ケーブル／電線）の様子。最後の段が、送り先のエリアへ向かう */ stages: { cable: boolean; dashed: boolean; label: string[] }[]; /** 変圧器の二次側から出すとき、出口の高さ（低圧の回線が無いときだけ。ここから分岐の高さまで、線を引く） */ feedFrom?: number; /** ほかの機器の開閉器の二次側から出すとき（第18弾 F-③）。dx：開閉器の列から、送り出しの並びの縦線までの距離 */ dev?: boolean; stackDx?: number; label: string[]; dashed: boolean; cable: boolean; /** 送り先名称（送り出し側の端末の近くに書く） */ name: string[]; /** 構内の電柱から分ける、架空電線（第24弾 項目5） */ ohBranch?: boolean };
   const linkInfos: LinkInfo[] = [];
   for (const part of parts) {
     const link = part.link?.link;
@@ -2446,6 +2463,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     let y: number | undefined;
     // 電柱の上（区分開閉器・ASの二次側）：開閉器の出口の少し下から出す。電柱の上の開閉器が無いときは、下の「近い位置に寄せる」と同じ
     if (link.tap === 'pole' && t.poleOut !== undefined) y = t.poleOut + TAP_OFFSET;
+    // 構内の電柱（架空電線の途中。第24弾 項目5）：その電柱の真ん中の高さから、右へ出す（数が大きすぎるときは、いちばん最後の電柱）
+    else if (link.tap === 'premises-pole' && t.ohPoles && t.ohPoles.length > 0) y = t.ohPoles[Math.max(0, Math.min(t.ohPoles.length - 1, (link.poleNo ?? 1) - 1))]!;
     else if (link.tap === 'ds-source' && dsTop !== undefined) y = dsTop - TAP_OFFSET;
     else if (link.tap === 'ds-vcb' && breakerTop !== undefined) y = t.breakerEntry !== undefined ? t.breakerEntry - 5 : breakerTop + TAP_OFFSET;
     else if (link.tap === 'vcb-load' && breakerBottom !== undefined) {
@@ -2466,12 +2485,14 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // ほかの機器の開閉器の二次側：その開閉器の出口（列の位置と高さ）から出す（第18弾 F-③）
     const devPt = link.tap === 'device' && link.devRef ? t.devOut?.[link.devRef] : undefined;
     // 主回路の縦線から右へ出る線が、右にある機器（トリップコイルなど）や文字を突き抜けるときは、近くの空いた高さへずらす
-    if (y !== undefined) y = clearRunY(src.result, y, t.bus ? t.bus.y - 8 : t.end);
+    if (y !== undefined && link.tap !== 'premises-pole') y = clearRunY(src.result, y, t.bus ? t.bus.y - 8 : t.end);
     // 位置が決まらないときは、高圧母線の右端（母線が無ければ、主回路の末端）から出る
     // 変圧器の二次側から出る横線は、記号の下の端より下を通す（並行運転の変圧器は、出口が、記号の下の端より上にあるため）
     const sy = (trTap ? (trTap.bottom !== undefined ? trTap.bottom : trTap.y) + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
-    const sx = trTap ? trTap.x : devPt ? devPt.x : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
-    linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [] });
+    // 構内の電柱から分けるときは、電柱の丸の右の端から出す（丸を突き抜けない。第24弾 項目5）
+    const ohBranch = link.tap === 'premises-pole' && y !== undefined;
+    const sx = trTap ? trTap.x : devPt ? devPt.x : ohBranch ? OH_POLE_TAP_X : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
+    linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [], ...(ohBranch ? { ohBranch: true } : {}) });
   }
   // 同じエリアから出る線のうち、主回路の同じ縦線から、ごく近い高さ（8以内）で出るものは、間に記号が無い、同じ場所なので、同じ高さにそろえる
   // （2本の横線が、数ピクセルの間隔で並んで、太い1本に見えないように）
@@ -3625,6 +3646,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 段をまたぐ線の、下へ下りる部分は、数えない（縦の並びの下端だけ）
     bottomOf.set(tr, rowCount > 1 ? (stackLow.get(tr) ?? bottom) : bottom);
     wireRanges.push({ from: w0, to: wires.length });
+    // 構内の電柱から分ける線（第24弾 項目5）は、架空電線なので、太い線で描く
+    if (tr.links.every((l) => l.ohBranch)) for (const w of wires.slice(w0)) w.heavy = true;
   }
 
   // 検査用：ケーブルの線どうし（幹が違うもの）が、端の点ではなく、途中で交わっている箇所の数

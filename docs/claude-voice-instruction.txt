@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1o3f9tk",
+  "version": "v5uyq1j",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1o3f9tk）
+# 項目の一覧（版：v5uyq1j）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -304,11 +304,11 @@
 - areaPasCableLength：長さは｜数字のみ（m）｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：areaPas=yes かつ areaPasCable≠no かつ areaPasCableLength>0
 - linkFrom：どのエリアから分岐しますか｜数（1〜29）
-- linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=DSの電源側（DSの手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側
+- linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=DSの電源側（DSの手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側 ／ premises-pole=構内の電柱（架空電線の途中から分ける）
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
-- linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段
-- linkCable：この送り先へは、ケーブルでつなぎますか｜yes/no
-- linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no
+- linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段｜条件：linkTap≠premises-pole
+- linkCable：この送り先へは、何でつなぎますか｜yes=ケーブル ／ overhead=架空電線（構内の電柱を通る） ／ no=電線（ケーブルでない線）｜条件：linkTap≠premises-pole
+- linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no｜条件：linkTap≠premises-pole
 - linkCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkCable≠no
 - linkCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkCable≠no
 - linkCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkCable≠no
@@ -316,7 +316,7 @@
 - linkCableLength：長さは｜数字のみ（m）｜条件：linkCable≠no
 - linkCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：linkCable≠no かつ linkCableLength>0
 - linkName：送り先名称（回路名称）｜文字｜条件：linkCable≠no
-- linkSwitch：送り出しに開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）
+- linkSwitch：送り出しに開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkTap≠premises-pole
 - linkPanelName：盤の名称｜文字｜条件：linkSwitch≠none
 - linkVcbNo：VCBの番号｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - linkDsRating：DSの定格｜文字｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs

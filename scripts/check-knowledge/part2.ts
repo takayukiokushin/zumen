@@ -165,6 +165,45 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
       if (trGroupWithoutTransformer({ transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0', trFrom__2: 'trg:1' })) fail('どの回路にも変圧器があるのに、知らせが出ます');
       if (!inputNotices({ transformerCount: 1, trGroupCount: '1' }).some((n) => n.group === 'trgroup')) fail('回路の知らせが、入力画面に出ません');
     }
+    // 構内の電柱を通る架空電線（第24弾 項目5）
+    {
+      const base: Answers = { ...answers, areaCount: 3, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:transformerCount': 1, 'a3:areaForm': 'cubicle', 'a3:linkFrom': '2', 'a3:transformerCount': 1 };
+      const ids = (a: Answers, n: number) => visibleQuestions(areaView(withAutoValues({ ...QUESTION_DEFAULTS, ...a }), n)).map((q) => q.id);
+      const view = (a: Answers, n: number) => areaView(withAutoValues({ ...QUESTION_DEFAULTS, ...a }), n);
+      const oh: Answers = { ...base, 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3' };
+      // 架空電線のときだけ、電柱の本数・電線の種類を聞く。ケーブルの欄（1本目の電柱までのケーブル）は、そのまま聞く
+      if (ids(base, 1).includes('linkPoleCount') || ids(base, 1).includes('linkWireType')) fail('ケーブルのときに、構内の電柱の質問が出ています');
+      if (!['linkPoleCount', 'linkWireType', 'linkCableStructure'].every((k) => ids(oh, 1).includes(k))) fail(`架空電線のときの質問が足りません（${ids(oh, 1).filter((k) => k.startsWith('link')).join(',')}）`);
+      // PASの有無は、まだ答えていなければ「あり」。答えてあれば、その答え
+      if (view(oh, 1).areaPas !== 'yes' || view({ ...oh, 'a2:areaPas': 'no' }, 1).areaPas !== 'no') fail('架空電線のとき、PASの有無の初期値が「あり」になっていません（または、答えを上書きしています）');
+      // 分ける位置「構内の電柱」は、送り出す側が架空電線で受けているときだけ
+      const tapOpts = (a: Answers) => (QUESTIONS.find((q) => q.id === 'linkTap')!.options ?? []).filter((o) => evaluate(o.showIf, view(a, 2))).map((o) => o.value);
+      if (tapOpts(base).includes('premises-pole') || !tapOpts(oh).includes('premises-pole')) fail('「構内の電柱」の選択肢の出方が違います');
+      // 構内の電柱から分けるとき：送り出しの開閉器・段・ケーブル・同じキュービクルは聞かない。何本目か・本数・電線の種類を聞く
+      const br: Answers = { ...oh, 'a3:linkTap': 'premises-pole', 'a3:linkPoleNo': '2' };
+      const bi = ids(br, 2);
+      if (['linkSwitch', 'linkStageCount', 'linkCable', 'linkMerge', 'linkCableStructure'].some((k) => bi.includes(k)) || !['linkPoleNo', 'linkPoleCount', 'linkWireType'].every((k) => bi.includes(k))) fail(`構内の電柱から分けるときの質問が違います（${bi.filter((k) => k.startsWith('link')).join(',')}）`);
+      const poleNoOpts = (QUESTIONS.find((q) => q.id === 'linkPoleNo')!.options ?? []).filter((o) => evaluate(o.showIf, view(br, 2))).map((o) => o.value);
+      if (poleNoOpts.join() !== '1,2') fail(`分ける電柱の選択肢が、送り出す側の電柱（PASの電柱を除く2本）と合いません（${poleNoOpts}）`);
+      // 図面の構成：電柱の通し番号・PASの電柱の印・受ける端末
+      const comp = buildComposition(br);
+      const lab = (id: string) => comp.find((i) => i.id === id)?.label.join('/');
+      if (lab('a2:area-ohpole1') !== '構内柱1' || lab('a2:area-ohpole2') !== '構内柱2' || lab('a2:area-pas-pole') !== '構内柱3' || lab('a3:area-ohpole1') !== '構内柱4' || lab('a3:area-pas-pole') !== '構内柱5') fail(`構内柱の通し番号が違います（${comp.filter((i) => /ohpole|pas-pole/.test(i.id)).map((i) => i.id + '=' + i.label.join('/')).join(' ')}）`);
+      if (!comp.some((i) => i.id === 'a2:area-oh-head') || comp.some((i) => i.id === 'a3:area-oh-head')) fail('ケーブルを受ける端末が、1本目の電柱まで、ケーブルで来るときだけになっていません');
+      if (comp.some((i) => i.id === 'a2:cable-head-site')) fail('架空電線で受けるのに、キュービクルの中に、ケーブルを受ける端末があります');
+      const lk = comp.find((i) => i.id === 'a3:link')?.link;
+      if (lk?.tap !== 'premises-pole' || lk.poleNo !== 2 || lk.cable || !lk.overhead) fail(`構内の電柱から分ける線の情報が違います（${JSON.stringify(lk)}）`);
+      if (comp.some((i) => i.area === 1 && i.kind === 'sendout' && i.dest === 2)) fail('構内の電柱から分けるのに、送り出しの開閉器が描かれています');
+      // 分界点の線は、送り先のPASには引かない（1か所目の区分開閉器の側だけ）
+      if (comp.some((i) => (i.area ?? 0) > 0 && /boundary/.test(i.role))) fail('送り先のPASに、分界点の線が入っています');
+      // 想定外の値：送り出す側が架空電線でないのに「構内の電柱」→ 高圧母線から。段が2段の「架空電線」→ ケーブル。変な本数 → 2本
+      const fb = buildComposition({ ...base, 'a3:linkTap': 'premises-pole' }).find((i) => i.id === 'a3:link')?.link;
+      if (fb?.tap !== 'bus' || fb.overhead) fail(`送り出す側が架空電線でないときの「構内の電柱」が、高圧母線から分ける形になっていません（${fb?.tap}）`);
+      if (buildComposition({ ...oh, 'a2:linkTap': 'tr-secondary', 'a2:linkStageCount': '2' }).some((i) => /ohpole/.test(i.id))) fail('段が2段のときの「架空電線」が、ケーブルとして扱われていません');
+      const bad = buildComposition({ ...oh, 'a2:linkPoleCount': '<script>', 'a2:linkWireType': '<script>alert(1)</script>' });
+      if (bad.filter((i) => /a2:(area-ohpole\d+|area-pas-pole)$/.test(i.id)).length !== 2) fail('変な本数のとき、2本として扱われていません');
+      if (buildComposition({ ...oh, 'a2:linkPoleCount': '99' }).filter((i) => /a2:(area-ohpole\d+|area-pas-pole)$/.test(i.id)).length !== 10) fail('本数が、上限（10本）で止まっていません');
+    }
     // 変圧器の手前のVCB（第24弾 項目3）：「はい」のとき、定格・OCR・引き出し型・CTの定格を聞く。CTを付けるかは聞かない（VCBの組で必ず付く）
     {
       const ids = (x: Answers) => ofGroup({ transformerCount: 1, ...x }, 'transformer');
@@ -761,7 +800,7 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
   const fromOpts = (n: number) => (from?.options ?? []).filter((o) => evaluate(o.showIf, { areaNo: n })).map((o) => o.value).join(',');
   ok(fromOpts(3) === '1,2' && fromOpts(2) === '1', `分岐元の選択肢が違います（3か所目：${fromOpts(3)}）`);
   const tap = QUESTIONS.find((q) => q.id === 'linkTap')?.options?.map((o) => o.value).join(',');
-  ok(tap === 'pole,ds-source,ds-vcb,vcb-load,bus,tr-secondary,device', `分岐の位置の選択肢が違います（${tap}）`);
+  ok(tap === 'pole,ds-source,ds-vcb,vcb-load,bus,tr-secondary,device,premises-pole', `分岐の位置の選択肢が違います（${tap}）`);
   // 「電柱の上」は、1か所目の電柱の上に、PAS・PGS・ASがあるときだけ、選べる（第21弾 項目20の2）
   {
     const poleOpt = QUESTIONS.find((q) => q.id === 'linkTap')?.options?.find((o) => o.value === 'pole');

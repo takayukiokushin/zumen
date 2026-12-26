@@ -3,7 +3,7 @@ import { tr } from '../i18n/index.ts';
 import { FONT_FAMILY, shapesToSvg } from '@zumen/symbols';
 import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT_RADIUS, LABEL_FONT, LABEL_LINE, OVERLAY_RED, areaLabelAt, areaSvg, arrowFromTail, arrowLabelAt, arrowSvg, arrowTail, clampTextSize, dotSvg, linkPath, linkSvg, crossPointsAttr, groundBounds, groundFromTip, groundLabelAt, groundLabelBounds, groundSvg, groundTip, labelWidth } from '@zumen/layout';
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
-import { snap } from '@zumen/layout';
+import { HEAVY_WIRE_WIDTH, snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
 import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, drawDefOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
@@ -987,7 +987,7 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
           if (it.kind === 'wire') {
             return (
               <g {...common}>
-                <line x1={it.x1} y1={it.y1} x2={it.x2} y2={it.y2} strokeWidth={1} strokeDasharray={it.dashed ? '5 4' : undefined} />
+                <line x1={it.x1} y1={it.y1} x2={it.x2} y2={it.y2} strokeWidth={it.heavy === true ? HEAVY_WIRE_WIDTH : 1} strokeDasharray={it.dashed ? '5 4' : undefined} />
                 <line x1={it.x1} y1={it.y1} x2={it.x2} y2={it.y2} strokeWidth={8} stroke="transparent" />
               </g>
             );

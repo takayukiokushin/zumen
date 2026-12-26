@@ -1,6 +1,7 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, GS_CURRENTS, PC_FUSES, pfLbsQuestions, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
+import { OH_POLE_MAX } from '../counts.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, LINK_RELAY_SPECIAL_KEY, anyLinkRelay, anySpecialLinkRelay, linkPartKey, linkPartOpen, linkPartPositions, linkRelayKey } from '../link-parts.ts';
 
 /**
@@ -77,6 +78,8 @@ export const AREAS_QUESTIONS: Question[] = [
       // 送り出す側の変圧器が0台のときは、選べない（第24弾 項目6）
       { value: 'tr-secondary', label: '変圧器の二次側', showIf: { key: 'linkSenderNoTr', ne: 'yes' } },
       { value: 'device', label: 'ほかの機器の開閉器の二次側' },
+      // 送り出す側のエリアが、架空電線（構内の電柱を通る）で受けているとき、その途中の電柱から分ける（第24弾 項目5）
+      { value: 'premises-pole', label: '構内の電柱（架空電線の途中から分ける）', showIf: { key: 'linkSenderOverhead', eq: 'yes' } },
     ],
     showIf: { key: 'areaNo', gt: 1 },
     ask: 'always',
@@ -95,6 +98,21 @@ export const AREAS_QUESTIONS: Question[] = [
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', eq: 'device' }] },
     ask: 'always',
     help: '送り出す側のエリアの、変圧器・コンデンサ・発電機・電動機の列にある開閉器から選ぶ（手前・あとの開閉器と、手前のPC・LBS・VCS）。その開閉器の列のすぐ右に、送り出しの開閉器・ケーブル端末を並べる',
+  },
+  {
+    // 「構内の電柱」から分けるときだけ（第24弾 項目5）。送り出す側の、架空電線の途中の電柱（PASが付く電柱は除く）の何本目か
+    id: 'linkPoleNo',
+    noTrend: true,
+    noAi: true,
+    group: 'link',
+    label: '何本目の構内の電柱から分けますか？',
+    type: 'select',
+    options: Array.from({ length: OH_POLE_MAX }, (_, i) => ({ value: String(i + 1), label: `${i + 1}本目`, showIf: { key: 'linkSenderPoles', gt: i } as Condition })),
+    defaultValue: '1',
+    dropdown: true,
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', eq: 'premises-pole' }] },
+    ask: 'always',
+    help: '送り出す側のエリアへ来る架空電線の、電柱の何本目から分けるか（1本目は、ケーブルが上がる電柱）。PASが付く電柱からは分けない。数が大きすぎるときは、いちばん最後の電柱から分ける',
   },
   {
     // 「変圧器の二次側」から送り出すときだけ（第13弾 項目55 修正19）。台数より大きい番号は、最後の台に寄せる
@@ -119,7 +137,7 @@ export const AREAS_QUESTIONS: Question[] = [
     type: 'select',
     options: [1, 2, 3, 4].map((n) => ({ value: String(n), label: `${n}段` })),
     defaultValue: '1',
-    showIf: { key: 'areaNo', gt: 1 },
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }] },
     ask: 'always',
     help: '1段は、「開閉器 → 線（電線またはケーブル）」の1組。1段目は、下の「この送り先へは、ケーブルでつなぎますか？」「送り出しに開閉器はありますか？」で答える。2段以上のときは、画面では「さらに開閉器やケーブル（電線）はありますか？」で「はい」を選んで、段を増やす',
   },
@@ -127,13 +145,18 @@ export const AREAS_QUESTIONS: Question[] = [
     id: 'linkCable',
     bothChoices: true,
     group: 'link',
-    label: 'この送り先へは、ケーブルでつなぎますか？',
+    label: 'この送り先へは、何でつなぎますか？',
     type: 'select',
-    options: YES_NO_Q,
+    // 値は、これまでと同じ yes（ケーブル）・no（電線）。架空電線（構内の電柱を通る）を足した（第24弾 項目5）。送り出しの段が1段のときだけ選べる
+    options: [
+      { value: 'yes', label: 'ケーブル' },
+      { value: 'overhead', label: '架空電線（構内の電柱を通る）', showIf: { not: { key: 'linkStageCount', in: ['2', 2, '3', 3, '4', 4] } } },
+      { value: 'no', label: '電線（ケーブルでない線）' },
+    ],
     defaultValue: 'yes',
-    showIf: { key: 'areaNo', gt: 1 },
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }] },
     ask: 'always',
-    help: 'この送り先へ向かう線を、ケーブル（高圧ケーブル）でつなぐかどうか。「いいえ」のときも、つなぐ点は同じ（分岐する位置は答える）。違いは、ケーブルの図記号（端末の三角・点線・ケーブルの文字）を描かず、ふつうの線でつなぐこと',
+    help: 'この送り先へ向かう線を、ケーブル（高圧ケーブル）でつなぐか。「電線」のときも、つなぐ点は同じ（分岐する位置は答える）。違いは、ケーブルの図記号（端末の三角・点線・ケーブルの文字）を描かず、ふつうの線でつなぐこと。「架空電線」は、1本目の構内の電柱までケーブルで行き、そこから先は、架空電線で電柱を通って、送り先の電柱のPASに入る（ケーブルの欄は、1本目の電柱までのケーブル）',
   },
   {
     // この送り先が、送り出す側と同じキュービクルの中にあるとき（第23弾）。図面では、送り出す側のキュービクルの枠の中に収める（別の枠にしない）
@@ -147,12 +170,39 @@ export const AREAS_QUESTIONS: Question[] = [
       { value: 'no', label: 'いいえ（別のキュービクル）' },
     ],
     defaultValue: 'no',
-    showIf: { key: 'areaNo', gt: 1 },
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }] },
     ask: 'always',
     help: '「はい」にすると、この送り先は、別の枠にならず、送り出す側のキュービクルの枠の中の、母線の下に描く（同じキュービクルの中で、母線から枝分かれする回路のとき）。送り出す側から、ふつうの線（ケーブルでない線）でつなぐ形に向く',
   },
   // 途中のケーブルの入力欄（種類・構造・定格電圧・断面積・長さ・約）は、電動機の接続と同じ部品（connectionCableQuestions）
   ...connectionCableQuestions({ prefix: 'link', group: 'link', when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkCable', ne: 'no' }] } }),
+  // 架空電線（構内の電柱を通る）のとき（第24弾 項目5）：電柱の本数と、電線の種類。構内の電柱から分けるときも聞く
+  {
+    id: 'linkPoleCount',
+    noTrend: true,
+    noAi: true,
+    group: 'link',
+    label: '構内の電柱は何本ですか？（PASが付く電柱も含む）',
+    type: 'select',
+    options: Array.from({ length: OH_POLE_MAX }, (_, i) => ({ value: String(i + 1), label: `${i + 1}本` })),
+    defaultValue: '2',
+    dropdown: true,
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkOverhead', eq: 'yes' }] },
+    ask: 'always',
+    help: 'この送り先へ向かう架空電線が通る、構内の電柱の数。いちばん最後の電柱に、この送り先のPASが付く（PASが無いときは、最後の電柱から、そのまま送り先へ）。図面では、送り先の上に、上から順に縦に並べ、「構内柱1」「構内柱2」…と、図面の中の通し番号を振る',
+  },
+  {
+    id: 'linkWireType',
+    noTrend: true,
+    noAi: true,
+    group: 'link',
+    label: '架空電線の種類・太さ',
+    type: 'text',
+    placeholder: 'OC 38mm²',
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkOverhead', eq: 'yes' }] },
+    ask: 'always',
+    help: '任意。例：OC 38mm²。図面では、架空電線の始まり（いちばん上の電柱）の横に書く。空欄なら、書かない',
+  },
   {
     // 任意。どこの変電所・出先へ送られているかが分かるように、送り出し側のケーブル端末の近くに書く（太さ・長さは、受け側に書く）
     id: 'linkName',
@@ -173,7 +223,7 @@ export const AREAS_QUESTIONS: Question[] = [
     options: linkSwitchOptions(true),
     defaultValue: 'none',
     dropdown: true,
-    showIf: { key: 'areaNo', gt: 1 },
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }] },
     ask: 'always',
     help: 'この送り先へ向かう線の、送り出す側の点に、母線から直接ではなく、開閉器が付いている場合がある。図面では、送り出す側のエリアから、この送り先へ向かう線の途中に描く。送り先ごとに答える',
   },

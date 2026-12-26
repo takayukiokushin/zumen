@@ -41,6 +41,7 @@ const ALLOWED: Record<string, string[]> = {
   'pole-utility': ['*'],
   'pole-customer': ['*'],
   'pole-shared': ['*'],
+  'pole-premises': ['*'],
 };
 
 /** 線分と円の重なり。円の内部をはっきり通っていれば true */

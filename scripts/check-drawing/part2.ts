@@ -888,6 +888,39 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
       else console.log(`  ${name}：（ZCT）→ DS → VCB → CT →（ZCT）→ 変圧器。継電器 → TC（VCBと点線で連動）`);
     }
   }
+  // 構内の電柱を通る架空電線（第24弾 項目5）：送り先の上に、上から「受ける端末 → 構内柱 → …… → PAS（左に電柱の印）→ ケーブル → 枠」。電柱のあいだと、分ける線は、太い線
+  {
+    const a = { ...base, areaCount: 3, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3', 'a2:transformerCount': 1, 'a3:areaForm': 'cubicle', 'a3:linkFrom': '2', 'a3:linkTap': 'premises-pole', 'a3:linkPoleNo': '2', 'a3:linkPoleCount': '2', 'a3:transformerCount': 1 };
+    const doc = fromLayout(layout(buildComposition(a), a));
+    const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
+    const wires = doc.items.filter((i): i is DocWire => i.kind === 'wire');
+    const s = (id: string) => syms.find((i) => i.id === id);
+    const head = s('a2:area-oh-head');
+    const p1 = s('a2:area-ohpole1');
+    const p2 = s('a2:area-ohpole2');
+    const pas = s('a2:area-pas');
+    const mark = s('a2:area-pas-pole');
+    const frame = doc.items.find((i) => i.kind === 'frame' && /a2/.test(i.id)) as { y: number } | undefined;
+    if (!head || !p1 || !p2 || !pas || !mark) fail(`架空電線の、受ける端末・構内柱・PAS・電柱の印が描かれていません（${syms.filter((i) => /a2:area/.test(i.id)).map((i) => i.id)}）`);
+    else {
+      if (!(head.y < p1.y && p1.y < p2.y && p2.y < pas.y)) fail('架空電線の並びが、上から「受ける端末 → 構内柱1 → 構内柱2 → PAS」になっていません');
+      if (frame && !(pas.y < frame.y)) fail('PASが、送り先の枠の上にありません');
+      if (!(mark.x < pas.x)) fail('PASの電柱の印が、PASの左にありません');
+      const touches = (w: DocWire, id: string) => w.at1?.item === id || w.at2?.item === id;
+      const between = (x: string, y: string) => wires.filter((w) => touches(w, x) && touches(w, y));
+      if (!between(p1.id, p2.id).every((w) => w.heavy) || between(p1.id, p2.id).length === 0) fail('構内柱1と構内柱2のあいだが、太い線（架空電線）になっていません');
+      if (!between(p2.id, pas.id).some((w) => w.heavy)) fail('構内柱2とPASのあいだが、太い線（架空電線）になっていません');
+      if (wires.some((w) => w.heavy && (touches(w, head.id) || touches(w, pas.id) && !touches(w, p2.id)))) fail('ケーブルの部分まで、太い線になっています');
+      // 構内柱2から分ける線：電柱の丸の右の点から出て、太い線で、3か所目の電柱へ
+      const tapW = wires.find((w) => (w.at1?.item === p2.id && w.at1.port === 'tap') || (w.at2?.item === p2.id && w.at2.port === 'tap'));
+      if (!tapW || !tapW.heavy) fail('構内柱2から、3か所目へ分ける線（太い線）が、電柱の右の点から出ていません');
+      if (!s('a3:area-ohpole1') || !s('a3:area-pas-pole') || s('a3:area-oh-head')) fail('分けた先（3か所目）の構内柱・電柱の印の描き方が違います');
+      if (syms.some((i) => /^a[23]:.*boundary/.test(i.id))) fail('送り先のPASに、分界点の線が描かれています');
+      const problems = inspectDrawing(doc, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+      if (problems.length) fail(`架空電線の図面の点検で、問題が出ます（${problems.map((p) => p.message).slice(0, 2).join('／')}）`);
+      else console.log('  架空電線：受ける端末 → 構内柱1 → 構内柱2（3か所目へ分ける）→ PAS（左に電柱の印）→ ケーブル → 枠。電柱のあいだと分ける線は太い線');
+    }
+  }
   // 送り出しのZCT（ケーブルに付けるとき）は、ケーブル端末のすぐ手前（上）。CT → ZCT → ケーブル端末（第24弾 項目4）
   {
     const a = spreadUnits({ ...base, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'ds-vcb', 'a2:linkGroundRelay': 'gr', 'a2:linkZctPos': 'cable', 'a2:linkPartCount': '1', 'a2:linkPart1Kind': 'ct', 'a2:linkPart1Pos': 'sw1' });

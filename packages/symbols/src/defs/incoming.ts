@@ -63,9 +63,35 @@ const customerPole = (): SymbolDef => ({
   note: 'PASは電柱上に設置するため、図面上「お客様電柱」として描かれる場合がある。丸だけの印で、線はつながない。',
 });
 
+/**
+ * 構内柱（架空電線が通る、お客様の構内の電柱。第24弾 項目5）：客柱と同じ、円の左半分を塗った形。
+ * 架空電線が、上から入って、下へ抜ける（接続点は、円の上と下）。
+ */
+const premisesPole = (): SymbolDef => ({
+  id: 'pole-premises',
+  abbr: '構内柱',
+  nameJa: '構内柱（架空電線が通る電柱）',
+  category: 'incoming',
+  tags: ['電柱', '構内柱', '架空電線'],
+  box: { w: 32, h: 32 },
+  shapes: [{ k: 'circle', cx: 16, cy: 16, r: 14 }, ...hatchLeftHalf(16, 16, 14)],
+  ports: [
+    { id: 'in', x: 16, y: 2, dir: 'up', role: 'line' },
+    { id: 'out', x: 16, y: 30, dir: 'down', role: 'line' },
+    // 架空電線を、横へ分ける点（丸の右の端）
+    { id: 'tap', x: 30, y: 16, dir: 'right', role: 'line' },
+  ],
+  fields: [{ key: 'premisesPoleName', label: '構内柱の名称', type: 'text', defaultValue: '構内柱', help: '例：構内柱1。図面では、電柱の左に書く' }],
+  labelLines: ['{premisesPoleName}'],
+  status: 'confirmed',
+  statusNote: '客柱と同じ形（円の左半分を縦線でハッチング）に、上下の接続点を付けました。',
+  note: '1か所目から2か所目以降へ、構内の電柱を使って、架空電線で送るときの電柱。架空電線は、太い実線で描く。',
+});
+
 export const incomingSymbols: SymbolDef[] = [
   pole('pole-utility', '電柱', '電柱（電力会社所有）', '引込元パターンA。名称は「中電柱：猪子山（分）81」の形式。「中電柱：」は共通で、それ以降が現場ごとに異なる。'),
   customerPole(),
+  premisesPole(),
   {
     /*
      * 引込元が地上キャビネットのときの記号（電柱の代わり）。

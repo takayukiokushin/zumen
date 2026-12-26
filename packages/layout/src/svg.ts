@@ -9,6 +9,9 @@ import { groundSvg } from './ground.ts';
 import { hasOpenPortShapes, linkedPortsOf } from './openport.ts';
 import { LABEL_FONT, LABEL_LINE, OVERLAY_RED, boldStrokeWidth, clampTextSize, textWidth } from './text.ts';
 
+/** 架空電線（構内の電柱を通る。第24弾 項目5）の線の太さ（ふつうの線は1） */
+export const HEAVY_WIRE_WIDTH = 2.6;
+
 /** 表題欄の内容 */
 /** 図面の右下に入れる社名。全図面で共通 */
 export const COMPANY_NAME = '株式会社フジエレックス';
@@ -277,7 +280,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
 
   for (const w of drawing.wires) {
     body.push(
-      `    <line x1="${num(w.x1)}" y1="${num(w.y1)}" x2="${num(w.x2)}" y2="${num(w.y2)}" stroke-width="1"${
+      `    <line x1="${num(w.x1)}" y1="${num(w.y1)}" x2="${num(w.x2)}" y2="${num(w.y2)}" stroke-width="${w.heavy ? HEAVY_WIRE_WIDTH : 1}"${
         w.interlock ? ' stroke-dasharray="12 5"' : w.dashed ? ' stroke-dasharray="5 4"' : ''
       } />`,
     );

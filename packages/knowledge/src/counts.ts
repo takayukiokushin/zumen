@@ -21,6 +21,9 @@ export const COUNT_LIMITS: Readonly<Record<string, number>> = {
   trGroupCount: 4,
 };
 
+/** 架空電線（構内の電柱を通る）の、構内の電柱の本数の上限（第24弾 項目5） */
+export const OH_POLE_MAX = 10;
+
 /**
  * PCSのつなぎ先を入れる欄の数の上限。
  *   ・PCSごとに「何台目の変圧器か」を選ぶ欄は、PCSの30台目まで

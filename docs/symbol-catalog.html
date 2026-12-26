@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>106</b><span>記号</span></div>
-      <div class="stat"><b>106</b><span>確定</span></div>
+      <div class="stat"><b>107</b><span>記号</span></div>
+      <div class="stat"><b>107</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>6</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -237,7 +237,7 @@
     <section class="group" id="cat-incoming" data-cat="incoming">
       <header class="group-head">
         <h2>引込元・引込点</h2>
-        <span class="count">6</span>
+        <span class="count">7</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-pole-utility" data-search="電柱（電力会社所有）  電柱 pole-utility 引込元 電柱" data-status="confirmed">
@@ -305,6 +305,42 @@
           
           <p class="statusnote">円の左半分を縦線でハッチングする形だけにしました（引下線なし）。</p>
           <p class="note">PASは電柱上に設置するため、図面上「お客様電柱」として描かれる場合がある。丸だけの印で、線はつながない。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-pole-premises" data-search="構内柱（架空電線が通る電柱）  構内柱 pole-premises 電柱 構内柱 架空電線" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="81.6" height="81.6" role="img" aria-label="構内柱（架空電線が通る電柱）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="16" cy="16" r="14" fill="none" stroke-width="1" />
+    <line x1="3.7" y1="9.313" x2="3.7" y2="22.687" stroke-width="0.7" />
+    <line x1="5.4" y1="6.855" x2="5.4" y2="25.145" stroke-width="0.7" />
+    <line x1="7.1" y1="5.193" x2="7.1" y2="26.807" stroke-width="0.7" />
+    <line x1="8.8" y1="3.993" x2="8.8" y2="28.007" stroke-width="0.7" />
+    <line x1="10.5" y1="3.126" x2="10.5" y2="28.874" stroke-width="0.7" />
+    <line x1="12.2" y1="2.526" x2="12.2" y2="29.474" stroke-width="0.7" />
+    <line x1="13.9" y1="2.158" x2="13.9" y2="29.842" stroke-width="0.7" />
+    <line x1="15.6" y1="2.006" x2="15.6" y2="29.994" stroke-width="0.7" />
+    <g class="ports">
+      <circle cx="16" cy="2" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="16" cy="30" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="30" cy="16" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">構内柱</span>
+            <h3>構内柱（架空電線が通る電柱）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>pole-premises</code> ・ 接続点 3</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">構内柱の名称</span></div>
+          
+          <p class="statusnote">客柱と同じ形（円の左半分を縦線でハッチング）に、上下の接続点を付けました。</p>
+          <p class="note">1か所目から2か所目以降へ、構内の電柱を使って、架空電線で送るときの電柱。架空電線は、太い実線で描く。</p>
           
         </div>
       </article>

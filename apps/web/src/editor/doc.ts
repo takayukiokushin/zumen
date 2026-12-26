@@ -76,6 +76,8 @@ export interface DocWire {
   x2: number;
   y2: number;
   dashed?: boolean;
+  /** 架空電線（構内の電柱を通る。太い実線で描く。第24弾 項目5） */
+  heavy?: boolean;
   /** 始点のつなぎ先。つないでいなければ無し */
   at1?: Anchor;
   /** 終点のつなぎ先 */
@@ -555,7 +557,7 @@ export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
     items.push({ kind: 'frame', id: nextId('frame'), x: f.x, y: f.y, w: f.w, label: f.label, ...(f.bare ? { bare: true } : {}) });
   }
   for (const w of drawing.wires) {
-    items.push({ kind: 'wire', id: nextId('wire'), x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, dashed: w.dashed });
+    items.push({ kind: 'wire', id: nextId('wire'), x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, dashed: w.dashed, ...(w.heavy ? { heavy: true } : {}) });
   }
   for (const s of drawing.symbols) {
     items.push({

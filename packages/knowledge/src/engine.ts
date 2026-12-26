@@ -1,5 +1,5 @@
 import type { Answers, Value } from './condition.ts';
-import { PCS_INPUT_MAX, countDigits, countOf, maxCountOf } from './counts.ts';
+import { OH_POLE_MAX, PCS_INPUT_MAX, countDigits, countOf, maxCountOf } from './counts.ts';
 import { pickOwn } from './own.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 import { evaluate, fillTemplate } from './condition.ts';
@@ -657,7 +657,8 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.cableSpecLine = cableSpec(answers.cableVoltage, answers.cableCrossSection, answers.cableLength, answers.cableLengthApprox);
 
   // 送り出しの、最後の段のケーブルの有無（受け側の端末は、これで出る・出ないが決まる。以前は、1段目のケーブルの有無で決めていたので、2段以上のとき、食い違った）
-  d.linkLastCable = String(answers[`${linkStagePrefix(linkStageCountOf(answers))}Cable`] ?? 'yes') === 'no' ? 'no' : 'yes';
+  // 架空電線（構内の電柱を通る）のときは、ケーブルは1本目の電柱で終わるので、枠の中には、受ける端末を描かない（第24弾 項目5）
+  d.linkLastCable = String(answers[`${linkStagePrefix(linkStageCountOf(answers))}Cable`] ?? 'yes') === 'no' || answers.linkOverhead === 'yes' ? 'no' : 'yes';
   // 2か所目以降のエリアの、前のエリアからのケーブルの注記
   d.linkCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.linkCableInstallation)) ?? '';
   d.linkCableSpecLine = cableSpec(answers.linkCableVoltage, answers.linkCableCrossSection, answers.linkCableLength, answers.linkCableLengthApprox);
@@ -983,6 +984,8 @@ export interface PlacedItem {
   gapAfter?: number;
   /** この機器の下の線を点線で描くか */
   dashedAfter?: boolean;
+  /** この機器の下の線を、太い線（架空電線。第24弾 項目5）で描くか */
+  heavyAfter?: boolean;
   /** 二次側から結線してくる機器のロール */
   connectFrom?: string[];
   /** 文字を記号のどちら側に書くか */
@@ -1049,6 +1052,10 @@ export interface PlacedItem {
     tap: string;
     /** tap が tr-secondary のとき、何台目の変圧器か（1始まり） */
     trNo?: number;
+    /** tap が premises-pole（構内の電柱。第24弾 項目5）のとき、何本目の電柱か（1始まり） */
+    poleNo?: number;
+    /** 架空電線（構内の電柱を通る）で受けるか。構内の電柱から分けるときは、つなぐ線も、架空電線（太い線） */
+    overhead?: boolean;
     /** tap が device（ほかの機器の開閉器の二次側）のとき、その開閉器（「役割:何件目」。送り出す側のエリアの役割の名前のまま。第18弾 F-③） */
     devRef?: string;
     /** 送り出しの段ごとの、線の様子（1段目から順に）。最後の段が、送り先のエリアへ向かう */
@@ -1316,6 +1323,8 @@ export function areaView(answers: Answers, area: number): Answers {
   out.linkSenderNoTr = isAnswered(sender.transformerCount) && countOf(sender.transformerCount, 0, maxCountOf('transformerCount')) === 0 ? 'yes' : 'no';
   // 送り出す側が1か所目で、電柱の上に開閉器（PAS・PGS・AS）があるか。あれば、「電柱の上」から分岐できる（地上キャビネットで受電するとき・UGSのときは、電柱の上の開閉器が無い）
   out.linkPoleSwitch = from === 0 && hasPoleSwitch(answers) ? 'yes' : 'no';
+  // 架空電線（構内の電柱を通る。第24弾 項目5）
+  Object.assign(out, overheadView(answers, area, out, sender, from));
   // 送り出しの、地絡継電器（GR・DGR）が付く段：段のうち、はじめに、VCB・LBS（を含む組み合わせ）がある段。DS・VCSだけの段には付かない。無ければ0
   if (area >= 1) out.linkGroundStage = linkGroundStageOf(out);
   // 送り出しの途中のCT・VTの数（継電器のつなぐ先を、2つ以上のときだけ聞くため）
@@ -1423,6 +1432,63 @@ export function linkFromOf(view: Answers, area: number): number {
   return Math.max(0, Math.min(area - 1, (Number.isFinite(n) ? n : 1) - 1));
 }
 
+/**
+ * 架空電線（構内の電柱を通る）の、送り先のエリアの答え（第24弾 項目5）。
+ *   ・linkOverhead：このエリアへ、架空電線で受けるか（「何でつなぎますか」が架空電線で、送り出しの段が1段のとき、または、構内の電柱から分けるとき）
+ *   ・linkOverheadCable：1本目の電柱まで、ケーブルで来るか（構内の電柱から分けるときは、架空電線のまま来るので、ケーブルは無い）
+ *   ・ohInlinePoles：線が通る電柱の数（PASが付く、いちばん最後の電柱は除く。PASが無いときは、全部）
+ *   ・ohPoleLabel1〜：電柱の名前（図面の中の通し番号。前のエリアの電柱から数える）。ohPasPoleLabel：PASが付く電柱の名前
+ *   ・linkSenderOverhead・linkSenderPoles：送り出す側のエリアが、架空電線で受けているか、線が通る電柱の数（分ける位置の選択肢に使う）
+ * 構内の電柱から分けるときは、送り出しの開閉器・ケーブル・段・同じキュービクルは、無いものとして見る。
+ * 送り出す側に、分けられる電柱が無いのに「構内の電柱」と答えてあるとき（あとで、送り出す側を変えたなど）は、高圧母線から分けたものとして見る。
+ */
+function overheadView(answers: Answers, area: number, view: Answers, sender: Answers, from: number): Answers {
+  const out: Answers = {};
+  const senderPoles = from >= 1 ? Number(sender.ohInlinePoles ?? 0) || 0 : 0;
+  out.linkSenderOverhead = senderPoles > 0 ? 'yes' : 'no';
+  out.linkSenderPoles = senderPoles;
+  let tap = String(view.linkTap ?? 'bus');
+  if (tap === 'premises-pole' && senderPoles === 0) {
+    tap = 'bus';
+    out.linkTap = 'bus';
+  }
+  const multi = ['2', '3', '4'].includes(String(view.linkStageCount ?? '1'));
+  const branch = tap === 'premises-pole';
+  const viaCable = !branch && String(view.linkCable ?? 'yes') === 'overhead' && !multi;
+  // 段が2段以上のときの「架空電線」（選べない答え）は、ケーブルとして見る
+  if (!branch && String(view.linkCable ?? 'yes') === 'overhead' && multi) out.linkCable = 'yes';
+  if (branch) Object.assign(out, { linkSwitch: 'none', linkCable: 'no', linkStageCount: '1', linkMerge: 'no', linkGroundRelay: 'none', linkPartCount: 0 });
+  const oh = branch || viaCable;
+  out.linkOverhead = oh ? 'yes' : 'no';
+  out.linkOverheadCable = viaCable ? 'yes' : 'no';
+  if (!oh) {
+    out.ohInlinePoles = 0;
+    return out;
+  }
+  // PASの有無を、まだ答えていなければ、「あり」にする（架空電線は、送り先の電柱のPASに入る）
+  if (answers[areaKey('areaPas', area)] === undefined) out.areaPas = 'yes';
+  const pas = String(out.areaPas ?? view.areaPas ?? 'no') === 'yes';
+  const poles = ohPoleCountOf(view.linkPoleCount);
+  out.ohInlinePoles = pas ? poles - 1 : poles;
+  let base = 0;
+  for (let k = 1; k < area; k++) base += ohPolesOfArea(answers, k);
+  for (let i = 1; i <= poles; i++) out[`ohPoleLabel${i}`] = `構内柱${base + i}`;
+  out.ohPasPoleLabel = `構内柱${base + poles}`;
+  return out;
+}
+/** 構内の電柱の本数（1〜上限。答えが無い・変な値は、2本） */
+function ohPoleCountOf(v: Value | undefined): number {
+  const n = Math.round(Number(String(v ?? '2').normalize('NFKC')));
+  return Number.isFinite(n) && n >= 1 ? Math.min(OH_POLE_MAX, n) : 2;
+}
+/** k番目（0始まり）のエリアへ来る架空電線の、電柱の本数（架空電線でなければ 0）。図面の中の通し番号を数えるため（エリアの答えを、組み立て直さずに読む） */
+function ohPolesOfArea(answers: Answers, k: number): number {
+  const g = (key: string) => answers[areaKey(key, k)];
+  const multi = ['2', '3', '4'].includes(String(g('linkStageCount') ?? '1'));
+  const oh = String(g('linkTap') ?? 'bus') === 'premises-pole' || (String(g('linkCable') ?? 'yes') === 'overhead' && !multi);
+  return oh ? ohPoleCountOf(g('linkPoleCount')) : 0;
+}
+
 /** 1か所目の電柱の上に、開閉器（区分開閉器の PAS・PGS、または AS）が付いているか */
 export function hasPoleSwitch(answers: Answers): boolean {
   if (answers.sourceType === 'cabinet') return false;
@@ -1442,6 +1508,11 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'linkSenderNoTr',
   'linkPoleSwitch',
   'linkGroundStage',
+  'linkOverhead',
+  'linkOverheadCable',
+  'ohInlinePoles',
+  'linkSenderOverhead',
+  'linkSenderPoles',
   LINK_PART_CT_COUNT,
   LINK_PART_VT_COUNT,
   linkRelayTtKey(1),
@@ -1617,6 +1688,8 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
                 from: linkFromOf(view, n),
                 tap: String(view.linkTap ?? 'bus'),
                 trNo: view.linkTap === 'tr-secondary' ? Math.max(1, Math.round(Number(view.linkSourceTr ?? 1)) || 1) : undefined,
+                ...(view.linkTap === 'premises-pole' ? { poleNo: Math.max(1, Math.min(OH_POLE_MAX, Math.round(Number(view.linkPoleNo ?? 1)) || 1)) } : {}),
+                ...(view.linkOverhead === 'yes' ? { overhead: true } : {}),
                 devRef: view.linkTap === 'device' && isAnswered(view.linkDevice) ? `${linkFromOf(view, n) === 0 ? '' : `a${linkFromOf(view, n) + 1}:`}${String(view.linkDevice)}` : undefined,
                 cable: lastStage.cable,
                 dashed: lastStage.dashed,
@@ -1987,6 +2060,7 @@ function composeChain(rawAnswers: Answers, chain: Placement[]): PlacedItem[] {
           ),
           gapAfter: p.gapAfter,
           dashedAfter: evaluate(p.dashedAfter, a) && p.dashedAfter !== undefined,
+          ...(p.heavyAfter !== undefined && evaluate(p.heavyAfter, a) ? { heavyAfter: true } : {}),
           connectFrom: p.connectFrom,
           labelSide: p.labelSide,
           attachTo: p.attachTo,

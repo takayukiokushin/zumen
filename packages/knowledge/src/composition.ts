@@ -1,6 +1,6 @@
 import { TRG_CT, TRG_DS, TRG_GR, TRG_OCR, TRG_TT, TRG_VCB, TRG_VT } from './questions/trgroup.ts';
 import type { Condition } from './condition.ts';
-import { COUNT_LIMITS, MAX_COUNT } from './counts.ts';
+import { COUNT_LIMITS, MAX_COUNT, OH_POLE_MAX } from './counts.ts';
 import { DEAD_END, DUAL_D_POLE, MID_AS, MID_CABLE, MID_PAS, MID_POLE, MID_SOG, NO_SECTIONALIZER_SPLIT, PROPERTY_AT_DS, POLE_TOP, SPLIT_BOUNDARY } from './questions/common.ts';
 import { LINK_PARTS_TAP, LINK_PART_MAX, LINK_RELAYS, linkPartKey, linkPartOpen, linkRelayKey, linkRelayTtKey } from './link-parts.ts';
 
@@ -177,6 +177,8 @@ export interface Placement {
   gapAfter?: number;
   /** この機器の下の線を点線にする条件（埋設ケーブルなど） */
   dashedAfter?: Condition;
+  /** この機器の下の線を、太い線にする条件（架空電線。第24弾 項目5） */
+  heavyAfter?: Condition;
   /** 二次側から結線してくる機器のロール（継電器など） */
   connectFrom?: string[];
   /** 文字を記号のどちら側に書くか（既定は右） */
@@ -1007,6 +1009,31 @@ export const AREA_CHAIN: Placement[] = [
     labelTemplate: ['{linkCableInstallationLabel}', '{linkCableStructure}', '{linkCableSpecLine}'],
     note: '前のエリアから分岐してくる線。つなぎ方（どこから・どこへ）は、図面の配置で使う。ケーブルのとき（linkCable が「いいえ」以外）は、ケーブルの図記号（端末・点線・文字）を描き、そうでないときは、ふつうの線',
   },
+  /*
+   * 架空電線（構内の電柱を通る。第24弾 項目5）：送り先の上に、上から順に、縦に並べる。
+   * 1本目の電柱まで、ケーブルで来るとき：ケーブルの受ける端末（上向きの三角）→ 構内柱1 → 架空電線（太い線）→ 構内柱2 → … → いちばん最後の電柱のPAS（左に電柱の印）。
+   * 構内の電柱から分けるときは、受ける端末は無く、架空電線のまま、1本目の電柱に入る。
+   */
+  {
+    role: 'area-oh-head',
+    symbolId: 'cable-head',
+    kind: 'series',
+    when: { key: 'linkOverheadCable', eq: 'yes' },
+    note: '架空電線の始まりの電柱で、ケーブルを受ける端末（180°回して使う）',
+  },
+  ...Array.from({ length: OH_POLE_MAX }, (_, i): Placement => ({
+    // 役割の名前の末尾は「-数字」にしない（台の番号と見分けがつかなくなるため）
+    role: `area-ohpole${i + 1}`,
+    symbolId: 'pole-premises',
+    kind: 'series',
+    when: { key: 'ohInlinePoles', gt: i },
+    labelTemplate: i === 0 ? ['{ohPoleLabel1}', '{linkWireType}'] : [`{ohPoleLabel${i + 1}}`],
+    labelSide: 'left',
+    heavyAfter: { all: [] },
+    // 電柱と電柱のあいだ（架空電線）は、長めにとる（ケーブル・開閉器のあいだより、長い線に見えるように）
+    gapAfter: 44,
+    note: '架空電線が通る、構内の電柱。下の線（次の電柱・PASまで）は、架空電線（太い線）',
+  })),
   {
     // このエリアの受電側にも電柱があって、PAS（区分開閉器）が付いている場合（2か所目以降だけ）。1か所目と同じに、PASは、外箱の線（エリアの枠）の外（上）に置く。ASとは別の機器。ASとは別の機器
     role: 'area-pas',
@@ -1015,6 +1042,16 @@ export const AREA_CHAIN: Placement[] = [
     kind: 'series',
     when: { key: 'areaPas', eq: 'yes' },
     labelTemplate: ['PAS', '{areaPasRatingText}', '{areaPasBuiltinText}'],
+  },
+  {
+    // 架空電線で受けるとき：PASは、いちばん最後の構内の電柱に付くので、PASの左に、電柱の印を添える（第24弾 項目5）。線はつながない
+    role: 'area-pas-pole',
+    symbolId: 'pole-customer',
+    kind: 'beside-left',
+    attachTo: 'area-pas',
+    when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'linkOverhead', eq: 'yes' }] },
+    labelTemplate: ['{ohPasPoleLabel}'],
+    note: '架空電線の、いちばん最後の構内の電柱（PASが付く）。分界点の線は引かない',
   },
   // 2か所目以降のPASの、GR・DGR（第23弾）：1か所目のPASと同じ。ZCT・VT・LA・ZPDは枠の中、継電器は右
   { role: 'area-pas-zct', symbolId: 'zct-pas', kind: 'inside', parent: 'area-pas', slot: 'zct', when: { all: [{ key: 'areaPas', eq: 'yes' }, { key: 'areaPasControl', in: ['gr', 'dgr'] }] } },
@@ -1043,7 +1080,7 @@ export const AREA_CHAIN: Placement[] = [
     when: { all: [{ not: { key: 'areaForm', in: ['apartment-pole', 'dead-end'] } }, { key: 'linkMerge', ne: 'yes' }] },
     labelTemplate: ['{areaLabel}'],
     // 枠から、その下の上向きの三角（ケーブルを受ける端末）までの線。ケーブルが埋設のときは点線（前のエリアからの線の続き）
-    dashedAfter: { all: [{ key: 'linkCable', ne: 'no' }, { key: 'linkCableInstallation', eq: 'buried' }] },
+    dashedAfter: { all: [{ key: 'linkCable', ne: 'no' }, { key: 'linkCableInstallation', eq: 'buried' }, { key: 'linkOverhead', ne: 'yes' }] },
   },
   {
     role: 'area-pas-cable-site',

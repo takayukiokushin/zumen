@@ -366,7 +366,8 @@ console.log('\n■ ZPD・LAをつなぐ位置');
       const both = yn.filter((q) => q.required || q.bothChoices).map((q) => q.id);
       const yesOnly = yn.filter(startsWithYesOnly);
       ok(yn.length >= 35 && yesOnly.length >= 20, `あり／なしの質問の数が、想定と違います（全部 ${yn.length}・最初は「あり」だけ ${yesOnly.length}）`);
-      for (const id of ['groundCabinet', 'linkCable', 'link2Cable', 'link3Cable', 'link4Cable', 'relayTest', 'hasCapacitor']) ok(both.includes(id), `${id}：最初から両方のボタンを出すはずです`);
+      // linkCable は、架空電線を足して、3つから選ぶ質問になった（第24弾 項目5）。あり／なしの質問ではない
+      for (const id of ['groundCabinet', 'link2Cable', 'link3Cable', 'link4Cable', 'relayTest', 'hasCapacitor']) ok(both.includes(id), `${id}：最初から両方のボタンを出すはずです`);
       for (const id of ['hasZpd', 'hasLa', 'pasBuiltinVt', 'pasBuiltinLa', 'trHasLbs', 'trHasPc', 'hasOvgr']) ok(yesOnly.some((q) => q.id === id), `${id}：最初は「あり」だけのはずです`);
       // 「なし」と答えること自体が意味を持つ質問（条件に eq:'no'・ne:'no' で出てくるもの）は、必ず、最初から両方出す。
       // （「あり」だけだと、「なし」を選べず、続きの質問・描き方に進めなくなる。新しい質問を足したときの、うっかり防止）
