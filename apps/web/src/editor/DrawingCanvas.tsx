@@ -95,6 +95,8 @@ interface Props {
   activeIds?: ReadonlySet<string>;
   /** 線を引くとき、点線で引くか（引いている最中の見本の線も、同じ種類で出す） */
   wireDashed?: boolean;
+  /** 引いている途中の線を、太い線（架空電線）で見せる */
+  wireHeavy?: boolean;
   zoom: number;
   /** 2本指で拡大縮小したとき（指で操作する端末用） */
   onZoom?: (zoom: number) => void;
@@ -177,7 +179,7 @@ function scrollWithOuter(sc: HTMLElement, dx: number, dy: number) {
   if (Math.abs(restX) >= 0.5) outerScroller(sc, 'x').scrollLeft += restX;
 }
 
-export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, onViewOnlyTap, activeIds, wireDashed = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
+export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selectedIds, onSelect, onFanPick, fanPicks = [], onMoveEnd, onLabelMove, onWireEnd, onAddWire, onResizeEnd, mode, crosses = [], crossPreview, groundScale = 1, grounds = [], areas = [], dots = [], arrows = [], links = [], linkShape = 'normal', onLinkAdd, onDotAdd, onDotMove, onArrowClick, onArrowAdd, onArrowTail, onAreaDraw, onAreaChange, onGroundAdd, onGroundMiss, onGroundTip, onGroundAnchor, onCrossClick, onCrossRemove, onCrossWire, onMarkMoveEnd, locked = false, viewOnly = false, onViewOnlyTap, activeIds, wireDashed = false, wireHeavy = false, zoom, onZoom, issues = [], overlapIds = [] }: Props) {
   const selectedId = selectedIds.length === 1 ? selectedIds[0]! : null;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
@@ -1543,7 +1545,7 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
             y1={wireStart.y}
             x2={hint ? hint.x : Math.abs(cursor.x - wireStart.x) <= Math.abs(cursor.y - wireStart.y) ? wireStart.x : cursor.x}
             y2={hint ? hint.y : Math.abs(cursor.x - wireStart.x) <= Math.abs(cursor.y - wireStart.y) ? cursor.y : wireStart.y}
-            strokeWidth={1}
+            strokeWidth={wireHeavy ? HEAVY_WIRE_WIDTH : 1}
             strokeDasharray={wireDashed ? '5 4' : undefined}
           />
         )}

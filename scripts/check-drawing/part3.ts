@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の3つ目：PASを動かす・ZPD・PV・送り出し・OVGR/DGR・客柱・外箱・縮小拡大・線を引く・範囲選択・3か所以上のエリア・手で直した内容。
  * 共有するものは common.ts。scripts/check-drawing.ts から、part1 → part2 → part3 の順に呼ばれる。
  */
-import { removeItem, addWire, fromLayout, moveItem, docBounds, addText, moveItems, removeItems, itemsInRange, itemBounds, setWireKind, addSymbol, setItemRect, resizeInfoOf, setLabel, setLabelValue, defOf } from '../../apps/web/src/editor/doc.ts';
+import { removeItem, addWire, fromLayout, moveItem, docBounds, addText, moveItems, removeItems, itemsInRange, itemBounds, setWireKind, lineKindOf, addSymbol, setItemRect, resizeInfoOf, setLabel, setLabelValue, defOf } from '../../apps/web/src/editor/doc.ts';
 import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
 import type { Doc, DocSymbol, DocWire } from '../../apps/web/src/editor/doc.ts';
 import { buildComposition } from '../../packages/knowledge/src/index.ts';
@@ -896,7 +896,7 @@ console.log('\n■ 客柱の自動配置（PAS・PGS）');
 }
 
 /* ---------- 「線を引く」：実線と点線 ---------- */
-console.log('\n■ 線を引く（実線・点線）');
+console.log('\n■ 線を引く（実線・点線・太い線）');
 {
   const a: Answers = { ...answers, mainBreakerForm: 'cb', hasZpd: 'no', hasLa: 'no', transformerCount: 1, trCapacity: 100, trConnection: 'tr-3p-dy' };
   const gen = (x: Answers, tag: string) => fromLayout(layout(buildComposition(x), x), tag);
@@ -926,6 +926,29 @@ console.log('\n■ 線を引く（実線・点線）');
   else if ('dashed' in pick(backSolid)) fail('点線の線を実線に戻せません');
   else if (others(toDashed) !== others(solid) || others(backSolid) !== others(solid)) fail('種類を切り替えたとき、ほかの要素まで変わりました');
   else console.log('  選んだ線の実線・点線を、あとから切り替えられる（ほかの要素は変わらない）');
+  // 太い線（架空電線。第24弾の続き D）：引くとき・あとから、どちらでも選べる。点線と太い線は、どちらか一方だけ。印刷用の図面でも太い
+  const toHeavy = setWireKind(solid, [addedId], 'heavy');
+  const heavyToDashed = setWireKind(toHeavy, [addedId], 'dashed');
+  const heavyBack = setWireKind(toHeavy, [addedId], 'solid');
+  const drawnHeavy = addWire(g1, 460, 60, 460, 140, { heavy: true });
+  const dh = drawnHeavy.doc.items.find((i): i is DocWire => i.kind === 'wire' && i.id === drawnHeavy.id);
+  const sheetHeavy = buildSheetSvg(toHeavy, { site: '確認', name: '確認' } as never);
+  const sheetSolid = buildSheetSvg(solid, { site: '確認', name: '確認' } as never);
+  const heavyCount = (svg: string) => (svg.match(/stroke-width="2\.6"/g) ?? []).length;
+  if (pick(toHeavy).heavy !== true || 'dashed' in pick(toHeavy)) fail('実線の線を太い線に切り替えられません');
+  else if ('heavy' in pick(heavyToDashed) || !pick(heavyToDashed).dashed) fail('太い線を点線に切り替えたとき、太い線の印が残ります');
+  else if ('heavy' in pick(heavyBack) || 'dashed' in pick(heavyBack)) fail('太い線を実線に戻せません');
+  else if (others(toHeavy) !== others(solid)) fail('太い線に切り替えたとき、ほかの要素まで変わりました');
+  else if (dh?.heavy !== true || 'dashed' in (dh ?? {})) fail('太い線で引いた線に、太い線の印が付いていません');
+  else if (heavyCount(sheetHeavy) !== heavyCount(sheetSolid) + 1) fail('太い線にした線が、印刷用の図面で太くなりません');
+  else if (pick(JSON.parse(JSON.stringify(toHeavy)) as Doc).heavy !== true) fail('太い線の印が、保存して開き直すと消えます');
+  else if ((() => {
+    // 悪意あるファイル：太い線の印に、文字（<script>）が入っていても、太くもならず、文字として図面にも出ない
+    const bad = { ...solid, items: solid.items.map((i) => (i.id === addedId ? { ...i, heavy: '<script>alert(1)</script>' } : i)) } as unknown as Doc;
+    const svg = buildSheetSvg(bad, { site: '確認', name: '確認' } as never);
+    return heavyCount(svg) !== heavyCount(sheetSolid) || svg.includes('<script') || lineKindOf(pick(bad)) !== 'solid';
+  })()) fail('太い線の印に変な値が入ったファイルで、線が太くなるか、文字が図面に出ます');
+  else console.log('  線の種類に「太い線（架空電線）」があり、引くとき・あとから選べる（印刷・保存でも太いまま）');
 }
 
 /* ---------- 図面の確認画面：範囲選択・複数選択・まとめて移動・まとめて削除 ---------- */

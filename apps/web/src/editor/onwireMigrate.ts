@@ -32,13 +32,13 @@ function convertedOf(s: DocSymbol): { x: number; y: number; a: [number, number];
   return { x: s.x + cx - now.box.w / 2, y: s.y + cy - now.box.h / 2, a: [s.x + ix, s.y + iy], b: [s.x + ox, s.y + oy] };
 }
 
-/** ひとつの図面の中で、まったく同じ線（両端・実線／点線が同じ）が重なっているときは、1本にする */
+/** ひとつの図面の中で、まったく同じ線（両端・線の種類（実線／点線／太い線）が同じ）が重なっているときは、1本にする */
 function dedupeWires(doc: Doc): Doc {
   const seen = new Set<string>();
   const key = (w: DocWire) => {
     const a = `${w.x1.toFixed(2)},${w.y1.toFixed(2)}`;
     const b = `${w.x2.toFixed(2)},${w.y2.toFixed(2)}`;
-    return `${[a, b].sort().join('|')}|${w.dashed ? 1 : 0}`;
+    return `${[a, b].sort().join('|')}|${w.dashed ? 1 : 0}|${w.heavy === true ? 1 : 0}`;
   };
   return {
     ...doc,

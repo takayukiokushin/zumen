@@ -20,6 +20,7 @@ import type { HeavyKind, HeavyRequest, HeavyResult } from './heavy.ts';
 import type { Issue, IssueKind } from './inspect.ts';
 import { Rich } from '../i18n/Rich.tsx';
 import { WireKindWindow } from './WireKindWindow.tsx';
+import { LineKindIcon, lineKindLabels } from './LineKindIcon.tsx';
 import { TextWindow } from './TextWindow.tsx';
 import type { Pos } from './FloatingWindow.tsx';
 import type { Doc, DocSymbol } from './doc.ts';
@@ -41,7 +42,8 @@ import { TextStyleControls } from './TextStyleControls.tsx';
 import { useDialogs } from '../Dialogs.tsx';
 import { cableViolations, newCableViolation } from './hvCable.ts';
 import { cableInsertRefused, moveWithInsert } from './rewire.ts';
-import { addFan, groupRootOf, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, unconnectedFree, BOUNDARY_FREE_ID, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc } from './doc.ts';
+import { addFan, groupRootOf, addInterlock, canInterlock, interlockBetween, removeInterlock, unsetBoundary, unconnectedFree, BOUNDARY_FREE_ID, dedupeIds, refreshFans, addSymbol, addText, addWire, digest, docBounds, itemBounds, fromLayout, dropRedundantStub, moveItem, moveItems, moveLabel, moveWireEnd, removeItem, removeItems, replaceSymbol, resetLabelFromFields, setLabel, resizeInfoOf, setItemRect, setLabelValue, setTextStyle, setWireKind, tidyDoc, LINE_KINDS, lineKindOf } from './doc.ts';
+import type { LineKind } from './doc.ts';
 
 /** 赤い枠の種類の、画面の言葉と、文字を書く位置の、画面の言葉 */
 const AREA_KIND_LABEL = { outage: 'area.kind.outage', live: 'area.kind.live', applied: 'area.kind.applied' } as const;
@@ -200,8 +202,9 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
   /** 接地のマークの大きさ（これから置くもの。中・大） */
   const [groundSize, setGroundSize] = useState<GroundSize>('M');
   /** 線を引くときの種類（false＝実線、true＝点線）。埋設ケーブル・TCなどは点線 */
-  const [wireDashed, setWireDashed] = useState(false);
-  /** 「線を引く」の、実線・点線の窓の位置。動かした位置を覚えておく（次に開くときも、同じ位置） */
+  const [wireKind, setWireKindState] = useState<LineKind>('solid');
+  const wireDashed = wireKind === 'dashed';
+  /** 「線を引く」の、線の種類（実線・点線・太い線）の窓の位置。動かした位置を覚えておく（次に開くときも、同じ位置） */
   const [wireWinPos, setWireWinPos] = useState<Pos | null>(null);
   /** 文字の設定の窓の位置（動かしたあとも、覚えておく） */
   const [textWinPos, setTextWinPos] = useState<Pos | null>(null);
@@ -1778,8 +1781,8 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
       {/* 「線を引く」のあいだだけ、図面の上に出す、線の種類の窓（道具の並びは、広げない） */}
       {mode === 'wire' && !sheetView && (
         <WireKindWindow
-          dashed={wireDashed}
-          onChange={setWireDashed}
+          kind={wireKind}
+          onChange={setWireKindState}
           onClose={() => {
             setMode('select');
             setSelection([]);
@@ -1886,7 +1889,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             }}
             onResizeEnd={(id, rect) => apply(setItemRect(doc, id, rect))}
             onAddWire={(x1, y1, x2, y2, opts) => {
-              const { doc: next, id } = addWire(doc, x1, y1, x2, y2, { ...opts, dashed: wireDashed });
+              const { doc: next, id } = addWire(doc, x1, y1, x2, y2, { ...opts, dashed: wireKind === 'dashed', heavy: wireKind === 'heavy' });
               // 線の端が、高圧ケーブルの途中につくときは、線を引かずに、断る
               if (newCableViolation(doc, next)) {
                 setCableNote(t('editor.cableRefused'));
@@ -1944,6 +1947,7 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
             viewOnly={viewOnly}
             activeIds={activeIds}
             wireDashed={wireDashed}
+            wireHeavy={wireKind === 'heavy'}
             zoom={zoom}
             onZoom={setZoom}
             zoomRef={zoomApi}
@@ -2391,21 +2395,19 @@ export function Editor({ answers, initialDoc, onDocChange, heavy, keptHistory, o
                     <>
                       <label className="lbl">{t('editor.lineKind')}</label>
                       <span className="wire-kinds" role="group" aria-label={t('editor.lineKind')}>
-                        {([false, true] as const).map((dashed) => (
+                        {LINE_KINDS.map((k) => (
                           <button
-                            key={String(dashed)}
+                            key={k}
                             type="button"
                             className="line-kind"
-                            aria-pressed={!!selected.dashed === dashed}
+                            aria-pressed={lineKindOf(selected) === k}
                             disabled={sheetView}
-                            title={t(dashed ? 'editor.lineDashed' : 'editor.lineSolid')}
-                            aria-label={t(dashed ? 'editor.lineDashed' : 'editor.lineSolid')}
-                            onClick={() => apply(setWireKind(doc, [selected.id], dashed))}
+                            title={t(lineKindLabels[k].long)}
+                            aria-label={t(lineKindLabels[k].long)}
+                            onClick={() => apply(setWireKind(doc, [selected.id], k))}
                           >
-                            <svg width="44" height="10" viewBox="0 0 44 10" aria-hidden="true">
-                              <line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={dashed ? '6 4' : undefined} />
-                            </svg>
-                            <span>{t(dashed ? 'editor.lineDashedShort' : 'editor.lineSolid')}</span>
+                            <LineKindIcon kind={k} />
+                            <span>{t(lineKindLabels[k].short)}</span>
                           </button>
                         ))}
                       </span>

@@ -1,11 +1,14 @@
 import { useT } from '../i18n/useT.ts';
 import { FloatingWindow } from './FloatingWindow.tsx';
 import type { Pos } from './FloatingWindow.tsx';
+import { LineKindIcon, lineKindLabels } from './LineKindIcon.tsx';
+import { LINE_KINDS } from './doc.ts';
+import type { LineKind } from './doc.ts';
 
 export type { Pos };
 
 /**
- * 「線を引く」のあいだ、図面の上に出す、線の種類（実線・点線）を選ぶ小さな窓。
+ * 「線を引く」のあいだ、図面の上に出す、線の種類（実線・点線・太い線）を選ぶ小さな窓。
  *
  * - 画面の上の道具の並び（レイアウト）は、変えない。窓は、図面の上に、重ねて出す。
  * - 上の帯をつかんで、ドラッグすると、窓を、好きな所へ動かせる（線をたくさん引くとき、種類を選び直しに、画面の上まで戻らなくてよい）。
@@ -13,15 +16,15 @@ export type { Pos };
  * 動かせる窓の部分は、文字の設定の窓（TextWindow）と共通（FloatingWindow）。
  */
 export function WireKindWindow({
-  dashed,
+  kind,
   onChange,
   onClose,
   pos,
   onPos,
   anchor,
 }: {
-  dashed: boolean;
-  onChange: (dashed: boolean) => void;
+  kind: LineKind;
+  onChange: (kind: LineKind) => void;
   onClose: () => void;
   /** 前に動かした位置。まだ動かしていないときは null（図面の左上に出す） */
   pos: Pos | null;
@@ -41,20 +44,18 @@ export function WireKindWindow({
       anchor={anchor}
     >
       <div className="wire-window-body" role="group" aria-label={t('editor.lineKind')}>
-        {([false, true] as const).map((d) => (
+        {LINE_KINDS.map((k) => (
           <button
-            key={String(d)}
+            key={k}
             type="button"
             className="line-kind"
-            aria-pressed={dashed === d}
-            title={t(d ? 'editor.lineDashed' : 'editor.lineSolid')}
-            aria-label={t(d ? 'editor.lineDashed' : 'editor.lineSolid')}
-            onClick={() => onChange(d)}
+            aria-pressed={kind === k}
+            title={t(lineKindLabels[k].long)}
+            aria-label={t(lineKindLabels[k].long)}
+            onClick={() => onChange(k)}
           >
-            <svg width="44" height="10" viewBox="0 0 44 10" aria-hidden="true">
-              <line x1="2" y1="5" x2="42" y2="5" stroke="currentColor" strokeWidth="2" strokeDasharray={d ? '6 4' : undefined} />
-            </svg>
-            <span>{t(d ? 'editor.lineDashedShort' : 'editor.lineSolid')}</span>
+            <LineKindIcon kind={k} />
+            <span>{t(lineKindLabels[k].short)}</span>
           </button>
         ))}
       </div>

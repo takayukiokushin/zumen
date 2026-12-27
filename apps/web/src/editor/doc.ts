@@ -1381,7 +1381,7 @@ export const addWire = (
   y1: number,
   x2: number,
   y2: number,
-  opts: { assist?: boolean; range?: number; dashed?: boolean } = {},
+  opts: { assist?: boolean; range?: number; dashed?: boolean; heavy?: boolean } = {},
 ): { doc: Doc; id: string } => {
   const assist = opts.assist !== false;
   const range = opts.range ?? ASSIST_RANGE;
@@ -1394,7 +1394,7 @@ export const addWire = (
     : straighten(a.x, a.y, snap(x2), snap(y2));
   const id = freshIdIn(doc, 'wire');
   return {
-    doc: tidyDoc({ ...doc, items: [...doc.items, { kind: 'wire', id, x1: ax, y1: ay, x2: bx, y2: by, ...(opts.dashed ? { dashed: true } : {}) }] }),
+    doc: tidyDoc({ ...doc, items: [...doc.items, { kind: 'wire', id, x1: ax, y1: ay, x2: bx, y2: by, ...(opts.dashed ? { dashed: true } : opts.heavy ? { heavy: true } : {}) }] }),
     id,
   };
 };
@@ -1844,16 +1844,24 @@ export const setItemRect = (doc: Doc, id: string, rect: { x: number; y: number; 
   }),
 });
 
-/** 選んだ線の種類を、実線／点線に変える（線以外は、そのまま） */
-export const setWireKind = (doc: Doc, ids: string[], dashed: boolean): Doc => ({
-  ...doc,
-  items: doc.items.map((it) => {
-    if (it.kind !== 'wire' || !ids.includes(it.id)) return it;
-    if (dashed) return { ...it, dashed: true };
-    const { dashed: _off, ...rest } = it;
-    return rest;
-  }),
-});
+/** 線の種類：実線・点線（埋設ケーブル・TCなど）・太い線（架空電線） */
+export type LineKind = 'solid' | 'dashed' | 'heavy';
+export const LINE_KINDS: readonly LineKind[] = ['solid', 'dashed', 'heavy'];
+/** 線の種類（点線と太い線が両方付いていることは、ふつう無いが、そのときは点線として扱う） */
+export const lineKindOf = (w: { dashed?: boolean; heavy?: boolean }): LineKind => (w.dashed ? 'dashed' : w.heavy === true ? 'heavy' : 'solid');
+
+/** 選んだ線の種類を、実線／点線／太い線に変える（線以外は、そのまま）。true・false は、点線・実線（以前の呼び方） */
+export const setWireKind = (doc: Doc, ids: string[], kind: LineKind | boolean): Doc => {
+  const k: LineKind = kind === true ? 'dashed' : kind === false ? 'solid' : kind;
+  return {
+    ...doc,
+    items: doc.items.map((it) => {
+      if (it.kind !== 'wire' || !ids.includes(it.id)) return it;
+      const { dashed: _d, heavy: _h, ...rest } = it;
+      return k === 'dashed' ? { ...rest, dashed: true } : k === 'heavy' ? { ...rest, heavy: true } : rest;
+    }),
+  };
+};
 
 /** 手で足した文字（メモ）の、大きさ・太字を変える。大きさは、1〜5倍の範囲に収める */
 export const setTextStyle = (doc: Doc, id: string, patch: { size?: number; bold?: boolean }): Doc => ({
