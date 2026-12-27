@@ -9,6 +9,7 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { addSymbol, digest, fromLayout, LINE_KINDS, lineKindOf, moveItem, removeItem, setWireKind, wireKey } from '../../apps/web/src/editor/doc.ts';
 import type { Doc, DocItem, DocWire } from '../../apps/web/src/editor/doc.ts';
 import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
+import { carryOver, purgeOrphanMarks, resolveCrosses } from '../../apps/web/src/editor/layers.ts';
 import { moveWithInsert } from '../../apps/web/src/editor/rewire.ts';
 import { getSymbol } from '../../packages/symbols/src/index.ts';
 import { GOLDEN_CASES } from '../golden/cases.ts';
@@ -197,4 +198,24 @@ console.log('\n■ 再検査の直し：手で変えた線の種類が、作り�
   } catch (err) {
     fail(`線の種類に変な値を入れると、落ちます：${String(err).slice(0, 60)}`);
   }
+}
+
+console.log('\n■ 再検査の直し：手で足した記号に付けたレイヤーの×印が、作り直して保存しても消えない');
+{
+  const bad: string[] = [];
+  const gen = (a: Answers): Doc => { const e = effectiveAnswers(a); const comp = buildComposition(e); return fromLayout(layout(comp, e), digest(JSON.stringify(comp.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])))); };
+  const a = GOLDEN_CASES[0]!.answers as Answers;
+  const g0 = gen(a);
+  const tr = g0.items.find((i) => i.kind === 'symbol' && i.id === 'transformer') as Extract<DocItem, { kind: 'symbol' }>;
+  const { doc: d1, id } = addSymbol(g0, 'lbs', tr.x + 200, tr.y);
+  const doc = { ...d1, edited: true, layers: [{ id: 'outage', items: [{ kind: 'cross', id: 'c1', size: 'M', target: id }] }] } as unknown as Doc;
+  let cur = doc;
+  for (const n of [2, 3, 1]) {
+    cur = carryOver(rebuildWithOverrides(gen({ ...a, transformerCount: n } as Answers), { ...cur, edited: true } as Doc).doc, cur);
+    const saved = purgeOrphanMarks(cur);
+    if (resolveCrosses(saved, 'outage').length !== 1) bad.push(`変圧器${n}台に作り直して保存すると、手で足した記号の×印が消えます`);
+    cur = saved;
+  }
+  if (bad.length) fail(`レイヤーの×印：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 手で足した記号の×印は、入力を変えて何度作り直しても、保存しても、残る');
 }

@@ -410,8 +410,10 @@ export function rebuildWithOverrides(
     });
   }
 
-  // 手で足したもの。新しい id をつける（記号の親や、線のつなぎ先は、読み替える）
+  // 手で足したもの。もとの id が、作り直した図面で空いていれば、そのまま使う（レイヤーの×印・接地の印などが、id で記号を指しているため。
+  // 新しい id にすると、印が行き先を失って、保存のときに消えていた。再検査 3）。ふさがっているときだけ、新しい id をつける（記号の親や、線のつなぎ先は、読み替える）
   const taken = new Set(work.items.map((it) => it.id));
+  const idFor = (orig: string, prefix: string): string => (orig && !taken.has(orig) ? orig : freshId(prefix, taken));
   const idMap = new Map<string, string>();
   const itemsNow = () => new Map(work.items.map((it) => [it.id, it]));
   const symAdds = ov.added.filter((a): a is Extract<AddedItem, { kind: 'symbol' }> => a.kind === 'symbol');
@@ -431,7 +433,7 @@ export function rebuildWithOverrides(
     const pos = (x: number, y: number): [number, number] =>
       nearSym && nearSym.kind === 'symbol' ? [nearSym.x + a.at.ndx, nearSym.y + a.at.ndy] : [x, y];
     if (a.kind === 'symbol') {
-      const id = freshId('sym', taken);
+      const id = idFor(a.item.id, 'sym');
       taken.add(id);
       idMap.set(a.item.id, id);
       const [x, y] = pos(a.item.x, a.item.y);
@@ -440,13 +442,13 @@ export function rebuildWithOverrides(
       newSymbols.push(sym);
       work = { ...work, items: [...work.items, sym] };
     } else if (a.kind === 'text') {
-      const id = freshId('text', taken);
+      const id = idFor(a.item.id, 'text');
       taken.add(id);
       const [x, y] = pos(a.item.x, a.item.y);
       const t: DocText = { ...a.item, id, x, y };
       work = { ...work, items: [...work.items, t] };
     } else {
-      const id = freshId('wire', taken);
+      const id = idFor(a.item.id, 'wire');
       taken.add(id);
       const w0 = a.item;
       const map = (an: DocWire['at1']) => {
