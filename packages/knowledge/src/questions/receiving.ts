@@ -264,7 +264,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     defaultValue: 'same',
     showIf: { key: 'vctCount', gt: 1 },
     ask: 'ai-uncertain',
-    noAi: true,
+   
     help: '「1台目と同じ」なら、2台目も、1台目と同じ所（1台目の下）に置く。財産・責任分界点の線は、1台目のVCTにつく',
   },
   {
@@ -278,7 +278,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     defaultValue: 'cable',
     showIf: { all: [{ key: 'vctCount', gt: 1 }, { key: 'vct2Location', eq: 'indoor' }, { not: { key: 'mainBreakerForm', eq: 'pole-top' } }] },
     ask: 'ai-uncertain',
-    noAi: true,
+   
   },
 
   /* ---------------- 引込点から責任分界点までのケーブル（区分開閉器なし・地上キャビネットなしのとき） ---------------- */

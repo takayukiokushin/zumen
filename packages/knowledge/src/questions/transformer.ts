@@ -112,10 +112,10 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
   { id: 'trHasVcs', group: 'transformer', label: '変圧器の手前にVCS（真空電磁接触器）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: 'PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、「このコンデンサはどこに接続しますか？」で選ぶ' },
   // 変圧器の手前のVCB（第24弾 項目3）。VCB → CT → 変圧器。CTの二次側にOCR、VCBの横にTC（トリップコイル）。OCRは、選べる
   {
-    id: 'trHasVcb', group: 'transformer', label: '変圧器の手前にVCB（真空遮断器）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', noAi: true,
+    id: 'trHasVcb', group: 'transformer', label: '変圧器の手前にVCB（真空遮断器）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain',
     help: '「はい」のときは、VCB → CT → 変圧器の順に描き、CTの二次側にOCR（過電流継電器）、VCBの横にTC（トリップコイル）を付ける（OCRは、下の質問で「なし」にできる）。PC・LBSがあれば、その次（変圧器の側）',
   },
-  { id: 'trVcbRating', group: 'transformer', label: '変圧器手前のVCBの定格', type: 'text', placeholder: '7200V 600A', showIf: { key: 'trHasVcb', eq: 'yes' }, ask: 'always', noAi: true, help: '任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない' },
+  { id: 'trVcbRating', group: 'transformer', label: '変圧器手前のVCBの定格', type: 'text', placeholder: '7200V 600A', showIf: { key: 'trHasVcb', eq: 'yes' }, ask: 'always', help: '任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない' },
   {
     id: 'trVcbOcr', group: 'transformer', label: '変圧器手前のVCBのOCR（過電流継電器）は？', type: 'select',
     options: [
@@ -125,7 +125,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     ],
     // 白紙で始めた案件でも、初めから「あり（試験端子つき）」にしておく（VCB・CT・OCR・TCの組で描くのが、ふつうのため）
     blankDefault: true,
-    defaultValue: 'tt', showIf: { key: 'trHasVcb', eq: 'yes' }, ask: 'ai-uncertain', noAi: true,
+    defaultValue: 'tt', showIf: { key: 'trHasVcb', eq: 'yes' }, ask: 'ai-uncertain',
     help: 'OCRは、CTの二次側（右）につなぎ、OCRの上からTCへ線を引く（TCは、VCBと点線で連動）。「なし」のときは、CTだけを描き、TCも描かない',
   },
   { id: 'trDrawout', group: 'transformer', label: '変圧器のVCB・VCSは、引き出し型ですか？', type: 'select', options: DRAWOUT_OPTIONS, defaultValue: 'no', showIf: { any: [{ key: 'trHasVcs', eq: 'yes' }, { key: 'trHasVcb', eq: 'yes' }, slotHasBreaker('tr')] }, ask: 'always' },

@@ -103,7 +103,7 @@ export const AREAS_QUESTIONS: Question[] = [
     // 「構内の電柱」から分けるときだけ（第24弾 項目5）。送り出す側の、架空電線の途中の電柱（PASが付く電柱は除く）の何本目か
     id: 'linkPoleNo',
     noTrend: true,
-    noAi: true,
+   
     group: 'link',
     label: '何本目の構内の電柱から分けますか？',
     type: 'select',
@@ -180,7 +180,7 @@ export const AREAS_QUESTIONS: Question[] = [
   {
     id: 'linkPoleCount',
     noTrend: true,
-    noAi: true,
+   
     group: 'link',
     label: '構内の電柱は何本ですか？（PASが付く電柱も含む）',
     type: 'select',
@@ -194,7 +194,7 @@ export const AREAS_QUESTIONS: Question[] = [
   {
     id: 'linkWireType',
     noTrend: true,
-    noAi: true,
+   
     group: 'link',
     label: '架空電線の種類・太さ',
     type: 'text',

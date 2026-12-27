@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v5uyq1j",
+  "version": "v1yrahqw",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v5uyq1j）
+# 項目の一覧（版：v1yrahqw）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -275,6 +275,8 @@
 - vctLocation：VCTの位置は｜pole=電柱上 ／ indoor=電気設備内（キュービクル／電気室）
 - vctTap：VCTを置く位置は｜cable=ケーブルとDSの間 ／ cable=ケーブルとLBSの間 ／ ds-vcb=DSとVCBの間 ／ vcb-ct=VCBとCTの間 ／ lbs-ct=LBSの次（LBSとCTの間） ／ ct-bus=変圧器の手前（CTの下・高圧母線の上）｜条件：vctLocation=indoor
 - vctCount：VCTの台数は｜1=1台 ／ 2=2台（受電用＋発電量計量用）
+- vct2Location：2台目のVCTの位置は｜same=1台目と同じ ／ pole=電柱上 ／ indoor=電気設備内（キュービクル／電気室）｜条件：vctCount>1
+- vct2Tap：2台目のVCTを置く位置は｜vctTap と同じ｜条件：vctCount>1 かつ vct2Location=indoor
 
 【引込ケーブル】
 - cableInstallation：引込ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=なし（ケーブルを介さない）
@@ -305,6 +307,7 @@
 - areaPasCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：areaPas=yes かつ areaPasCable≠no かつ areaPasCableLength>0
 - linkFrom：どのエリアから分岐しますか｜数（1〜29）
 - linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=DSの電源側（DSの手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側 ／ premises-pole=構内の電柱（架空電線の途中から分ける）
+- linkPoleNo：何本目の構内の電柱から分けますか｜数（1〜10）｜条件：linkTap=premises-pole
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
 - linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段｜条件：linkTap≠premises-pole
 - linkCable：この送り先へは、何でつなぎますか｜yes=ケーブル ／ overhead=架空電線（構内の電柱を通る） ／ no=電線（ケーブルでない線）｜条件：linkTap≠premises-pole
@@ -315,6 +318,8 @@
 - linkCableCrossSection：断面積は｜数（14〜150）｜条件：linkCable≠no
 - linkCableLength：長さは｜数字のみ（m）｜条件：linkCable≠no
 - linkCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：linkCable≠no かつ linkCableLength>0
+- linkPoleCount：構内の電柱は何本ですか？（PASが付く電柱も含む）｜数（1〜10）
+- linkWireType：架空電線の種類・太さ｜文字
 - linkName：送り先名称（回路名称）｜文字｜条件：linkCable≠no
 - linkSwitch：送り出しに開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkTap≠premises-pole
 - linkPanelName：盤の名称｜文字｜条件：linkSwitch≠none
@@ -595,6 +600,9 @@
 - trGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trHasVcs：変圧器の手前にVCS（真空電磁接触器）が入りますか｜yes/no
+- trHasVcb：変圧器の手前にVCB（真空遮断器）が入りますか｜yes/no
+- trVcbRating：変圧器手前のVCBの定格｜文字｜条件：trHasVcb=yes
+- trVcbOcr：変圧器手前のVCBのOCR（過電流継電器）は｜tt=あり（試験端子つき） ／ yes=あり（試験端子なし） ／ no=なし｜条件：trHasVcb=yes
 - trDrawout：変圧器のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(trHasVcs=yes または trHasVcb=yes または (trCableUp1=vcb/vcs または trCableUp2=vcb/vcs または trCableUp3=vcb/vcs または trCableDn1=vcb/vcs または trCableDn2=vcb/vcs または trCableDn3=vcb/vcs))
 - trVcsRating：変圧器手前のVCSの定格｜文字｜条件：trHasVcs=yes
 - trHasVt：この変圧器の手前にVT（PF付）を付けますか｜yes/no
