@@ -100,3 +100,25 @@ console.log('\n■ 再検査の直し：AIへの説明が、実際の選択肢�
   if (bad.length) fail(`AIへの説明：${bad.slice(0, 6).join(' ／ ')}`);
   else console.log('  ✓ 2〜4段目の線・分岐する位置・開閉器の選べる値・VT/CTの決まりが、実際と合っている');
 }
+
+console.log('\n■ 再検査の直し：途中のエリアに描くものが無くても、図面が作れる（白紙＋2回線受電）');
+{
+  const bad: string[] = [];
+  for (const start of ['blank-open', 'blank', undefined]) {
+    for (const form of ['a', 'b', 'c', 'd']) {
+      for (const ac of ['2', '3', '4', '5']) {
+        for (const extra of [{}, { 'a3:linkFrom': '2' }]) {
+          const raw = { ...(start ? { startMode: start } : {}), areaCount: ac, dualFeed: 'yes', dualForm: form, ...extra } as Answers;
+          try {
+            const a = effectiveAnswers(raw);
+            fromLayout(layout(buildComposition(a), a));
+          } catch (e) {
+            bad.push(`${JSON.stringify(raw)}：${String(e).slice(0, 60)}`);
+          }
+        }
+      }
+    }
+  }
+  if (bad.length) fail(`図面が作れません（${bad.length}通り）：${bad.slice(0, 3).join(' ／ ')}`);
+  else console.log('  ✓ 白紙・ふつうの開始 × 2回線受電の形A〜D × 2〜5か所で、図面が作れる（以前は、白紙＋形D＋3か所以上で落ちた）');
+}

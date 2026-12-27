@@ -2262,7 +2262,9 @@ function dualDInletTop(r: AreaLayout): number {
 }
 
 function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
-  const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
+  // エリアの番号は、0から順に、すき間なく並べる（途中のエリアに、描くものが1つも無いとき（白紙の2回線受電のB系など）も、空のエリアとして数える）。
+  // 以下では、エリアの並び（parts）の番号を、エリアの番号として使うため（すき間があると、つなぐ線の行き先がずれて、落ちていた。再検査 1）
+  const areaNos = Array.from({ length: Math.max(0, ...allItems.map((i) => i.area ?? 0)) + 1 }, (_, i) => i);
 
   /** エリア1か所ぶんを配置する。2か所目以降は、役割の名前・IDを、エリアの番号つきに戻す */
   const layoutPart = (n: number, items: PlacedItem[]): AreaLayout => {
