@@ -160,6 +160,66 @@ export async function part2(c: Awaited<ReturnType<typeof part1>>) {
   check('横取りで名前が変わっていない', stillOriginal.name === '診断用の案件', stillOriginal.name);
   await call(b, `/api/projects/${created.id}/lock`, { method: 'DELETE' });
 
+  /* ---------- 7-再. 画面を通さない操作の弱さ（全体の再検査 4・28） ---------- */
+  say('\n■ 画面を通さない操作（保存のすき間・写真の削除・長い文字・形の崩れた図面）');
+  {
+    // 保存の本文をゆっくり送っているあいだに、ほかの人が編集を始めて保存したら、ゆっくりの保存は断る（あとから古い内容で上書きしない）
+    let push: ReadableStreamDefaultController<Uint8Array> | undefined;
+    const stream = new ReadableStream<Uint8Array>({ start: (ctl) => { push = ctl; } });
+    const slow = fetch(`${base}/api/projects/${created.id}`, { method: 'PUT', headers: { cookie: b, 'content-type': 'application/json' }, body: stream, duplex: 'half' } as RequestInit);
+    push!.enqueue(new TextEncoder().encode('{"name":"ゆっくり送った古い'));
+    await new Promise((r) => setTimeout(r, 300));
+    await call(a, `/api/projects/${created.id}/lock`, { method: 'POST', body: '{}' });
+    const fast = await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ name: '診断用の案件' }) });
+    push!.enqueue(new TextEncoder().encode('名前"}'));
+    push!.close();
+    const slowRes = await slow;
+    const afterSlow = (await (await call(a, `/api/projects/${created.id}`)).json()) as { name: string; lock: { userId?: string } | null };
+    check('本文を送るあいだに、ほかの人が編集を始めたら、遅れて届いた保存は断る（409）', fast.ok && slowRes.status === 409 && afterSlow.name === '診断用の案件', `${slowRes.status}・${afterSlow.name}`);
+    check('遅れて届いた保存で、編集中の印も奪われない', afterSlow.lock?.userId !== undefined && afterSlow.lock.userId !== '' && slowRes.status === 409);
+
+    // ほかの人が編集中の案件の写真は、消せない
+    const ph = (await (
+      await call(a, `/api/projects/${created.id}/files`, { method: 'POST', body: JSON.stringify({ fileName: 'x.png', mediaType: 'image/png', data: asPng('photo').toString('base64') }) })
+    ).json()) as { id: string };
+    const delByOther = await call(b, `/api/projects/${created.id}/files/${ph.id}`, { method: 'DELETE' });
+    check('ほかの人が編集中の案件の写真は、消せない（409）', delByOther.status === 409 && existsSync(join(dataDir, 'files', ph.id)), `${delByOther.status}`);
+    const delByMe = await call(a, `/api/projects/${created.id}/files/${ph.id}`, { method: 'DELETE' });
+    check('編集中の本人は、写真を消せる', delByMe.ok, `${delByMe.status}`);
+
+    // 回答の、とても長い文字は、切って保存する
+    const before = (await (await call(a, `/api/projects/${created.id}`)).json()) as { answers: Record<string, unknown> };
+    const longSave = await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: { ...before.answers, siteName: 'あ'.repeat(300_000), ['k'.repeat(500)]: 'x' } }) });
+    const gotLong = (await (await call(a, `/api/projects/${created.id}`)).json()) as { answers: Record<string, unknown> };
+    check('回答のとても長い文字は、1万文字で切って保存する', longSave.ok && String(gotLong.answers.siteName).length === 10000, `${longSave.status}・${String(gotLong.answers.siteName ?? '').length}`);
+    check('とても長い項目名は、保存しない', !Object.keys(gotLong.answers).some((k) => k.length > 200));
+    await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ answers: before.answers }) });
+
+    // 形の崩れた図面（開くと画面が止まるもの）は、保存の前に断る
+    const sym = { kind: 'symbol', id: 's1', symbolId: 'pas', x: 0, y: 0, rotate: 0, label: ['PAS'], labelDx: 0, labelDy: 0 };
+    let deep: unknown = 'x';
+    for (let i = 0; i < 3000; i++) deep = [deep];
+    const bads: [string, unknown][] = [
+      ['記号の名前に数', { items: [{ ...sym, label: [123] }] }],
+      ['記号の種類が変な名前（__proto__）', { items: [{ ...sym, symbolId: '__proto__' }] }],
+      ['文字の行に入れ物', { items: [{ kind: 'text', id: 't1', x: 0, y: 0, lines: [{}], anchor: 'start' }] }],
+      ['枠の名前に入れ物', { items: [{ kind: 'frame', id: 'f1', x: 0, y: 0, w: 10, label: {} }] }],
+      ['自動の図面の控えが文字', { items: [sym], base: 'x' }],
+      ['手で直した内容の形が崩れている', { items: [sym], overrides: { moved: null, removed: 'x', wiresRemoved: 3, added: {} } }],
+      ['手で足した記号の名前に「<script>」入りの入れ物', { items: [sym], overrides: { moved: {}, removed: [], wiresRemoved: [], added: [{ kind: 'symbol', item: { ...sym, id: 's2', label: [{ x: '<script>alert(1)</script>' }] }, at: { ndx: 0, ndy: 0 } }] } }],
+      ['インターロック線が文字', { items: [sym], interlocks: 'x' }],
+      ['レイヤーの入れ子が、とても深い', { items: [sym], layers: deep }],
+      ['部品が多すぎる（2万）', { items: Array.from({ length: 20000 }, (_, i) => ({ ...sym, id: `s${i}` })) }],
+    ];
+    for (const [name, drawing] of bads) {
+      const r = await call(a, `/api/projects/${created.id}`, { method: 'PUT', body: JSON.stringify({ drawing }) });
+      check(`形の崩れた図面は、断る：${name}（400）`, r.status === 400, `${r.status}`);
+    }
+    const stillOk = (await (await call(a, `/api/projects/${created.id}`)).json()) as { drawing: unknown };
+    check('断った図面は、保存されていない', stillOk.drawing === null || !JSON.stringify(stillOk.drawing).includes('__proto__'));
+    await call(a, `/api/projects/${created.id}/lock`, { method: 'DELETE' });
+  }
+
   /* ---------- 7a. 同じアカウントの、別の場所（別のタブ・端末）でも、同時に編集させない（第21弾 項目6） ---------- */
   say('\n■ 同時編集の排他（同じアカウントの、別の場所）');
   {

@@ -25,10 +25,20 @@ export const isPlainObject = (v: unknown): v is Record<string, unknown> => v !==
 export function cleanAnswers(v: Record<string, unknown>): Record<string, string | number | boolean | null> {
   const out: Record<string, string | number | boolean | null> = {};
   for (const [k, x] of Object.entries(v)) {
-    if (x === null || typeof x === 'string' || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))) out[k] = x;
+    // 項目名が長すぎるもの（画面は作らない）は、取り除く
+    if (k.length > MAX_ANSWER_KEY) continue;
+    // 文字の長さは、画面の入力欄の上限（100文字）より十分大きい所（1万文字）で切る。画面を通さずに、とても長い文字（数百万文字）を送られると、
+    // 案件の一覧を開くたびに、その文字が全員に配られて、重くなっていたため（再検査 28）
+    if (typeof x === 'string') out[k] = x.length > MAX_ANSWER_TEXT ? x.slice(0, MAX_ANSWER_TEXT) : x;
+    else if (x === null || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x))) out[k] = x;
   }
   return out;
 }
+
+/** 回答の文字の長さの上限（画面の入力欄は100文字まで。AIの読み取りの文字も、これより短い） */
+export const MAX_ANSWER_TEXT = 10000;
+/** 回答の項目名の長さの上限（いちばん長い項目名でも、数十文字） */
+const MAX_ANSWER_KEY = 200;
 
 /** 保存してある文字（JSON）を、オブジェクトとして読む。壊れている・オブジェクトでないときは fallback */
 export function parseObject<T extends Record<string, unknown> | null>(raw: string | null | undefined, fallback: T): Record<string, unknown> | T {

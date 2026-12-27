@@ -1398,12 +1398,13 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
       }
       // 起動し直した直後：保存できたと返した内容が、残っているか。途中の形になっていないか
       const g = await fetch(`${base}/api/projects/${projectId}`, { headers: H });
-      const gj = (await g.json()) as { answers?: { rev?: number; pad?: string }; drawing?: { rev?: number } | null };
+      const gj = (await g.json()) as { answers?: { rev?: number }; drawing?: { rev?: number; pad?: string } | null };
       const rev = Number(gj.answers?.rev ?? 0);
       if (g.status !== 200) bad.push(`${round + 1}回目：案件が開けない（${g.status}）`);
       else {
         if (rev < acked) bad.push(`${round + 1}回目：「保存できた」と返した版 ${acked} が、${rev} に戻っている`);
-        if (gj.answers?.pad !== undefined && gj.answers.pad.length !== rev * 1000) bad.push(`${round + 1}回目：回答が途中の形になっている`);
+        // 大きな書き込みにするための詰め物は、図面に入れる（回答の文字は、1万文字で切られるため。再検査 28）
+        if (gj.drawing?.pad !== undefined && gj.drawing.pad.length !== rev * 1000) bad.push(`${round + 1}回目：図面が途中の形になっている`);
         if (gj.drawing && gj.drawing.rev !== rev) bad.push(`${round + 1}回目：回答と図面の版が食い違っている（${rev} / ${gj.drawing.rev}）`);
         acked = Math.max(acked, rev);
       }
@@ -1424,7 +1425,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         while (!stop) {
           n++;
           const pad = 'x'.repeat(n * 1000);
-          const r = await fetch(`${base}/api/projects/${projectId}`, { method: 'PUT', headers: H, body: JSON.stringify({ answers: { rev: n, pad }, drawing: { rev: n } }) }).catch(() => null);
+          const r = await fetch(`${base}/api/projects/${projectId}`, { method: 'PUT', headers: H, body: JSON.stringify({ answers: { rev: n }, drawing: { rev: n, pad } }) }).catch(() => null);
           if (!r) break;
           if (r.status === 200) {
             acked = Math.max(acked, n);

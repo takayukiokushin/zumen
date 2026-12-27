@@ -9,13 +9,16 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { addSymbol, digest, fromLayout, LINE_KINDS, lineKindOf, moveItem, removeItem, setWireKind, wireKey } from '../../apps/web/src/editor/doc.ts';
 import type { Doc, DocItem, DocWire } from '../../apps/web/src/editor/doc.ts';
 import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
-import { carryOver, purgeOrphanMarks, resolveCrosses } from '../../apps/web/src/editor/layers.ts';
+import { carryOver, purgeOrphanMarks, resolveCrosses, withCleanLayers } from '../../apps/web/src/editor/layers.ts';
 import { moveWithInsert } from '../../apps/web/src/editor/rewire.ts';
 import { getSymbol } from '../../packages/symbols/src/index.ts';
 import { GOLDEN_CASES } from '../golden/cases.ts';
 import { buildGenerated, writeBack } from '../../apps/web/src/editor/writeback.ts';
 import { fail } from './common.ts';
 import { DOMAIN_RULES } from '../../packages/ai/src/prompt.ts';
+import { repairDoc } from '../../apps/web/src/editor/repairDoc.ts';
+import { openSavedDoc } from '../../apps/web/src/editor/openDoc.ts';
+import { buildSheetSvg } from '../../apps/web/src/editor/exportSheet.ts';
 
 console.log('\n■ 再検査の直し：図面で消した部品を、入力に書き戻す（変圧器の手前の組・共有の試験端子）');
 {
@@ -218,4 +221,55 @@ console.log('\n■ 再検査の直し：手で足した記号に付けたレイ�
   }
   if (bad.length) fail(`レイヤーの×印：${bad.join(' ／ ')}`);
   else console.log('  ✓ 手で足した記号の×印は、入力を変えて何度作り直しても、保存しても、残る');
+}
+
+console.log('\n■ 再検査の直し：形の崩れた図面（画面を通さずに送られたもの・壊れたもの）でも、開いて、印刷・点検・作り直しができる');
+{
+  const gen = (a: Answers): Doc => { const e = effectiveAnswers(a); const comp = buildComposition(e); return fromLayout(layout(comp, e), digest(JSON.stringify(comp.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])))); };
+  const bad: string[] = [];
+  const a = GOLDEN_CASES[0]!.answers as Answers;
+  const g = gen(a);
+  // 形の合っている図面は、直す前と後で、中身が変わらない
+  for (const c of GOLDEN_CASES.slice(0, 12)) {
+    const d = { ...gen(c.answers as Answers), edited: true };
+    const same = JSON.parse(JSON.stringify(d));
+    const after = repairDoc(same);
+    if (JSON.stringify(after) !== JSON.stringify(JSON.parse(JSON.stringify(d)))) bad.push(`${c.id}：形の合っている図面が、直す処理で変わりました`);
+  }
+  const base = JSON.parse(JSON.stringify({ ...rebuildWithOverrides(g, { ...g, edited: true } as Doc).doc, edited: true }));
+  const sym0 = base.items.findIndex((i: { kind: string }) => i.kind === 'symbol');
+  const wire0 = base.items.findIndex((i: { kind: string }) => i.kind === 'wire');
+  const muts: [string, (d: any) => void][] = [
+    ['名前に数', (d) => { d.items[sym0].label = [123]; }],
+    ['名前に入れ物（<script>入り）', (d) => { d.items[sym0].label = [{ x: '<script>alert(1)</script>' }]; }],
+    ['文字の行に数', (d) => { d.items.push({ kind: 'text', id: 'tx1', x: 1, y: 1, lines: [5], anchor: 'start' }); }],
+    ['知らない記号', (d) => { d.items[sym0].symbolId = 'no-such-symbol'; }],
+    ['記号の種類が __proto__', (d) => { d.items[sym0].symbolId = '__proto__'; }],
+    ['自動の図面の控えが文字', (d) => { d.base = 'x'; }],
+    ['控えの記号が空', (d) => { d.base.symbols = null; }],
+    ['控えの線が文字', (d) => { d.base.wires = 'abc'; }],
+    ['手で直した内容の形が崩れている', (d) => { d.overrides = { moved: null, removed: 'x', wiresRemoved: 3, added: {} }; }],
+    ['手で足したものの中身が崩れている', (d) => { d.overrides = { moved: { pas: { dx: 'a', label: [{}] } }, removed: [], wiresRemoved: [], added: [{ kind: 'symbol', item: { kind: 'symbol', id: 'z' } }, { kind: 'text', item: { kind: 'text', id: 'm', lines: [{}] } }] }; }],
+    ['インターロック線が文字', (d) => { d.interlocks = 'x'; }],
+    ['枠の名前に入れ物', (d) => { d.items.push({ kind: 'frame', id: 'f9', x: 0, y: 0, w: 100, label: {} }); }],
+    ['線のつなぎ先が文字', (d) => { d.items[wire0].at1 = 'x'; }],
+    ['部品の並びが文字', (d) => { d.items = 'x'; }],
+  ];
+  for (const [name, m] of muts) {
+    const d = JSON.parse(JSON.stringify(base));
+    m(d);
+    try {
+      const fixed = withCleanLayers(repairDoc(d) as Doc | null);
+      const opened = openSavedDoc(g, fixed).doc;
+      const svg = buildSheetSvg(opened, { site: 'x', name: 'y' } as never, 'A3', 'portrait');
+      inspectDrawing(opened, 'A3', 'portrait');
+      rebuildWithOverrides(gen({ ...a, transformerCount: 2 } as Answers), opened);
+      if (/<script/i.test(svg)) bad.push(`${name}：印刷用の図に、<script> がそのまま入りました`);
+      if (/NaN|\[object Object\]/.test(svg)) bad.push(`${name}：印刷用の図に、NaN か [object Object] が出ました`);
+    } catch (e) {
+      bad.push(`${name}：開けません（${(e as Error).message.slice(0, 80)}）`);
+    }
+  }
+  if (bad.length) fail(`形の崩れた図面：${bad.join(' ／ ')}`);
+  else console.log(`  ✓ 形の合っている図面は変えず、形の崩れた図面（${muts.length}通り）は、開けない部分だけ外して、開ける`);
 }

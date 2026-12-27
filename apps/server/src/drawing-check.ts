@@ -16,6 +16,15 @@ const ANCHOR_KEYS = new Set(['anchor', 'labelAnchor']);
 const ANCHORS = new Set(['start', 'middle', 'end']);
 /** これより深い入れ子は、図面データとして、ありえない */
 const MAX_DEPTH = 40;
+/**
+ * 図面の部品の数の上限。いちばん大きな図面（変圧器100台に、開閉器・ケーブル・VT・CTを全部付け、コンデンサ・電動機も多く付けたもの）で約2千。
+ * これを大きく超える図面は、画面が作らない。開く人の画面が、数十秒固まるのを防ぐ（再検査 28）
+ */
+export const MAX_ITEMS = 15000;
+/** 記号の種類の名前の形（英小文字・数字・「-」だけ。__proto__ などの変な名前を断る） */
+const SYMBOL_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const isStrList = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === 'string');
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * 数字の形をした文字（"90"・"-12.5" など）か。記号を含まないので害が無く、古いデータや外の道具が作ったデータにありうるため、通す
@@ -32,6 +41,7 @@ const isNum = (v: unknown): boolean => (typeof v === 'number' && Number.isFinite
 function checkItems(items: unknown): string | null {
   if (items === undefined) return null;
   if (!Array.isArray(items)) return 'drawing.items：並び（配列）でなければなりません';
+  if (items.length > MAX_ITEMS) return `drawing.items：部品が多すぎます（${items.length}）`;
   for (let i = 0; i < items.length; i++) {
     const it = items[i] as Record<string, unknown> | null;
     const at = `drawing.items[${i}]`;
@@ -39,19 +49,20 @@ function checkItems(items: unknown): string | null {
     if (typeof it.id !== 'string' || it.id === '') return `${at}.id：文字でなければなりません`;
     switch (it.kind) {
       case 'symbol':
-        if (typeof it.symbolId !== 'string' || it.symbolId === '') return `${at}.symbolId：文字でなければなりません`;
+        if (typeof it.symbolId !== 'string' || !SYMBOL_ID.test(it.symbolId)) return `${at}.symbolId：記号の種類の名前の形ではありません`;
         if (!isNum(it.x) || !isNum(it.y)) return `${at}：記号の位置（x・y）が、数ではありません`;
-        if (it.label !== undefined && !Array.isArray(it.label)) return `${at}.label：並び（配列）でなければなりません`;
+        if (it.label !== undefined && !isStrList(it.label)) return `${at}.label：文字の並びでなければなりません`;
         break;
       case 'wire':
         if (!isNum(it.x1) || !isNum(it.y1) || !isNum(it.x2) || !isNum(it.y2)) return `${at}：線の端（x1・y1・x2・y2）が、数ではありません`;
         break;
       case 'frame':
         if (!isNum(it.x) || !isNum(it.y) || !isNum(it.w)) return `${at}：枠の位置・幅が、数ではありません`;
+        if (it.label !== undefined && typeof it.label !== 'string') return `${at}.label：文字でなければなりません`;
         break;
       case 'text':
         if (!isNum(it.x) || !isNum(it.y)) return `${at}：文字の位置（x・y）が、数ではありません`;
-        if (!Array.isArray(it.lines)) return `${at}.lines：並び（配列）でなければなりません`;
+        if (!isStrList(it.lines)) return `${at}.lines：文字の並びでなければなりません`;
         break;
       default:
         return `${at}.kind：symbol・wire・frame・text のどれかでなければなりません`;
@@ -60,10 +71,49 @@ function checkItems(items: unknown): string | null {
   return null;
 }
 
+/**
+ * 図面の、部品以外のまとまり（自動の図面の控え・手で直した内容・インターロック線・レイヤー）の、最低限の形（再検査 4・28）。
+ * 形が崩れていると、開く人の画面で、図面を作り直すときに落ちる
+ */
+function checkParts(d: Record<string, unknown>): string | null {
+  const base = d.base;
+  if (base !== undefined && base !== null) {
+    if (!isObj(base) || !isObj(base.symbols) || !isStrList(base.wires) || !isStrList(base.wireIds) || !isStrList(base.textIds)) return 'drawing.base：自動の図面の控えの形ではありません';
+  }
+  const ov = d.overrides;
+  if (ov !== undefined && ov !== null) {
+    if (!isObj(ov) || !isObj(ov.moved) || !isStrList(ov.removed) || !isStrList(ov.wiresRemoved) || !Array.isArray(ov.added)) return 'drawing.overrides：手で直した内容の形ではありません';
+    if (ov.added.length > MAX_ITEMS) return 'drawing.overrides.added：多すぎます';
+    // 手で足したもの：開く側で、形の合わないものは外すので、ここでは、名前・文字の行が文字の並びか、だけを見る
+    for (let i = 0; i < ov.added.length; i++) {
+      const a = ov.added[i];
+      const it = isObj(a) ? a.item : undefined;
+      if (!isObj(it) || typeof it.id !== 'string') return `drawing.overrides.added[${i}]：手で足したものの形ではありません`;
+      if (it.label !== undefined && (it.kind === 'symbol' ? !isStrList(it.label) : typeof it.label !== 'string')) return `drawing.overrides.added[${i}].label：文字でなければなりません`;
+      if (it.lines !== undefined && !isStrList(it.lines)) return `drawing.overrides.added[${i}].lines：文字の並びでなければなりません`;
+      if (it.symbolId !== undefined && (typeof it.symbolId !== 'string' || !SYMBOL_ID.test(it.symbolId))) return `drawing.overrides.added[${i}].symbolId：記号の種類の名前の形ではありません`;
+    }
+  }
+  if (d.interlocks !== undefined && d.interlocks !== null) {
+    if (!Array.isArray(d.interlocks) || !d.interlocks.every((l) => isObj(l) && typeof l.a === 'string' && typeof l.b === 'string')) return 'drawing.interlocks：インターロック線の形ではありません';
+  }
+  // レイヤーは、中身は開く側で整理するが、入れ子の深さと数だけは見る（深すぎると、保存のときにサーバーが落ちていた）
+  const depthOf = (v: unknown, depth: number): number => {
+    if (depth > MAX_DEPTH) return depth;
+    let max = depth;
+    if (Array.isArray(v)) for (const x of v) max = Math.max(max, depthOf(x, depth + 1));
+    else if (isObj(v)) for (const x of Object.values(v)) max = Math.max(max, depthOf(x, depth + 1));
+    return max;
+  };
+  if (d.layers !== undefined && depthOf(d.layers, 1) > MAX_DEPTH) return 'drawing.layers：入れ子が深すぎます';
+  if (Array.isArray(d.layers) && d.layers.reduce((n: number, l) => n + (isObj(l) && Array.isArray(l.items) ? l.items.length : 0), 0) > MAX_ITEMS) return 'drawing.layers：部品が多すぎます';
+  return null;
+}
+
 /** 問題があれば、その説明（利用者には見せない。記録用）。問題なければ null */
 export function checkDrawing(drawing: unknown): string | null {
-  if (drawing !== null && typeof drawing === 'object' && !Array.isArray(drawing)) {
-    const bad = checkItems((drawing as Record<string, unknown>).items);
+  if (isObj(drawing)) {
+    const bad = checkItems(drawing.items) ?? checkParts(drawing);
     if (bad) return bad;
   }
   const walk = (v: unknown, path: string, depth: number): string | null => {

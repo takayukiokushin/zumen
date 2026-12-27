@@ -16,6 +16,7 @@ import { CompositionPreview } from './CompositionPreview.tsx';
 import { Editor } from './editor/Editor.tsx';
 import type { History as EditorHistory } from './editor/Editor.tsx';
 import { purgeOrphanMarks, withCleanLayers } from './editor/layers.ts';
+import { repairDoc } from './editor/repairDoc.ts';
 import { collectOverrides } from './editor/overrides.ts';
 import { leftoversOf, writeBack } from './editor/writeback.ts';
 import type { WritebackResult } from './editor/writeback.ts';
@@ -580,7 +581,8 @@ export function App() {
         setProjectName(base?.name ?? p.name);
         setAnswers(base ? base.answers : (p.answers ?? {}));
         // 形の合わないレイヤーのデータ（古い版・壊れたもの）で、案件が開けなくならないよう、読み込むときに整理する
-        setDrawing(withCleanLayers(base ? base.drawing : p.drawing));
+        // 画面を通さずに送られた、形の崩れた図面（知らない記号・文字でない名前など）でも開けるよう、開けない原因になる部分を外す（再検査 4）
+        setDrawing(withCleanLayers(repairDoc(base ? base.drawing : p.drawing)));
         editorHist.current = null;
         setSketchRead(
           base?.sketchRead || (p.sketchRead ?? p.files.some((f) => f.media_type.startsWith('image/') || f.media_type === 'application/pdf')),

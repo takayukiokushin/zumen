@@ -721,6 +721,9 @@ projects.put('/:id', async (c) => {
   if ((body.answers != null && !isPlainObject(body.answers)) || (body.drawing != null && !isPlainObject(body.drawing))) {
     return c.json({ error: 'うまく受け取れませんでした。もう一度お試しください。' }, 400);
   }
+  // 本文を受け取るあいだに、ほかの人が編集を始めていたら、保存させない（受け取る前の確かめだけでは、すき間があった。再検査 28）
+  const lockNow = blocks(currentLock(id), user, clientOf(c));
+  if (lockNow) return c.json({ error: lockedMessage(lockNow, user, 'save'), lock: lockNow }, 409);
   // 回答の値は、文字・数・はい/いいえ・空だけを残す（入れ物・並びは取り除く）
   if (isPlainObject(body.answers)) body.answers = cleanAnswers(body.answers);
   // 数の欄に文字が入っているなど、画面が作らない形の図面は、断る（ほかの人の画面で悪い命令が動くのを防ぐ）
@@ -1038,6 +1041,9 @@ projects.get('/:id/files/:fileId', (c) => {
 
 projects.delete('/:id/files/:fileId', (c) => {
   if (!canTouch(c.get('user'), c.req.param('id'))) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
+  // ほかの人が編集中の案件の写真・PDFは、消させない（写真を足すときと同じ。再検査 28）
+  const held = blocks(currentLock(c.req.param('id')), c.get('user'), clientOf(c));
+  if (held) return c.json({ error: lockedMessage(held, c.get('user'), 'delete'), lock: held }, 409);
   const fileId = c.req.param('fileId');
   const r = db.prepare('DELETE FROM project_files WHERE id = ? AND project_id = ?').run(fileId, c.req.param('id'));
   if (Number(r.changes) === 0) return c.json({ error: '画像が見つかりません。すでに削除されたようです。案件の画面を見直してください。' }, 404);
