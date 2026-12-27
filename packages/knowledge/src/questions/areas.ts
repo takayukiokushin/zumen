@@ -170,7 +170,8 @@ export const AREAS_QUESTIONS: Question[] = [
       { value: 'no', label: 'いいえ（別のキュービクル）' },
     ],
     defaultValue: 'no',
-    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }] },
+    // 架空電線（構内の電柱を通る）で送るときは、聞かない（電柱を通るので、同じキュービクルの中ではない。再検査 8）
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkTap', ne: 'premises-pole' }, { key: 'linkCable', ne: 'overhead' }] },
     ask: 'always',
     help: '「はい」にすると、この送り先は、別の枠にならず、送り出す側のキュービクルの枠の中の、母線の下に描く（同じキュービクルの中で、母線から枝分かれする回路のとき）。送り出す側から、ふつうの線（ケーブルでない線）でつなぐ形に向く',
   },

@@ -891,7 +891,7 @@ console.log('\n■ 継電器（OCR・UVR・OVR）・トリップコイル・補�
   }
   // 構内の電柱を通る架空電線（第24弾 項目5）：送り先の上に、上から「受ける端末 → 構内柱 → …… → PAS（左に電柱の印）→ ケーブル → 枠」。電柱のあいだと、分ける線は、太い線
   {
-    const a = { ...base, areaCount: 3, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3', 'a2:transformerCount': 1, 'a3:areaForm': 'cubicle', 'a3:linkFrom': '2', 'a3:linkTap': 'premises-pole', 'a3:linkPoleNo': '2', 'a3:linkPoleCount': '2', 'a3:transformerCount': 1 };
+    const a = { ...base, areaCount: 3, 'a2:areaPas': 'yes', 'a3:areaPas': 'yes', 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3', 'a2:transformerCount': 1, 'a3:areaForm': 'cubicle', 'a3:linkFrom': '2', 'a3:linkTap': 'premises-pole', 'a3:linkPoleNo': '2', 'a3:linkPoleCount': '2', 'a3:transformerCount': 1 };
     const doc = fromLayout(layout(buildComposition(a), a));
     const syms = doc.items.filter((i): i is DocSymbol => i.kind === 'symbol');
     const wires = doc.items.filter((i): i is DocWire => i.kind === 'wire');

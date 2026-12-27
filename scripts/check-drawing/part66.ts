@@ -2,9 +2,12 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { normalizeAnswers, QUESTIONS, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, effectiveAnswers, normalizeAnswers, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { layout } from '../../packages/layout/src/index.ts';
+import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
-import { removeItem } from '../../apps/web/src/editor/doc.ts';
+import { fromLayout, removeItem } from '../../apps/web/src/editor/doc.ts';
+import type { Doc } from '../../apps/web/src/editor/doc.ts';
 import { buildGenerated, writeBack } from '../../apps/web/src/editor/writeback.ts';
 import { fail } from './common.ts';
 
@@ -42,4 +45,29 @@ console.log('\n■ 再検査の直し：図面で消した部品を、入力に�
   expect('1つだけの継電器の試験端子を消す', { mainBreakerForm: 'cb', relayCount: '1', relayType: 'OCR', relayAt: 'ct-1' }, 'relay-tt', { relayTest: 'no' });
   if (bad.length) fail(`図面で消した部品の書き戻し：${bad.slice(0, 6).join(' ／ ')}`);
   else console.log('  ✓ 変圧器の手前の CT・VCB・OCR・試験端子・TC と、共有の試験端子を消すと、入力に正しく書き戻される');
+}
+
+console.log('\n■ 再検査の直し：架空電線で送るときの「同じキュービクル」と、送り先のPAS');
+{
+  const bad: string[] = [];
+  const oh = { areaCount: '2', 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '2' };
+  // 「同じキュービクル」は、架空電線のときは聞かない
+  const shown = (o: Record<string, unknown>) => visibleQuestions(areaView(effectiveAnswers(o as Answers), 1), {}).some((q) => q.id === 'linkMerge');
+  if (shown(oh)) bad.push('架空電線なのに、「同じキュービクルの中ですか？」を聞いています');
+  if (!shown({ ...oh, 'a2:linkCable': 'yes' })) bad.push('ケーブルのときに、「同じキュービクルの中ですか？」を聞かなくなりました');
+  // 答えが残っていても、別の枠に描く（電柱・架空電線・PASが、送り出す側の枠の中に入らない）
+  const draw = (o: Record<string, unknown>) => { const a = effectiveAnswers(o as Answers); return fromLayout(layout(buildComposition(a), a)); };
+  const merged = draw({ ...oh, 'a2:linkMerge': 'yes', 'a2:areaPas': 'yes' });
+  const plain = draw({ ...oh, 'a2:areaPas': 'yes' });
+  const sig = (d: Doc) => d.items.filter((i) => i.kind === 'symbol' || i.kind === 'frame').map((i) => `${i.kind === 'frame' ? 'frame' : i.id}@${Math.round((i as { x: number }).x)},${Math.round((i as { y: number }).y)}`).sort().join('|');
+  if (sig(merged) !== sig(plain)) bad.push('「同じキュービクル」の答えが残っていると、架空電線の図面が変わります（別の枠に描くはず）');
+  // 送り先のPASは、答えていなければ「なし」（最後の電柱から、そのまま枠へ）
+  const noPas = draw(oh);
+  if (noPas.items.some((i) => i.id === 'a2:area-pas')) bad.push('送り先のPASを答えていないのに、PASが描かれます（「なし」のはず）');
+  if (!noPas.items.some((i) => i.id === 'a2:area-ohpole2')) bad.push('PASなしのとき、最後の構内柱が描かれません');
+  if (!plain.items.some((i) => i.id === 'a2:area-pas')) bad.push('送り先のPASを「あり」にしても、PASが描かれません');
+  const problems = inspectDrawing(noPas, 'A3', 'landscape').filter((p) => p.kind !== 'paper');
+  if (problems.length) bad.push(`PASなしの架空電線の図面の点検：${problems.map((p) => p.message).slice(0, 2).join('／')}`);
+  if (bad.length) fail(`架空電線と同じキュービクル・送り先のPAS：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 架空電線のときは「同じキュービクル」を聞かず、残っていても別の枠に描く。送り先のPASは、答えていなければ「なし」');
 }

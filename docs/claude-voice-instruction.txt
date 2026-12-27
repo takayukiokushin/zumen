@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1yrahqw",
+  "version": "v1drho5a",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1yrahqw）
+# 項目の一覧（版：v1drho5a）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -311,7 +311,7 @@
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
 - linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段｜条件：linkTap≠premises-pole
 - linkCable：この送り先へは、何でつなぎますか｜yes=ケーブル ／ overhead=架空電線（構内の電柱を通る） ／ no=電線（ケーブルでない線）｜条件：linkTap≠premises-pole
-- linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no｜条件：linkTap≠premises-pole
+- linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no｜条件：linkTap≠premises-pole かつ linkCable≠overhead
 - linkCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkCable≠no
 - linkCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkCable≠no
 - linkCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkCable≠no

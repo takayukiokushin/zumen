@@ -170,12 +170,17 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
       const base: Answers = { ...answers, areaCount: 3, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'bus', 'a2:transformerCount': 1, 'a3:areaForm': 'cubicle', 'a3:linkFrom': '2', 'a3:transformerCount': 1 };
       const ids = (a: Answers, n: number) => visibleQuestions(areaView(withAutoValues({ ...QUESTION_DEFAULTS, ...a }), n)).map((q) => q.id);
       const view = (a: Answers, n: number) => areaView(withAutoValues({ ...QUESTION_DEFAULTS, ...a }), n);
-      const oh: Answers = { ...base, 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3' };
+      const oh: Answers = { ...base, 'a2:linkCable': 'overhead', 'a2:linkPoleCount': '3', 'a2:areaPas': 'yes', 'a3:areaPas': 'yes' };
       // 架空電線のときだけ、電柱の本数・電線の種類を聞く。ケーブルの欄（1本目の電柱までのケーブル）は、そのまま聞く
       if (ids(base, 1).includes('linkPoleCount') || ids(base, 1).includes('linkWireType')) fail('ケーブルのときに、構内の電柱の質問が出ています');
       if (!['linkPoleCount', 'linkWireType', 'linkCableStructure'].every((k) => ids(oh, 1).includes(k))) fail(`架空電線のときの質問が足りません（${ids(oh, 1).filter((k) => k.startsWith('link')).join(',')}）`);
-      // PASの有無は、まだ答えていなければ「あり」。答えてあれば、その答え
-      if (view(oh, 1).areaPas !== 'yes' || view({ ...oh, 'a2:areaPas': 'no' }, 1).areaPas !== 'no') fail('架空電線のとき、PASの有無の初期値が「あり」になっていません（または、答えを上書きしています）');
+      // PASの有無は、ほかの送り方と同じく、まだ答えていなければ「なし」（送り先にPASがあるのは、まれ。再検査 34）。答えてあれば、その答え
+      const ohNoAns: Answers = { ...oh };
+      delete ohNoAns['a2:areaPas'];
+      if (view(ohNoAns, 1).areaPas !== 'no' || view(oh, 1).areaPas !== 'yes') fail('架空電線のとき、PASの有無の初期値が「なし」になっていません（または、答えを上書きしています）');
+      // PASが無いときは、最後の電柱も分けられる（PASの電柱を除く、が無い）
+      const poleNoNoPas = (QUESTIONS.find((q) => q.id === 'linkPoleNo')!.options ?? []).filter((o) => evaluate(o.showIf, view({ ...ohNoAns, 'a3:linkTap': 'premises-pole' }, 2))).map((o) => o.value);
+      if (poleNoNoPas.join() !== '1,2,3') fail(`PASが無いときの、分ける電柱の選択肢が違います（${poleNoNoPas}）`);
       // 分ける位置「構内の電柱」は、送り出す側が架空電線で受けているときだけ
       const tapOpts = (a: Answers) => (QUESTIONS.find((q) => q.id === 'linkTap')!.options ?? []).filter((o) => evaluate(o.showIf, view(a, 2))).map((o) => o.value);
       if (tapOpts(base).includes('premises-pole') || !tapOpts(oh).includes('premises-pole')) fail('「構内の電柱」の選択肢の出方が違います');

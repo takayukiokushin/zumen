@@ -1468,9 +1468,10 @@ function overheadView(answers: Answers, area: number, view: Answers, sender: Ans
     out.ohInlinePoles = 0;
     return out;
   }
-  // PASの有無を、まだ答えていなければ、「あり」にする（架空電線は、送り先の電柱のPASに入る）
-  if (answers[areaKey('areaPas', area)] === undefined) out.areaPas = 'yes';
-  const pas = String(out.areaPas ?? view.areaPas ?? 'no') === 'yes';
+  // 架空電線は、構内の電柱を通るので、同じキュービクルの中ではない。「同じキュービクル」の答えが残っていても、別の枠に描く（再検査 8）
+  out.linkMerge = 'no';
+  // PASの有無は、ほかの送り方と同じく、答えていなければ「なし」（送り先にPASがあるのは、まれ。再検査 34）
+  const pas = String(view.areaPas ?? 'no') === 'yes';
   const poles = ohPoleCountOf(view.linkPoleCount);
   out.ohInlinePoles = pas ? poles - 1 : poles;
   let base = 0;
