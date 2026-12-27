@@ -1350,7 +1350,8 @@ export function areaView(answers: Answers, area: number): Answers {
     // 形C（回線ごとにDS・VCB、合流してVCT 1台）：B系は、DS・VT・VCB・CT・継電器まで（変圧器などは、合流のあとの、A系のもの）。主遮断装置は、VCB
     if (String(answers.dualForm ?? 'a') === 'c') {
       out.dualNoLoad = 'yes';
-      out.mainBreakerForm = 'cb';
+      // 電柱上構成（主遮断装置なし）のときは、電柱上構成を優先して、VCBを入れない（全体の再検査 31）
+      if (String(answers.mainBreakerForm ?? '') !== 'pole-top') out.mainBreakerForm = 'cb';
       Object.assign(out, DUAL_NO_LOAD_VIEW);
     }
   }
@@ -1655,8 +1656,9 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   const dualC = dualForm === 'c';
   const dualD = dualForm === 'd';
   const dualTie = dualForm === 'a' && String(rawAnswers.dualBus ?? 'split') !== 'common';
-  // 形Cは、回線ごとにVCB（主遮断装置は、VCBで描く）
-  const rawA: Answers = dualC ? { ...rawAnswers, mainBreakerForm: 'cb' } : rawAnswers;
+  // 形Cは、回線ごとにVCB（主遮断装置は、VCBで描く）。ただし、電柱上構成（主遮断装置なし）のときは、電柱上構成を優先して、VCBを入れない（全体の再検査 31）
+  const formC = form === 'pole-top' ? 'pole-top' : 'cb';
+  const rawA: Answers = dualC ? { ...rawAnswers, mainBreakerForm: formC } : rawAnswers;
   const chainOf = (a: Answers, f: string): Placement[] => (blank && !isAnswered(a[BLANK_CHAIN_GATE]) ? [] : (pickOwn(CHAIN_BY_FORM, f) ?? []));
   const gated = (l: Placement[], a: Answers): Placement[] => (blank ? gateBlank(l, a, BLANK_GATES) : l);
   const first = composeChain(
@@ -1664,7 +1666,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
     dualC
       ? [
           ...gated(UPSTREAM_FRONT, rawA),
-          ...chainOf(rawA, 'cb'),
+          ...chainOf(rawA, formC),
           ...DOWNSTREAM,
           ...DUAL_JUNCTION,
           ...gated(UPSTREAM_BACK, rawA),
@@ -1694,7 +1696,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
       : dualRoot && dualD
       ? composeChain(view, [...(blank ? gateBlank([...UPSTREAM_POLE, ...DT_CABLE], view, BLANK_GATES) : [...UPSTREAM_POLE, ...DT_CABLE])])
       : dualRoot && dualC
-      ? composeChain(view, [...UPSTREAM_FRONT, ...(pickOwn(CHAIN_BY_FORM, 'cb') ?? []), ...DOWNSTREAM, ...DUAL_JUNCTION])
+      ? composeChain(view, [...UPSTREAM_FRONT, ...(pickOwn(CHAIN_BY_FORM, formC) ?? []), ...DOWNSTREAM, ...DUAL_JUNCTION])
       : dualRoot
       ? composeChain(view, [...UPSTREAM, ...(pickOwn(CHAIN_BY_FORM, form) ?? []), ...DOWNSTREAM, ...(dualTie && String(rawAnswers.busTieCount ?? '2') !== '1' ? BUS_TIE : []), ...TRANSFORMER, ...EXTRAS, ...FEEDERS])
       : composeChain(view, [...(blank ? gateBlank(AREA_CHAIN, view, BLANK_AREA_GATES) : AREA_CHAIN), ...TRANSFORMER, ...EXTRAS, ...FEEDERS]);

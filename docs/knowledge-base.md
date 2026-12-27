@@ -1127,7 +1127,8 @@ VTは計器用変圧器、LBSは高圧負荷開閉器、VCBは真空遮断器が
 - 構成：A系は `UPSTREAM_FRONT → CB形の並び（DS・VCB）→ DOWNSTREAM（VT・CT・継電器・TC）→ DUAL_JUNCTION → UPSTREAM_BACK（VCT）→ 変圧器…`、B系は `UPSTREAM_FRONT → CB形の並び → DOWNSTREAM → DUAL_JUNCTION`。`DUAL_JUNCTION` は、記号の無い合流点（`kind: 'junction'`。layout が、主回路の縦線を少しのばして、高さを `taps.junction` に覚える）。主遮断装置の形式が VCB でない案件でも、形Cは、VCBで描く（`mainBreakerForm` を cb として見る）。
 - B系の見え方：`dualNoLoad`＝yes。変圧器・コンデンサ・特殊設備は聞かない・描かない（`DUAL_NO_LOAD_VIEW`・`NOT_NO_LOAD`）。VT・CT・継電器は、回線ごとに入力する。
 - layout：合流点の高さで、A系・B系をそろえ、B系の合流点から、A系の縦線まで、横の線を引く。インターロック線は、A系・B系の受電VCBのあいだだけ。
-- 検証：`scripts/check-drawing/part53.ts`。
+- 電柱上構成（`mainBreakerForm`＝`pole-top`）のときは、電柱上構成を優先して、「CB形の並び」の代わりに、電柱上構成の並び（空。DS・VCB・TCは入れない）を使う。エリアの外枠も描かず、分界点も、電柱上構成の1回線と同じ決まり（全体の再検査 31）。
+- 検証：`scripts/check-drawing/part53.ts`・`part66.ts`。
 
 ### 2回線受電の同系統／異系統・反映前の確認・機器番号（第22弾 段階5）
 

@@ -333,3 +333,28 @@ console.log('\n■ 再検査の直し：継電器のつなぎ先は種類に合�
   if (bad.length) fail(`継電器：${bad.join(' ／ ')}`);
   else console.log('  ✓ つなぎ先は種類に合うものだけ選べて、同じCTの2E・3EとOCRでも、TCからOCRへの線は、ほかの継電器を突き抜けない');
 }
+
+console.log('\n■ 再検査の直し：電柱上構成で、2回線受電の形Cを選んでも、VCBを入れない（電柱上構成を優先）');
+{
+  const bad: string[] = [];
+  const base = GOLDEN_CASES.find((c) => c.answers.mainBreakerForm === 'pole-top')!.answers as Answers;
+  const comp = (a: Answers) => buildComposition(effectiveAnswers(a));
+  const single = comp(base);
+  const poleC = comp({ ...base, areaCount: '2', dualFeed: 'yes', dualForm: 'c' } as Answers);
+  const syms = (c: ReturnType<typeof comp>, re: RegExp) => c.filter((i) => re.test(i.symbolId));
+  if (syms(poleC, /^(vcb|vcb-draw|ds|trip-coil)$/).length) bad.push(`VCB・DS・TC が入っています（${syms(poleC, /^(vcb|vcb-draw|ds|trip-coil)$/).map((i) => i.id).join(',')}）`);
+  if (poleC.some((i) => i.role.endsWith('area-frame'))) bad.push('キュービクル（エリア）の外枠が入っています（電柱上構成は描かない）');
+  // 分界点は、電柱上構成の1回線と同じ記号を、回線ごとに1本ずつ
+  const bSingle = syms(single, /^boundary/).map((i) => i.symbolId);
+  const bPoleC = syms(poleC, /^boundary/).map((i) => i.symbolId);
+  if (bPoleC.length !== bSingle.length * 2 || bPoleC.some((s) => !bSingle.includes(s))) bad.push(`分界点が、電柱上構成の決まりと違います（1回線：${bSingle.join(',')}／形C：${bPoleC.join(',')}）`);
+  if (!poleC.some((i) => i.role.endsWith('dual-junction') || i.kind === 'junction')) bad.push('2本の線が合流していません');
+  const draw = (a: Answers) => { const e = effectiveAnswers(a); return fromLayout(layout(buildComposition(e), e)); };
+  const iss = inspectDrawing(draw({ ...base, areaCount: '2', dualFeed: 'yes', dualForm: 'c' } as Answers), 'A3', 'portrait').filter((i) => i.kind !== 'paper');
+  if (iss.length) bad.push(`図面の点検：${iss.map((i) => i.message).join('・')}`);
+  // 電柱上構成でなければ、これまでどおり、回線ごとにVCB
+  const cbC = comp({ ...(GOLDEN_CASES.find((c) => c.id === '02-cb-multi')!.answers as Answers), areaCount: '2', dualFeed: 'yes', dualForm: 'c' } as Answers);
+  if (syms(cbC, /^(vcb|vcb-draw)$/).length !== 2) bad.push(`電柱上構成でない形Cで、VCBが2台ではありません（${syms(cbC, /^(vcb|vcb-draw)$/).length}台）`);
+  if (bad.length) fail(`電柱上構成の形C：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 電柱上構成の形Cは、VCB・DSを入れず、分界点も電柱上構成の決まりのまま。ほかの形Cは、これまでどおり回線ごとにVCB');
+}
