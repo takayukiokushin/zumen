@@ -873,10 +873,12 @@ console.log('\n■ VT・CTの組／保護継電器／トリップコイル／補
   const optsAt = (a: Answers) => (QUESTIONS.find((q) => q.id === 'relayAt')?.options ?? []).filter((o) => evaluate(o.showIf, normalizeAnswers(a))).map((o) => o.value).join(',');
   ok(optsAt(base) === 'ct-1,vt-1,none', `既定の「どこについているか」の選択肢が違います（${optsAt(base)}）`);
   ok(optsAt({ ...base, ctSetCount: '2', vtSetCount: '3' }) === 'ct-1,ct-2,vt-1,vt-2,vt-3,none', `組を増やしたときの選択肢が違います（${optsAt({ ...base, ctSetCount: '2', vtSetCount: '3' })}）`);
-  // 2E・3Eは、CTにしかつながらないので、「どこについているか」の選択肢にVTが出ない。それ以外（UVR・OCRなど）は、いままでどおり
+  // OCR・2E・3Eは、CTにしかつながらないので、「どこについているか」の選択肢にVTが出ない。UVR・OVRなどは、VTにしかつながらないので、CTが出ない（全体の再検査 14）
   ok(optsAt({ ...base, relayType: '2E' }) === 'ct-1,none', `2Eの「どこについているか」の選択肢が違います（${optsAt({ ...base, relayType: '2E' })}）`);
   ok(optsAt({ ...base, relayType: '3E', ctSetCount: '2', vtSetCount: '2' }) === 'ct-1,ct-2,none', '3Eの選択肢に、VTが出ています');
-  ok(optsAt({ ...base, relayType: 'UVR' }) === 'ct-1,vt-1,none', 'UVRの選択肢が、いままでと違います');
+  ok(optsAt({ ...base, relayType: 'UVR' }) === 'vt-1,none', `UVRの選択肢に、CTが出ています（${optsAt({ ...base, relayType: 'UVR' })}）`);
+  ok(optsAt({ ...base, relayType: 'OCR' }) === 'ct-1,none', `OCRの選択肢に、VTが出ています（${optsAt({ ...base, relayType: 'OCR' })}）`);
+  ok(optsAt({ ...base, relayType: 'OCGR' }) === 'ct-1,vt-1,none', '一覧にない種類（以前の案件のOCGRなど）の選択肢が、いままでと違います');
   ok(QUESTIONS.find((q) => q.id === 'relayAt')?.options?.find((o) => o.value === 'none')?.label === '図面に任意で配置', '継電器の選択肢の名前が「図面に任意で配置」ではありません');
   // CTの位置に「図面に任意で配置」：主回路には入れず、線をつながず、浮かせて置く。その組につく継電器（2Eなど）も、浮かせて置く
   const ctFree = buildComposition({ ...base, ctSetCount: '2', ctPosition__2: 'free', relayCount: '2', relayType__2: '2E', relayAt__2: 'ct-2', relayTest__2: 'no' });

@@ -2221,6 +2221,9 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
     if (r.tt && !sharedTest.has(k)) sharedTest.set(k, r.tt);
   }
   const noted: PlacedItem[] = [];
+  // トリップコイルにつなぐOCR（CT・VTにつくもののうち、最初のOCR）は、同じCTにつく継電器の中で、いちばん上（試験端子のすぐ下）に置く。
+  // ほかの継電器（2E など）が上にあると、コイルからOCRへ降りる線が、その継電器を突き抜けていた（全体の再検査 13）
+  let tripOcrPut = false;
   for (const [u, r] of [...relays.entries()].sort((a, b) => a[0] - b[0])) {
     const head = r.relay ?? r.note;
     if (!head) continue;
@@ -2253,7 +2256,9 @@ function arrangeInstruments(items: PlacedItem[]): PlacedItem[] {
     r.relay.connectFrom = [shared?.id ?? owner.id];
     r.relay.sourceLabel = 'below';
     r.relay.separate = false;
-    put(r.relay, stage, ownerUnit, 3 + u * 2);
+    const tripOcr = !tripOcrPut && r.relay.symbolId === 'relay-ocr';
+    if (tripOcr) tripOcrPut = true;
+    put(r.relay, stage, ownerUnit, tripOcr ? 2.5 + (firstOf.get(k) ?? u) * 2 : 3 + u * 2);
   }
 
   const ocr = out.find((i) => i.role === 'relay' && i.symbolId === 'relay-ocr');

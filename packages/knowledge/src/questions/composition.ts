@@ -415,13 +415,14 @@ export const COMPOSITION_QUESTIONS: Question[] = [
       ...[1, 2, 3, 4, 5, 6].map((n) => ({
         value: `ct-${n}`,
         label: `CT ${n}組目（OCRなど）`,
-        showIf: n === 1 ? CT_SHOWN : ({ all: [CT_SHOWN, { key: 'ctSetCount', gt: n - 1 }] } as Condition),
+        // UVR・OVR・RPR などの電圧・電力で動く継電器は、VTにしかつながらない（CTは選べない。全体の再検査 14）
+        showIf: { all: [n === 1 ? CT_SHOWN : ({ all: [CT_SHOWN, { key: 'ctSetCount', gt: n - 1 }] } as Condition), { not: { key: 'relayType', in: RELAY_ON_VT_TYPES } }] } as Condition,
       })),
       ...[1, 2, 3, 4, 5, 6].map((n) => ({
         value: `vt-${n}`,
         label: `VT ${n}組目（UVR・OVRなど）`,
-        // 2E・3Eは、CTにしかつながらない（VTは選べない）
-        showIf: { all: [n === 1 ? VT_SHOWN : ({ all: [VT_SHOWN, { key: 'vtSetCount', gt: n - 1 }] } as Condition), { not: { key: 'relayType', in: ['2E', '3E'] } }] } as Condition,
+        // OCR・2E・3Eは、CTにしかつながらない（VTは選べない。OCRも、全体の再検査 14）
+        showIf: { all: [n === 1 ? VT_SHOWN : ({ all: [VT_SHOWN, { key: 'vtSetCount', gt: n - 1 }] } as Condition), { not: { key: 'relayType', in: RELAY_ON_CT_TYPES } }] } as Condition,
       })),
       // 線はつながず、図面の下に、浮かせて置く。あとで、手で、置きたい所へ動かす（以前の「置き場所は決まっていない（名前だけ書く）」の代わり）
       { value: 'none', label: '図面に任意で配置' },

@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
@@ -302,4 +302,34 @@ console.log('\n■ 再検査の直し：画面で選べる選択肢を選んで�
   if (optionOf(vq, 'cable', effectiveAnswers({ mainBreakerForm: 'cb' } as Answers))?.label !== 'ケーブルとDSの間') bad.push('CB形で、名前が「ケーブルとDSの間」になりません');
   if (bad.length) fail(`選択肢が消える：${bad.join(' ／ ')}`);
   else console.log('  ✓ 画面で選べる選択肢は、選んでも消えず、出なくなった選択肢は、これまでどおり外れる');
+}
+
+console.log('\n■ 再検査の直し：継電器のつなぎ先は種類に合うものだけ／同じCTに2EとOCRがあっても、TCの線が2Eを突き抜けない');
+{
+  const bad: string[] = [];
+  const relayAtQ = QUESTIONS.find((q) => q.id === 'relayAt')!;
+  const shown = (type: string) => {
+    const v = normalizeAnswers(effectiveAnswers({ mainBreakerForm: 'cb', ctSetCount: '2', vtSetCount: '2', relayCount: '1', relayType: type } as Answers));
+    return (relayAtQ.options ?? []).filter((o) => !o.showIf || evaluateCond(o.showIf, v)).map((o) => o.value);
+  };
+  for (const t of ['OCR', '2E', '3E']) if (shown(t).some((v) => v.startsWith('vt-'))) bad.push(`${t} で、VT が選べます`);
+  for (const t of ['UVR', 'OVR', 'RPR', 'UPR', 'DSR', 'UFR', 'OFR']) if (shown(t).some((v) => v.startsWith('ct-'))) bad.push(`${t} で、CT が選べます`);
+  if (!shown('OCR').includes('ct-2') || !shown('UVR').includes('vt-2')) bad.push('種類に合うつなぎ先が、選べません');
+  const draw = (a: Answers) => { const e = effectiveAnswers(a); return fromLayout(layout(buildComposition(e), e)); };
+  const base = GOLDEN_CASES.find((c) => c.id === '02-cb-multi')!.answers as Answers;
+  const cases: [string, Answers][] = [
+    ['2E→OCR', { relayCount: '2', relayType: '2E', relayAt: 'ct-1', relayType__2: 'OCR', relayAt__2: 'ct-1' } as Answers],
+    ['2E→3E→OCR（試験端子なし）', { relayCount: '3', relayType: '2E', relayAt: 'ct-1', relayType__2: '3E', relayAt__2: 'ct-1', relayType__3: 'OCR', relayAt__3: 'ct-1', relayTest: 'no', relayTest__2: 'no', relayTest__3: 'no' } as Answers],
+    ['2E→OCR＋UVR', { relayCount: '3', relayType: '2E', relayAt: 'ct-1', relayType__2: 'OCR', relayAt__2: 'ct-1', relayType__3: 'UVR', relayAt__3: 'vt-1' } as Answers],
+  ];
+  for (const [name, extra] of cases) {
+    const doc = draw({ ...base, ...extra });
+    const iss = inspectDrawing(doc, 'A3', 'portrait').filter((i) => i.kind === 'through' || i.kind === 'overlap');
+    if (iss.length) bad.push(`${name}：${iss.map((i) => i.message).join('・')}`);
+    const coil = doc.items.find((i) => i.kind === 'symbol' && i.symbolId === 'trip-coil');
+    const ocr = doc.items.find((i) => i.kind === 'symbol' && i.symbolId === 'relay-ocr');
+    if (!coil || !ocr || !doc.items.some((w) => w.kind === 'wire' && [w.at1?.item, w.at2?.item].includes(coil.id) && [w.at1?.item, w.at2?.item].includes(ocr.id))) bad.push(`${name}：TC と OCR が線でつながっていません`);
+  }
+  if (bad.length) fail(`継電器：${bad.join(' ／ ')}`);
+  else console.log('  ✓ つなぎ先は種類に合うものだけ選べて、同じCTの2E・3EとOCRでも、TCからOCRへの線は、ほかの継電器を突き抜けない');
 }
