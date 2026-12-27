@@ -930,7 +930,7 @@ export const AI_HINTS: Record<string, string> = {
     '受電設備が2か所以上のとき、送り出す側のエリアから、このエリア（2か所目以降）へ向かう線の、送り出す側の点に、開閉器が付いているかどうかと、その種類を選ぶ項目です。' +
     '送り先（2か所目以降のエリア）ごとに答えます（キーは、送り先の番号つき。例：a3:linkSwitch は、3か所目へ向かう線の、送り出す側の開閉器です）。' +
     '選べる値は、none（なし。' +
-    '母線から直接）・ds（DS）・vcb（VCB）・lbs（LBS）・vcs（VCS）・ds-vcb（DS＋VCB）・ds-vcb-vcs（DS＋VCB＋VCS）・vcb-vcs（VCB＋VCS）・lbs-vcs（LBS＋VCS）・pc（PC＝高圧カットアウト。ヒューズ付きの開閉器で、母線からケーブルを経て、変圧器などのエリアへ送る線の途中に付く）・as（AS＝気中開閉器。ケーブルのあとの2段目以降に付くことが多い）です。' +
+    '母線から直接）・ds（DS）・vcb（VCB）・lbs（LBS）・vcs（VCS）・ds-vcb（DS＋VCB）・ds-vcb-vcs（DS＋VCB＋VCS）・vcb-vcs（VCB＋VCS）・lbs-vcs（LBS＋VCS）・pc（PC＝高圧カットアウト。ヒューズ付きの開閉器で、母線からケーブルを経て、変圧器などのエリアへ送る線の途中に付く）・as（AS＝気中開閉器。ケーブルのあとの2段目以降に付くことが多い）・gs（GS＝ガス開閉器）です。' +
     '図面では、送り出す側のエリアから、このエリアへ向かう線の途中に、その開閉器を描きます。' +
     '開閉器が書かれていないときは、none のままにしてください。' +
     'メモに、送り出しの開閉器が書かれているときだけ、その種類を選んでください。',
@@ -977,7 +977,7 @@ export const AI_HINTS: Record<string, string> = {
     '図面で、電柱の上の開閉器（PAS・PGS・AS）のすぐ下から、受電設備の箱の外で、2方向以上にケーブルが分かれているときは、pole にします。' +
     '変圧器の手前から分岐しているときは、高圧母線（bus）として扱います。' +
     '変圧器の二次側（高圧の二次側）から分岐しているときは、tr-secondary にして、何台目かを linkSourceTr で答えます。' +
-    '変圧器やコンデンサの手前の開閉器（PC・LBS・VCS・VCB）の下から分かれているときは、device にして、どの開閉器かを linkDevice で答えます。' +
+    '変圧器・コンデンサ・発電機・電動機の列にある開閉器（手前・あとの開閉器や、手前のPC・LBS・VCS・VCB）の下から分かれているときは、device にしてください。どの開閉器かは、人が画面で選ぶので、答えないでください。' +
     '分岐元のエリアが架空電線で受けていて、その途中の構内の電柱から分かれているときは、premises-pole にして、何本目の電柱かを linkPoleNo で答えます。' +
     'メモや図で、分岐している位置が分かるときだけ答えてください。',
   linkSourceTr:
@@ -1150,11 +1150,17 @@ AI_HINTS.linkStageCount =
   'メモや図に、開閉器と線が、何組も続いているときだけ、その段数を答えてください（2段目からは、link2Switch・link2Cable…のように、段の番号つきの項目で答えます）。' +
   '書かれていないときは、答えに入れないでください（1段になります）。';
 for (const k of [2, 3, 4]) {
-  const prefix = `送り出しの${k}段目（分岐の位置が tr-secondary で、段の数が${k}以上のときだけ答えます。1段目は、linkSwitch・linkCable などで答えます）。`;
-  for (const name of ['Switch', 'FuseCurrent', 'Cable', 'CableCrossSection', 'CableLength', 'CableLengthApprox']) {
+  const prefix = `送り出しの${k}段目（段の数 linkStageCount が${k}以上のときだけ答えます。1段目は、linkSwitch・linkCable などで答えます）。`;
+  // 線（Cable）は、1段目と選択肢が違う（2段目からは、架空電線が無く、ケーブルか電線かの2つ）ので、写さずに書く
+  for (const name of ['Switch', 'FuseCurrent', 'CableCrossSection', 'CableLength', 'CableLengthApprox']) {
     const src = AI_HINTS[`link${name}`];
     if (src) AI_HINTS[`link${k}${name}`] = prefix + src.replace(/linkSwitch|linkCable/g, (m) => `link${k}${m.slice(4)}`);
   }
+  AI_HINTS[`link${k}Cable`] =
+    prefix +
+    `${k}段目の線を、ケーブル（高圧ケーブル）でつなぐかどうかを答える項目です。値は、yes（ケーブル）・no（電線。端末の無い、ふつうの線）の2つです。` +
+    '架空電線（構内の電柱を通る線）は、1段目でしか選べません。' +
+    'メモに、ケーブルでつなぐと書かれているときは yes、ふつうの電線でつなぐと書かれているときは no にしてください。書かれていないときは、答えに入れないでください（ケーブルになります）。';
 }
 
 /* 送り出しの2段目〜4段目の、DS・VCBの定格（1段目は、linkDsRating・linkVcbRating） */
@@ -1280,7 +1286,7 @@ for (const [p, name, extra] of [
     for (const k of [1, 2, 3]) {
       AI_HINTS[`${p}Cable${side}${k}`] =
         `${name}の電源側の高圧ケーブルの、${side === 'Up' ? '手前（母線側）' : 'あと（機器側）'}の開閉器の、${k}つ目を選ぶ項目です。${p}HasCable が yes のときだけ答えます。` +
-        '選べる値は、none（なし）・ds（DS）・vcb（VCB）・lbs（LBS＝パワーヒューズ付き）・lbs-plain（LBS＝パワーヒューズ無し）・vcs（VCS＝真空電磁接触器）・as（AS＝気中開閉器）です。' +
+        '選べる値は、none（なし）・ds（DS）・vcb（VCB）・lbs（LBS＝パワーヒューズ付き）・lbs-plain（LBS＝パワーヒューズ無し）・vcs（VCS＝真空電磁接触器）・as（AS＝気中開閉器）・gs（GS＝ガス開閉器）です。' +
         (k === 1
           ? `開閉器は、母線に近い側から順に、1つ目・2つ目・3つ目と答えます（例：母線→DS→LBS→ケーブルなら、${p}CableUp1=ds、${p}CableUp2=lbs）。同じ開閉器は、2回は答えません。`
           : `前の欄（${k - 1}つ目）で開閉器を答えたときだけ、答えます。同じ開閉器は、2回は答えません。`) +
@@ -1303,7 +1309,7 @@ for (const [p, name, extra] of [
 for (const k of [1, 2, 3]) {
   AI_HINTS[`motorCableDn${k}`] =
     `電動機の途中のケーブルの、あと（電動機側）の開閉器の、${k}つ目を選ぶ項目です。接続元が bus（母線）で、motorCable が yes のときだけ答えます。` +
-    '選べる値は、none（なし）・ds（DS）・vcb（VCB）・lbs（LBS＝パワーヒューズ付き）・lbs-plain（LBS＝パワーヒューズ無し）・vcs（VCS＝真空電磁接触器）・as（AS＝気中開閉器）です。' +
+    '選べる値は、none（なし）・ds（DS）・vcb（VCB）・lbs（LBS＝パワーヒューズ付き）・lbs-plain（LBS＝パワーヒューズ無し）・vcs（VCS＝真空電磁接触器）・as（AS＝気中開閉器）・gs（GS＝ガス開閉器）です。' +
     (k === 1
       ? '開閉器は、ケーブルに近い側から順に、1つ目・2つ目・3つ目と答えます（例：ケーブル→DS→LBS→電動機なら、motorCableDn1=ds、motorCableDn2=lbs）。同じ開閉器は、2回は答えません。'
       : `前の欄（${k - 1}つ目）で開閉器を答えたときだけ、答えます。同じ開閉器は、2回は答えません。`) +

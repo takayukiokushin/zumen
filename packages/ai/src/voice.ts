@@ -1,4 +1,4 @@
-import { QUESTIONS, QUESTION_GROUPS, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS, MAX_TEXT_LENGTH, limitCountText, rangeIssueOf } from '@zumen/knowledge';
+import { QUESTIONS, QUESTION_GROUPS, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS, MAX_TEXT_LENGTH, limitCountText, maxCountOf, rangeIssueOf } from '@zumen/knowledge';
 import type { Condition, Question } from '@zumen/knowledge';
 import type { AnalysisResult } from './schema.ts';
 import { DOMAIN_RULES } from './prompt.ts';
@@ -69,7 +69,21 @@ function numericRange(q: Question): string | undefined {
   const o = q.options;
   if (!o || o.length < 6 || !o.every((x) => /^\d+$/.test(x.value))) return undefined;
   const nums = o.map((x) => Number(x.value));
-  return `${Math.min(...nums)}〜${Math.max(...nums)}`;
+  // 一覧より大きい数も手で入れられる欄は、受け付ける上限まで書く（一覧の数だけだと、上限が小さく見える。再検査 18）
+  const max = q.allowFreeInput ? Math.max(maxCountOf(q.id), ...nums) : Math.max(...nums);
+  const min = Math.min(...nums);
+  // 条件つきの選択肢（例：変圧器の「0（なし）」は、受電設備が2か所以上のときだけ）は、その条件を添える
+  // （条件つきの選択肢が多いもの＝前の答えで上限が変わるものは、書くと長くなるので、書かない）
+  const condOf = (c: Condition): string | undefined => {
+    if ('any' in c) {
+      const parts = c.any.map(compactCondition).filter((x): x is string => x !== undefined);
+      return parts.length ? `${parts.join(' または ')}${parts.length < c.any.length ? ' など' : ''}` : undefined;
+    }
+    return compactCondition(c);
+  };
+  const conds = o.filter((x) => x.showIf);
+  const cond = conds.length === 1 ? conds.map((x) => condOf(x.showIf!)).filter((t): t is string => t !== undefined).map((t) => `${conds[0]!.value}は、${t}のときだけ`) : [];
+  return `${min}〜${max}${cond.length ? `。${cond.join('、')}` : ''}`;
 }
 
 /** 値の書き方（短く） */

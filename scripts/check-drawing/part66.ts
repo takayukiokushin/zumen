@@ -10,6 +10,7 @@ import { fromLayout, removeItem } from '../../apps/web/src/editor/doc.ts';
 import type { Doc } from '../../apps/web/src/editor/doc.ts';
 import { buildGenerated, writeBack } from '../../apps/web/src/editor/writeback.ts';
 import { fail } from './common.ts';
+import { DOMAIN_RULES } from '../../packages/ai/src/prompt.ts';
 
 console.log('\n■ 再検査の直し：図面で消した部品を、入力に書き戻す（変圧器の手前の組・共有の試験端子）');
 {
@@ -70,4 +71,32 @@ console.log('\n■ 再検査の直し：架空電線で送るときの「同じ�
   if (problems.length) bad.push(`PASなしの架空電線の図面の点検：${problems.map((p) => p.message).slice(0, 2).join('／')}`);
   if (bad.length) fail(`架空電線と同じキュービクル・送り先のPAS：${bad.join(' ／ ')}`);
   else console.log('  ✓ 架空電線のときは「同じキュービクル」を聞かず、残っていても別の枠に描く。送り先のPASは、答えていなければ「なし」');
+}
+
+console.log('\n■ 再検査の直し：AIへの説明が、実際の選択肢・最初の値と合う');
+{
+  const bad: string[] = [];
+  const hint = (id: string) => QUESTIONS.find((q) => q.id === id)?.aiHint ?? '';
+  for (const k of [2, 3, 4]) {
+    const q = QUESTIONS.find((x) => x.id === `link${k}Cable`)!;
+    const vals = (q.options ?? []).map((o) => String(o.value));
+    if (/overhead/.test(hint(q.id)) && !vals.includes('overhead')) bad.push(`link${k}Cable の説明に、選べない overhead が載っています`);
+    if (/tr-secondary/.test(hint(`link${k}Switch`))) bad.push(`link${k}Switch の説明の頭書きが古い（分岐の位置が tr-secondary のときだけ）`);
+  }
+  // AIに渡さない項目（noAi）を、答えるよう案内しない
+  const noAi = new Set(QUESTIONS.filter((q) => q.noAi).map((q) => q.id));
+  for (const q of QUESTIONS) {
+    if (q.noAi || !q.aiHint) continue;
+    for (const m of q.aiHint.matchAll(/([A-Za-z][A-Za-z0-9]+) で答え/g)) if (noAi.has(m[1]!)) bad.push(`${q.id} の説明が、AIに渡さない ${m[1]} で答えるよう案内しています`);
+  }
+  // 開閉器の種類を選ぶ欄は、説明に、すべての選べる値が載っている
+  for (const q of QUESTIONS) {
+    if (q.noAi || !q.aiHint || !/^(link\d?Switch|(tr|cap|gen|motor)Cable(Up|Dn)\d)$/.test(q.id)) continue;
+    const miss = (q.options ?? []).map((o) => String(o.value)).filter((v) => !q.aiHint!.includes(v));
+    if (miss.length) bad.push(`${q.id} の説明に、選べる値 ${miss.join('・')} がありません`);
+  }
+  if (/必ず入ります/.test(DOMAIN_RULES)) bad.push('AIへの共通の決まりに「CB形はVT・CTが必ず入ります」が残っています');
+  if (/1台（空欄）/.test(DOMAIN_RULES)) bad.push('AIへの共通の決まりに「VT・CTの台数は1台」が残っています（最初の値は2台）');
+  if (bad.length) fail(`AIへの説明：${bad.slice(0, 6).join(' ／ ')}`);
+  else console.log('  ✓ 2〜4段目の線・分岐する位置・開閉器の選べる値・VT/CTの決まりが、実際と合っている');
 }

@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1drho5a",
+  "version": "v1kecyg0",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -108,7 +108,7 @@
 - **定格電圧は 7200V と 6600V を現場で使い分けます。** メモに書いてある値をそのまま読み取り、
   書いていなければ空欄にして questions で確認してください。どちらかに決め打ちしないでください。
 - **PFS形はVT・CTが入る現場と入らない現場があります。** メモの図から判断できないときは確認してください。
-  CB形は構成上、DSの次にVT、VCBの下にCTが必ず入ります。
+  CB形は、ふつう、DSの次にVT、VCBの下にCTが入ります（入らない現場もあります。図に描かれていなければ、VT・CTの組数は0（なし）にしてください）。
 - **受電設備エリアが2か所以上（areaCount が2以上）のときは、「受電設備の構成」以降の答え（主遮断装置の形式・変圧器・コンデンサなど）は、1か所目のぶんだけ読み取ってください。**
   2か所目以降は、読み取らず、questions に「2か所目の受電設備は…ですか」のように入れて確認してください（エリアごとの入力は、人が画面で行います）。
 - 主遮断装置の形式は、高圧変圧器の合計容量（エリアが複数あるときは、すべてのエリアの合計）が300kVA以下ならPFS形（LBS）、301kVA以上ならCB形（VCB）です。
@@ -151,7 +151,7 @@
 - 保護継電器の種類（OCR/GR/DGR/OVGR/UVR など）は、メモに書かれた記号をそのまま読み取ってください。
   見慣れない記号があれば、誤字の可能性と新しい継電器の可能性の両方を questions で確認してください。
 - **CT・VTの台数**（ctCount・vtCount）は、図に「CT×2」「VT×2」のようにあれば、その数を答えてください。
-  書いていなければ、1台（空欄）で構いません。
+  書いていなければ、答えに入れないでください（アプリが、ふつうの2台にします）。
 - **CTの定格（変流比。ctRatio）は、一次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。二次側はふつう5Aで、
   図面には自動で「100/5A」と書かれます。VTの変圧比（vtRatio）は、6600V受電では 6600/110V です（3300V系統では 3300/110V。書かれていなければ、答えに入れない）。
 - ケーブルは「埋ケ（埋設）」「架ケ（架空）」の2種類、構造は CV か CVT のほぼ2択です。
@@ -192,7 +192,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1drho5a）
+# 項目の一覧（版：v1kecyg0）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -289,7 +289,7 @@
 
 【受電設備エリア】
 （か所ごとに繰り返す。件数は areaCount。2か所目以降は、項目IDの後ろに __2、__3 …（例：areaName__2））
-- areaCount：電気設備（受電設備）は何か所に分かれていますか｜数（1〜10）
+- areaCount：電気設備（受電設備）は何か所に分かれていますか｜数（1〜30）
 - areaName：このエリアの名前（任意）｜文字
 - areaForm：形態は｜cubicle=キュービクル式 ／ room-cubicle=電気室（内にキュービクル） ／ room-open=オープンフレーム式 ／ apartment-pole=高圧マンション（電柱上構成） ／ dead-end=行き止まりの分岐（図面にない設備へ）
 - areaPlacement：設置場所は｜indoor=屋内 ／ rooftop=屋上 ／ outdoor=屋外（地上） ／ semi-outdoor=半屋外 ／ ほかの値も可
@@ -544,24 +544,24 @@
 【VT（計器用変圧器）】
 （組ごとに繰り返す。件数は vtSetCount。2組目以降は、項目IDの後ろに __2、__3 …（例：vtPosition__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:vtSetCount））
-- vtSetCount：VTの組数｜数（0〜6）
+- vtSetCount：VTの組数｜数（0〜50）
 - vtPosition：VTの位置｜primary=主遮断装置（VCB・LBS）の一次側（DSがあれば、DSの次） ／ secondary=主遮断装置の二次側
-- vtCount：VTの台数｜数（1〜6）
+- vtCount：VTの台数｜数（1〜50）
 - vtConnection：VTの接続｜linkPart1VtConn と同じ｜条件：vtCount>1
 - vtRatio：VTの変圧比｜文字
 
 【CT（変流器）】
 （組ごとに繰り返す。件数は ctSetCount。2組目以降は、項目IDの後ろに __2、__3 …（例：ctPosition__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:ctSetCount））
-- ctSetCount：CTの組数｜数（0〜6）
+- ctSetCount：CTの組数｜数（0〜50）
 - ctPosition：CTの位置｜secondary=主遮断装置（VCB・LBS）の二次側（すぐ下） ／ primary=主遮断装置の一次側（手前） ／ after-vt=VTのあと（VTより下） ／ free=図面に任意で配置
-- ctCount：CTの台数｜数（1〜6）
+- ctCount：CTの台数｜数（1〜50）
 - ctRatio：CTの定格｜文字
 
 【保護継電器（OCR・UVR・OVRなど）】
 （個ごとに繰り返す。件数は relayCount。2個目以降は、項目IDの後ろに __2、__3 …（例：relayType__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:relayCount））
-- relayCount：継電器の個数｜数（0〜8）
+- relayCount：継電器の個数｜数（0〜50）
 - relayType：継電器の種類｜OCR=OCR（過電流継電器） ／ UVR=UVR（不足電圧継電器） ／ OVR=OVR（過電圧継電器） ／ UFR=UFR（不足周波数継電器） ／ OFR=OFR（過周波数継電器） ／ RPR=RPR（逆電力継電器） ／ UPR=UPR（不足電力継電器） ／ DSR=DSR（短絡方向継電器） ／ 2E=2E（電動機保護継電器（2要素）） ／ 3E=3E（電動機保護継電器（3要素）） ／ ほかの値も可
 - relayAt：この継電器は、どこについていますか｜ct-1=CT1組目（OCRなど） ／ ct-2=CT2組目（OCRなど） ／ ct-3=CT3組目（OCRなど） ／ ct-4=CT4組目（OCRなど） ／ ct-5=CT5組目（OCRなど） ／ ct-6=CT6組目（OCRなど） ／ vt-1=VT1組目（UVR・OVRなど） ／ vt-2=VT2組目（UVR・OVRなど） ／ vt-3=VT3組目（UVR・OVRなど） ／ vt-4=VT4組目（UVR・OVRなど） ／ vt-5=VT5組目（UVR・OVRなど） ／ vt-6=VT6組目（UVR・OVRなど） ／ none=図面に任意で配置
 - relayTest：継電器の手前に、試験端子（テストターミナル）はありますか｜yes/no｜条件：relayAt=ct-1/ct-2/ct-3/ct-4/ct-5/ct-6/vt-1/vt-2/vt-3/vt-4/vt-5/vt-6
@@ -569,7 +569,7 @@
 【変圧器】
 （台ごとに繰り返す。件数は transformerCount。2台目以降は、項目IDの後ろに __2、__3 …（例：trUsage__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:transformerCount））
-- transformerCount：変圧器の台数｜数（0〜50）
+- transformerCount：変圧器の台数｜数（0〜100。0は、areaCount>1 などのときだけ）
 - trUsage：用途｜電灯 ／ 動力 ／ 電灯・動力=電灯および動力 ／ ほかの値も可
 - trConnection：結線方式｜tr-1p=単相（単相三線式） ／ tr-1p-2w=単相（単相2線式） ／ tr-3p-dy=三相Δ-Y結線 ／ tr-3p-yd=三相Y-Δ結線 ／ tr-3p-dd=三相Δ-Δ結線 ／ tr-3p-dd-1p3=三相Δ-Δ結線（単相変圧器×3） ／ tr-3p-yy=三相Y-Y結線 ／ tr-vv=V結線（単相変圧器2台） ／ tr-1p-parallel=単相変圧器並行運転（倍容量） ／ tr-3w-yyd=三巻線変圧器Y-Y-Δ結線 ／ tr-3w-ddy=三巻線変圧器Δ-Δ-Y結線 ／ tr-3w-ddod=三巻線変圧器Δ-Δ-オープンΔ結線 ／ tr-3w-dyy=三巻線変圧器Δ-Y-Y結線
 - trCapacity：容量｜数字のみ（kVA）
@@ -623,7 +623,7 @@
 （台ごとに繰り返す。件数は capacitorCount。2台目以降は、項目IDの後ろに __2、__3 …（例：capacitorRatedVoltage__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:hasCapacitor））
 - hasCapacitor：高圧コンデンサ設備はありますか｜yes/no
-- capacitorCount：高圧コンデンサの台数｜数（1〜50）｜条件：hasCapacitor=yes
+- capacitorCount：高圧コンデンサの台数｜数（1〜100）｜条件：hasCapacitor=yes
 - capacitorRatedVoltage：コンデンサの定格電圧｜文字｜条件：hasCapacitor=yes
 - capacitorCapacity：コンデンサの容量｜文字｜条件：hasCapacitor=yes
 - capHasDs：このコンデンサの手前にDS（断路器）が入りますか｜yes/no｜条件：hasCapacitor=yes
@@ -702,7 +702,7 @@
 （このまとまりを聞くのは hasPv=yes）
 - pvGroupCount：PCSは何種類の容量がありますか｜数（1〜10）
 - pcsCapacity：PCS 1台の容量｜数字のみ（kW）
-- pcsCount：この容量のPCSは何台ありますか｜数（1〜50）
+- pcsCount：この容量のPCSは何台ありますか｜数（1〜100）
 - pcsToTr1：うち 1台目の変圧器につなぐ台数｜数字のみ（台）｜条件：transformerCount>1
 - pcsToTr2：うち 2台目の変圧器につなぐ台数｜数字のみ（台）｜条件：transformerCount>1
 - pcsToTr3：うち 3台目の変圧器につなぐ台数｜数字のみ（台）｜条件：transformerCount>2

@@ -1540,7 +1540,7 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
  * 受電側の開閉器から決まる目印（'yes'／'no'）。
  * - intakeDs・intakeVcb・intakeLbs：DS・VCB・LBSがあるか
  * - intakeLbsPf：LBSがヒューズ付（PF付）か
- * - intakeStandard：DS＋VCBの標準構成か（VT・CTが必ず入る）
+ * - intakeStandard：DS＋VCBの標準構成か（VT・CTが、ふつう入る。入らない現場もある）
  * - intakeOptional：VT・CTがあるかどうかを、答えてもらう構成か
  */
 function intakeFlags(answers: Answers): Record<string, string> {
