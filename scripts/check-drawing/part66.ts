@@ -6,8 +6,12 @@ import { areaView, buildComposition, effectiveAnswers, normalizeAnswers, QUESTIO
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
-import { fromLayout, removeItem } from '../../apps/web/src/editor/doc.ts';
-import type { Doc } from '../../apps/web/src/editor/doc.ts';
+import { addSymbol, digest, fromLayout, LINE_KINDS, lineKindOf, moveItem, removeItem, setWireKind, wireKey } from '../../apps/web/src/editor/doc.ts';
+import type { Doc, DocItem, DocWire } from '../../apps/web/src/editor/doc.ts';
+import { rebuildWithOverrides } from '../../apps/web/src/editor/overrides.ts';
+import { moveWithInsert } from '../../apps/web/src/editor/rewire.ts';
+import { getSymbol } from '../../packages/symbols/src/index.ts';
+import { GOLDEN_CASES } from '../golden/cases.ts';
 import { buildGenerated, writeBack } from '../../apps/web/src/editor/writeback.ts';
 import { fail } from './common.ts';
 import { DOMAIN_RULES } from '../../packages/ai/src/prompt.ts';
@@ -121,4 +125,76 @@ console.log('\n■ 再検査の直し：途中のエリアに描くものが無�
   }
   if (bad.length) fail(`図面が作れません（${bad.length}通り）：${bad.slice(0, 3).join(' ／ ')}`);
   else console.log('  ✓ 白紙・ふつうの開始 × 2回線受電の形A〜D × 2〜5か所で、図面が作れる（以前は、白紙＋形D＋3か所以上で落ちた）');
+}
+
+console.log('\n■ 再検査の直し：手で変えた線の種類が、作り直しても戻らない・太い線に割って入っても細くならない');
+{
+  const bad: string[] = [];
+  const gen = (a: Answers): Doc => { const e = effectiveAnswers(a); const comp = buildComposition(e); return fromLayout(layout(comp, e), digest(JSON.stringify(comp.map((i) => [i.role, i.symbolId, i.label, i.unit ?? 0])))); };
+  for (const id of ['01', '44']) {
+    const c = GOLDEN_CASES.find((x) => x.id.startsWith(id))!;
+    const g0 = gen(c.answers as Answers);
+    const g1 = gen({ ...c.answers, transformerCount: Number(c.answers.transformerCount ?? 1) + 1 } as Answers);
+    const wires = g0.items.filter((i): i is DocWire => i.kind === 'wire' && !!i.at1 && !!i.at2);
+    for (const kind of LINE_KINDS) {
+      let lost = 0;
+      let tot = 0;
+      for (const w of wires) {
+        if (lineKindOf(w) === kind) continue;
+        tot++;
+        const d = { ...setWireKind(g0, [w.id], kind), edited: true } as Doc;
+        const r = rebuildWithOverrides(g1, d).doc;
+        // もう一度作り直しても（保存して開き直して、入力を変えたとき）、そのまま
+        const r2 = rebuildWithOverrides(g1, { ...r, edited: true } as Doc).doc;
+        const k = wireKey(w);
+        for (const doc of [r, r2]) if (!doc.items.some((i) => i.kind === 'wire' && wireKey(i) === k && lineKindOf(i) === kind)) { lost++; break; }
+      }
+      if (lost > 0) bad.push(`${c.id}：線を「${kind}」に変えたあと、作り直すと戻る（${lost}／${tot}本）`);
+    }
+  }
+  // 古い控え（線の種類を持たない）でも、落ちない
+  {
+    const c = GOLDEN_CASES.find((x) => x.id.startsWith('01'))!;
+    const g0 = gen(c.answers as Answers);
+    const old = { ...g0, base: g0.base ? { ...g0.base, wireKinds: undefined } : g0.base, edited: true } as Doc;
+    try { rebuildWithOverrides(gen({ ...c.answers, transformerCount: 3 } as Answers), old); } catch (e) { bad.push(`古い控えの図面で落ちる：${String(e).slice(0, 60)}`); }
+  }
+  // 太い線（架空電線）の上に記号を落として割って入ると、上下どちらの線も、太い線のまま
+  {
+    const c = GOLDEN_CASES.find((x) => x.id === '44-overhead')!;
+    const doc = gen(c.answers as Answers);
+    const w = doc.items.filter((i): i is DocWire => i.kind === 'wire' && i.heavy === true && Math.abs(i.x1 - i.x2) < 0.1).sort((p, q) => Math.abs(q.y2 - q.y1) - Math.abs(p.y2 - p.y1))[0];
+    if (!w) bad.push('見本44に、縦の太い線がありません');
+    else {
+      const r = addSymbol(doc, 'ds', w.x1 + 300, (w.y1 + w.y2) / 2);
+      const s = r.doc.items.find((i) => i.id === r.id) as Extract<DocItem, { kind: 'symbol' }>;
+      const def = getSymbol('ds');
+      const pin = def.ports.find((p) => p.id === 'in')!;
+      const pout = def.ports.find((p) => p.id === 'out')!;
+      const dx = w.x1 - (s.x + pin.x);
+      const dy = (w.y1 + w.y2) / 2 - (s.y + (pin.y + pout.y) / 2);
+      const d2 = moveWithInsert(r.doc, [r.id], dx, dy, (d) => moveItem(d, r.id, dx, dy));
+      const touching = d2.items.filter((i): i is DocWire => i.kind === 'wire' && (i.at1?.item === r.id || i.at2?.item === r.id));
+      if (touching.length !== 2) bad.push(`太い線に割って入れませんでした（つながる線 ${touching.length}本）`);
+      else if (!touching.every((x) => x.heavy)) bad.push('太い線に割って入ると、片方の線が細くなります');
+    }
+  }
+  if (bad.length) fail(`線の種類：${bad.slice(0, 6).join(' ／ ')}`);
+  else console.log('  ✓ 手で変えた線の種類（実線・点線・太い線）は、入力を変えて作り直しても、そのまま。太い線に記号を入れても、上下とも太い線');
+}
+// 悪意のある値：保存した図面の線の種類に、変な値（<script> など）を入れても、落ちず、線は変わらない
+{
+  const c = GOLDEN_CASES.find((x) => x.id.startsWith('01'))!;
+  const e = effectiveAnswers(c.answers as Answers);
+  const g0 = fromLayout(layout(buildComposition(e), e));
+  const w = g0.items.find((i): i is DocWire => i.kind === 'wire' && !!i.at1 && !!i.at2)!;
+  const evil = { ...g0, edited: true, overrides: { moved: {}, removed: [], wiresRemoved: [], added: [], wireKinds: { [wireKey(w)!]: '<script>alert(1)</script>', '../x': 'heavy' } } } as unknown as Doc;
+  try {
+    const r = rebuildWithOverrides(g0, evil).doc;
+    const rw = r.items.find((i) => i.kind === 'wire' && wireKey(i) === wireKey(w)) as DocWire | undefined;
+    if (!rw || lineKindOf(rw) !== lineKindOf(w) || JSON.stringify(r).includes('<script>alert(1)</script>"') && Object.values(rw).some((v) => v === '<script>alert(1)</script>')) fail('線の種類に変な値を入れると、線が変わります');
+    else console.log('  ✓ 線の種類に変な値（<script> など）を入れても、無視して、線は変わらない');
+  } catch (err) {
+    fail(`線の種類に変な値を入れると、落ちます：${String(err).slice(0, 60)}`);
+  }
 }

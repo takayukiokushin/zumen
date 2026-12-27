@@ -293,6 +293,8 @@ function insertInto(doc: Doc, id: string, targetId: string): Doc {
     y2: e2.hi.y,
     at1: b,
     ...(e2.hi.at ? { at2: e2.hi.at } : {}),
+    // 太い線（架空電線）に割って入ったときは、下（右）の半分も、太い線のまま（再検査 22）
+    ...(wNow.heavy ? { heavy: true } : {}),
   };
   return cleanupWires({
     ...cur,

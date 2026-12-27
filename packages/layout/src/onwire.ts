@@ -45,7 +45,7 @@ export function convertOnWire(d: DrawingLayout): DrawingLayout {
       const at = wires.filter((w) => (near(w.x1, px) && near(w.y1, py)) || (near(w.x2, px) && near(w.y2, py)));
       if (at.length !== 2) break;
       const [a, b] = at as [Wire, Wire];
-      if (!!a.dashed !== !!b.dashed) break;
+      if (!!a.dashed !== !!b.dashed || !!a.heavy !== !!b.heavy) break;
       // 点から、反対の向きへ出ている、まっすぐな線どうしだけ
       const far = (w: Wire): [number, number] => (near(w.x1, px) && near(w.y1, py) ? [w.x2, w.y2] : [w.x1, w.y1]);
       const fa = far(a);
@@ -53,7 +53,7 @@ export function convertOnWire(d: DrawingLayout): DrawingLayout {
       const straight = (vertical(a) && vertical(b) && near(fa[0], fb[0]) && (fa[1] - py) * (fb[1] - py) < 0) || (horizontal(a) && horizontal(b) && near(fa[1], fb[1]) && (fa[0] - px) * (fb[0] - px) < 0);
       if (!straight) break;
       wires = wires.filter((w) => w !== a && w !== b);
-      wires.push({ x1: fa[0], y1: fa[1], x2: fb[0], y2: fb[1], ...(a.dashed ? { dashed: true } : {}) });
+      wires.push({ x1: fa[0], y1: fa[1], x2: fb[0], y2: fb[1], ...(a.dashed ? { dashed: true } : {}), ...(a.heavy ? { heavy: true } : {}) });
     }
   }
   return { ...d, symbols, wires };

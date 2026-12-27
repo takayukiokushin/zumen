@@ -155,6 +155,8 @@ export interface Baseline {
   frames?: { x: number; y: number; w: number }[];
   /** 自動で作ったインターロック線（interlockKey）。これに無いものは手で足した線、これにあって図面に無いものは手で消した線 */
   interlocks?: string[];
+  /** 自動で作った線のうち、実線でないもの（点線・太い線）の種類（wireKey → 種類）。無い（古い控え）ときは、線の種類を比べない */
+  wireKinds?: Record<string, LineKind>;
 }
 
 /** 手で直した記号の、自動の位置・状態からの違い */
@@ -203,6 +205,8 @@ export interface Overrides {
   added: AddedItem[];
   /** 手で動かした・幅を変えた枠（自動で作った枠の並び順 → 違い）。無い（古い記録）ときは、無し */
   frames?: Record<string, FrameEdit>;
+  /** 自動で作った線の種類を、手で変えたもの（wireKey → 種類）。図面を作り直しても、この種類に戻す（再検査 2） */
+  wireKinds?: Record<string, LineKind>;
 }
 
 /**
@@ -224,6 +228,7 @@ export function baselineOf(doc: Doc): Baseline {
   const wires: string[] = [];
   const wireIds: string[] = [];
   const textIds: string[] = [];
+  const wireKinds: Record<string, LineKind> = {};
   for (const it of doc.items) {
     if (it.kind === 'symbol') {
       symbols[sameName(it.id)] = {
@@ -240,12 +245,13 @@ export function baselineOf(doc: Doc): Baseline {
       wireIds.push(it.id);
       const k = wireKey(it);
       if (k) wires.push(k);
+      if (k && lineKindOf(it) !== 'solid') wireKinds[k] = lineKindOf(it);
     } else if (it.kind === 'text') {
       textIds.push(it.id);
     }
   }
   const frames = doc.items.filter((i): i is DocFrame => i.kind === 'frame').map((f) => ({ x: f.x, y: f.y, w: f.w }));
-  return { symbols, wires, wireIds, textIds, frames, interlocks: (doc.interlocks ?? []).map((l) => interlockKey(l.a, l.b)) };
+  return { symbols, wires, wireIds, textIds, frames, interlocks: (doc.interlocks ?? []).map((l) => interlockKey(l.a, l.b)), wireKinds };
 }
 
 /* ------------------------------------------------------------------ */

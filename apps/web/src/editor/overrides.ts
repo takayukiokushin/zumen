@@ -2,8 +2,8 @@ import { rotatedBox } from '@zumen/layout';
 import { freeEnds, nudgeSymbolLabel, throughPairs } from './inspect.ts';
 import { alignSkewedColumns, skewKeys } from './alignSkew.ts';
 import { followAutoWires } from './wireFollow.ts';
-import { applyAnchors, seatOnWire, baselineOf, defOf, freshId, mergeInterlocks, moveItem, moveItems, removeItem, replaceSymbol, sameName, wireKey } from './doc.ts';
-import type { AddedItem, Doc, DocFrame, DocItem, DocSymbol, DocText, DocWire, FrameEdit, Overrides, Placement, SymbolEdit } from './doc.ts';
+import { applyAnchors, seatOnWire, baselineOf, defOf, freshId, LINE_KINDS, lineKindOf, mergeInterlocks, moveItem, moveItems, removeItem, replaceSymbol, sameName, setWireKind, wireKey } from './doc.ts';
+import type { AddedItem, Doc, DocFrame, DocItem, DocSymbol, DocText, DocWire, FrameEdit, LineKind, Overrides, Placement, SymbolEdit } from './doc.ts';
 
 /**
  * 手で直した内容を、入力内容が変わっても残す。
@@ -20,7 +20,7 @@ const EMPTY: Overrides = { moved: {}, removed: [], wiresRemoved: [], added: [] }
 
 /** 手で直した内容があるか */
 export function hasOverrides(o: Overrides | undefined): boolean {
-  return !!o && (Object.keys(o.moved).length > 0 || o.removed.length > 0 || o.wiresRemoved.length > 0 || o.added.length > 0 || Object.keys(o.frames ?? {}).length > 0);
+  return !!o && (Object.keys(o.moved).length > 0 || o.removed.length > 0 || o.wiresRemoved.length > 0 || o.added.length > 0 || Object.keys(o.frames ?? {}).length > 0 || Object.keys(o.wireKinds ?? {}).length > 0);
 }
 
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
@@ -117,7 +117,20 @@ export function collectOverrides(doc: Doc): Overrides {
   } else if (prev.frames) {
     Object.assign(frames, prev.frames);
   }
-  return { moved, removed, wiresRemoved, added, ...(Object.keys(frames).length > 0 ? { frames } : {}) };
+  // 自動で作った線の種類（実線・点線・太い線）を、手で変えたもの。古い控え（種類を持たない）のときは、比べられないので、前の記録だけを引き継ぐ
+  const wireKinds: Record<string, LineKind> = {};
+  if (base.wireKinds) {
+    for (const it of doc.items) {
+      if (it.kind !== 'wire') continue;
+      const k = wireKey(it);
+      if (!k || !baseWireKeys.has(k)) continue;
+      const kind = lineKindOf(it);
+      if (kind !== (base.wireKinds[k] ?? 'solid')) wireKinds[k] = kind;
+    }
+  }
+  // いまの入力に無い線の記録は、取っておく
+  for (const [k, kind] of Object.entries(prev.wireKinds ?? {})) if ((!base.wireKinds || !baseWireKeys.has(k)) && !(k in wireKinds)) wireKinds[k] = kind;
+  return { moved, removed, wiresRemoved, added, ...(Object.keys(frames).length > 0 ? { frames } : {}), ...(Object.keys(wireKinds).length > 0 ? { wireKinds } : {}) };
 }
 
 export interface RebuildReport {
@@ -189,6 +202,14 @@ export function rebuildWithOverrides(
   const goneKeys = new Set(ov.wiresRemoved);
   if (goneKeys.size > 0) {
     work = { ...work, items: work.items.filter((it) => it.kind !== 'wire' || !goneKeys.has(wireKey(it) ?? '')) };
+  }
+  // 手で変えた線の種類（実線・点線・太い線）
+  const kinds = ov.wireKinds ?? {};
+  if (Object.keys(kinds).length > 0) {
+    for (const kind of LINE_KINDS) {
+      const ids = work.items.filter((it) => it.kind === 'wire' && kinds[wireKey(it) ?? ''] === kind && lineKindOf(it) !== kind).map((it) => it.id);
+      if (ids.length > 0) work = setWireKind(work, ids, kind);
+    }
   }
 
   // 記号の差し替え → 位置 → 回転・文字
