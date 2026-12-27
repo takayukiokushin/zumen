@@ -72,6 +72,7 @@ import './check-drawing/part62.ts';
 import './check-drawing/part63.ts';
 import './check-drawing/part64.ts';
 import './check-drawing/part65.ts';
+import './check-drawing/part66.ts';
 
 console.log(state.failed === 0 ? '\n✓ すべて確認できました' : `\n✗ ${state.failed}件の問題があります`);
 process.exit(state.failed === 0 ? 0 : 1);

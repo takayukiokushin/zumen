@@ -131,6 +131,9 @@ function roleTable(): Map<string, RoleInfo> {
     const vt = table.get(role.slice(0, -3));
     if (vt) vt.fieldKeys = [...new Set([...vt.fieldKeys, ...info.fieldKeys])];
   }
+  // 変圧器の手前のCTは、「CTあり」か「VCBあり」のどちらかで出る（第24弾 項目3）。台ごとの「あり／なし」は、「CTあり」とする（図面でCTを足したとき・消したとき）
+  const trCt = table.get('tr-ct');
+  if (trCt && !trCt.unitKey) trCt.unitKey = 'trHasCt';
   rolesCache = table;
   return table;
 }
@@ -434,7 +437,36 @@ function writeBackCore(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answ
         const to = motorTo[rep.info.role]![msw];
         if (to) cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('motorSwitch')]: to } });
       } else if (rep.info.role === 'motor-vcs') cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('motorSwitch2')]: 'none' } });
-      else if (rep.info.role === 'relay-tt') cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('relayTest')]: 'no' } });
+      else if (rep.info.role === 'relay-tt') {
+        // 試験端子は、同じCT・VTにつく継電器が共有する（第24弾 項目1）。同じつなぎ先の継電器を、すべて「試験端子：なし」にする
+        const eff = toEffective(raw);
+        const at = String(eff[uk('relayAt')] ?? '');
+        const n = countOf(eff[qKey(rep.info.countKey!, area)], 1, maxCountOf(rep.info.countKey!));
+        const set: Answers = { [uk('relayTest')]: 'no' };
+        if (at) {
+          for (let j = 1; j <= n; j++) {
+            const kj = (key: string) => qKey(indexedKey(key, j - 1), area);
+            if (String(eff[kj('relayAt')] ?? '') === at) set[kj('relayTest')] = 'no';
+          }
+        }
+        cands.push({ kind: 'removed', symbol: nameJaOf(sym), set });
+      } else if (rep.info.role === 'tr-vcb' || rep.info.role === 'tr-ocr' || rep.info.role === 'tr-trip-coil' || rep.info.role === 'tr-ocr-tt' || rep.info.role === 'tr-ct') {
+        // 変圧器の手前の VCB・CT・OCR・試験端子・TC の組（第24弾 項目3）。消した部品に合う答えを変え、組の残りは、いっしょに消えたものとして扱う
+        const nm = (role: string) => `${area > 0 ? `a${area + 1}:` : ''}${role}${rep.no > 1 ? `-${rep.no}` : ''}`;
+        const eff = toEffective(raw);
+        const hasVcb = eff[uk('trHasVcb')] === 'yes';
+        const role = rep.info.role;
+        if (role === 'tr-vcb') {
+          cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('trHasVcb')]: 'no' }, carryNames: ['tr-ocr', 'tr-ocr-tt', 'tr-trip-coil', ...(eff[uk('trHasCt')] === 'yes' ? [] : ['tr-ct'])].map(nm) });
+        } else if (role === 'tr-ocr' || role === 'tr-trip-coil') {
+          cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('trVcbOcr')]: 'no' }, carryNames: ['tr-ocr', 'tr-ocr-tt', 'tr-trip-coil'].map(nm) });
+        } else if (role === 'tr-ocr-tt') {
+          cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('trVcbOcr')]: 'yes' } });
+        } else if (!hasVcb) {
+          // VCBを付けたときのCTは、VCBの組の一部（CTだけを外す答えは無い）。VCBが無いときだけ、「CT：なし」にする
+          cands.push({ kind: 'removed', symbol: nameJaOf(sym), set: { [uk('trHasCt')]: 'no' } });
+        }
+      }
       else if (slot) {
         const k = Number(slot[3]);
         const next = String(toEffective(raw)[uk(slotKey(k + 1))] ?? 'none');
