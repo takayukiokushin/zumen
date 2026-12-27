@@ -1,4 +1,4 @@
-import { RATING_LINES, parseRatingLine, areaCountOf, areaKey, areaView, buildComposition, CHAIN_BY_FORM, referencedKeys, DOWNSTREAM, EXTRAS, indexedKey, linkFromOf, linkStageCountOf, linkStagePrefix, maxCountOf, parseTransformerLabel, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS, QUESTION_GROUPS, QUESTIONS, SENDOUT, TRANSFORMER, UPSTREAM, countOf } from '@zumen/knowledge';
+import { RATING_LINES, parseRatingLine, areaCountOf, areaKey, areaView, buildComposition, CHAIN_BY_FORM, referencedKeys, DOWNSTREAM, EXTRAS, indexedKey, linkFromOf, linkStageCountOf, linkStagePrefix, maxCountOf, parseTransformerLabel, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_IDS, QUESTION_GROUPS, QUESTIONS, SENDOUT, TRANSFORMER, UPSTREAM, countOf, optionOf } from '@zumen/knowledge';
 import type { Answers, Condition, Placement, RatingLine, Value } from '@zumen/knowledge';
 import { layout } from '@zumen/layout';
 import { getSymbol } from '@zumen/symbols';
@@ -155,10 +155,10 @@ function sectionalRoles(): Set<string> {
 const Q = new Map(QUESTIONS.map((q) => [q.id, q]));
 const QUESTION_IDS: ReadonlySet<string> = new Set(Q.keys());
 const questionLabel = (id: string): string => Q.get(id)?.label ?? id;
-/** 選択肢の名前（無ければ、値そのまま） */
-function valueText(id: string, v: Value): string {
+/** 選択肢の名前（無ければ、値そのまま）。answers を渡すと、同じ値の選択肢が2つあるとき、いまの答えで出ているほうの名前にする */
+function valueText(id: string, v: Value, answers?: Answers): string {
   if (v === undefined || v === null || v === '') return '—';
-  const o = Q.get(id)?.options?.find((x) => x.value === String(v));
+  const o = optionOf(Q.get(id), v, answers);
   return o ? o.label : String(v);
 }
 
@@ -708,8 +708,9 @@ function writeBackCore(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answ
       const areaM = /^a(\d+):(.*)$/.exec(k);
       const unitM = /^(.*?)(?:__(\d+))?$/.exec(areaM ? areaM[2]! : k)!;
       const id = unitM[1]!;
-      const from = valueText(id, eff0[k]);
-      const to = valueText(id, toEffective(acc)[k]);
+      const effNow = toEffective(acc);
+      const from = valueText(id, eff0[k], eff0);
+      const to = valueText(id, effNow[k], effNow);
       if (from === to) continue;
       applied.push({ question: questionLabel(id), unit: unitM[2] ? Number(unitM[2]) : 0, area: areaM ? Number(areaM[1]) - 1 : 0, from, to });
     }

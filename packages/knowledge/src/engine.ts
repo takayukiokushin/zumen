@@ -26,9 +26,26 @@ export interface AskOptions {
  * 選んである答えのうち、いまは一覧に出ない選択肢（Choice.showIf を満たさない）になったものを外す。
  * 例：結線方式に「三相 Δ-Y結線」を選んであるのに、用途を「電灯」に変えた → 結線方式を空に戻す。
  * 繰り返しの2件目以降の答え（trConnection__2 など）も、その件の答えで見る。
+ *
+ * 出ているかどうかは、画面が一覧を作るときと同じく、初期値・自動の値を入れた答え（effective）で見る
+ * （入れた答えだけで見ると、白紙で始めた2回線受電の「0（なし）」や、位置を自動のままにした途中の機器が、画面には出ているのに、選ぶと消えていた。全体の再検査 10・12）。
+ * 同じ値の選択肢が2つ以上あるとき（受電設備の形で名前だけ変わる「ケーブルとDSの間／ケーブルとLBSの間」など）は、
+ * どれか1つでも出ていれば、残す（以前は、最初の1つだけを見て、2つ目を選ぶと消えていた。全体の再検査 9）
  */
-function dropHiddenChoicesBase(answers: Answers): Answers {
+function dropHiddenChoicesBase(answers: Answers, effOf: () => Answers, stored: (key: string) => boolean = () => true): Answers {
   let out = answers;
+  // 初期値・自動の値を入れた答えは、外す候補が見つかったときだけ作る（作るのに、変圧器100台で0.05秒かかる。ふだんの入力では、候補は無い）。
+  // 件ごとの見え方も、件ごとに1回だけ作る
+  let eff: Answers | undefined;
+  let base: Answers | undefined;
+  const views = new Map<number, Answers>();
+  const effViewOf = (index: number): Answers => {
+    eff ??= effOf();
+    base ??= withoutUnitKeys(eff);
+    let v = views.get(index);
+    if (!v) views.set(index, (v = normalizeAnswers(viewAt(eff, index, base))));
+    return v;
+  };
   for (const q of QUESTIONS) {
     if (!q.options?.some((o) => o.showIf)) continue;
     const prefix = `${q.id}__`;
@@ -36,10 +53,15 @@ function dropHiddenChoicesBase(answers: Answers): Answers {
       let index = -1;
       if (key === q.id) index = 0;
       else if (key.startsWith(prefix) && /^\d+$/.test(key.slice(prefix.length))) index = Number(key.slice(prefix.length)) - 1;
-      if (index < 0) continue;
+      if (index < 0 || !stored(key)) continue;
       const chosen = answers[key];
-      const opt = q.options.find((o) => o.value === chosen);
-      if (opt?.showIf && !evaluate(opt.showIf, normalizeAnswers(viewAt(answers, index)))) {
+      const same = q.options.filter((o) => o.value === chosen);
+      if (same.length === 0 || same.some((o) => !o.showIf)) continue;
+      // 入れた答えだけで出ていれば、残す（これまでどおり）。出ていなければ、画面と同じ、初期値・自動の値を入れた答えで、もう一度見る
+      const raw = normalizeAnswers(viewAt(answers, index));
+      if (same.some((o) => evaluate(o.showIf!, raw))) continue;
+      const view = effViewOf(index);
+      if (!same.some((o) => evaluate(o.showIf!, view))) {
         if (out === answers) out = { ...answers };
         delete out[key];
       }
@@ -50,10 +72,13 @@ function dropHiddenChoicesBase(answers: Answers): Answers {
 
 /** 一覧に出なくなった選択肢を外す（1か所目と、2か所目以降のエリアの答えの両方） */
 export function dropHiddenChoices(answers: Answers): Answers {
-  let out = dropHiddenChoicesBase(answers);
-  for (let n = 1; n < areaCountOf(out); n++) {
+  let eff: Answers | undefined;
+  const effAll = (): Answers => (eff ??= effectiveAnswers(answers));
+  let out = dropHiddenChoicesBase(answers, effAll);
+  for (let n = 1; n < Math.max(areaCountOf(out), eff ? areaCountOf(eff) : 0); n++) {
     const view = areaView(out, n);
-    const cleaned = dropHiddenChoicesBase(view);
+    // 見るのは、このエリアに入れた答えだけ（エリアの見え方に入る、1か所目の答え・質問の既定値は、ここでは外さない）
+    const cleaned = dropHiddenChoicesBase(view, () => areaView(effAll(), n), (key) => areaKey(key, n) in out);
     for (const key of Object.keys(view)) {
       if (key in cleaned) continue;
       const stored = areaKey(key, n);
@@ -64,6 +89,17 @@ export function dropHiddenChoices(answers: Answers): Answers {
     }
   }
   return out;
+}
+
+/**
+ * 選択肢の値から、選択肢を探す。同じ値の選択肢が2つ以上あるとき（受電設備の形で名前だけ変わるもの）は、
+ * answers を渡せば、いまの答えで一覧に出ているほうを返す（名前を出すときに使う。全体の再検査 9）
+ */
+export function optionOf(q: Pick<Question, 'options'> | undefined, value: unknown, answers?: Answers): NonNullable<Question['options']>[number] | undefined {
+  const same = q?.options?.filter((o) => o.value === String(value)) ?? [];
+  if (same.length <= 1 || !answers) return same[0];
+  const view = normalizeAnswers(answers);
+  return same.find((o) => !o.showIf || evaluate(o.showIf, view)) ?? same[0];
 }
 
 /**

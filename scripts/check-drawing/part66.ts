@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { areaView, buildComposition, effectiveAnswers, normalizeAnswers, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
@@ -272,4 +272,34 @@ console.log('\n■ 再検査の直し：形の崩れた図面（画面を通さ�
   }
   if (bad.length) fail(`形の崩れた図面：${bad.join(' ／ ')}`);
   else console.log(`  ✓ 形の合っている図面は変えず、形の崩れた図面（${muts.length}通り）は、開けない部分だけ外して、開ける`);
+}
+
+console.log('\n■ 再検査の直し：画面で選べる選択肢を選んでも、消えない（同じ値の選択肢・白紙の2回線受電・自動の位置の途中の機器）');
+{
+  const bad: string[] = [];
+  const keeps = (label: string, raw: Answers, key: string, value: string) => {
+    if (!(key in dropHiddenChoices({ ...raw, [key]: value }))) bad.push(`${label}：${key}=${value} が消えます`);
+  };
+  const drops = (label: string, raw: Answers, key: string, value: string) => {
+    if (key in dropHiddenChoices({ ...raw, [key]: value })) bad.push(`${label}：一覧に出ない ${key}=${value} が残ります`);
+  };
+  // 9：同じ値の選択肢が2つ（2つ目を選ぶと消えていた）
+  keeps('PF・S形の「ケーブルとLBSの間」', { mainBreakerForm: 'pfs', vctLocation: 'indoor' } as Answers, 'vctTap', 'cable');
+  keeps('白紙のPF・S形の「ケーブルとLBSの間」', { startMode: 'blank-open', mainBreakerForm: 'pfs', vctLocation: 'indoor' } as Answers, 'vctTap', 'cable');
+  keeps('CB形の「ケーブルとDSの間」', { mainBreakerForm: 'cb', vctLocation: 'indoor' } as Answers, 'vctTap', 'cable');
+  keeps('変圧器の二次側の電動機の「なし」', { startMode: 'blank-open', hasMotor: 'yes', motorSource: 'secondary' } as Answers, 'motorSwitch', 'none');
+  // 10：白紙で始めた2回線受電の、1か所目の変圧器「0（なし）」
+  keeps('白紙の2回線受電の変圧器0台', { startMode: 'blank-open', dualFeed: 'yes' } as Answers, 'transformerCount', '0');
+  drops('1回線の変圧器0台（1か所だけ）', {} as Answers, 'transformerCount', '0');
+  // 12：途中の機器の位置を自動のままにしたときの、継電器のつなぎ先
+  keeps('位置が自動の途中の機器（VT）', { areaCount: '2', 'a2:linkTap': 'tr-secondary', 'a2:linkPartCount': '2', 'a2:linkRelayRPR': 'yes' } as Answers, 'a2:linkRelayRPRAt', 'part-2');
+  // これまでどおり、出なくなった選択肢は外す（用途を電灯にしたのに、三相の結線が残る、などを防ぐ）
+  drops('電灯の変圧器の三相結線', { trUsage: '電灯' } as Answers, 'trConnection', 'tr-3p-dy');
+  drops('2台目の電灯の変圧器の三相結線', { transformerCount: 2, trUsage__2: '電灯' } as Answers, 'trConnection__2', 'tr-3p-dy');
+  // 名前：同じ値の選択肢は、いまの答えで出ているほうの名前
+  const vq = QUESTIONS.find((q) => q.id === 'vctTap');
+  if (optionOf(vq, 'cable', effectiveAnswers({ mainBreakerForm: 'pfs' } as Answers))?.label !== 'ケーブルとLBSの間') bad.push('PF・S形で、名前が「ケーブルとLBSの間」になりません');
+  if (optionOf(vq, 'cable', effectiveAnswers({ mainBreakerForm: 'cb' } as Answers))?.label !== 'ケーブルとDSの間') bad.push('CB形で、名前が「ケーブルとDSの間」になりません');
+  if (bad.length) fail(`選択肢が消える：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 画面で選べる選択肢は、選んでも消えず、出なくなった選択肢は、これまでどおり外れる');
 }

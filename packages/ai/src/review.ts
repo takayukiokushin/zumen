@@ -1,4 +1,4 @@
-import { QUESTIONS, missingRequired, normalizeAnswers, totalTransformerKva } from '@zumen/knowledge';
+import { QUESTIONS, missingRequired, normalizeAnswers, optionOf, totalTransformerKva } from '@zumen/knowledge';
 import type { Answers } from '@zumen/knowledge';
 import type { AnalysisResult } from './schema.ts';
 
@@ -32,9 +32,10 @@ export interface ReviewItem {
 
 const labelOf = (id: string): string => QUESTIONS.find((q) => q.id === id)?.label ?? id;
 
-const displayValue = (id: string, v: unknown): string => {
+const displayValue = (id: string, v: unknown, answers?: Answers): string => {
   const q = QUESTIONS.find((x) => x.id === id);
-  const opt = q?.options?.find((o) => o.value === String(v));
+  // 同じ値の選択肢が2つあるとき（「ケーブルとDSの間／ケーブルとLBSの間」など）は、読み取ったあとの答えで出ているほうの名前
+  const opt = optionOf(q, v, answers);
   return opt ? opt.label : String(v);
 };
 
@@ -50,7 +51,7 @@ export function buildReview(result: AnalysisResult, current: Answers): ReviewIte
       level: 'confirm',
       questionId: id,
       label: labelOf(id),
-      value: displayValue(id, result.answers[id]),
+      value: displayValue(id, result.answers[id], merged),
       evidence: result.evidence[id],
       message: 'メモから読み取りましたが、確信が持てません。合っているかご確認ください。',
     });
