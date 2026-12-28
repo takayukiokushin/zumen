@@ -1,5 +1,6 @@
 import { QUESTIONS, QUESTION_GROUPS } from '@zumen/knowledge';
 import { SYMBOLS } from '@zumen/symbols';
+import { compactCondition, groupNotes } from './question-notes.ts';
 
 /**
  * 設備の読み取りで、気をつけること（手書きメモの読み取りと、音声入力の指示文で共通）。
@@ -9,8 +10,16 @@ export const DOMAIN_RULES = `- **定格電圧は 7200V と 6600V を現場で使
   書いていなければ空欄にして questions で確認してください。どちらかに決め打ちしないでください。
 - **PFS形はVT・CTが入る現場と入らない現場があります。** メモの図から判断できないときは確認してください。
   CB形は、ふつう、DSの次にVT、VCBの下にCTが入ります（入らない現場もあります。図に描かれていなければ、VT・CTの組数は0（なし）にしてください）。
-- **受電設備エリアが2か所以上（areaCount が2以上）のときは、「受電設備の構成」以降の答え（主遮断装置の形式・変圧器・コンデンサなど）は、1か所目のぶんだけ読み取ってください。**
-  2か所目以降は、読み取らず、questions に「2か所目の受電設備は…ですか」のように入れて確認してください（エリアごとの入力は、人が画面で行います）。
+- **受電設備エリアが2か所以上のときは、2か所目以降も、1か所目と同じように読み取ります。**（キュービクル・電気室が別々の枠で描かれている、
+  別の建物・屋上・別の階に分かれている、などが手がかりです）
+  - areaCount に、エリアの数を入れます。エリアの番号は、電気の流れの上流から順に付けます。1か所目は、引込（電力会社の電柱・キャビネット）から受電するエリア、
+    2か所目以降は、前のエリアから送り出された線で受けるエリアです（同じ段に並ぶときは、左から）。
+  - エリアそのものの項目（形態 areaForm・名前 areaName・設置場所 areaPlacement など）は、2か所目以降は、項目IDの**後ろ**に __2、__3（例：areaForm__2）。
+  - 受電設備の構成・変圧器・特殊設備など、エリアごとの項目は、2か所目以降は、項目IDの**前**に a2:、a3:（例：a2:mainBreakerForm、a2:transformerCount）。
+    繰り返しと重なるときは、両方を付けます（例：a2:trCapacity__2＝2か所目の2台目の変圧器）。どの項目がエリアごとかは、下の「読み取ってほしい項目」のまとまりごとに書いてあります。
+  - 2か所目以降のエリアは、**どこから送られているか**も読み取ります：送り元のエリア（a2:linkFrom）、送り元のどこから分けているか（a2:linkTap）、
+    何でつないでいるか（a2:linkCable。ケーブル／架空電線／電線）と、そのケーブルの種類・長さ、送り出しの開閉器（a2:linkSwitch）とその定格。
+  - 2か所目以降で読み取れない項目は、エリアの番号を付けた項目IDで questions に入れます（例：questionId を a2:trCapacity にする）。
 - 主遮断装置の形式は、高圧変圧器の合計容量（エリアが複数あるときは、すべてのエリアの合計）が300kVA以下ならPFS形（LBS）、301kVA以上ならCB形（VCB）です。
   メモに形式の記載が無くても、容量から推定できる場合は推定し、uncertain に入れてください。
 - 図に「励突抑制開閉器」（VCBと並列に入る、ヒューズ付のLBS）があれば、hasInrush を yes にし、その定格（inrushRatedVoltage・inrushRatedCurrent・
@@ -99,16 +108,23 @@ export const DOMAIN_RULES = `- **定格電圧は 7200V と 6600V を現場で使
 export function buildSystemPrompt(): string {
   const groups = QUESTION_GROUPS.map((g) => {
     const qs = QUESTIONS.filter((q) => q.group === g.id && !q.noAi);
+    if (qs.length === 0) return '';
     const lines = qs.map((q) => {
       const opts = q.options?.length
         ? `（${q.options.map((o) => `${o.value}=${o.label}${o.share ? `・${o.share}` : ''}`).join(' / ')}）`
         : q.unit
           ? `（単位: ${q.unit}）`
           : '';
-      return `  - ${q.id}: ${q.label}${opts}${q.aiHint ?? q.help ? ` ※${q.aiHint ?? q.help}` : ''}`;
+      // 答える条件（前の答えで、聞くかどうかが決まる項目）。条件に合わない項目は、答えなくてよい
+      const cond = q.showIf ? compactCondition(q.showIf) : undefined;
+      return `  - ${q.id}: ${q.label}${opts}${cond ? `【条件：${cond}】` : ''}${q.aiHint ?? q.help ? ` ※${q.aiHint ?? q.help}` : ''}`;
     });
-    return `【${g.label}】\n${lines.join('\n')}`;
-  }).join('\n\n');
+    // 書き方の注意（2件目以降の __2・2か所目以降の a2:・このまとまりを聞く条件）。読み取り精度 1-1
+    const notes = groupNotes(g, qs);
+    return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${lines.join('\n')}`;
+  })
+    .filter(Boolean)
+    .join('\n\n');
 
   // 接地端子盤（接地系統図を手で作るための記号。第22弾 項目2）は、読み取りに関係させないので、AIへの一覧に載せない
   const symbols = SYMBOLS.filter((s) => !s.id.startsWith('earth-board-')).map((s) => `  - ${s.abbr}（${s.nameJa}）`).join('\n');
@@ -161,8 +177,8 @@ ${symbols}
   - where：どの部分の話か。**図面・メモの、どの記載・どの機器・どのあたりか**を、具体的に（例：「図の右下、変圧器T1の枠。『100』と読めるが、単位が見えない」）。
   - ask：何が分からないのか。この1文だけで、何を聞かれているかが分かるように（例：「変圧器T1の容量は、100kVAですか」）。
   - why：なぜ聞くのか。答え次第で、図面のどこが変わるか（例：「300kVAを超えると、主遮断装置がCB形（VCB）になるため」）。
-  - **同じ内容の質問を、何度も並べないでください。** 特に、2か所目以降のエリアについては、1か所目と同じような質問を、エリアの数だけ並べず、
-    「2か所目以降の受電設備は、入力画面で答えてください」の1件だけにしてください（questionId は空文字）。`;
+  - **同じ内容の質問を、何度も並べないでください。** 2か所目以降のエリアで、1か所目と同じことが分からないときは、エリアの数だけ並べず、1件にまとめて、
+    where に、どのエリアの話かを書いてください（例：「2か所目・3か所目のキュービクルの変圧器。容量の文字が見えない」）。`;
 }
 
 /** 既に分かっている回答を、読み取りの手がかりとして渡す */

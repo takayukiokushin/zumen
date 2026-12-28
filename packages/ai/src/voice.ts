@@ -2,6 +2,7 @@ import { QUESTIONS, QUESTION_GROUPS, PER_AREA_QUESTION_IDS, PER_UNIT_QUESTION_ID
 import type { Condition, Question } from '@zumen/knowledge';
 import type { AnalysisResult } from './schema.ts';
 import { DOMAIN_RULES } from './prompt.ts';
+import { compactCondition, groupNotes } from './question-notes.ts';
 
 /**
  * 音声入力から図面を作るための、2つの道具。
@@ -41,28 +42,6 @@ const GROUP_BY_ID = new Map(QUESTION_GROUPS.map((g) => [g.id, g]));
  * （以前は、長い説明つきで 28万文字あり、それが原因で、決まった形で出てこなかった）
  * 長い説明（aiHint）は載せない。設備についての大事な決まりは、DOMAIN_RULES に書いてある。
  */
-
-/** 条件を、短い式にする。アプリが決める目印（受電設備エリアの番号など）が入るものは、省く */
-function compactCondition(c: Condition): string | undefined {
-  if ('all' in c) {
-    const parts = c.all.map(compactCondition).filter((x): x is string => x !== undefined);
-    return parts.length ? parts.join(' かつ ') : undefined;
-  }
-  if ('any' in c) {
-    const parts = c.any.map(compactCondition);
-    // 1つでも「アプリが決める目印」が入っていたら、全体を省く（正確に書けないため）
-    return parts.every((x) => x !== undefined) ? `(${parts.join(' または ')})` : undefined;
-  }
-  if ('not' in c) return undefined;
-  if (!QUESTION_BY_ID.has(c.key)) return undefined;
-  if ('eq' in c) return `${c.key}=${String(c.eq)}`;
-  if ('ne' in c) return `${c.key}≠${String(c.ne)}`;
-  // 文字と数の両方で書いた値（'2' と 2）は、1つにまとめる（指示文を短くするため）
-  if ('in' in c) return `${c.key}=${[...new Set(c.in.map(String))].join('/')}`;
-  if ('gt' in c) return `${c.key}>${c.gt}`;
-  if ('lte' in c) return `${c.key}≦${c.lte}`;
-  return `${c.key}に答えあり`;
-}
 
 /** 数字だけの選択肢（台数・組数など）なら、「数（0〜50）」のようにまとめる */
 function numericRange(q: Question): string | undefined {
@@ -122,17 +101,7 @@ function buildQuestionList(): string {
   return QUESTION_GROUPS.map((g) => {
     const qs = voiceQuestions().filter((q) => q.group === g.id);
     if (qs.length === 0) return '';
-    const notes: string[] = [];
-    if (g.repeatCountKey) {
-      const unit = g.repeatUnit ?? '件';
-      const sample = qs.find((q) => q.id !== g.repeatCountKey && !q.shared)?.id ?? g.repeatCountKey;
-      notes.push(`${unit}ごとに繰り返す。件数は ${g.repeatCountKey}。2${unit}目以降は、項目IDの後ろに __2、__3 …（例：${sample}__2）`);
-    }
-    if (g.perArea) notes.push(`エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:${qs[0]!.id}）`);
-    if (g.showIf) {
-      const c = compactCondition(g.showIf);
-      if (c) notes.push(`このまとまりを聞くのは ${c}`);
-    }
+    const notes = groupNotes(g, qs);
     return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${qs.map((q) => describeQuestion(q, seen)).join('\n')}`;
   })
     .filter(Boolean)
@@ -262,9 +231,7 @@ ${exampleJson(version)}
 
 （「メモ」「図」は、話された内容のことです。）
 
-**注意：** 下の決まりのうち、「受電設備エリアが2か所以上のときは、1か所目のぶんだけ読み取る」は、手書きメモ用の決まりです。
-音声入力では、2か所目以降のエリアも、聞き取って構いません（項目IDの前に a2: を付ける書き方で答えます）。
-また、下の決まりに「questions で確認してください」「聞いてください」とある場合も、音声では、上の「必ず確認すること」に当てはまるものだけを聞き返します。
+**注意：** 下の決まりに「questions で確認してください」「聞いてください」とある場合も、音声では、上の「必ず確認すること」に当てはまるものだけを聞き返します。
 ほかは、質問せず、答えに入れずに（空のままで）構いません。
 
 ${DOMAIN_RULES}
