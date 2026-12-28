@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>107</b><span>記号</span></div>
-      <div class="stat"><b>107</b><span>確定</span></div>
+      <div class="stat"><b>108</b><span>記号</span></div>
+      <div class="stat"><b>108</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>4</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>5</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -467,7 +467,7 @@
     <section class="group" id="cat-boundary" data-cat="boundary">
       <header class="group-head">
         <h2>財産・責任分界点／財産分界点／責任分界点</h2>
-        <span class="count">4</span>
+        <span class="count">5</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-boundary-safety" data-search="責任分界点（3点不一致のとき）  責任分界点 boundary-safety 分界点 責任分界点" data-status="confirmed">
@@ -575,6 +575,34 @@
           
           <p class="statusnote">見本図面のとおり、横線を左へ長く伸ばし、その左上に文言を太字で記載します。</p>
           <p class="note">3点不一致（全体の約1%）。引込点と同一地点に記載する。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-boundary-safety-line" data-search="責任分界点（3点不一致のとき・横線）  責任分界点 boundary-safety-line 分界点" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 136 40" width="231.2" height="68" role="img" aria-label="責任分界点（3点不一致のとき・横線）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="96" y1="0" x2="96" y2="24" stroke-width="1" />
+    <line x1="0" y1="12" x2="120" y2="12" stroke-width="1" />
+    <g class="ports">
+      <circle cx="96" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="96" cy="24" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">責任分界点</span>
+            <h3>責任分界点（3点不一致のとき・横線）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>boundary-safety-line</code> ・ 接続点 2</p>
+          <p class="deflabel">既定の記載文言：<b>責任分界点</b></p>
+          
+          
+          <p class="statusnote">見本図面のとおり、横線を左へ長く伸ばし、その左上に文言を太字で記載します。</p>
+          <p class="note">3点不一致で、責任分界点が主遮断装置の位置でないとき。VCTの一次側・二次側などに、主回路を横切る横線を引く。</p>
           
         </div>
       </article></div>

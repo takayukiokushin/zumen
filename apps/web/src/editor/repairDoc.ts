@@ -29,13 +29,24 @@ const strMap = (v: unknown): Record<string, string> | undefined => {
   return out;
 };
 
+/**
+ * 以前の図面で、「財産・責任分界点（3点一致）」の記号で描いていた線を、いまの記号に置き換える（全体の再検査 16）。
+ * DSの手前の財産分界点 → 財産分界点。VCTの前後・任意の位置の責任分界点 → 責任分界点（横線）。図形は同じ
+ */
+const RENAMED_BOUNDARY: readonly [RegExp, string][] = [
+  [/(^|:)boundary-ds$/, 'boundary-property'],
+  [/(^|:)boundary-safety-(vct|free)$/, 'boundary-safety-line'],
+];
+const boundarySymbol = (id: string, symbolId: string): string =>
+  symbolId === 'boundary-both' ? (RENAMED_BOUNDARY.find(([re]) => re.test(id))?.[1] ?? symbolId) : symbolId;
+
 /** 図面の部品1つ。開けない形なら null */
 function repairItem(v: unknown): Record<string, unknown> | null {
   if (!isObj(v) || !isStr(v.id) || v.id === '') return null;
   switch (v.kind) {
     case 'symbol': {
       if (!isStr(v.symbolId) || !KNOWN.has(v.symbolId)) return null;
-      const out: Record<string, unknown> = { ...v, x: num(v.x), y: num(v.y), rotate: num(v.rotate), label: strList(v.label), labelDx: num(v.labelDx), labelDy: num(v.labelDy) };
+      const out: Record<string, unknown> = { ...v, symbolId: boundarySymbol(v.id, v.symbolId), x: num(v.x), y: num(v.y), rotate: num(v.rotate), label: strList(v.label), labelDx: num(v.labelDx), labelDy: num(v.labelDy) };
       if (v.values !== undefined) {
         const m = strMap(v.values);
         if (m) out.values = m;
@@ -72,7 +83,7 @@ function repairBase(v: unknown): unknown {
   const symbols: Record<string, unknown> = {};
   for (const [k, s] of Object.entries(v.symbols)) {
     if (!isObj(s) || !isStr(s.symbolId)) continue;
-    symbols[k] = { ...s, x: num(s.x), y: num(s.y), rotate: num(s.rotate), label: strList(s.label), labelDx: num(s.labelDx), labelDy: num(s.labelDy), ...(s.values !== undefined ? { values: strMap(s.values) } : {}) };
+    symbols[k] = { ...s, symbolId: boundarySymbol(k, s.symbolId), x: num(s.x), y: num(s.y), rotate: num(s.rotate), label: strList(s.label), labelDx: num(s.labelDx), labelDy: num(s.labelDy), ...(s.values !== undefined ? { values: strMap(s.values) } : {}) };
   }
   return {
     ...v,

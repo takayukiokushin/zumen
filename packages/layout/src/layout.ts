@@ -328,9 +328,9 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   const feederLaneGaps = (laneIds: number[]): number[] => {
     const inLane = (lane: number) => items.filter((f) => f.kind === 'feeder' && (f.lane ?? 0) === lane && findSymbol(f.symbolId));
     const rightExtent = (lane: number): number =>
-      Math.max(0, ...inLane(lane).filter((f) => (f.role.startsWith('motor') || f.role === 'battery-pcs') && f.label.length > 0).map((f) => getSymbol(f.symbolId).box.w / 2 + LABEL_GAP + labelWidth(f.label)));
+      Math.max(0, ...inLane(lane).filter((f) => (f.role.startsWith('motor') || f.role === 'battery-pcs' || f.role.startsWith('pcs')) && f.label.length > 0).map((f) => getSymbol(f.symbolId).box.w / 2 + LABEL_GAP + labelWidth(f.label)));
     const halfWidth = (lane: number): number => Math.max(12, ...inLane(lane).map((f) => getSymbol(f.symbolId).box.w / 2));
-    // PCSの文字（容量・台数・合計）は、記号の左に書くことがある。左隣の列の、記号と文字（右に書く）に、触れないよう、間隔を広げる
+    // PCSの文字（容量・台数・合計）は、記号の右に書く（右隣の列の記号に、かからないよう、上の rightExtent で広げる）。また、記号の左に書くことがある。左隣の列の、記号と文字（右に書く）に、触れないよう、間隔を広げる
     // （縮小のとき、文字の枠が重なっていると、近づきすぎて、文字が記号にかかってしまうため。重ならないように、余裕を足す）
     const leftExtent = (lane: number): number =>
       Math.max(0, ...inLane(lane).filter((f) => f.role.startsWith('pcs') && f.label.length > 0).map((f) => getSymbol(f.symbolId).box.w / 2 + 1 + labelWidth(f.label)));
@@ -413,6 +413,30 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const set = tr ? feederLanes.get(tr.unit ?? 0) : undefined;
       return set ? feederLaneGaps([...set].sort((a, b) => a - b)).reduce((a, b) => a + b, 0) : 0;
     };
+    /**
+     * 変圧器の下にぶら下がる回線の、変圧器の縦線からの、右（左）へのはみ出し（記号と文字）。回線が無ければ 0。
+     * 隣どうしの変圧器の下に、どちらも回線があるとき、左の変圧器の回線の文字（右に書く）が、右の変圧器の回線の記号・文字に、かからないようにする（全体の再検査 26）
+     */
+    const feederOverhang = (lane: number, side: 'left' | 'right'): number => {
+      const tr = parallels.find((p) => p.lane === lane && p.role === 'transformer');
+      const set = tr ? feederLanes.get(tr.unit ?? 0) : undefined;
+      if (!set || set.size === 0) return 0;
+      const ids = [...set].sort((a, b) => a - b);
+      const inL = (l: number) => items.filter((f) => f.kind === 'feeder' && (f.lane ?? 0) === l && findSymbol(f.symbolId));
+      const half = spanUnder(lane) / 2;
+      // 列の2つ目以降の記号の文字は、記号の下に、中央そろえで書く（電動機・蓄電池ユニットは、右横）
+      const below = (f: PlacedItem, i: number) => i > 0 && !f.role.startsWith('motor') && f.role !== 'battery';
+      if (side === 'right') {
+        return half + Math.max(12, ...inL(ids.at(-1)!).map((f, i) => getSymbol(f.symbolId).box.w / 2 + (f.label.length === 0 ? 0 : below(f, i) ? Math.max(0, labelWidth(f.label) / 2 - getSymbol(f.symbolId).box.w / 2) : LABEL_GAP + labelWidth(f.label))));
+      }
+      // 左：記号の半分の幅（下に書く文字は、その半分）
+      return half + Math.max(12, ...inL(ids[0]!).map((f, i) => Math.max(getSymbol(f.symbolId).box.w / 2, below(f, i) ? labelWidth(f.label) / 2 : 0)));
+    };
+    const feederNeed = (a: number, b: number): number => {
+      const r = feederOverhang(a, 'right');
+      const l = feederOverhang(b, 'left');
+      return r > 0 && l > 0 ? r + l + 16 : 0;
+    };
     /** 送り出しの並びを、その列の右に置くときの、列からの距離。変圧器の下に、低圧の回線が並ぶ列は、その幅と文字をよける */
     const devOffsetOf = (lane: number): number => Math.max(DEV_STACK_OFFSET, spanUnder(lane) / 2 + 130);
     /** 列の右に、VT（PF付）の分岐を置くときの、列からの広さ（PF・VT・文字の幅。隣の列にかからないように） */
@@ -470,7 +494,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     };
     const colX: number[] = [0];
     for (let j = 1; j < lanes.length; j++) {
-      const widen = Math.max(LANE_GAP + spanUnder(lanes[j - 1]!) / 2 + spanUnder(lanes[j]!) / 2, wideNeed(lanes[j - 1]!, lanes[j]!));
+      const widen = Math.max(LANE_GAP + spanUnder(lanes[j - 1]!) / 2 + spanUnder(lanes[j]!) / 2, wideNeed(lanes[j - 1]!, lanes[j]!), feederNeed(lanes[j - 1]!, lanes[j]!));
       // この列の開閉器の二次側から、別のエリアへ線を出すとき：すぐ右に、送り出しの並びを置く広さを空ける
       const linkOut = outCount.has(lanes[j - 1]!) ? devOffsetOf(lanes[j - 1]!) + DEV_STACK_WIDTH * outCount.get(lanes[j - 1]!)! : 0;
       colX.push(colX[j - 1]! + Math.max(PARALLEL_GAP, widen, linkOut, laneBranchNeed(lanes[j - 1]!)));
@@ -535,6 +559,15 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       if (lb.kind !== 'lane-branch' || !/(^|:)tr-vt-pf$/.test(lb.role)) continue;
       const inLane = parallels.filter((p) => (p.lane ?? 0) === (lb.lane ?? 0)).sort((a, b) => rowOf(a) - rowOf(b));
       const next = inLane.find((p) => /(^|:)tr-ct$/.test(p.role) && (p.unit ?? 0) === (lb.unit ?? 0)) ?? inLane.find((p) => p.role === 'transformer' && (p.unit ?? 0) === (lb.unit ?? 0));
+      if (next && inLane[0] === next) vtTapFirst.add(next);
+    }
+    // 変圧器をまとめて受ける回路（第24弾 項目4）も同じ：DS・上のZCTが無く、VTがVCB（無ければCT・下のZCT）の真上で分かれるとき、母線から離す（全体の再検査 23）
+    for (const lb of items) {
+      if (lb.kind !== 'lane-branch' || !/(^|:)trg-vt-pf$/.test(lb.role)) continue;
+      const base = lb.role.replace(/trg-vt-pf$/, '');
+      const inLane = parallels.filter((p) => (p.lane ?? 0) === (lb.lane ?? 0)).sort((a, b) => rowOf(a) - rowOf(b));
+      const own = (k: string) => inLane.find((p) => p.role === `${base}trg-${k}` && (p.unit ?? 0) === (lb.unit ?? 0));
+      const next = own('vcb') ?? own('ct') ?? own('zct-bot');
       if (next && inLane[0] === next) vtTapFirst.add(next);
     }
     const rowHeight = Array.from({ length: ROW_COUNT }, () => 0);
@@ -770,7 +803,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
           const nIn = next ? portOf(next.def, 'in') : undefined;
           if (!next || !nIn) continue;
           const lx = next.sym.x + nIn.x;
-          const tapY = next.sym.y + nIn.y - GAP / 2;
+          const tapY = vtTapY.get(next.sym.id) ?? next.sym.y + nIn.y - GAP / 2;
           const x = lx + BRANCH_OFFSET - rb.dx;
           wires.push({ x1: lx, y1: tapY, x2: x + erx, y2: tapY });
           const sym = add(item, def, x, tapY - ery, rotate, 'right');
@@ -1118,19 +1151,25 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
           taken.push({ x0: p.sym.x + rb.dx, y0: p.sym.y + rb.dy, x1: p.sym.x + rb.dx + rb.w, y1: p.sym.y + rb.dy + rb.h });
           if (p.sym.label.length > 0) taken.push(labelRect(p.sym.labelAt, p.sym.label));
         }
-        const hits = (r: Rect) => taken.some((t) => r.x0 < t.x1 && r.x1 > t.x0 && r.y0 < t.y1 && r.y1 > t.y0);
+        // 重なる面積（0なら、重ならない）
+        const overlapOf = (r: Rect) => taken.reduce((s, t) => s + Math.max(0, Math.min(r.x1, t.x1) - Math.max(r.x0, t.x0)) * Math.max(0, Math.min(r.y1, t.y1) - Math.max(r.y0, t.y0)), 0);
         let up = 0;
+        let best = Infinity;
         // 文言（矢印の始まりの上）の幅
         const labelW = labelWidth(item.label);
-        for (const lift of [0, 14, 28, 42, 56, 70]) {
+        // 上へずらしても、ほかの記号（GCなど）にかかるときは、少し下（矢印の先が、図記号の下半分を指す）も試す。
+        // どこもかかるときは、重なりのいちばん小さい位置（全体の再検査 26）
+        for (const lift of [0, 14, 28, 42, 56, 70, -12, -24]) {
           const sx = tipX - adef.box.w;
           const sy = tipY - adef.box.h - lift;
-          const arrow = { x0: sx, y0: sy, x1: tipX, y1: tipY };
+          const arrow = { x0: sx, y0: sy, x1: tipX, y1: tipY - lift };
           const lab = { x0: sx + 2 - labelW / 2, y0: sy - 6 - LABEL_FONT, x1: sx + 2 + labelW / 2, y1: sy - 2 };
-          if (!hits(arrow) && !hits(lab)) {
+          const o = overlapOf(arrow) + overlapOf(lab);
+          if (o < best) {
+            best = o;
             up = lift;
-            break;
           }
+          if (o === 0) break;
         }
         const sym = add(arrowItem, adef, tipX - adef.box.w, tipY - adef.box.h - up, 0, 'left');
         // 文言は、矢印の始まり（左上）の上に、中央にそろえて書く
@@ -2957,8 +2996,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         const xa = A.dx - dualDDx;
         const xb = B.dx;
         const yb = B.part.result.taps.end + B.dy;
-        wires.push({ x1: xa, y1: t.inletEnd + A.dy, x2: xa, y2: py }, { x1: xa, y1: py, x2: dt.x + lp.x, y2: py });
-        wires.push({ x1: xb, y1: yb, x2: xb, y2: py }, { x1: xb, y1: py, x2: dt.x + rp.x, y2: py });
+        // 白紙で始めた案件で、A系・B系の電柱の上（引込・PAS）を、まだ答えていないときは、その側の線を引かない（どこにもつながらない線になるため。全体の再検査 15）
+        const aHas = A.part.result.symbols.some((sy) => sy.role !== 'dual-dt' && sy.y < t.y);
+        const bHas = B.part.result.symbols.length > 0;
+        if (aHas) wires.push({ x1: xa, y1: t.inletEnd + A.dy, x2: xa, y2: py }, { x1: xa, y1: py, x2: dt.x + lp.x, y2: py });
+        if (bHas) wires.push({ x1: xb, y1: yb, x2: xb, y2: py }, { x1: xb, y1: py, x2: dt.x + rp.x, y2: py });
         // 電源切替開閉器の名前：B系の横の線にかからないよう、線の下（右の線の端より右）に書く
         if (dt.label.length > 0) dt.labelAt = { x: dt.x + dd!.box.w + 12, y: py + 24, anchor: 'start' };
         // 電源切替開閉器の横の客柱：A系の横の線にかからないよう、線の下へ下げる
@@ -3035,6 +3077,14 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const gapLeftOf = (from: number): number => {
     // 3か所目をA系の左隣に置くとき：送り出しの線は、「A系の右のすきま」に作ってから、左右を入れ替える
     if (mirrorLeft && from === 0) return moved[0]!.part.result.bounds.x1 + moved[0]!.dx;
+    // 2回線受電の形D：B系（PASだけ）は、A系の上の、電源切替開閉器の横に重ねて置くので、A系の右どなりのエリアではない。
+    // B系の手前を「すきま」にすると、送り出しの線が、A系の母線の下の機器に重なる（全体の再検査 15）。A系・B系の右の端から
+    if (dualDJoin && from === 0 && rowNext(0) === 1) {
+      const nx2 = rowNext(1);
+      const edge = Math.max(moved[0]!.part.result.bounds.x1 + moved[0]!.dx, moved[1]!.part.result.bounds.x1 + moved[1]!.dx);
+      const next2 = nx2 === undefined ? undefined : moved[nx2];
+      return next2 ? next2.part.result.bounds.x0 + next2.dx - gapAfter(1) : edge;
+    }
     const nx = rowNext(from);
     const next = nx === undefined ? undefined : moved[nx];
     return next ? next.part.result.bounds.x0 + next.dx - gapAfter(from) : moved[from]!.part.result.bounds.x1 + moved[from]!.dx;

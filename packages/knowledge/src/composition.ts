@@ -657,7 +657,7 @@ export const UPSTREAM: Placement[] = [
   {
     role: 'boundary-safety-vct',
     labelSide: 'left',
-    symbolId: 'boundary-both',
+    symbolId: 'boundary-safety-line',
     kind: 'series',
     posFrom: 'boundarySafetyPos',
     when: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }, { key: 'boundarySafetyAtMain', eq: 'no' }, { key: 'boundarySafetyPos', in: ['vct-primary', 'vct-secondary'] }] },
@@ -667,7 +667,7 @@ export const UPSTREAM: Placement[] = [
   {
     role: 'boundary-safety-free',
     labelSide: 'left',
-    symbolId: 'boundary-both',
+    symbolId: 'boundary-safety-line',
     kind: 'free',
     when: { all: [SPLIT_BOUNDARY, { not: POLE_TOP }, { key: 'boundarySafetyAtMain', eq: 'no' }, { key: 'boundarySafetyPos', eq: 'free' }] },
     labelTemplate: ['責任分界点'],
@@ -759,7 +759,7 @@ export const DUAL_LBS: Placement[] = [
 const BOUNDARY_AT_DS: Placement = {
   role: 'boundary-ds',
   labelSide: 'left',
-  symbolId: 'boundary-both',
+  symbolId: 'boundary-property',
   kind: 'series',
   when: PROPERTY_AT_DS,
   labelTemplate: ['財産分界点'],

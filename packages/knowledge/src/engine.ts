@@ -2451,6 +2451,25 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   }
   // GC（接地コンデンサ）があるのに、主遮断装置の地絡継電器（GR・DGR）が無いとき：GCは、ZCTの電源側につなぐ機器なので、確認を促す（第13弾 項目21）
   const dv = withDerived(view);
+  // 変圧器が0台なのに、PCS（太陽光）があるとき：PCSは、変圧器の低圧側につなぐので、つなぐ先が無い（全体の再検査 27）
+  if (countOf(view.transformerCount, 0, maxCountOf('transformerCount')) === 0 && String(view.hasPv ?? 'no') === 'yes' && String(dv.pcsAtTr1 ?? '') !== '') {
+    const text = '変圧器が0台ですが、太陽光発電設備（PCS）があります。PCSは、変圧器の低圧側につなぐので、つなぐ先がありません。変圧器の台数を1台以上にしてください（このままだと、PCSは、主回路に正しくつながりません）。';
+    out.push({ group: 'pv', text }, { group: 'transformer', text });
+  }
+  // 白紙で始めた案件で、主遮断装置の形式をまだ答えていないのに、変圧器・発電機・蓄電池・コンデンサを入れたとき：
+  // 母線（主遮断装置の下の横の線）が、まだ図面に無いので、それらの線は、どこにもつながらない（全体の再検査 27）
+  if (isBlankStart(raw ?? all ?? view) && !isAnswered(view.mainBreakerForm)) {
+    const yes = (k: string) => String(view[k] ?? 'no') === 'yes';
+    const groups = [
+      ...(countOf(view.transformerCount, 0, maxCountOf('transformerCount')) > 0 ? ['transformer'] : []),
+      ...(yes('hasCapacitor') ? ['compensation'] : []),
+      ...(yes('hasGenerator') || yes('hasBattery') ? ['special'] : []),
+    ];
+    if (groups.length > 0) {
+      const text = '「主遮断装置の形式」を、まだ答えていないので、母線（主遮断装置の下の横の線）が、図面にありません。変圧器・コンデンサ・発電機・蓄電池は、主回路につながらないまま描いています。「主遮断装置の形式」を答えると、つながります。';
+      for (const g of ['receiving', ...groups]) out.push({ group: g, text });
+    }
+  }
   // VCTの置き場所が、主遮断装置より下になっているのに、区分開閉器なし＋電力会社のケーブルのとき（古い案件）：その位置には置けないので、「ケーブルの次」として描いている
   const below = (tap: unknown) => (VCT_BELOW_BREAKER as readonly string[]).includes(String(tap ?? ''));
   const vct2Indoor = countOf(dv.vctCount, 1, 2) >= 2 && dv.vct2Location === 'indoor';

@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, inputNotices, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
@@ -357,4 +357,65 @@ console.log('\n■ 再検査の直し：電柱上構成で、2回線受電の形
   if (syms(cbC, /^(vcb|vcb-draw)$/).length !== 2) bad.push(`電柱上構成でない形Cで、VCBが2台ではありません（${syms(cbC, /^(vcb|vcb-draw)$/).length}台）`);
   if (bad.length) fail(`電柱上構成の形C：${bad.join(' ／ ')}`);
   else console.log('  ✓ 電柱上構成の形Cは、VCB・DSを入れず、分界点も電柱上構成の決まりのまま。ほかの形Cは、これまでどおり回線ごとにVCB');
+}
+
+console.log('\n■ 再検査の直し：分界点の記号（財産分界点・3点不一致の責任分界点は、3点一致の記号を使わない）／形Dと変圧器のグループの線／文字の重なり／入力の知らせ');
+{
+  const bad: string[] = [];
+  const draw = (a: Answers) => { const e = effectiveAnswers(a); return fromLayout(layout(buildComposition(e), e)); };
+  const comp = (a: Answers) => buildComposition(effectiveAnswers(a));
+  // 16：財産分界点（DSの真上）は「財産分界点」の記号。3点不一致の責任分界点（VCTの一次側・二次側など）は、責任分界点の横線
+  const ds = comp({ mainBreakerForm: 'cb', sectionalizer: 'none' } as Answers).find((i) => i.role === 'boundary-ds');
+  if (!ds) bad.push('区分開閉器なしで、DSの真上に財産分界点が出ません');
+  else if (ds.symbolId !== 'boundary-property') bad.push(`DSの真上の財産分界点が、${ds.symbolId} です`);
+  const vct = comp({ mainBreakerForm: 'cb', boundaryPattern: 'split', boundarySafetyAtMain: 'no', boundarySafetyPos: 'vct-primary' } as Answers).find((i) => i.role === 'boundary-safety-vct');
+  if (!vct) bad.push('VCTの一次側に、責任分界点が出ません');
+  else if (vct.symbolId !== 'boundary-safety-line') bad.push(`VCTの一次側の責任分界点が、${vct.symbolId} です`);
+  const free = comp({ mainBreakerForm: 'pfs', boundaryPattern: 'split', boundarySafetyAtMain: 'no', boundarySafetyPos: 'free' } as Answers).find((i) => i.role === 'boundary-safety-free');
+  if (!free) bad.push('任意の位置の責任分界点が出ません');
+  else if (free.symbolId !== 'boundary-safety-line') bad.push(`任意の位置の責任分界点が、${free.symbolId} です`);
+  // 保存済みの図面で、古い記号（3点一致）のままのものは、開いたときに直す
+  const old = draw({ mainBreakerForm: 'cb', boundaryPattern: 'split', boundarySafetyAtMain: 'no', boundarySafetyPos: 'vct-primary' } as Answers);
+  const oldDoc = { ...old, items: old.items.map((i) => (i.kind === 'symbol' && /boundary-safety-vct$/.test(i.id) ? { ...i, symbolId: 'boundary-both' } : i)) } as Doc;
+  const fixed = repairDoc(oldDoc);
+  const fx = fixed?.items.find((i) => i.kind === 'symbol' && /boundary-safety-vct$/.test(i.id));
+  if (!fx || fx.kind !== 'symbol' || fx.symbolId !== 'boundary-safety-line') bad.push('保存済みの図面の、古い記号の責任分界点が、開いたときに直りません');
+  // 23：DSの無い変圧器のグループに、VTだけ入れても、横の線が VT・PF を突き抜けない
+  for (const a of [{ trGroupCount: '1', trgDs: 'no', trgVt: 'yes' }, { areaCount: '3', trGroupCount: '1', trgDs: 'no', trgVt: 'yes' }]) {
+    const iss = inspectDrawing(draw(a as Answers), 'A3', 'portrait').filter((i) => i.kind === 'through' || i.kind === 'overlap');
+    if (iss.length) bad.push(`グループのVT（${JSON.stringify(a)}）：${iss.map((i) => i.message).join('・')}`);
+  }
+  // 15：形D（電源切替開閉器）＋3か所目の地絡方向継電器で、送り出しが重ならない／白紙から形D・3か所でも、線が浮かない
+  for (const a of [
+    { areaCount: '3', dualFeed: 'yes', dualForm: 'd', transformerCount: '4', trGroupCount: '3', 'a3:linkGroundRelay': 'dgr' },
+    { startMode: 'blank-open', areaCount: '3', dualFeed: 'yes', dualForm: 'd' },
+  ]) {
+    // 空のグループの下の線は、これまでどおり、知らせ（入力の画面）で伝える。ここでは、突き抜け・重なりだけを見る（白紙の形Dは、全部）
+    const iss = inspectDrawing(draw(a as Answers), 'A3', 'landscape').filter((i) => i.kind !== 'paper' && ('startMode' in a || i.kind === 'through' || i.kind === 'overlap'));
+    if (iss.length) bad.push(`形D（${JSON.stringify(a)}）：${iss.map((i) => i.message).join('・')}`);
+  }
+  // 26：文字が記号に重ならない（突入電流の抑制＋GC の矢印、補助変圧器盤、PCS の文字、電動機）
+  for (const a of [
+    { sectionalizer: 'none', mainBreakerForm: 'cb', hasInrush: 'yes', hasGc: 'yes' },
+    { transformerCount: '4', hasPv: 'yes', hasBattery: 'yes', pcsCapacity: 5, pcsToTr2: 2, auxTrMccb: '6600/210V' },
+    { transformerCount: '5', hasPv: 'yes', pcsCapacity: 50, pcsToTr2: 5, hasAuxTr: 'yes', hasMotor: 'yes', motorStartMethod: 'リアクトル始動', motorSource: 'secondary' },
+  ]) {
+    const doc = draw(a as unknown as Answers);
+    for (const [p, o] of [['A3', 'portrait'], ['A3', 'landscape']] as const) {
+      const iss = inspectDrawing(doc, p, o).filter((i) => i.kind === 'overlap');
+      if (iss.length) bad.push(`文字の重なり（${p}${o}・${JSON.stringify(a)}）：${iss.map((i) => i.message).join('・')}`);
+    }
+  }
+  // 27：変圧器0台で太陽光・白紙で主遮断装置の形式が未回答のときの知らせ
+  const tr0 = { transformerCount: '0', hasPv: 'yes', pcsCapacity: 50 } as unknown as Answers;
+  const e0 = effectiveAnswers(tr0);
+  if (!inputNotices(areaView(e0, 0), e0, tr0).some((n) => n.group === 'pv' && n.text.includes('変圧器が0台'))) bad.push('変圧器0台＋太陽光で、知らせが出ません');
+  const blank = { startMode: 'blank-open', hasGenerator: 'yes' } as unknown as Answers;
+  const eb = effectiveAnswers(blank);
+  if (!inputNotices(areaView(eb, 0), eb, blank).some((n) => n.group === 'receiving' && n.text.includes('主遮断装置の形式'))) bad.push('白紙で、主遮断装置の形式が未回答のとき、知らせが出ません');
+  const done = { ...blank, mainBreakerForm: 'cb' } as unknown as Answers;
+  const ed = effectiveAnswers(done);
+  if (inputNotices(areaView(ed, 0), ed, done).some((n) => n.text.includes('「主遮断装置の形式」を、まだ答えていない'))) bad.push('主遮断装置の形式を答えたのに、知らせが残ります');
+  if (bad.length) fail(`再検査の直し（15・16・23・26・27）：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 分界点の記号は、決まりどおり（古い保存も直る）。形D・グループのVT・文字の重なりは、点検で問題なし。入力の知らせも出る');
 }
