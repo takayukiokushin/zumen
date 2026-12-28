@@ -158,7 +158,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     defaultValue: 'yes',
     showIf: { key: 'sectionalizer', in: ['pas', 'ugs', 'pgs'] },
     ask: 'ai-uncertain',
-    help: 'PAS・PGSの枠の中に内蔵されているLA。制御装置（GR・DGR）が無いPASでも内蔵されていることがある。構内柱の外に、別に付ける避雷器は、次の「外づけの避雷器」で答える（内蔵と外づけは、別々に選べる）',
+    help: 'PAS・PGSの枠の中に内蔵されているLA。制御装置（GR・DGR）が無いPASでも内蔵されていることがある。構内柱の外に、別に付ける避雷器は、次の「構内柱上に、外づけのLA（避雷器）はありますか？」で答える（内蔵と外づけは、別々に選べる）',
   },
   {
     // 構内柱（PAS・PGSのある電柱）に、PASの外に、別に取り付ける避雷器（第20弾 項目1）。PAS内蔵のLAとは別々に選べる

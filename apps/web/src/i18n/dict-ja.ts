@@ -560,7 +560,7 @@ export const ja = {
   'an.err.read': 'ファイルを読み込めませんでした',
   'an.pick.failed': '読み込めなかったファイルがあります：{names}。ほかのファイルは、そのまま使えます。',
   'an.pick.unsupported': '画像とPDF以外は、読み取れません：{names}',
-  'an.pick.over': '10枚までです：入りきらなかった{n}枚は、入れていません。',
+  'an.pick.over': '10件までです：入りきらなかった{n}件は、入れていません。',
   'an.pick.more': '（ほか{n}件）',
   'an.err.fail': '読み取りに失敗しました。',
   'sketch.caution': 'AIは間違えることがあります。「図面」の画面で、意図した図面になっているか確認してください。',

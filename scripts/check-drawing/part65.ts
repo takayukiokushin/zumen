@@ -73,7 +73,7 @@ console.log('\n■ 最終デバッグ第3回：3300V の現場で、変圧器の
   const a66 = auto({ trUsage: '動力', trConnection: 'tr-3p-yd', trVoltage: undefined, vtRatio: undefined, trHasVt: 'yes', trVtRatio: undefined });
   if (a66.vtRatio !== '6600/110V' || a66.trVoltage !== '6600/210V' || a66.trVtRatio !== '6600/110V') bad.push(`6600V のふつうの現場の自動の値が変わりました：${a66.vtRatio}・${a66.trVoltage}・${a66.trVtRatio}`);
   const a33l = auto({ pasRatedVoltage: '3300', trUsage: '電灯', trConnection: 'tr-1p', trVoltage: undefined });
-  if (a33l.trVoltage !== '3300/210-105V') bad.push(`3300V・単相三線式：変圧器の電圧が ${a33l.trVoltage}`);
+  if (a33l.trVoltage !== '3300/210-105V') bad.push(`3300V・単相3線式：変圧器の電圧が ${a33l.trVoltage}`);
   for (const m of bad) fail(m);
   if (!bad.length) console.log('  ✓ 3300V：VT 3300/110V・変圧器 3300/210V（単相 3300/210-105V）・変圧器の手前のVT 3300/110V／6600V はこれまでどおり');
 }

@@ -47,7 +47,7 @@ console.log('\n■ PC：定格電流の選択肢（30A・50A・100A）・ヒュ�
   // 入力欄にも、結線方式（なければ用途）から、自動で入る（保存はしない・選び直せる）
   const auto = (extra: Answers, key = 'trPcFuseCount') => String(effectiveAnswers(dropHiddenChoices({ ...answersSpread, trHasPc: 'yes', ...extra } as Answers))[key] ?? '');
   const cases: [string, Answers, string][] = [
-    ['電灯・単相三線式', { trUsage: '電灯', trConnection: 'tr-1p' }, '2'],
+    ['電灯・単相3線式', { trUsage: '電灯', trConnection: 'tr-1p' }, '2'],
     ['電灯・単相二線式', { trUsage: '電灯', trConnection: 'tr-1p-2w' }, '2'],
     ['単相の並行運転', { trUsage: '電灯', trConnection: 'tr-1p-parallel' }, '2'],
     ['動力・Δ-Y', { trUsage: '動力', trConnection: 'tr-3p-dy' }, '3'],

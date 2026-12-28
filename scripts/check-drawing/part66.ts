@@ -419,3 +419,15 @@ console.log('\n■ 再検査の直し：分界点の記号（財産分界点・3
   if (bad.length) fail(`再検査の直し（15・16・23・26・27）：${bad.join(' ／ ')}`);
   else console.log('  ✓ 分界点の記号は、決まりどおり（古い保存も直る）。形D・グループのVT・文字の重なりは、点検で問題なし。入力の知らせも出る');
 }
+
+console.log('\n■ 再検査の直し：PFの定格に「G50A」と入れても、図面に「GG50A」と出ない');
+{
+  const bad: string[] = [];
+  const labels = (a: Answers) => buildComposition(effectiveAnswers(a)).flatMap((i) => i.label).join(' ');
+  for (const [given, want] of [['G50A', 'G50A'], ['50', 'G50A'], ['g:50A', 'G50A'], ['５０Ａ', 'G50A']] as const) {
+    const t = labels({ mainBreakerForm: 'pfs', lbsPfG: given } as Answers);
+    if (/GG/.test(t) || !t.includes(want)) bad.push(`受電のLBS「${given}」→「${t.match(/G+[^ ]*/)?.[0] ?? 'なし'}」`);
+  }
+  if (bad.length) fail(`PFの定格：${bad.join(' ／ ')}`);
+  else console.log('  ✓ 先頭に G を付けて入れても、G は1つだけ');
+}

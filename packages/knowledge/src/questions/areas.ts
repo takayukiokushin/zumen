@@ -199,10 +199,10 @@ export const AREAS_QUESTIONS: Question[] = [
     group: 'link',
     label: '架空電線の種類・太さ',
     type: 'text',
-    placeholder: 'OC 38mm²',
+    placeholder: 'OC 38mm2',
     showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkOverhead', eq: 'yes' }] },
     ask: 'always',
-    help: '任意。例：OC 38mm²。図面では、架空電線の始まり（いちばん上の電柱）の横に書く。空欄なら、書かない',
+    help: '任意。例：OC 38mm2。図面では、架空電線の始まり（いちばん上の電柱）の横に書く。空欄なら、書かない',
   },
   {
     // 任意。どこの変電所・出先へ送られているかが分かるように、送り出し側のケーブル端末の近くに書く（太さ・長さは、受け側に書く）

@@ -183,7 +183,7 @@ export const instrumentSymbols: SymbolDef[] = [
   meter('meter-a', 'A', '電流計'),
   meter('meter-v', 'V', '電圧計'),
   {
-    ...meter('meter-pf', 'COSφ', '位相計（力率計）', 7.5),
+    ...meter('meter-pf', 'COSφ', '力率計', 7.5),
     tags: ['計器', '低圧', '力率', '位相'],
     statusNote: '丸の中に COSφ と表記する形で確定。低圧設備のため図面に記載することはほぼないが、データとしては保持する。',
   },

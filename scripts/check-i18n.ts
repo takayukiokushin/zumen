@@ -42,6 +42,8 @@ function wrongScript(lang: string, text: string, source: string): string | null 
   const runs = text.match(/[\u3040-\u30ff\u4e00-\u9fff\uff00-\uffef]+/g) ?? [];
   const bad = runs.filter((r) => !source.includes(r) && !(lang === 'zh' && !KANA.test(r)));
   if (bad.length > 0) return `元の文にない日本語（${bad[0]}）が残っています`;
+  // 韓国語・中国語の区切りは「·」。日本語の中黒「・」は使わない（全体の再検査 29）
+  if ((lang === 'ko' || lang === 'zh') && text.includes('・')) return '日本語の中黒「・」が残っています（「·」にする）';
   if (lang === 'ko' || lang === 'en' || lang === 'fr') {
     // 漢字・仮名が、元の文の写しだけでなく、訳の中心になっていないか（日本語の文字が、訳の半分以上を占めない）
     const jpCount = runs.join('').length;

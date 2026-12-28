@@ -56,7 +56,7 @@ const PORTS = [
   { id: 'out', x: CX, y: OUT_Y, dir: 'down' as const, role: 'line' as const },
 ];
 
-/** 巻線の線数（単相変圧器は一次1本・二次3本で単相三線式を表す） */
+/** 巻線の線数（単相変圧器は一次1本・二次3本で単相3線式を表す） */
 const wires = (cy: number, count: number): Shape[] => {
   const gap = 4 * SCALE;
   const top = cy - ((count - 1) * gap) / 2;
@@ -271,7 +271,7 @@ export const transformerSymbols: SymbolDef[] = [
     id: 'tr-1p',
     labelLines: TR_1P_LINES,
     abbr: 'TR',
-    nameJa: '単相変圧器（単相三線式）',
+    nameJa: '単相変圧器（単相3線式）',
     category: 'transformer',
     tags: ['変圧器', '単相', '電灯', '単相三線'],
     box: BOX,

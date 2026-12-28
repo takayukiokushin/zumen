@@ -550,7 +550,7 @@ const switchgearRaw: SymbolDef[] = [
   // PGS（電柱上の区分開閉器）。図記号・構造・定格はPASと同じで、名前だけPGS
   pasDef('pgs', { l: 0, r: 0, t: 0, b: 0 }, undefined, {
     abbr: 'PGS',
-    nameJa: '区分開閉器（PGS）',
+    nameJa: '区分開閉器（柱上ガス開閉器）',
     tags: ['区分開閉器', '電柱上', 'PGS', 'GR', 'DGR'],
   }),
   // 電源切替開閉器（DT）。手で追加する（左右とも横棒／右に矢印／左に矢印。下は、どれも下向きの矢印）

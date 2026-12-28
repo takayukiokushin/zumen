@@ -554,7 +554,7 @@ console.log('\n■ 変圧器の初期値の自動入力（用途→結線方式�
 {
   const auto = (a: Answers) => withAutoValues({ receivingVoltage: '6600', ...a });
   const rows: [string, Answers, Record<string, unknown>][] = [
-    ['電灯 → 単相三線式・6600/210-105V', { trUsage: '電灯' }, { trConnection: 'tr-1p', trVoltage: '6600/210-105V' }],
+    ['電灯 → 単相3線式・6600/210-105V', { trUsage: '電灯' }, { trConnection: 'tr-1p', trVoltage: '6600/210-105V' }],
     ['動力 → Y-Δ結線・6600/210V', { trUsage: '動力' }, { trConnection: 'tr-3p-yd', trVoltage: '6600/210V' }],
     ['電灯および動力 → V結線・6600/210-105V', { trUsage: '電灯・動力' }, { trConnection: 'tr-vv', trVoltage: '6600/210-105V' }],
     ['結線方式を自分で選んだら、それを優先（電圧は6600/だけ）', { trUsage: '動力', trConnection: 'tr-3p-dy' }, { trConnection: 'tr-3p-dy', trVoltage: '6600/' }],

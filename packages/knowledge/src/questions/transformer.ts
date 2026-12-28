@@ -40,7 +40,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     type: 'select',
     // 用途で選べるものを絞る。電灯＝単相系とV結線、動力＝三相とV結線、電灯および動力・未入力＝すべて
     options: [
-      { value: 'tr-1p', label: '単相（単相三線式）', showIf: NOT_POWER_ONLY },
+      { value: 'tr-1p', label: '単相（単相3線式）', showIf: NOT_POWER_ONLY },
       { value: 'tr-1p-2w', label: '単相（単相2線式）', showIf: NOT_POWER_ONLY },
       { value: 'tr-3p-dy', label: '三相 Δ-Y結線', showIf: NOT_LIGHT_ONLY },
       { value: 'tr-3p-yd', label: '三相 Y-Δ結線', showIf: NOT_LIGHT_ONLY },
@@ -91,7 +91,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     label: '電圧',
     type: 'text',
     placeholder: '6600/210-105V',
-    // 結線方式に合わせた電圧が最初から入る（単相三線式・V結線＝6600/210-105V、Y-Δ＝6600/210V、ほかの結線方式は「6600/」だけ）。消しても書き換えてもよい。
+    // 結線方式に合わせた電圧が最初から入る（単相3線式・V結線＝6600/210-105V、Y-Δ＝6600/210V、ほかの結線方式は「6600/」だけ）。消しても書き換えてもよい。
     // 3300V の系統（区分開閉器・ケーブルなどで 3300V を選んだエリア）では、一次側を 3300 にする（VTの変圧比と同じ条件。最終デバッグ第3回 記2）。
     // 以前の「受電電圧」を 3300V で保存した古い案件は、これまでどおり、自動では入れない（保存済みの図面を変えないため）
     autoValue: [

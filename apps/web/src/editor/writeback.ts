@@ -1187,7 +1187,21 @@ function writeBackOnce(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answ
   if (!shifted) return res;
   // 入れ替えたあと、ひとつも書き戻せなかった・断られたものがあるときは、入れ替えずに、そのまま扱う（答えも図面も、もとのまま）
   if (!res || res.applied.length === 0 || res.rejected.length > 0) return writeBackCore(raw, doc, toEffective);
-  return res;
+  // 台を前へつめたときに入れ替えた答え（VCTが2台で1台目を消したとき、残るVCTの位置・取り出し位置）も、知らせに出す（再検査 24）
+  const effBefore = toEffective(raw);
+  const effAfter = toEffective(res.answers);
+  const extra: AppliedChange[] = [];
+  for (const key of new Set([...Object.keys(effBefore), ...Object.keys(effAfter)])) {
+    const m = /^(?:a(\d+):)?(vctLocation|vctTap)$/.exec(key);
+    if (!m) continue;
+    const id = m[2]!;
+    const area = m[1] ? Number(m[1]) - 1 : 0;
+    const from = valueText(id, effBefore[key], effBefore);
+    const to = valueText(id, effAfter[key], effAfter);
+    if (from === to || res.applied.some((a) => a.question === questionLabel(id) && a.area === area && a.unit === 0)) continue;
+    extra.push({ question: questionLabel(id), unit: 0, area, from, to });
+  }
+  return extra.length > 0 ? { ...res, applied: [...res.applied, ...extra] } : res;
 }
 
 /** 記号の名前の一覧（同じ名前は1つにまとめる。名前が分からないものは、出さない） */

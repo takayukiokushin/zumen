@@ -131,6 +131,8 @@ console.log('\n■ 図面で直した内容を、入力に書き戻す');
       const r = writeBack(r2, edited(removeItem(d0, v1.id)), toEff);
       ok(r !== null && Number(r.answers.vctCount) === 1, `1台目のVCTを消しても、台数が減っていません（${r?.answers.vctCount}）`);
       ok(r !== null && r.answers.vctLocation === 'indoor' && r.answers.vctTap === 'ct-bus', `1台目のVCTを消したら、残る1台が、もとの2台目の位置になっていません（${r?.answers.vctLocation}・${r?.answers.vctTap}）`);
+      // 位置が入れ替わったことも、知らせに出る（再検査 24）
+      ok(r !== null && r.applied.some((a) => a.question.includes('VCT') && a.to.length > 0 && a.from !== a.to && /位置|設置/.test(a.question)), `1台目のVCTを消して、位置が入れ替わったのに、知らせに出ません（${JSON.stringify(r?.applied)}）`);
     }
   }
 

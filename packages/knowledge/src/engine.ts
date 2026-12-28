@@ -147,18 +147,27 @@ export function withUnit(v: unknown, unit: string): string {
 }
 
 /** パワーヒューズ（PF）の行：「G50A T30A 40kA」（G＝PFの定格電流、T・C・M＝用途ごとの定格電流、短絡電流。入れたものだけ） */
+/**
+ * 頭に記号（G・T・C・M など）が付く定格：「G50A」。打った文字の先頭に、同じ記号（「G」「G:」）があれば、付け直さない（「GG50A」にしない。再検査 25）。
+ * 空欄なら、書かない
+ */
+function prefixedAmp(head: string, v: Value): string {
+  const esc = head.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const t = String(v ?? '').normalize('NFKC').trim().replace(new RegExp(`^${esc}\\s*[:：]?\\s*`, 'i'), '');
+  return t ? `${head}${withUnit(t, 'A')}` : '';
+}
+
 function pfLine(g: Value, kind: Value, amp: Value, ka: Value): string {
   const parts: string[] = [];
-  if (g) parts.push(`G${withUnit(g, 'A')}`);
-  if (kind && amp) parts.push(`${kind}${withUnit(amp, 'A')}`);
+  if (g) parts.push(prefixedAmp('G', g));
+  if (kind && amp) parts.push(prefixedAmp(String(kind), amp));
   if (ka) parts.push(withUnit(ka, 'kA'));
   return parts.join(' ');
 }
 
 /** PCのヒューズの定格：「F30A」。打った文字の先頭に「F」「F:」があれば、付け直さない。空欄なら、書かない */
 function pcFuseText(v: Value): string {
-  const t = String(v ?? '').normalize('NFKC').trim().replace(/^F\s*[:：]?\s*/i, '');
-  return t ? `F${withUnit(t, 'A')}` : '';
+  return prefixedAmp('F', v);
 }
 
 /** 件数の欄（〜Count。エリアの a2: や、繰り返しの __2 が付くものも） */
@@ -849,7 +858,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   const legacySpec = String(answers.lbsFuseSpec ?? '');
   const lbsG = answers.lbsPfG ? String(answers.lbsPfG) : (/G(\d+(?:\.\d+)?A)/.exec(legacySpec)?.[1] ?? '');
   const lbsKa = answers.lbsPfKa ? String(answers.lbsPfKa) : (/(\d+(?:\.\d+)?kA)/i.exec(legacySpec)?.[1] ?? '');
-  d.lbsPfLine = [lbsG ? `G${withUnit(lbsG, 'A')}` : '', withUnit(lbsKa, 'kA')].filter(Boolean).join(' ');
+  d.lbsPfLine = [prefixedAmp('G', lbsG), withUnit(lbsKa, 'kA')].filter(Boolean).join(' ');
   for (const prefix of ['tr', 'cap'] as const) {
     // 定格を入れていないときは、せめて記号名を出す
     d[`${prefix}PcHead`] = answers[`${prefix}PcRating`] || 'PC';

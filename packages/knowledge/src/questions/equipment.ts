@@ -173,7 +173,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     label: '結線方式',
     type: 'select',
     options: [
-      { value: 'tr-1p', label: '単相（単相三線式）', showIf: { not: { key: 'auxTrUsage', eq: '動力' } } },
+      { value: 'tr-1p', label: '単相（単相3線式）', showIf: { not: { key: 'auxTrUsage', eq: '動力' } } },
       { value: 'tr-1p-2w', label: '単相（単相2線式）', showIf: { not: { key: 'auxTrUsage', eq: '動力' } } },
       { value: 'tr-3p-dy', label: '三相 Δ-Y結線', showIf: { not: { key: 'auxTrUsage', eq: '電灯' } } },
       { value: 'tr-3p-yd', label: '三相 Y-Δ結線', showIf: { not: { key: 'auxTrUsage', eq: '電灯' } } },
