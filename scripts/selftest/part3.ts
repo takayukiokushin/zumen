@@ -80,6 +80,15 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     check('ほかの人が編集中の案件には、下書きを預けられない', other.status === 409, `${other.status}`);
     await call(a, `/api/projects/${pj.id}`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: '保存した内容2' } }) });
     check('「保存」を押すと、下書きは消える', (await getD(a)).draft === null);
+    // 下書きは、案件×人ごとに1つ。ほかの人の下書きで、前の人の保存していない入力が消えない（再検査 19）
+    await call(a, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: 'Aの保存前の入力' } }) });
+    await call(a, `/api/projects/${pj.id}/lock`, { method: 'DELETE' });
+    const bDraft = await call(b, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: 'Bの保存前の入力' } }) });
+    check('編集中の印が外れたあと、ほかの人も、下書きを預けられる', bDraft.ok, `${bDraft.status}`);
+    check('ほかの人の下書きで、前の人の下書きが、上書きされない（人ごとに1つ）', (await getD(a)).draft?.answers.siteName === 'Aの保存前の入力' && (await getD(b)).draft?.answers.siteName === 'Bの保存前の入力');
+    const bSave = await call(b, `/api/projects/${pj.id}`, { method: 'PUT', body: JSON.stringify({ answers: { siteName: 'Bが保存した内容' } }) });
+    check('ほかの人が保存すると、その人の下書きだけが消え、前の人の下書きは残る', bSave.ok && (await getD(b)).draft === null && (await getD(a)).draft?.answers.siteName === 'Aの保存前の入力', `${bSave.status}`);
+    await call(b, `/api/projects/${pj.id}/lock`, { method: 'DELETE' });
     await call(a, `/api/projects/${pj.id}`, { method: 'DELETE' });
     check('消した案件には、下書きを預けられない', (await call(a, `/api/projects/${pj.id}/draft`, { method: 'PUT', body: JSON.stringify({ answers: {} }) })).status === 404);
   }
@@ -221,10 +230,22 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
     const odb = new DatabaseSync(join(old, 'zumen.db'));
     odb.exec(`CREATE TABLE projects (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, updated_by TEXT, answers TEXT NOT NULL DEFAULT '{}', drawing TEXT, locked_by TEXT, locked_at TEXT, owner TEXT);`);
     odb.prepare("INSERT INTO projects (id, name, created_at, updated_at, answers) VALUES ('old1', '古い案件', '2026-01-01', '2026-01-01', ?)").run(JSON.stringify({ siteName: '古い工場', customerNo: 'OLD-7' }));
+    // 以前の下書きの表（案件ごとに1つ）。中身を写して、案件×人ごとに1つの形に作り直す（再検査 19）
+    odb.exec(`CREATE TABLE project_drafts (project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE, user_id TEXT NOT NULL, name TEXT, answers TEXT NOT NULL, drawing TEXT, sketch_read INTEGER NOT NULL DEFAULT 0, base_updated_at TEXT, saved_at TEXT NOT NULL);`);
+    odb.prepare("INSERT INTO project_drafts (project_id, user_id, answers, saved_at) VALUES ('old1', 'u1', ?, '2026-01-02')").run(JSON.stringify({ siteName: '古い下書き' }));
     odb.exec('PRAGMA user_version = 1');
     odb.close();
     const mig = await runNode(['apps/server/src/cli.ts', 'list'], { ...env, DATA_DIR: old });
     const odb2 = new DatabaseSync(join(old, 'zumen.db'));
+    const oldDraft = odb2.prepare("SELECT answers FROM project_drafts WHERE project_id = 'old1' AND user_id = 'u1'").get() as { answers: string } | undefined;
+    const pkCols = (odb2.prepare('PRAGMA table_info(project_drafts)').all() as { name: string; pk: number }[]).filter((c) => c.pk > 0).map((c) => c.name).sort();
+    let twoUsers = true;
+    try {
+      odb2.prepare("INSERT INTO project_drafts (project_id, user_id, answers, saved_at) VALUES ('old1', 'u2', '{}', '2026-01-03')").run();
+    } catch {
+      twoUsers = false;
+    }
+    check('以前の下書きの表は、中身を残したまま、案件×人ごとに1つの形に作り直される', oldDraft?.answers.includes('古い下書き') === true && pkCols.join(',') === 'project_id,user_id' && twoUsers, `${pkCols.join(',')}`);
     const row = odb2.prepare('SELECT site_name, customer_no, search_text, name_sort FROM projects WHERE id = ?').get('old1') as { site_name: string; customer_no: string; search_text: string; name_sort: string };
     const ver = (odb2.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
     odb2.close();

@@ -803,8 +803,9 @@ projects.put('/:id', async (c) => {
     let dropped: string[] = [];
     if (body.answers !== undefined) {
       dropped = dropProjectFileRows(id);
-      // 保存できたので、自動で控えた下書きは、もう要らない
-      db.prepare('DELETE FROM project_drafts WHERE project_id = ?').run(id);
+      // 保存できたので、この人が自動で控えた下書きは、もう要らない。
+      // ほかの人の下書きは、消さずに残す（その人が開いたとき、復元するか尋ねる。復元して保存するときは、この保存を上書きしてよいか尋ねられる。再検査 19）
+      db.prepare('DELETE FROM project_drafts WHERE project_id = ? AND user_id = ?').run(id, user.id);
     }
     if (dropped.length > 0 || body.sketchRead === true) db.prepare('UPDATE projects SET sketch_read = 1 WHERE id = ?').run(id);
     return dropped;
@@ -817,7 +818,7 @@ projects.put('/:id', async (c) => {
 /**
  * 「ひとつ前の保存」に戻す。いまの内容と「ひとつ前」を入れ替えるので、もう一度押すと、元に戻せる。
  * 戻せるのは、保存できる人（編集中の人が別にいるとき・見られない案件は、保存と同じく、断る）。案件名は、変えない。
- * 自動で控えた下書きは、消す（戻したあとの内容と、食い違うため）。
+ * 戻した人が自動で控えた下書きは、消す（戻したあとの内容と、食い違うため）。ほかの人の下書きは、保存のときと同じく残す。
  */
 projects.post('/:id/restore-previous', async (c) => {
   const id = c.req.param('id');
@@ -841,7 +842,7 @@ projects.post('/:id/restore-previous', async (c) => {
   inTransaction(() => {
     db.prepare('UPDATE projects SET answers = ?, drawing = ?, updated_at = ?, updated_by = ?, content_updated_at = ? WHERE id = ?').run(prev.answers, prev.drawing, t, user.id, t, id);
     db.prepare('INSERT OR REPLACE INTO project_previous (project_id, answers, drawing, saved_at) VALUES (?, ?, ?, ?)').run(id, cur.answers, cur.drawing, cur.content_updated_at ?? cur.updated_at);
-    db.prepare('DELETE FROM project_drafts WHERE project_id = ?').run(id);
+    db.prepare('DELETE FROM project_drafts WHERE project_id = ? AND user_id = ?').run(id, user.id);
     refreshSearch(id);
   });
   return c.json({ ok: true, updatedAt: t, previous: previousSavedAt(id) ? { savedAt: previousSavedAt(id) } : null });
@@ -851,7 +852,8 @@ projects.post('/:id/restore-previous', async (c) => {
 
 /**
  * 画面が、保存していない入力を、一定の間隔で預ける。案件そのものは、書き換えない（「保存」を押すまで、確定しない）。
- * 開いたとき、書いた本人にだけ、「復元するか」を尋ねる。「保存」を押すと、下書きは消える。
+ * 下書きは、案件×人ごとに1つ（ほかの人の下書きで、上書きされない。再検査 19）。
+ * 開いたとき、書いた本人にだけ、「復元するか」を尋ねる。「保存」を押すと、その人の下書きは消える。
  * 編集中の印は、取らない（印を取るのは、保存と、1分ごとの更新）。
  */
 projects.put('/:id/draft', async (c) => {
@@ -879,7 +881,7 @@ projects.put('/:id/draft', async (c) => {
   db.prepare(
     `INSERT INTO project_drafts (project_id, user_id, name, answers, drawing, sketch_read, base_updated_at, saved_at)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON CONFLICT(project_id) DO UPDATE SET user_id = excluded.user_id, name = excluded.name, answers = excluded.answers,
+     ON CONFLICT(project_id, user_id) DO UPDATE SET name = excluded.name, answers = excluded.answers,
        drawing = excluded.drawing, sketch_read = excluded.sketch_read, base_updated_at = excluded.base_updated_at,
        saved_at = excluded.saved_at`,
   ).run(

@@ -24,6 +24,24 @@ mkdirSync(FILES_DIR, { recursive: true });
 
 export const db = new DatabaseSync(resolve(DATA_DIR, 'zumen.db'));
 
+/**
+ * 下書きの表。案件×人ごとに1つ（全体の再検査 19）。
+ * 以前は案件ごとに1つで、ほかの人の下書きで、前の人の保存していない入力が、上書きされて消えることがあった
+ */
+const DRAFTS_TABLE = `
+  CREATE TABLE IF NOT EXISTS project_drafts (
+    project_id      TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    user_id         TEXT NOT NULL,
+    name            TEXT,
+    answers         TEXT NOT NULL,
+    drawing         TEXT,
+    sketch_read     INTEGER NOT NULL DEFAULT 0,
+    -- 下書きのもとにした、案件の更新時刻（別の人が先に保存していないかを、あとで確かめるため）
+    base_updated_at TEXT,
+    saved_at        TEXT NOT NULL,
+    PRIMARY KEY (project_id, user_id)
+  );`;
+
 db.exec(`
   PRAGMA journal_mode = WAL;
   -- 書き込みのたびに、ディスクまで確かに書いてから「保存できた」と返す（停電で、保存できたはずのものが消えないように）
@@ -71,18 +89,8 @@ db.exec(`
     created_at TEXT NOT NULL
   );
 
-  -- 下書き（「保存」を押す前の入力を、画面が自動で控えたもの）。案件ごとに1つ。「保存」を押すと消える
-  CREATE TABLE IF NOT EXISTS project_drafts (
-    project_id      TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
-    user_id         TEXT NOT NULL,
-    name            TEXT,
-    answers         TEXT NOT NULL,
-    drawing         TEXT,
-    sketch_read     INTEGER NOT NULL DEFAULT 0,
-    -- 下書きのもとにした、案件の更新時刻（別の人が先に保存していないかを、あとで確かめるため）
-    base_updated_at TEXT,
-    saved_at        TEXT NOT NULL
-  );
+  -- 下書き（「保存」を押す前の入力を、画面が自動で控えたもの）。案件×人ごとに1つ。「保存」を押すと、その人の下書きが消える
+${DRAFTS_TABLE}
 
   -- ひとつ前の保存（「保存」で上書きする前の、回答と図面の控え）。案件ごとに1つ。前の保存から1時間以上あいたときだけ入れ替える（previous.ts）
   CREATE TABLE IF NOT EXISTS project_previous (
@@ -136,6 +144,28 @@ addColumnIfMissing('projects', 'search_text', "TEXT NOT NULL DEFAULT ''");
 // 名前順に並べるための文字（ひらがな・数の大きさ順にそろえたもの）
 addColumnIfMissing('projects', 'name_sort', "TEXT NOT NULL DEFAULT ''");
 addColumnIfMissing('users', 'role', "TEXT NOT NULL DEFAULT 'member'");
+
+/**
+ * 下書きの表を、案件ごとに1つの形から、案件×人ごとに1つの形に作り直す（全体の再検査 19）。
+ * 古い形（人が、見分けの鍵に入っていない）のときだけ、中身を写して作り直す。途中で止まっても、元のまま残る
+ */
+{
+  const cols = db.prepare('PRAGMA table_info(project_drafts)').all() as { name: string; pk: number }[];
+  if (!cols.some((c) => c.name === 'user_id' && c.pk > 0)) {
+    const COLS = 'project_id, user_id, name, answers, drawing, sketch_read, base_updated_at, saved_at';
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      db.exec('ALTER TABLE project_drafts RENAME TO project_drafts_old');
+      db.exec(DRAFTS_TABLE);
+      db.exec(`INSERT INTO project_drafts (${COLS}) SELECT ${COLS} FROM project_drafts_old`);
+      db.exec('DROP TABLE project_drafts_old');
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}
 
 const userVersion = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
 
