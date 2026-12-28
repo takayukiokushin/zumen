@@ -431,3 +431,74 @@ console.log('\n■ 再検査の直し：PFの定格に「G50A」と入れても�
   if (bad.length) fail(`PFの定格：${bad.join(' ／ ')}`);
   else console.log('  ✓ 先頭に G を付けて入れても、G は1つだけ');
 }
+
+console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格電圧・ヒューズ・CT・ケーブル・リアクトル。決まりは rating-rules.ts）');
+{
+  const { RATING_TEXTS } = await import('../../packages/knowledge/src/rating-rules.ts');
+  const ratingTexts = new Set<string>(Object.values(RATING_TEXTS).map((x) => x.text));
+  const found = (a: Answers): string[] => {
+    const eff = effectiveAnswers(a);
+    const n = Number(eff.areaCount) > 1 ? Number(eff.areaCount) : 1;
+    const out = new Set<string>();
+    for (let i = 0; i < n; i++) for (const x of inputNotices(areaView(eff, i), eff, a)) if (ratingTexts.has(x.text)) out.add(Object.entries(RATING_TEXTS).find(([, t]) => t.text === x.text)![0]);
+    return [...out].sort();
+  };
+  const base: Answers = { mainBreakerForm: 'cb', transformerCount: 1, trConnection: 'tr-3p-dy', trCapacity: 300 };
+  const cases: [string, Answers, string[]][] = [
+    ['ふつうの CB形 300kVA', base, []],
+    ['変圧器300kVA・PF G40A T30A', { ...base, trHasLbs: 'yes', trPfG: '40A', trPfLoadAmp: '30A' }, []],
+    ['単相50kVA・PF G15A', { ...base, trConnection: 'tr-1p', trCapacity: 50, trHasLbs: 'yes', trPfG: '15A' }, []],
+    ['単相10kVA・PC F10A（小さい変圧器は、小さいヒューズでも何倍にもなる）', { ...base, trConnection: 'tr-1p', trCapacity: 10, trHasPc: 'yes', trPcFuse: '10A' }, []],
+    ['PFS形200kVA・受電のPF G40A', { ...base, mainBreakerForm: 'pfs', trCapacity: 200, lbsPfG: '40A' }, []],
+    ['CT 30/5A・合計300kVA', { ...base, ctRatio: '30' }, []],
+    ['引込 CVT 38mm2・300kVA', { ...base, cableStructure: 'CVT', cableCrossSection: '38' }, []],
+    ['コンデンサ106kvar・リアクトル6.38kvar（6%）', { ...base, hasCapacitor: 'yes', capacitorCapacity: '3φ106kvar', hasReactor: 'yes', reactorCapacity: '3φ6.38kvar' }, []],
+    ['コンデンサ100kvar・リアクトル13kvar（13%）', { ...base, hasCapacitor: 'yes', capacitorCapacity: '100', hasReactor: 'yes', reactorCapacity: '13' }, []],
+    ['3300Vの系統（VT・変圧器は自動で3300V）', { ...base, pasRatedVoltage: '3300', sectionalizer: 'pas' }, []],
+    ['PCS 4.95kW×1・変圧器300kVA', { ...base, hasPv: 'yes', pvGroupCount: 1, pcsCapacity: 4.95, pcsCount: 1 }, []],
+    ['DS 7200V 400A', { ...base, dsRating: '7200V 400A' }, []],
+    ['DS 7,200V 400A（コンマつき）', { ...base, dsRating: '7,200V 400A' }, []],
+    ['コンデンサの定格電圧 243V（どの値でもよい）', { ...base, hasCapacitor: 'yes', capacitorCapacity: '100', capacitorRatedVoltage: '243V' }, []],
+    // ここから、知らせるもの
+    ['変圧器300kVAに PF G5A', { ...base, trHasLbs: 'yes', trPfG: '5A' }, ['trFuseSmall']],
+    ['変圧器3φ50kVAに PF G100A', { ...base, trCapacity: 50, trHasLbs: 'yes', trPfG: '100A' }, ['trFuseLarge']],
+    ['PF G30A・T40A（T が G より大きい）', { ...base, trHasLbs: 'yes', trPfG: '30A', trPfLoadAmp: '40A' }, ['trFuseTOverG']],
+    ['PFS形50kVAに受電のPF G100A', { ...base, mainBreakerForm: 'pfs', trCapacity: 50, lbsPfG: '100A' }, ['receivingFuseLarge']],
+    ['PFS形300kVAに受電のPF G10A', { ...base, mainBreakerForm: 'pfs', lbsPfG: '10A' }, ['receivingFuseSmall']],
+    ['CT 500/5A・合計300kVA', { ...base, ctRatio: '500' }, ['receivingCtOff']],
+    ['CT 5/5A・合計1000kVA', { ...base, trCapacity: 1000, ctRatio: '5' }, ['receivingCtOff']],
+    ['引込 CVT 14mm2・2000kVA', { ...base, trCapacity: 2000, cableStructure: 'CVT', cableCrossSection: '14' }, ['cableAmpacity']],
+    ['コンデンサ106kvar・リアクトル63.8kvar（60%）', { ...base, hasCapacitor: 'yes', capacitorCapacity: '3φ106kvar', hasReactor: 'yes', reactorCapacity: '3φ63.8kvar' }, ['reactorRatio']],
+    ['6600Vの系統に VT 3300/110V', { ...base, vtRatio: '3300/110V' }, ['vtPrimaryVoltage']],
+    ['6600Vの系統に 変圧器 3300/210V', { ...base, trVoltage: '3300/210V' }, ['trPrimaryVoltage']],
+    ['6600Vの系統に DS 3600V 400A', { ...base, dsRating: '3600V 400A' }, ['ratedVoltageLow']],
+    ['PCS 495kW×1・変圧器300kVA（小数点の読み違い）', { ...base, hasPv: 'yes', pvGroupCount: 1, pcsCapacity: 495, pcsCount: 1 }, ['pcsOverTransformer']],
+    ['2か所・合計300kVA（100＋200）に、受電のPF G15A', { ...base, mainBreakerForm: 'pfs', trCapacity: 100, lbsPfG: '15A', areaCount: 2, 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-dy', 'a2:trCapacity': 200 }, ['receivingFuseSmall']],
+    ['1か所・100kVAに、受電のPF G15A', { ...base, mainBreakerForm: 'pfs', trCapacity: 100, lbsPfG: '15A' }, []],
+    ['単相50kVAの電柱上構成に、受電のPF G50A', { ...base, mainBreakerForm: 'pfs', trConnection: 'tr-1p-2w', trCapacity: 50, lbsPfG: '50A' }, []],
+    ['区分開閉器7200V・ケーブルだけ22000V（系統は6600V）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '7200', cableVoltage: '22000' }, []],
+    ['区分開閉器22000Vの系統に、6600/110VのVT', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000', vtRatio: '6600/110V', trVoltage: '22000/6600V' }, ['vtPrimaryVoltage']],
+  ];
+  const bad: string[] = [];
+  for (const [name, a, want] of cases) {
+    const got = found(a);
+    if (got.join(',') !== [...want].sort().join(',')) bad.push(`${name}：${got.join('・') || '知らせなし'}（期待：${want.join('・') || '知らせなし'}）`);
+  }
+  // 悪意ある入力・とても大きい／小さい値・形の崩れた値でも、落ちず、入れた文字が知らせに混ざらない（知らせは、決まった文だけ）
+  for (const evil of ['<script>alert(1)</script>', '../../etc/passwd', '1e308', '-5', '0', 'NaN', '９９９９９９９９９９Ａ', '3φ', '__proto__']) {
+    try {
+      const a: Answers = { ...base, trHasLbs: 'yes', trPfG: evil, trPfLoadAmp: evil, ctRatio: evil, dsRating: evil, vtRatio: evil, trVoltage: evil, lbsPfG: evil, hasCapacitor: 'yes', capacitorCapacity: evil, hasReactor: 'yes', reactorCapacity: evil, hasPv: 'yes', pcsCapacity: evil, cableCrossSection: evil };
+      const eff = effectiveAnswers(a);
+      const texts = inputNotices(areaView(eff, 0), eff, a).map((x) => x.text);
+      if (texts.some((t) => t.includes('<script') || t.includes('../') || t.includes('__proto__'))) bad.push(`悪意ある入力（${evil}）が、知らせの文に混ざった`);
+    } catch (e) {
+      bad.push(`悪意ある入力（${evil}）で、落ちた：${(e as Error).message}`);
+    }
+  }
+  if (bad.length) fail(`数値の知らせ：\n    ${bad.join('\n    ')}`);
+  else console.log(`  ✓ ${cases.length}通り（ふつうの値は知らせず、入れ間違いは知らせる）`);
+  // 図面の見本（いろいろな構成）で、数値の知らせが出ない（ふつうの値で、出すぎていない）
+  const noisy = GOLDEN_CASES.filter((c) => found(c.answers as Answers).length > 0).map((c) => `${c.id}（${found(c.answers as Answers).join('・')}）`);
+  if (noisy.length) fail(`図面の見本（ふつうの構成）で、数値の知らせが出ています：${noisy.join('／')}`);
+  else console.log(`  ✓ 図面の見本${GOLDEN_CASES.length}通りでは、数値の知らせは出ない（出すぎていない）`);
+}

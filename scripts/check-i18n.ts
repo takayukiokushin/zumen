@@ -117,7 +117,8 @@ for (const v of Object.values(CATEGORY_LABEL)) add(v);
 // 入力画面に出る注意文（packages/knowledge/src/engine.ts の inputNotices が、実行中に作る文）。
 // 質問の定義には無いので、ソースの `text: '…'` を読んで、使われている言葉として数える（訳が無いものは、ここで見つかる）
 {
-  const src = readFileSync(new URL('../packages/knowledge/src/engine.ts', import.meta.url), 'utf8');
+  // 数値の組み合わせの知らせ（rating-rules.ts の RATING_TEXTS）も、同じ書き方（text: '…'）なので、一緒に読む
+  const src = ['engine.ts', 'rating-rules.ts'].map((f) => readFileSync(new URL(`../packages/knowledge/src/${f}`, import.meta.url), 'utf8')).join('\n');
   for (const m of src.matchAll(/\b(?:text:|const text =)\s*(['`])((?:(?!\1)[^\\\n]|\\.)*)\1/g)) {
     const raw = m[2]!;
     if (!jp.test(raw)) continue;
