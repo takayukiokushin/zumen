@@ -122,7 +122,7 @@ if [ "${ZUMEN_SKIP_INSTALL:-}" != "1" ]; then
     export PATH
   fi
   if command -v pnpm >/dev/null 2>&1; then
-    pnpm install >/dev/null 2>&1 || say "      （部品の用意でつまずきました。起動時にもう一度試します）"
+    pnpm install --frozen-lockfile >/dev/null 2>&1 || say "      （部品の用意でつまずきました。起動時にもう一度試します）"
   else
     say "      （pnpm が見つかりません。start-server.command が用意します）"
   fi

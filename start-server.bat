@@ -75,7 +75,7 @@ pause
 exit /b 1
 :pnpm_ready
 
-call pnpm install || (echo うまくいきませんでした。 & pause & exit /b 1)
+call pnpm install --frozen-lockfile || (echo うまくいきませんでした。 & pause & exit /b 1)
 call pnpm start
 
 echo.

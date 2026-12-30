@@ -220,7 +220,8 @@ else
     export PATH
   fi
   if command -v pnpm >/dev/null 2>&1; then
-    pnpm install >/dev/null 2>&1 || say "      （部品の用意でつまずきました。起動時にもう一度試します）"
+    # 部品は、記録（pnpm-lock.yaml）と完全に同じ版・同じ中身だけを入れる。少しでも違えば止まる（見えない文字の攻撃などへの備え）
+    pnpm install --frozen-lockfile >/dev/null 2>&1 || say "      （部品の用意でつまずきました。起動時にもう一度試します）"
   else
     say "      （pnpm が見つかりません。start-server.command が用意します）"
   fi

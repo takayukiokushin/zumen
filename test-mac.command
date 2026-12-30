@@ -100,7 +100,7 @@ step() {
     printf '    ----------------------------------\n\n'
   fi
 }
-step 2/6 "部品をそろえています（初回は数分かかります）" pnpm install
+step 2/6 "部品をそろえています（初回は数分かかります）" pnpm install --frozen-lockfile
 step 3/6 "型の確認" pnpm typecheck
 step 4/6 "図記号と質問の確認" pnpm check
 step 5/6 "画面のビルド" pnpm build

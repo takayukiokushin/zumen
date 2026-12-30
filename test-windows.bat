@@ -94,7 +94,7 @@ exit /b 1
 echo [2/6] 部品をそろえています（初回は数分かかります）…
 echo. >> "%LOG%"
 echo ---- pnpm install ---- >> "%LOG%"
-call pnpm install >>"%LOG%" 2>&1
+call pnpm install --frozen-lockfile >>"%LOG%" 2>&1
 if errorlevel 1 (echo     [×] 失敗 & set "NG=1") else (echo     [○] 完了)
 
 echo [3/6] 型の確認…
