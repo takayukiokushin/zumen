@@ -25,6 +25,13 @@ export const MIN_TEXT_PX = 11;
 /** 文字が小さい図面を拡大して描くときの、1pt あたりの px の上限（拡大しすぎると、枚数・大きさが増えすぎる） */
 export const MAX_PX_PER_PT = 4.5;
 
+/**
+ * 文字の大きさが測れない PDF（文字のデータが入っていない図面。文字が線の絵になっているメーカーの図面・スキャンなど）を描く大きさ（読み取り精度 2-2）。
+ * 以前は PX_PER_PT（2）で描いていたが、メーカーの単線接続図（A3・文字 約4pt）では、文字が 8px ほどになり、数字・機器番号を読み違えたり、見落としたりしていた。
+ * 3.5 なら、4pt の文字が 14px になる（MIN_TEXT_PX 以上）。A3 は 3×3 の9枚に分かれる（枚数の上限を超えるときは、planSheet が縮める）。
+ */
+export const NO_TEXT_PX_PER_PT = 3.5;
+
 /** 文字の大きさ（pt）の、代表値を求めるための、1か所ぶん（size：文字の高さ pt／chars：文字数） */
 export interface TextRun {
   size: number;
@@ -51,11 +58,12 @@ export function typicalTextPt(runs: TextRun[]): number | undefined {
 }
 
 /**
- * PDF を描く倍率（1pt を何px にするか）。ふつうは PX_PER_PT。細かい文字（textPt）が、MIN_TEXT_PX より小さく描かれてしまうときだけ、それより大きくする。
+ * PDF を描く倍率（1pt を何px にするか）。ふつうは PX_PER_PT。文字の大きさが測れないときは NO_TEXT_PX_PER_PT。細かい文字（textPt）が、MIN_TEXT_PX より小さく描かれてしまうときだけ、それより大きくする。
  * 小さくはしない（文字が大きい図面は、これまでどおり）。
  */
 export function pdfScaleFor(textPt: number | undefined): number {
-  if (textPt === undefined) return PX_PER_PT;
+  // 測れない（文字のデータが無い）ときは、文字が小さいかもしれないので、大きめに描く（読み取り精度 2-2）
+  if (textPt === undefined) return NO_TEXT_PX_PER_PT;
   return Math.min(MAX_PX_PER_PT, Math.max(PX_PER_PT, MIN_TEXT_PX / textPt));
 }
 

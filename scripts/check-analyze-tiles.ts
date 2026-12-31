@@ -6,7 +6,7 @@
  *   ・分ける枚数の上限を守る（図が多いほど、1枚あたりを減らす）。1回に送る枚数の上限を超えない
  *   node --experimental-strip-types scripts/check-analyze-tiles.ts
  */
-import { AI_EDGE, MAX_PX_PER_PT, MAX_SEND_IMAGES, MIN_TEXT_PX, PX_PER_PT, TILE_EDGE, TILE_OVERLAP, pdfScaleFor, planSheet, tilesPerSheet, typicalTextPt } from '../apps/web/src/analyze/tiles.ts';
+import { AI_EDGE, MAX_PX_PER_PT, MAX_SEND_IMAGES, MIN_TEXT_PX, NO_TEXT_PX_PER_PT, PX_PER_PT, TILE_EDGE, TILE_OVERLAP, pdfScaleFor, planSheet, tilesPerSheet, typicalTextPt } from '../apps/web/src/analyze/tiles.ts';
 
 let failed = 0;
 const fail = (m: string) => {
@@ -103,7 +103,14 @@ console.log('\n■ 文字が小さいPDFは、読める大きさまで拡大し�
   const s38 = pdfScaleFor(3.8);
   if (Math.abs(s38 - MIN_TEXT_PX / 3.8) > 1e-9 || s38 <= PX_PER_PT) fail(`文字 3.8pt の倍率が違います（${s38}）`);
   if (pdfScaleFor(10) !== PX_PER_PT) fail('ふつうの文字（10pt）の図面の倍率が、これまでと変わっています');
-  if (pdfScaleFor(undefined) !== PX_PER_PT) fail('文字の大きさが測れないときの倍率が、これまでと変わっています');
+  if (pdfScaleFor(undefined) !== NO_TEXT_PX_PER_PT) fail('文字の大きさが測れないとき（文字のデータが無いPDF）の倍率が、大きめ（NO_TEXT_PX_PER_PT）になっていません');
+  // 文字のデータが無い A3 のメーカーの図面（文字 約4pt）：読める大きさ（11px 以上）で描かれ、枚数の上限（12）を守る（読み取り精度 2-2）
+  {
+    const maker = planSheet(...SHEETS.A3!, pdfScaleFor(undefined), 12);
+    if (!maker.tiled || maker.tiles.length > 12 || maker.tiles.length < 6) fail(`文字のデータが無いA3が、6〜12枚に分かれていません（${maker.tiled ? maker.tiles.length : '分けない'}枚）`);
+    else checkCover('A3（文字のデータなし）', maker);
+    if (maker.scale * 4 < MIN_TEXT_PX) fail(`文字のデータが無いA3の 4pt の文字が、読める大きさで描かれていません（${(maker.scale * 4).toFixed(1)}px）`);
+  }
   if (pdfScaleFor(2.2) !== MAX_PX_PER_PT) fail(`拡大の上限（${MAX_PX_PER_PT}）で止まっていません（${pdfScaleFor(2.2)}）`);
   // A4：文字 3.8pt → 縦2×横2の4枚に分かれる。文字は、読める大きさ（11px）以上で描かれる
   const small = planSheet(...SHEETS.A4!, pdfScaleFor(3.8), 12);

@@ -47,6 +47,17 @@ for (const [what, text] of [
   ['変圧器ごとに __2', 'trConnection__2・trCapacity__2'],
 ] as const) if (!sys.includes(text)) fail(`指示文に、変圧器の読み方（${what}）がありません`);
 if (sys.includes('書かれていないときは、答えに入れないでください。変圧器の用途')) fail('指示文に、結線方式を丸の中の印から読まない古い決まりが残っています');
+// キュービクルメーカーの単線接続図（読み取り精度 2-3・2-4）：仕様書と取り違えず構成も読む・機器番号・タップの R・励突抑制開閉器・ダウントランス
+for (const [what, text] of [
+  ['単線接続図は構成も読む', '既存の図面と同じく、構成も含めて、全部を読み取ってください'],
+  ['機器番号 52・89・51・27', '27（27PR など）・「U<」＝不足電圧継電器（UVR）'],
+  ['タップは R が定格', '枠で囲んだもの・「R」が付いたものが、定格のタップです'],
+  ['励突抑制開閉器', 'hasInrush を yes にし'],
+  ['2×CT は1組', '「2×CT」「3×CT」は、CT が 2個・3個で、1組です'],
+  ['避雷器の開閉器', '直接つながっているときは、laSwitch は none です'],
+  ['ダウントランス', 'ダウントランス（OTR・CTR。'],
+] as const) if (!sys.includes(text)) fail(`指示文に、メーカーの単線接続図の読み方（${what}）がありません`);
+for (const id of ['hasInrush', 'relayType', 'laSwitch', 'trVoltage', 'cableCrossSection']) if (!new RegExp(`\\n  - ${id}: `).test(sys)) fail(`指示文の読み方で使っている項目 ${id} が、項目の一覧にありません（IDが変わった？）`);
 for (const w of ['English', 'français', '简体中文', '한국어']) if (sys.includes(w)) fail(`システム側の指示文に、言葉の指示（${w}）が入っています（キャッシュが分かれます）`);
 
 const base = buildUserPrompt({});
