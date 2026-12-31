@@ -478,6 +478,11 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
     ['単相50kVAの電柱上構成に、受電のPF G50A', { ...base, mainBreakerForm: 'pfs', trConnection: 'tr-1p-2w', trCapacity: 50, lbsPfG: '50A' }, []],
     ['区分開閉器7200V・ケーブルだけ22000V（系統は6600V）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '7200', cableVoltage: '22000' }, []],
     ['区分開閉器22000Vの系統に、6600/110VのVT', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000', vtRatio: '6600/110V', trVoltage: '22000/6600V' }, ['vtPrimaryVoltage']],
+    // 22kV・33kV で受電する設備は、VT・変圧器の電圧を、受電の電圧に合わせて自動で入れる（2026-12-31 決定）。自動の値では、知らせない
+    ['区分開閉器22000V（VT・変圧器は自動で22000V）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000' }, []],
+    ['区分開閉器33000V（VT・変圧器は自動で33000V）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '33000' }, []],
+    ['区分開閉器23000V・34500V（22kV級・33kV級）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '34500' }, []],
+    ['2か所目の区分開閉器（PAS）が22000V', { ...base, areaCount: 2, 'a2:areaPas': 'yes', 'a2:areaPasRatedVoltage': '22000', 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-dy', 'a2:trCapacity': 100 }, []],
     // 再検査（2026-12-31）で見つけた、計算の取り違え・残った答えの読み違いの再発を見張る
     ['V結線 50kVA×2 に PF G5A（線の電流は約7.6A。単相として計算する）', { ...base, trConnection: 'tr-vv', trCapacity: 50, trCapacity2: 50, trHasLbs: 'yes', trPfG: '5A' }, ['trFuseSmall']],
     ['単相の並行運転 100kVA に PF G10A（単相として計算する）', { ...base, trConnection: 'tr-1p-parallel', trCapacity: 100, trHasLbs: 'yes', trPfG: '10A' }, ['trFuseSmall']],
@@ -489,6 +494,25 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
     ['変圧器の二次側から受ける2か所目でも、リアクトルの比を確かめる', { ...base, areaCount: 2, 'a2:linkTap': 'tr-secondary', 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-dy', 'a2:trCapacity': 100, 'a2:hasCapacitor': 'yes', 'a2:capacitorCapacity': '3φ106kvar', 'a2:hasReactor': 'yes', 'a2:reactorCapacity': '3φ63.8kvar' }, ['reactorRatio']],
   ];
   const bad: string[] = [];
+  // 自動で入る値そのもの（22kV級・33kV級・6600V・残った古い値）
+  const autoCases: [string, Answers, Record<string, string>][] = [
+    ['22000V', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000', trHasVt: 'yes' }, { vtRatio: '22000/110V', trVoltage: '22000/', trVtRatio: '22000/110V' }],
+    ['23000V', { ...base, sectionalizer: 'pas', pasRatedVoltage: '23000' }, { vtRatio: '22000/110V', trVoltage: '22000/' }],
+    ['33000V', { ...base, sectionalizer: 'pas', pasRatedVoltage: '33000', trHasVt: 'yes' }, { vtRatio: '33000/110V', trVoltage: '33000/', trVtRatio: '33000/110V' }],
+    ['34500V', { ...base, sectionalizer: 'pas', pasRatedVoltage: '34500' }, { vtRatio: '33000/110V', trVoltage: '33000/' }],
+    ['7200V（ふつう）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '7200' }, { vtRatio: '6600/110V', trVoltage: '6600/' }],
+    ['区分開閉器「なし」に22000Vが残っている', { ...base, sectionalizer: 'none', pasRatedVoltage: '22000' }, { vtRatio: '6600/110V' }],
+    ['ケーブルだけ22000V', { ...base, sectionalizer: 'pas', pasRatedVoltage: '7200', cableVoltage: '22000' }, { vtRatio: '6600/110V' }],
+    ['手で入れた値が優先', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000', vtRatio: '22000/220V', trVoltage: '22000/6600V' }, { vtRatio: '22000/220V', trVoltage: '22000/6600V' }],
+  ];
+  for (const [name, a, want] of autoCases) {
+    const eff = effectiveAnswers(a);
+    for (const [k, v] of Object.entries(want)) if (String(eff[k]) !== v) bad.push(`自動の値（${name}）：${k} が ${String(eff[k])}（期待 ${v}）`);
+  }
+  {
+    const eff = effectiveAnswers({ ...base, areaCount: 2, 'a2:areaPas': 'yes', 'a2:areaPasRatedVoltage': '33000', 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-dy', 'a2:trCapacity': 100 });
+    if (eff['a2:vtRatio'] !== '33000/110V' || eff.vtRatio !== '6600/110V') bad.push(`自動の値（2か所目のPASが33000V）：1か所目 ${String(eff.vtRatio)}・2か所目 ${String(eff['a2:vtRatio'])}（期待 6600/110V・33000/110V）`);
+  }
   for (const [name, a, want] of cases) {
     const got = found(a);
     if (got.join(',') !== [...want].sort().join(',')) bad.push(`${name}：${got.join('・') || '知らせなし'}（期待：${want.join('・') || '知らせなし'}）`);

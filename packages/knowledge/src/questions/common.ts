@@ -25,6 +25,36 @@ export const RECEIVING_NOT_3300: Condition = { not: { key: 'receivingVoltage', i
 export const SYSTEM_3300: Condition = {
   any: ['pasRatedVoltage', 'areaPasRatedVoltage', 'areaAsRatedVoltage', 'preCableVoltage', 'dtCableVoltage', 'cableVoltage', 'motorCableVoltage', 'linkCableVoltage', 'receivingVoltage'].map((key) => ({ key, in: ['3300', 3300] })),
 };
+/**
+ * 特別高圧（22kV級・33kV級）の系統か。区分開閉器（PAS・AS）の定格電圧で決める（画面に出ている欄だけ）。
+ * 区分開閉器の欄が1つも出ていないときだけ、古い案件の受電電圧を見る。
+ * ケーブルの電圧では決めない（6600Vの系統に、22000Vのケーブルを使うことがあるため）。
+ * 数値の組み合わせの知らせ（engine.ts の systemVoltsOf）と、同じ決め方にする。33kV級を、22kV級より先に見る。
+ * VTの変圧比・変圧器の電圧の自動の値に使う（2026-12-31 決定：22kV・33kV で受電する設備は、「22000/110V」のように、受電の電圧に合わせて入れる）
+ */
+const SWITCH_VOLTAGE_SHOWN: { cond: Condition; key: string }[] = [
+  { cond: { key: 'sectionalizer', in: ['pas', 'ugs', 'pgs'] }, key: 'pasRatedVoltage' },
+  { cond: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaPas', eq: 'yes' }] }, key: 'areaPasRatedVoltage' },
+  { cond: { all: [{ key: 'areaNo', gt: 1 }, { key: 'areaAs', eq: 'yes' }] }, key: 'areaAsRatedVoltage' },
+];
+function systemOfVoltages(volts: number[]): Condition {
+  const vals = volts.flatMap((v) => [v, String(v)]);
+  return {
+    any: [
+      ...SWITCH_VOLTAGE_SHOWN.map(({ cond, key }) => ({ all: [cond, { key, in: vals }] })),
+      { all: [{ not: { any: SWITCH_VOLTAGE_SHOWN.map(({ cond }) => cond) } }, { key: 'receivingVoltage', in: vals }] },
+    ],
+  };
+}
+export const SYSTEM_33KV: Condition = systemOfVoltages([33000, 34500]);
+export const SYSTEM_22KV: Condition = { all: [{ not: SYSTEM_33KV }, systemOfVoltages([22000, 23000])] };
+/** VTの変圧比の自動の値（33kV級・22kV級・3300V・それ以外は6600V） */
+export const VT_RATIO_AUTO = [
+  { when: SYSTEM_33KV, value: '33000/110V' },
+  { when: SYSTEM_22KV, value: '22000/110V' },
+  { when: SYSTEM_3300, value: '3300/110V' },
+  { value: '6600/110V' },
+];
 export const MIXED_V: Condition = {
   all: [{ key: 'trUsage', eq: '電灯・動力' }, { key: 'trConnection', eq: 'tr-vv' }],
 };
