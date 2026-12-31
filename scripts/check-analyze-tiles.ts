@@ -97,6 +97,10 @@ console.log('\n■ 文字が小さいPDFは、読める大きさまで拡大し�
   if (t1 !== 3.8) fail(`文字の代表的な大きさが違います（${t1}。3.8 のはず）`);
   if (typicalTextPt([{ size: 3.8, chars: 30 }]) !== undefined) fail('文字が少ない（40字未満）のに、大きさを測っています');
   if (typicalTextPt([]) !== undefined) fail('文字が無いのに、大きさを測っています');
+  // ページの広さのわりに文字が少ない（手書き・スキャンの図面に、表題欄の文字だけ）ときは、測らない（大きめに描く）
+  const A3 = 1191 * 842;
+  if (typicalTextPt([{ size: 10, chars: 120 }], A3) !== undefined) fail('A3 に表題欄の文字（120字）だけのPDFを、文字の入った図面として測っています（図面の本体が小さく描かれます）');
+  if (typicalTextPt([{ size: 3.8, chars: 600 }, { size: 9.6, chars: 12 }], A3) === undefined) fail('文字の多い A3 の図面（600字）を、文字の無いPDFと間違えています');
   // 極端に小さい・大きいものは、測り間違いとして数えない
   if (typicalTextPt([{ size: 0.5, chars: 900 }, { size: 100, chars: 900 }, { size: 10, chars: 200 }]) !== 10) fail('極端な大きさを、測り間違いとして除いていません');
   // 倍率：細かい文字は拡大・ふつうの文字は、これまでどおり・測れなければ、これまでどおり

@@ -110,7 +110,14 @@ export async function part1() {
   check('起動して応答する', up, up ? base : st.serverLog.trim().split('\n').slice(-3).join(' / '));
   if (!up) throw new Error('サーバーが起動しませんでした');
 
-  const health = (await (await fetch(`${base}/api/health`)).json()) as { userCount: number };
+  // 利用者の数などは、ログインした人にだけ返す（ログインしていない人には、動いていることと、画面の版の印だけ）
+  const anonHealth = (await (await fetch(`${base}/api/health`)).json()) as Record<string, unknown>;
+  check('ログインしていない人には、版・利用者の数・APIキーの有無を見せない', anonHealth.ok === true && !('userCount' in anonHealth) && !('version' in anonHealth) && !('hasApiKey' in anonHealth), Object.keys(anonHealth).join(','));
+  const healthCookie = async () => {
+    const r = await fetch(`${base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId: 'tester1', password: 'testpass123' }) });
+    return (r.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+  };
+  const health = (await (await fetch(`${base}/api/health`, { headers: { cookie: await healthCookie() } })).json()) as { userCount: number };
   check('登録した利用者が見えている', health.userCount === 5, `${health.userCount}人`);
 
   /* ---------- 3b. 社内の直接のつなぎ方を閉じる設定 ---------- */
@@ -404,6 +411,14 @@ export async function part1() {
     );
   }
 
+  // 同時に何十回も送っても、10回より多くは試せない（再検査 2026-12-31。以前は、同時に送ると、止まる前に全部が確かめられていた）
+  {
+    const rs = await Promise.all(Array.from({ length: 30 }, (_, i) => tryLogin('burst-target', `でたらめ${i}`, '198.51.100.99')));
+    const tried = rs.filter((r) => r.status === 401).length;
+    const lockedN = rs.filter((r) => r.status === 429).length;
+    check('同時に30回まちがえても、試せるのは10回まで（残りは、止まっているとして断る）', tried <= 10 && tried + lockedN === 30, `まちがいとして確かめた ${tried}回・止めた ${lockedN}回`);
+  }
+
   // 住所の札は、社内の別のパソコンが付けても信じない（偽装して、制限をすり抜けられない）
   {
     const { networkInterfaces } = await import('node:os');
@@ -454,7 +469,7 @@ export async function part1() {
   );
 
   // 攻撃のあとも利用者の表が壊れていないか
-  const afterAttack = (await (await fetch(`${base}/api/health`)).json()) as { userCount: number };
+  const afterAttack = (await (await fetch(`${base}/api/health`, { headers: { cookie: await healthCookie() } })).json()) as { userCount: number };
   check('攻撃のあとも利用者が消えていない', afterAttack.userCount === 5, `${afterAttack.userCount}人`);
   return { env, base, login, login2, call, a, b, tryLogin, other };
 }

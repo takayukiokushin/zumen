@@ -23,6 +23,9 @@ const parsed = parseAnalysisOutput({ answers: [], uncertain: [], evidence: [], n
 if (parsed.result.questions[0]?.where !== '図の最上部') fail('受け取った質問の where が、取り込まれていません');
 const noWhere = parseAnalysisOutput({ answers: [], uncertain: [], evidence: [], notes: [], questions: [{ questionId: '', ask: 'どれですか', why: '' }] });
 if (noWhere.result.questions.length !== 1) fail('where が無い質問（古い返し方）が、取り込めません');
+const badId = parseAnalysisOutput({ answers: [], uncertain: [], evidence: [], notes: [], questions: [{ questionId: '<script>x', where: '', ask: 'どれですか', why: '' }, { questionId: 'a2:trCapacity__2', where: '', ask: '容量は？', why: '' }] });
+if (badId.result.questions[0]?.questionId !== '' || badId.result.questions[0]?.ask !== 'どれですか') fail('アプリの質問に無い項目ID（<script>x）を、質問の項目IDとして取り込んでいます');
+if (badId.result.questions[1]?.questionId !== 'a2:trCapacity__2') fail('2か所目・2台目の項目ID（a2:trCapacity__2）を、質問の項目IDとして取り込めません');
 
 const sys = buildSystemPrompt();
 if (!sys.includes('where：')) fail('指示文に、where の書き方がありません');
@@ -55,9 +58,14 @@ for (const [what, text] of [
   ['励突抑制開閉器', 'hasInrush を yes にし'],
   ['2×CT は1組', '「2×CT」「3×CT」は、CT が 2個・3個で、1組です'],
   ['避雷器の開閉器', '直接つながっているときは、laSwitch は none です'],
-  ['ダウントランス', 'ダウントランス（OTR・CTR。'],
+  ['ダウントランスは描かない', '単線結線図には描きません。** 読み取らず、変圧器の台数（transformerCount）にも数えず'],
+  ['補助変圧器は蓄電所', '補助変圧器は、今のところ、蓄電所（蓄電池設備のある所）にだけあります'],
+  ['容量は読んだ数字のまま（近い値に直さない）', '読んだ数字を変えずに、そのまま答え'],
+  ['電灯および動力のV結線の容量', '電灯の分を trCapacityLight、動力の分を trCapacityPower に答え'],
+  ['三巻線変圧器の容量', '一次・二次・三次を trCapacityW1・trCapacityW2・trCapacityW3 に答えます'],
+  ['丸が空の単相2線は、書いてあるときだけ', '丸が空のときは、「単相2線」「1φ2W」とはっきり書かれているときだけ tr-1p-2w'],
 ] as const) if (!sys.includes(text)) fail(`指示文に、メーカーの単線接続図の読み方（${what}）がありません`);
-for (const id of ['hasInrush', 'relayType', 'laSwitch', 'trVoltage', 'cableCrossSection']) if (!new RegExp(`\\n  - ${id}: `).test(sys)) fail(`指示文の読み方で使っている項目 ${id} が、項目の一覧にありません（IDが変わった？）`);
+for (const id of ['hasInrush', 'relayType', 'laSwitch', 'trVoltage', 'cableCrossSection', 'hasAuxTr', 'auxTrVoltage', 'transformerCount']) if (!new RegExp(`\\n  - ${id}: `).test(sys)) fail(`指示文の読み方で使っている項目 ${id} が、項目の一覧にありません（IDが変わった？）`);
 for (const w of ['English', 'français', '简体中文', '한국어']) if (sys.includes(w)) fail(`システム側の指示文に、言葉の指示（${w}）が入っています（キャッシュが分かれます）`);
 
 const base = buildUserPrompt({});

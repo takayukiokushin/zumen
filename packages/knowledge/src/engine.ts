@@ -2608,6 +2608,12 @@ function firstNumber(v: unknown, dropPhase = false): number {
   const m = t.match(/\d+(?:\.\d+)?/);
   return m ? Number(m[0]) : NaN;
 }
+/** コンデンサ・リアクトルの容量（kvar）。「6600V 106kvar」のように電圧も書いてあるときは、kvar の前の数を使う。kvar が無ければ、最初の数 */
+function kvarNumber(v: unknown): number {
+  const t = String(v ?? '').normalize('NFKC').replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
+  const m = t.match(/(\d+(?:\.\d+)?)\s*k\s*var/i);
+  return m ? Number(m[1]) : firstNumber(v, true);
+}
 /** 定格の文字から、電圧（V）。「7200V 400A」→7200、「7.2kV」→7200、「7200」（数だけ）→7200。電圧が読み取れなければ NaN */
 function voltsIn(v: unknown): number {
   const t = String(v ?? '').normalize('NFKC').trim().replace(/(\d),(?=\d{3}(?!\d))/g, '$1');
@@ -2619,14 +2625,22 @@ function voltsIn(v: unknown): number {
 function primaryVolts(v: unknown): number {
   const head = String(v ?? '').normalize('NFKC').split('/')[0] ?? '';
   const n = firstNumber(head);
-  return /k\s*V?\s*$/i.test(head.trim()) || (n > 0 && n < 100 && /k/i.test(head)) ? n * 1000 : n;
+  // 「6.6/0.11kV」のように、一次側に単位が無くても、100 より小さい数は kV と見る（高圧の一次側が 100V 未満のことは無いため）
+  return /k\s*V?\s*$/i.test(head.trim()) || (n > 0 && n < 100) ? n * 1000 : n;
 }
 /** このエリアの系統の電圧（V）：22kV級・33kV級・3300V・6600V（ふつう） */
 function systemVoltsOf(view: Answers): number {
-  const nums = (keys: string[]) => keys.map((k) => Number(view[k])).filter((x) => Number.isFinite(x) && x > 0);
-  // 区分開閉器（PAS・AS）の定格電圧を優先する。無ければ、ケーブルの電圧（ケーブルは、系統より高い定格のものを使うこともあるため）
+  // 画面に出ている欄だけを見る（区分開閉器を「なし」にしたあとに、以前の定格電圧が残っていても、使わない）
+  const dv = withDerived(view);
+  const shown = (k: string) => {
+    const q = QUESTIONS.find((x) => x.id === k);
+    return !q?.showIf || evaluate(q.showIf, dv);
+  };
+  const nums = (keys: string[]) => keys.filter(shown).map((k) => Number(view[k])).filter((x) => Number.isFinite(x) && x > 0);
+  // 区分開閉器（PAS・AS）の定格電圧で決める（画面に出ている欄だけ）。
+  // ケーブルの電圧では、22kV級・33kV級とは決めない（ケーブルは、系統より高い定格のもの（6600Vの系統に22000V）を使うことがあるため）
   const sw = nums(['pasRatedVoltage', 'areaPasRatedVoltage', 'areaAsRatedVoltage']);
-  const vals = sw.length > 0 ? sw : nums(['preCableVoltage', 'dtCableVoltage', 'cableVoltage', 'linkCableVoltage', 'receivingVoltage']);
+  const vals = sw.length > 0 ? sw : nums(['receivingVoltage']);
   if (vals.some((x) => x >= 30000)) return 33000;
   if (vals.some((x) => x >= 20000)) return 22000;
   return evaluate(SYSTEM_3300, view) ? 3300 : 6600;
@@ -2634,7 +2648,11 @@ function systemVoltsOf(view: Answers): number {
 /** 高圧側の定格電流（A） */
 const amps = (kva: number, volts: number, single: boolean) => (single ? (kva * 1000) / volts : (kva * 1000) / (Math.sqrt(3) * volts));
 
-interface TrUnit { kva: number; single: boolean; mixed: boolean; v: Answers }
+/**
+ * kva：変圧器の容量の合計（V結線は2台の合計）。ampKva：高圧側の電流を出すときの容量（V結線は、大きいほうの1台。線に流れる電流は、1台ずつの単相の電流になるため）。
+ * single：単相として電流を出すか（単相・単相の並行運転・V結線）
+ */
+interface TrUnit { kva: number; ampKva: number; single: boolean; mixed: boolean; v: Answers }
 /** このエリアの変圧器（1台ずつ）。容量が入っていないものは kva が NaN */
 function transformersOf(view: Answers): TrUnit[] {
   if (view.areaForm === 'dead-end') return [];
@@ -2645,14 +2663,22 @@ function transformersOf(view: Answers): TrUnit[] {
     const v = t === 0 ? view : viewAt(view, t);
     const conn = String(v.trConnection ?? '');
     const mixed = conn === 'tr-vv' && v.trUsage === '電灯・動力';
+    const known = isAnswered(mixed ? v.trCapacityLight : isThreeWindingConn(conn) ? v.trCapacityW1 : v.trCapacity);
+    if (conn === 'tr-vv' && !mixed) {
+      // V結線：1台目（trCapacity）と2台目（trCapacity2。空なら1台目と同じ）
+      const a = Number(v.trCapacity);
+      const b = isAnswered(v.trCapacity2) && Number(v.trCapacity2) > 0 ? Number(v.trCapacity2) : a;
+      out.push({ kva: known ? a + b : NaN, ampKva: known ? Math.max(a, b) : NaN, single: true, mixed, v });
+      continue;
+    }
     const kva = mixed ? Number(v.trCapacityLight) + Number(v.trCapacityPower) : Number(isThreeWindingConn(conn) ? v.trCapacityW1 : v.trCapacity);
-    out.push({ kva: isAnswered(mixed ? v.trCapacityLight : isThreeWindingConn(conn) ? v.trCapacityW1 : v.trCapacity) ? kva : NaN, single: conn === 'tr-1p' || conn === 'tr-1p-2w', mixed, v });
+    out.push({ kva: known ? kva : NaN, ampKva: known ? kva : NaN, single: SINGLE_PHASE_CONNECTIONS.has(conn), mixed, v });
   }
   return out;
 }
 const kvaSum = (trs: TrUnit[]) => trs.reduce((s, t) => s + (Number.isFinite(t.kva) ? t.kva : 0), 0);
 /** 変圧器ごとの高圧側の電流の合計（A）。単相の変圧器は、単相の電流で足す（いちばん多く流れる線の電流を、少し多めに見積もる） */
-const ampSum = (trs: TrUnit[], volts: number) => trs.reduce((s, t) => s + (Number.isFinite(t.kva) && t.kva > 0 ? amps(t.kva, volts, t.single) : 0), 0);
+const ampSum = (trs: TrUnit[], volts: number) => trs.reduce((s, t) => s + (Number.isFinite(t.ampKva) && t.ampKva > 0 ? amps(t.ampKva, volts, t.single) : 0), 0);
 /** 帯（CurrentBand）に照らして：'small'・'large'・null */
 function bandCheck(value: number, rated: number, band: CurrentBand): 'small' | 'large' | null {
   if (!(value > 0) || !(rated > 0)) return null;
@@ -2669,11 +2695,43 @@ export function ratingNotices(view: Answers, all?: Answers): InputNotice[] {
   const out: InputNotice[] = [];
   const push = (group: string, key: keyof typeof RATING_TEXTS) => out.push({ group, text: RATING_TEXTS[key].text });
   const R = RATING_RULES;
-  // 変圧器の二次側から受けるエリアは、系統の電圧が分からないので、電圧と電流の確かめはしない
-  if (view.linkTap === 'tr-secondary' || view.areaForm === 'dead-end') return out;
+  if (view.areaForm === 'dead-end') return out;
+  const trs = transformersOf(view);
+  /** 電圧に関係しない確かめ（太陽光の PCS と変圧器の容量・リアクトルとコンデンサの比）。変圧器の二次側から受けるエリアでも行う */
+  const capacityChecks = () => {
+    // 3. 太陽光の PCS の合計（kW）が、このエリアの変圧器の合計（kVA）より大きい
+    if (String(view.hasPv ?? 'no') === 'yes') {
+      const groups = countOf(view.pvGroupCount, 1, maxCountOf('pvGroupCount'));
+      let kw = 0;
+      for (let g = 0; g < groups; g++) {
+        const v = g === 0 ? view : viewAt(view, g);
+        const cap = firstNumber(v.pcsCapacity);
+        const n = countOf(v.pcsCount, 1, maxCountOf('pcsCount'));
+        if (cap > 0) kw += cap * n;
+      }
+      const kva = kvaSum(trs);
+      if (kw > 0 && kva > 0 && trs.every((t) => Number.isFinite(t.kva)) && kw > kva) push('pv', 'pcsOverTransformer');
+    }
+
+    // 7. 直列リアクトルとコンデンサの容量の比（6%・13% が一般的）
+    if (String(view.hasCapacitor ?? 'no') === 'yes') {
+      const caps = countOf(view.capacitorCount, 1, maxCountOf('capacitorCount'));
+      for (let i = 0; i < caps; i++) {
+        const v = i === 0 ? view : viewAt(view, i);
+        if (v.hasReactor !== 'yes') continue;
+        const c = kvarNumber(v.capacitorCapacity);
+        const l = kvarNumber(v.reactorCapacity);
+        if (c > 0 && l > 0 && !R.reactorRatio.some((b) => l / c >= b.min && l / c <= b.max)) push('compensation', 'reactorRatio');
+      }
+    }
+  };
+  // 変圧器の二次側から受けるエリアは、系統の電圧が分からないので、電圧と電流の確かめはしない（容量の確かめだけ行う）
+  if (view.linkTap === 'tr-secondary') {
+    capacityChecks();
+    return out;
+  }
   const sysV = systemVoltsOf(view);
   const first = !(Number(view.areaNo) > 1);
-  const trs = transformersOf(view);
 
   // 1. 定格電圧が、系統の電圧より低い機器
   const ratedFields: [string, string][] = [
@@ -2705,24 +2763,10 @@ export function ratingNotices(view: Answers, all?: Answers): InputNotice[] {
   const vtSets = countOf(view.vtSetCount, 0, maxCountOf('vtSetCount'));
   for (let i = 0; i < vtSets; i++) if (off(primaryVolts((i === 0 ? view : viewAt(view, i)).vtRatio))) push('vtset', 'vtPrimaryVoltage');
 
-  // 3. 太陽光の PCS の合計（kW）が、このエリアの変圧器の合計（kVA）より大きい
-  if (String(view.hasPv ?? 'no') === 'yes') {
-    const groups = countOf(view.pvGroupCount, 1, maxCountOf('pvGroupCount'));
-    let kw = 0;
-    for (let g = 0; g < groups; g++) {
-      const v = g === 0 ? view : viewAt(view, g);
-      const cap = firstNumber(v.pcsCapacity);
-      const n = countOf(v.pcsCount, 1, maxCountOf('pcsCount'));
-      if (cap > 0) kw += cap * n;
-    }
-    const kva = kvaSum(trs);
-    if (kw > 0 && kva > 0 && trs.every((t) => Number.isFinite(t.kva)) && kw > kva) push('pv', 'pcsOverTransformer');
-  }
-
   // 4. 変圧器の手前のヒューズ（PF の G・T、PC の F）と、CT
   for (const t of trs) {
-    if (!Number.isFinite(t.kva) || t.kva <= 0) continue;
-    const ia = amps(t.kva, sysV, t.single);
+    if (!Number.isFinite(t.ampKva) || t.ampKva <= 0) continue;
+    const ia = amps(t.ampKva, sysV, t.single);
     if (!t.mixed) {
       const fuses: number[] = [];
       if (t.v.trHasLbs === 'yes') fuses.push(firstNumber(t.v.trPfG), firstNumber(t.v.trPfLoadAmp));
@@ -2768,17 +2812,7 @@ export function ratingNotices(view: Answers, all?: Answers): InputNotice[] {
     }
   }
 
-  // 7. 直列リアクトルとコンデンサの容量の比（6%・13% が一般的）
-  if (String(view.hasCapacitor ?? 'no') === 'yes') {
-    const caps = countOf(view.capacitorCount, 1, maxCountOf('capacitorCount'));
-    for (let i = 0; i < caps; i++) {
-      const v = i === 0 ? view : viewAt(view, i);
-      if (v.hasReactor !== 'yes') continue;
-      const c = firstNumber(v.capacitorCapacity, true);
-      const l = firstNumber(v.reactorCapacity, true);
-      if (c > 0 && l > 0 && !R.reactorRatio.some((b) => l / c >= b.min && l / c <= b.max)) push('compensation', 'reactorRatio');
-    }
-  }
+  capacityChecks();
   return out;
 }
 

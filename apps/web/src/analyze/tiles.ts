@@ -43,11 +43,16 @@ export interface TextRun {
  * 細かい文字の大きさを見るため）。測れないとき（文字が少ない・文字の情報が無い）は undefined。
  * 極端に小さい（2pt 未満）・大きい（60pt 超）ものは、測り間違いとして数えない。
  */
-export function typicalTextPt(runs: TextRun[]): number | undefined {
+/** 文字が、ページの広さ（pt²）この値ごとに1字より少ないときは、「文字がほとんど無いPDF」と見る（A3 で約200字・A4 で約100字） */
+export const SPARSE_PT2_PER_CHAR = 5000;
+export function typicalTextPt(runs: TextRun[], pageAreaPt2?: number): number | undefined {
   const ok = runs.filter((r) => Number.isFinite(r.size) && r.size >= 2 && r.size <= 60 && r.chars > 0);
   const total = ok.reduce((n, r) => n + r.chars, 0);
   // 文字が少ない（40字未満）ときは、図面か書類か判断できないので、測らない
   if (total < 40) return undefined;
+  // ページの広さのわりに文字が少ないとき（例：手書き・スキャンの図面に、表題欄の文字だけが入っている）は、
+  // 表題欄の文字の大きさで決めると、図面の本体が小さく描かれてしまうので、測らない（文字の無いPDFと同じに、大きめに描く）。再検査 2026-12-31
+  if (pageAreaPt2 !== undefined && pageAreaPt2 > 0 && total < pageAreaPt2 / SPARSE_PT2_PER_CHAR) return undefined;
   const sorted = [...ok].sort((a, b) => a.size - b.size);
   let acc = 0;
   for (const r of sorted) {

@@ -271,7 +271,60 @@ export type LoginResult =
   | { ok: false; reason: 'bad'; remaining: number }
   | { ok: false; reason: 'locked'; retryAfterSec: number };
 
+/**
+ * 同じ鍵（ID・住所）のログインを、1つずつ順番に通す（再検査 2026-12-31）。
+ * パスワードの確かめには時間がかかる（わざと）ので、同時に何十回も送られると、どれも「まだ止まっていない」と見えたまま確かめが進み、
+ * 10回で止める決まりを超えて、試せてしまっていた。順番に通せば、止まったあとの分は、確かめる前に断れる。
+ * 待っている数が多すぎるとき（攻撃）は、待たせずに断る（メモリを食わせない）
+ */
+class LoginLine {
+  private tails = new Map<string, Promise<void>>();
+  private waiting = new Map<string, number>();
+  /** 順番が来たら、「終わった」を知らせる関数を返す。待ちが多すぎれば null */
+  async enter(key: string, maxWaiting: number): Promise<(() => void) | null> {
+    const n = this.waiting.get(key) ?? 0;
+    if (n >= maxWaiting) return null;
+    this.waiting.set(key, n + 1);
+    const prev = this.tails.get(key) ?? Promise.resolve();
+    let release!: () => void;
+    const mine = new Promise<void>((r) => (release = r));
+    const tail = prev.then(() => mine);
+    this.tails.set(key, tail);
+    await prev;
+    return () => {
+      const m = (this.waiting.get(key) ?? 1) - 1;
+      if (m <= 0) this.waiting.delete(key);
+      else this.waiting.set(key, m);
+      if (this.tails.get(key) === tail) this.tails.delete(key);
+      release();
+    };
+  }
+}
+const loginLine = new LoginLine();
+/** 1つのIDで、同時に待てる数。1つの住所（会社の中は、みな同じ住所に見えることがある）で、同時に待てる数 */
+const LOGIN_WAIT_PER_ID = 10;
+const LOGIN_WAIT_PER_IP = 40;
+
 export async function login(c: Context, userId: string, password: string): Promise<LoginResult> {
+  // IDとして、ありえない長さは、順番に並ばせずに、すぐ確かめる（並ぶ場所の鍵にも使わない）
+  if ([...userId].length > MAX_LOGIN_ID) return loginOnce(c, userId, password);
+  // 鍵は、いつも「ID → 住所」の順に取る（順番がそろっていれば、たがいに待ち合って止まることがない）
+  const leaveId = await loginLine.enter(`id\n${userId}`, LOGIN_WAIT_PER_ID);
+  if (!leaveId) return { ok: false, reason: 'locked', retryAfterSec: 60 };
+  const leaveIp = await loginLine.enter(`ip\n${clientIp(c)}`, LOGIN_WAIT_PER_IP);
+  if (!leaveIp) {
+    leaveId();
+    return { ok: false, reason: 'locked', retryAfterSec: 60 };
+  }
+  try {
+    return await loginOnce(c, userId, password);
+  } finally {
+    leaveIp();
+    leaveId();
+  }
+}
+
+async function loginOnce(c: Context, userId: string, password: string): Promise<LoginResult> {
   // IDとして、ありえない長さ：失敗の記録には残さず（メモリを食わせない）、同じだけ時間をかけて、「ちがう」と返す
   if ([...userId].length > MAX_LOGIN_ID) {
     await verifyPasswordAsync(password, DUMMY_HASH);

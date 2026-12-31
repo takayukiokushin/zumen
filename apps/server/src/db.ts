@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
@@ -23,6 +23,18 @@ export { DATA_DIR, FILES_DIR };
 mkdirSync(FILES_DIR, { recursive: true });
 
 export const db = new DatabaseSync(resolve(DATA_DIR, 'zumen.db'));
+
+// データの置き場所（案件・APIキー）は、このパソコンのほかの利用者が開けないようにする（本人だけ。再検査 2026-12-31）。
+// Windows では、この決め方は効かないので、何もしない（失敗しても、起動は続ける）
+if (process.platform !== 'win32') {
+  for (const [path, mode] of [[DATA_DIR, 0o700], [resolve(DATA_DIR, 'zumen.db'), 0o600], [resolve(DATA_DIR, '.env'), 0o600]] as const) {
+    try {
+      if (existsSync(path)) chmodSync(path, mode);
+    } catch {
+      // 持ち主が違うなどで変えられないときは、そのまま
+    }
+  }
+}
 
 /**
  * 下書きの表。案件×人ごとに1つ（全体の再検査 19）。

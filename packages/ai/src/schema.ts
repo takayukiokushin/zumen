@@ -116,7 +116,9 @@ export function parseAnalysisOutput(raw: unknown): { result: AnalysisResult; rej
     for (const q of obj.questions) {
       const r = (q ?? {}) as Record<string, unknown>;
       if (typeof r.ask !== 'string' || r.ask.trim() === '') continue;
-      questions.push({ questionId: typeof r.questionId === 'string' ? r.questionId : '', where: typeof r.where === 'string' ? r.where : '', ask: r.ask, why: typeof r.why === 'string' ? r.why : '' });
+      // 項目IDが、アプリの質問に無いものなら、空にする（質問の文は残す。答えの欄を、出さないだけ）。再検査 2026-12-31
+      const qid = typeof r.questionId === 'string' && r.questionId !== '' && checkKey(r.questionId).q ? r.questionId : '';
+      questions.push({ questionId: qid, where: typeof r.where === 'string' ? r.where : '', ask: r.ask, why: typeof r.why === 'string' ? r.why : '' });
     }
   }
   const notes = strings(obj.notes);

@@ -6,15 +6,24 @@ import type { Answers } from '@zumen/knowledge';
 /**
  * AI の応答を待つ時間の決まり。
  * 何も決めないと、SDK の標準は「1回10分・失敗したら2回やり直し」で、AI が応答しないとき、最大30分、画面が待たされ続ける。
- *   ・1回の応答を待つのは、ANALYZE_TIMEOUT_MS（標準 150秒）まで
+ *   ・1回の応答を待つのは、ANALYZE_TIMEOUT_MS（標準 300秒）まで
  *   ・失敗したときのやり直しは、1回だけ
- *   ・全体では、（待つ時間 × 2回）＋15秒 で、必ず打ち切る（標準で約5分）
+ *   ・全体では、（待つ時間 × 2回）＋15秒 で、必ず打ち切る（標準で約10分）
+ * メーカーの図面のように、描いてあるものが多い図面は、AI がよく見て考えるのに時間がかかる（5分を超えることがある）ので、
+ * 全体の打ち切りは、約10分にしてある（以前は約5分で、途中で打ち切られることがあった）。
  * 試験や調整のために、環境変数 ANALYZE_TIMEOUT_MS で変えられる。
  */
 const parsed = Number(process.env.ANALYZE_TIMEOUT_MS);
-export const ANALYZE_TIMEOUT_MS = Number.isFinite(parsed) && parsed >= 200 ? parsed : 150_000;
+export const ANALYZE_TIMEOUT_MS = Number.isFinite(parsed) && parsed >= 200 ? parsed : 300_000;
 export const ANALYZE_RETRIES = 1;
 export const ANALYZE_DEADLINE_MS = ANALYZE_TIMEOUT_MS * (ANALYZE_RETRIES + 1) + 15_000;
+
+/**
+ * AI が書いてよい長さの上限（考える分と、答えの分の合計）。
+ * 指示文が長く、図面も細かいので、AI はたくさん考える。上限が小さいと、考えている途中で止まり、「結果が途中で止まりました」になる。
+ * 上限は「ここまで使ってよい」で、実際に使った分だけ料金がかかる。答えを少しずつ受け取る（stream）ので、上限を大きくしても、時間切れにはならない
+ */
+export const ANALYZE_MAX_TOKENS = 64_000;
 
 const client = new Anthropic({ timeout: ANALYZE_TIMEOUT_MS, maxRetries: ANALYZE_RETRIES });
 
@@ -163,10 +172,12 @@ export async function analyze(
     const stream = client.messages.stream(
       {
         model: 'claude-opus-5',
-        max_tokens: 16000,
+        max_tokens: ANALYZE_MAX_TOKENS,
         thinking: { type: 'adaptive' },
         system: [{ type: 'text', text: buildSystemPrompt(), cache_control: { type: 'ephemeral' } }],
         output_config: {
+          // よく見て考える度合い。読み取りは、間違えると直す手間が増えるので、「高い」にする（この AI の標準と同じ。はっきり書いておく）
+          effort: 'high',
           format: { type: 'json_schema', schema: buildAnalysisSchema() },
         },
         messages: [{ role: 'user', content }],
@@ -191,7 +202,7 @@ export async function analyze(
     throw new Error('読み取りを実行できませんでした。別の画像でお試しください。');
   }
   if (response.stop_reason === 'max_tokens') {
-    throw new Error('読み取る内容が多すぎて、結果が途中で止まりました。ファイルの枚数やページ数を減らして、何回かに分けてお試しください。');
+    throw new Error('読み取る内容が多すぎて、結果が途中で止まりました。もう一度お試しください。続くときは、ファイルの枚数やページ数を減らして、何回かに分けてお試しください。');
   }
 
   const text = response.content.find((b) => b.type === 'text');

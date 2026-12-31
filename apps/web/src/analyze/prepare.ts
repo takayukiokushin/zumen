@@ -152,7 +152,7 @@ async function sheetsOf(src: SourceFile, fileNo: number, onlyOneFile: boolean): 
           const size = Math.abs(it.height) > 0 ? Math.abs(it.height) : Math.hypot(it.transform[2] ?? 0, it.transform[3] ?? 0);
           return [{ size, chars: it.str.trim().length }];
         });
-        target = pdfScaleFor(typicalTextPt(runs));
+        target = pdfScaleFor(typicalTextPt(runs, vp.width * vp.height));
       } catch {
         // 文字の大きさが測れなくても、これまでどおり描く
       }

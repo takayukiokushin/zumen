@@ -78,7 +78,7 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
   useEffect(() => {
     api
       .health()
-      .then((h) => setReady(h.hasApiKey))
+      .then((h) => setReady(Boolean(h.hasApiKey)))
       .catch(() => setReady(undefined));
   }, []);
 
@@ -144,8 +144,11 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
     [],
   );
 
-  /** 読み取りの返事を待つ、いちばん長い時間。サーバーが必ず打ち切る時間（約5分15秒）より、少し長く待つ */
-  const CLIENT_WAIT_MS = 330_000;
+  /**
+   * 読み取りの返事を待つ、いちばん長い時間。サーバーが必ず打ち切る時間（約10分15秒）より、少し長く待つ。
+   * 図面を分ける準備と、送る時間も、この中に入るので、その分も足してある
+   */
+  const CLIENT_WAIT_MS = 690_000;
   /** いまの読み取りを、画面から打ち切るためのもの（「やめる」・時間切れ） */
   const abortRef = useRef<{ ctl: AbortController; why: 'user' | 'timeout' | null } | null>(null);
   /** 読み取りを始めてから、何秒たったか */

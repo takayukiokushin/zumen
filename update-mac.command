@@ -32,6 +32,10 @@ check_zip() {
   if printf '%s\n' "$list" | LC_ALL=C grep -Eq '(^/|(^|/)\.\.(/|$)|\\)'; then
     say "ZIPの中に、アプリのフォルダの外へ書き込もうとするファイル名がありました。"; return 1
   fi
+  # ショートカット（シンボリックリンク）は、開く前に断る（開く道具によっては、ふつうのファイルに変えて開くため、開いたあとの確認だけでは見落とす）
+  if unzip -Z "$1" 2>/dev/null | LC_ALL=C grep -Eq '^l'; then
+    say "ZIPの中に、ショートカット（シンボリックリンク）が入っていました。"; return 1
+  fi
   n="$(printf '%s\n' "$list" | wc -l | tr -d ' ')"
   [ "$n" -le 50000 ] || { say "ZIPの中のファイルの数が、ふつうの何十倍もありました（${n}個）。"; return 1; }
   bytes="$(unzip -Zt "$1" 2>/dev/null | awk '{print $3}' | head -1)"
@@ -39,18 +43,19 @@ check_zip() {
   return 0
 }
 
-# アプリの中身（.env・data・node_modules・.git 以外）を、$1 から $2 へ写す。$2 にだけあるファイルは消す。
+# アプリの中身（.env・data・node_modules・.git・組み立てた画面 apps/web/dist 以外）を、$1 から $2 へ写す。$2 にだけあるファイルは消す。
 # rsync があればそれを使い、無ければ find と tar で同じことをする。
+# 組み立てた画面（apps/web/dist）は消さない：動いているサーバーが、更新の途中も、画面を出し続けられるように（次に起動するとき、組み立て直す）
 mirror_app() {
   if [ "${ZUMEN_NO_RSYNC:-}" != "1" ] && command -v rsync >/dev/null 2>&1; then
     # 大きさと更新日時が同じでも、中身が違えば入れ替える（--checksum）
-    rsync -a --checksum --delete --exclude '/.env' --exclude '/data/' --exclude 'node_modules/' --exclude '.git/' "$1/" "$2/"
+    rsync -a --checksum --delete --exclude '/.env' --exclude '/data/' --exclude '/apps/web/dist/' --exclude 'node_modules/' --exclude '.git/' "$1/" "$2/"
     return
   fi
-  ( cd "$2" && find . \( -path ./.env -o -path ./data -o -name node_modules -o -name .git \) -prune -o -type f -print ) | while IFS= read -r f; do
+  ( cd "$2" && find . \( -path ./.env -o -path ./data -o -path ./apps/web/dist -o -name node_modules -o -name .git \) -prune -o -type f -print ) | while IFS= read -r f; do
     [ -e "$1/$f" ] || rm -f -- "$2/$f"
   done
-  ( cd "$1" && tar cf - --exclude=./.env --exclude=./data --exclude=node_modules --exclude=.git . ) | ( cd "$2" && tar xf - )
+  ( cd "$1" && tar cf - --exclude=./.env --exclude=./data --exclude=./apps/web/dist --exclude=node_modules --exclude=.git . ) | ( cd "$2" && tar xf - )
 }
 
 say "単線結線図作成：アプリを新しくします"
@@ -221,7 +226,21 @@ else
   fi
   if command -v pnpm >/dev/null 2>&1; then
     # 部品は、記録（pnpm-lock.yaml）と完全に同じ版・同じ中身だけを入れる。少しでも違えば止まる（見えない文字の攻撃などへの備え）
-    pnpm install --frozen-lockfile >/dev/null 2>&1 || say "      （部品の用意でつまずきました。起動時にもう一度試します）"
+    # 失敗したときは、動いているサーバーを止めずに、アプリ本体を元の版に戻して、ここで終わる（以前は、失敗しても立ち上げ直して、サーバーが止まった）
+    INSTALL_LOG="$SAFE/install.log"
+    if ! pnpm install --frozen-lockfile >"$INSTALL_LOG" 2>&1; then
+      say "      部品の用意でつまずきました。元の版に戻しています…"
+      mirror_app "$SAFE/app" "$DIR"
+      chmod +x "$DIR"/*.command 2>/dev/null
+      pnpm install --frozen-lockfile >>"$INSTALL_LOG" 2>&1
+      die "部品の用意でつまずいたので、アプリを元の版に戻しました。
+    サーバーは止めていません。これまでどおり使えます。
+
+    よくある原因：インターネットにつながっていない／一時的にダウンロードできなかった。
+    しばらくしてから、もう一度このファイルをダブルクリックしてください。
+    続くときは、次のファイルを管理者に見せてください（中身は、部品の用意の記録です）：
+      $INSTALL_LOG"
+    fi
   else
     say "      （pnpm が見つかりません。start-server.command が用意します）"
   fi

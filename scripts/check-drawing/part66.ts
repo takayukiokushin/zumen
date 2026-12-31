@@ -478,6 +478,15 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
     ['単相50kVAの電柱上構成に、受電のPF G50A', { ...base, mainBreakerForm: 'pfs', trConnection: 'tr-1p-2w', trCapacity: 50, lbsPfG: '50A' }, []],
     ['区分開閉器7200V・ケーブルだけ22000V（系統は6600V）', { ...base, sectionalizer: 'pas', pasRatedVoltage: '7200', cableVoltage: '22000' }, []],
     ['区分開閉器22000Vの系統に、6600/110VのVT', { ...base, sectionalizer: 'pas', pasRatedVoltage: '22000', vtRatio: '6600/110V', trVoltage: '22000/6600V' }, ['vtPrimaryVoltage']],
+    // 再検査（2026-12-31）で見つけた、計算の取り違え・残った答えの読み違いの再発を見張る
+    ['V結線 50kVA×2 に PF G5A（線の電流は約7.6A。単相として計算する）', { ...base, trConnection: 'tr-vv', trCapacity: 50, trCapacity2: 50, trHasLbs: 'yes', trPfG: '5A' }, ['trFuseSmall']],
+    ['単相の並行運転 100kVA に PF G10A（単相として計算する）', { ...base, trConnection: 'tr-1p-parallel', trCapacity: 100, trHasLbs: 'yes', trPfG: '10A' }, ['trFuseSmall']],
+    ['V結線 150kVA×2 と PCS 4.95kW×50（2台目の容量も足す）', { ...base, trConnection: 'tr-vv', trCapacity: 150, trCapacity2: 150, hasPv: 'yes', pvGroupCount: 1, pcsCapacity: 4.95, pcsCount: 50 }, []],
+    ['区分開閉器「なし」に、以前の 22000V が残っている', { ...base, sectionalizer: 'none', pasRatedVoltage: '22000' }, []],
+    ['引込ケーブル「なし」に、以前の 22000V が残っている', { ...base, cableInstallation: 'none', cableVoltage: '22000' }, []],
+    ['変圧器 6.6/0.21kV（一次側の単位を省いた書き方）', { ...base, trVoltage: '6.6/0.21kV' }, []],
+    ['コンデンサ「6600V 106kvar」・リアクトル「6600V 6.38kvar」（kvar の前の数で比べる）', { ...base, hasCapacitor: 'yes', capacitorCapacity: '6600V 106kvar', hasReactor: 'yes', reactorCapacity: '6600V 6.38kvar' }, []],
+    ['変圧器の二次側から受ける2か所目でも、リアクトルの比を確かめる', { ...base, areaCount: 2, 'a2:linkTap': 'tr-secondary', 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-dy', 'a2:trCapacity': 100, 'a2:hasCapacitor': 'yes', 'a2:capacitorCapacity': '3φ106kvar', 'a2:hasReactor': 'yes', 'a2:reactorCapacity': '3φ63.8kvar' }, ['reactorRatio']],
   ];
   const bad: string[] = [];
   for (const [name, a, want] of cases) {

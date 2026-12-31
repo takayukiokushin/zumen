@@ -24,7 +24,7 @@ import type { Answers } from '@zumen/knowledge';
 import { SERVER_VERSION } from './version.ts';
 import { bodyLimits, httpsOnly, sameSiteOnly, securityHeaders } from './security.ts';
 import { installProcessHandlers, logError, onUnexpectedError, rotateByCopy, SERVER_LOG } from './errors.ts';
-import { readBody, text } from './input.ts';
+import { cleanAnswers, isPlainObject, readBody, text } from './input.ts';
 
 /**
  * 案件の保管と解析を行うサーバー。
@@ -41,16 +41,20 @@ app.use('*', httpsOnly);
 app.use('/api/*', bodyLimits);
 app.use('/api/*', sameSiteOnly);
 
-app.get('/api/health', (c) =>
-  c.json({
+app.get('/api/health', (c) => {
+  // いま配っている画面の「版の印」。開きっぱなしの画面が、古くなったことに気づくために使う
+  const webBuild = currentWebBuild();
+  // ログインしていない人には、動いていることと、画面の版の印だけを返す（再検査 2026-12-31）。
+  // 以前は、ログインしなくても、版・利用者の数・APIキーの有無が見えた（外から、狙いをつける手がかりになる）
+  if (!currentUser(c)) return c.json({ ok: true, webBuild });
+  return c.json({
     ok: true,
     hasApiKey: Boolean(process.env.ANTHROPIC_API_KEY),
     userCount: listUsers().length,
     version: SERVER_VERSION,
-    // いま配っている画面の「版の印」。開きっぱなしの画面が、古くなったことに気づくために使う
-    webBuild: currentWebBuild(),
-  }),
-);
+    webBuild,
+  });
+});
 
 /* ---------------- 会社の設定（読むだけ。変えるのは管理用のアカウント：PUT /api/admin/company） ---------------- */
 
@@ -138,15 +142,19 @@ app.post('/api/analyze', requireAuth, async (c) => {
     return c.json({ error: describeAnalyzeFailure(e) }, 400);
   }
 
+  // いまの答えは、AI への指示文に入る。形を整え（文字・数・はい/いいえだけ）、大きすぎるもの（画面からは届かない大きさ）は断る
+  const answers = isPlainObject(body.answers) ? (cleanAnswers(body.answers) as Answers) : {};
+  if (JSON.stringify(answers).length > MAX_ANALYZE_ANSWERS_CHARS) return c.json({ error: '入力済みの内容が多すぎて、読み取りに使えませんでした。管理者に伝えてください。' }, 400);
+  // 1人が、短い間に何十回も読み取りを始めないように（AI の料金がかかるため）。ふつうの使い方では、届かない回数
+  const who = c.get('user').id;
+  if (!analyzeRateOk(who)) return c.json({ error: `読み取りは、1時間に${ANALYZE_PER_HOUR}回までです。しばらくしてから、もう一度お試しください。` }, 429);
   // 同じ人の、前の読み取りがまだ動いているとき（画面を読み込み直して、押し直した・別の画面から押した）は、前のものをやめて、
   // 今回のものを始める（前の結果は、もう受け取れない。続けると、AI の料金だけがかかる）
-  const who = c.get('user').id;
   const prev = runningJobOf(who);
   if (prev) cancelJob(who, prev.id);
 
   // 裏で読み取りを始めて、すぐ「受け付けました」と返す（外から入る設定の、約100秒の制限に、引っかからないように）。
   // 結果は、画面が、GET /api/analyze/:id で受け取る
-  const answers = body.answers ?? {};
   // 説明の文は、文字だけ・長すぎないものだけ受け付ける
   const images = body.images.map((i) => ({ mediaType: i.mediaType, data: i.data, ...(typeof i.caption === 'string' && i.caption ? { caption: i.caption.slice(0, 400) } : {}) }));
   // 画面の言葉（決まった5つだけ受け付ける）
@@ -156,6 +164,24 @@ app.post('/api/analyze', requireAuth, async (c) => {
   const job = startJob(who, (signal, setStage) => analyze(images, answers, signal, setStage, lang, pdfTexts));
   return c.json({ jobId: job.id }, 202);
 });
+
+/** 読み取りに使う、入力済みの答えの大きさの上限（文字数）。ふつうの案件は、数万文字まで */
+const MAX_ANALYZE_ANSWERS_CHARS = 300_000;
+/** 1人が、1時間に始められる読み取りの回数 */
+const ANALYZE_PER_HOUR = 40;
+const analyzeStarts = new Map<string, number[]>();
+/** 1時間の回数の決まりの内か。内なら、今回の分を数える */
+function analyzeRateOk(userId: string): boolean {
+  const now = Date.now();
+  const recent = (analyzeStarts.get(userId) ?? []).filter((t) => now - t < 3600_000);
+  if (recent.length >= ANALYZE_PER_HOUR) {
+    analyzeStarts.set(userId, recent);
+    return false;
+  }
+  recent.push(now);
+  analyzeStarts.set(userId, recent);
+  return true;
+}
 
 /** 読み取りの様子を聞く。画面が、2〜3秒おきに呼ぶ */
 app.get('/api/analyze/:id', requireAuth, (c) => {

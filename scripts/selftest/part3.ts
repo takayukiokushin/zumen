@@ -624,7 +624,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         const rk = await loginAt('kanri');
         const ra = await loginAt('tester1');
         check('戻したあとも、同じパスワードでログインできる（利用者とパスワードも、控えの時点に戻る）', rk !== '' && ra !== '');
-        const health = (await J(await fetch(`${rbase}/api/health`))) as { userCount: number };
+        const health = (await J(await fetch(`${rbase}/api/health`, { headers: { cookie: rk } }))) as { userCount: number };
         check('利用者の数が、控えの時点と同じ', health.userCount === 5, `${health.userCount}人`);
         const after = await snapshot(rbase, rk);
         const afterA = await snapshot(rbase, ra);
@@ -847,6 +847,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
         put(join(app, 'node_modules/dep/index.js'), 'dep');
         put(join(app, 'apps/web/node_modules/x'), 'nested-dep');
         put(join(app, '.git/HEAD'), 'ref');
+        put(join(app, 'apps/web/dist/index.html'), 'built-screen');
         for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(app, f));
         // 新しい版（2.0.0）のZIP（展開すると、zumen-main/ という1段深いフォルダになる）
         const src = join(base, 'zip-src', 'zumen-main');
@@ -872,6 +873,7 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
           check(`${tag}更新できる`, up.status === 0, up.status === 0 ? '' : `${up.status} ${up.stdout.split('\n').slice(-4).join(' / ')}`);
           check(`${tag}更新すると、新しい版の中身になる（変わったもの・増えたものが入り、無くなったものが消える）`, text(join(app, 'app-file.txt')) === 'v2' && text(join(app, 'new-only.txt')) !== null && text(join(app, 'old-only.txt')) === null && text(join(app, 'dir/sub.txt')) === 'new' && /2\.0\.0/.test(text(join(app, 'package.json')) ?? ''));
           check(`${tag}更新しても、APIキー（.env）・案件のデータ（data）・部品（node_modules）は、そのまま`, text(join(app, '.env')) === 'ANTHROPIC_API_KEY=secret' && text(join(app, 'data/zumen.db')) === 'DATA1' && text(join(app, 'node_modules/dep/index.js')) === 'dep' && text(join(app, 'apps/web/node_modules/x')) === 'nested-dep' && text(join(app, '.git/HEAD')) === 'ref');
+          check(`${tag}更新の途中も、組み立てた画面（apps/web/dist）を消さない（動いているサーバーが、画面を出し続けられる）`, text(join(app, 'apps/web/dist/index.html')) === 'built-screen');
           const c1 = join(copies, '20261101-100000');
           check(`${tag}更新前の控えに、アプリ本体（更新前の版）も入っている`, text(join(c1, 'app/app-file.txt')) === 'v1' && text(join(c1, 'app/old-only.txt')) !== null && /1\.0\.0/.test(text(join(c1, 'app/package.json')) ?? ''));
           check(`${tag}更新前の控えの本体には、データ・APIキー・部品を入れない（データは別に控える）`, !ex(join(c1, 'app/data')) && !ex(join(c1, 'app/.env')) && !ex(join(c1, 'app/node_modules')) && !ex(join(c1, 'app/.git')) && text(join(c1, 'data/zumen.db')) === 'DATA1' && text(join(c1, '.env')) === 'ANTHROPIC_API_KEY=secret');
@@ -951,6 +953,60 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
           put(join(ext, 'zumen.db'), 'EXT3');
           const rb2 = run('rollback-mac.command', { ZUMEN_YES: 'yes', ZUMEN_RESTORE_DATA: 'yes', ZUMEN_STAMP: '20261201-130000' });
           check('［データが外にあるとき］データも戻すと、外のデータが、控えの時点に戻り、戻す前のデータも控えに残る', rb2.status === 0 && text(join(ext, 'zumen.db')) === 'EXT2' && text(join(home, `zumen-${COPIES}`, '20261201-130000-戻す前', 'data/zumen.db')) === 'EXT3' && !ex(join(app, 'data')));
+        } finally {
+          rm2(base, { recursive: true, force: true });
+        }
+      }
+      // 部品の用意（pnpm install）に失敗したとき：アプリを元の版に戻し、サーバーを立ち上げ直さずに止まる（再検査 2026-12-31。以前は、失敗しても立ち上げ直して、サーバーが止まった）
+      {
+        const base = mkdtempSync(join(tmpdir(), 'zumen-upd-'));
+        const home = join(base, 'home');
+        const app = join(base, 'app');
+        const bin = join(base, 'bin');
+        put(join(app, 'package.json'), '{\n  "name": "zumen",\n  "version": "1.0.0"\n}\n');
+        put(join(app, 'app-file.txt'), 'v1');
+        put(join(home, 'zumen-data/zumen.db'), 'EXT1');
+        for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(app, f));
+        const src = join(base, 'zip-src', 'zumen-main');
+        put(join(src, 'package.json'), '{\n  "name": "zumen",\n  "version": "2.0.0"\n}\n');
+        put(join(src, 'app-file.txt'), 'v2');
+        reqFiles(src);
+        for (const f of ['update-mac.command', 'rollback-mac.command']) cpSync(join(ROOT, f), join(src, f));
+        const zip = join(base, 'new.zip');
+        spawnSync('zip', ['-qr', zip, 'zumen-main'], { cwd: join(base, 'zip-src') });
+        // いつも失敗する、試験用の pnpm と、呼ばれたら印を残す launchctl（立ち上げ直しが呼ばれないことを確かめる）
+        put(join(bin, 'pnpm'), '#!/bin/sh\necho "ERR_PNPM_OUTDATED_LOCKFILE" >&2\nexit 1\n');
+        put(join(bin, 'launchctl'), `#!/bin/sh\necho called >> "${join(base, 'launchctl-called')}"\n`);
+        spawnSync('chmod', ['+x', join(bin, 'pnpm'), join(bin, 'launchctl')]);
+        put(join(home, 'Library/LaunchAgents/jp.co.fuji-elex.zumen.plist'), '<plist/>');
+        try {
+          const up = spawnSync('bash', [join(app, 'update-mac.command')], {
+            env: { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, ZUMEN_NO_RSYNC: '1', ZUMEN_ZIP_URL: `file://${zip}`, ZUMEN_STAMP: '20261231-100000' },
+            input: '\n', encoding: 'utf8', timeout: 60_000,
+          });
+          const log = join(home, `zumen-${COPIES}`, '20261231-100000', 'install.log');
+          check('［部品の用意に失敗］更新は止まり、アプリは元の版に戻る', up.status !== 0 && text(join(app, 'app-file.txt')) === 'v1' && /1\.0\.0/.test(text(join(app, 'package.json')) ?? ''), `${up.status} ${up.stdout.split('\n').slice(-6).join(' / ')}`);
+          check('［部品の用意に失敗］動いているサーバーを、立ち上げ直さない（止めない）', !ex(join(base, 'launchctl-called')));
+          check('［部品の用意に失敗］何が起きたかを、ふつうの言葉で伝え、記録を残す', /元の版に戻しました/.test(up.stdout) && /サーバーは止めていません/.test(up.stdout) && /ERR_PNPM_OUTDATED_LOCKFILE/.test(text(log) ?? ''));
+          check('［部品の用意に失敗］案件のデータは、そのまま', text(join(home, 'zumen-data/zumen.db')) === 'EXT1');
+        } finally {
+          rm2(base, { recursive: true, force: true });
+        }
+      }
+      // データも戻すとき、戻す控えに案件の記録（zumen.db）が無ければ、いまのデータを消さずに止まる
+      {
+        const base = mkdtempSync(join(tmpdir(), 'zumen-upd-'));
+        const home = join(base, 'home');
+        const app = join(base, 'app');
+        put(join(app, 'package.json'), '{\n  "name": "zumen",\n  "version": "2.0.0"\n}\n');
+        put(join(home, 'zumen-data/zumen.db'), 'NOW');
+        cpSync(join(ROOT, 'rollback-mac.command'), join(app, 'rollback-mac.command'));
+        const snap = join(home, `zumen-${COPIES}`, '20261230-100000');
+        put(join(snap, 'app/package.json'), '{\n  "name": "zumen",\n  "version": "1.0.0"\n}\n');
+        put(join(snap, 'data/broken.txt'), '壊れた控え（zumen.db が無い）');
+        try {
+          const rb = spawnSync('bash', [join(app, 'rollback-mac.command')], { env: { ...process.env, HOME: home, ZUMEN_SKIP_INSTALL: '1', ZUMEN_NO_RSYNC: '1', ZUMEN_YES: 'yes', ZUMEN_RESTORE_DATA: 'yes', ZUMEN_STAMP: '20261231-110000' }, input: '\n', encoding: 'utf8', timeout: 60_000 });
+          check('［壊れた控えからデータを戻す］止まって、いまのデータは消さない', rb.status !== 0 && text(join(home, 'zumen-data/zumen.db')) === 'NOW' && /2\.0\.0/.test(text(join(app, 'package.json')) ?? ''));
         } finally {
           rm2(base, { recursive: true, force: true });
         }
@@ -1331,6 +1387,10 @@ export async function part3(c: Awaited<ReturnType<typeof part2>>) {
       reset('ok');
       const tooMany = await post(c1, body(Array.from({ length: 61 }, () => ({ mediaType: 'image/png', data: png }))));
       check('画像が61枚以上のとき、すぐ断る', tooMany.status === 400 && /60枚/.test(tooMany.error) && fake.hits === 0, `${tooMany.status}`);
+      // 入力済みの答えは、AI への指示文に入るので、大きすぎるものは断る（画面からは届かない大きさ。再検査 2026-12-31）
+      const hugeAnswers = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`k${i}`, 'あ'.repeat(9000)]));
+      const hugeAns = await post(c1, JSON.stringify({ images: [{ mediaType: 'image/png', data: png }], answers: hugeAnswers }));
+      check('入力済みの答えが大きすぎるとき、AI に送らずに断る', hugeAns.status === 400 && fake.hits === 0, `${hugeAns.status}`);
       // 大きな図面は、画面が、拡大して分けて送る。12枚（全体図＋拡大図）は、受け付けて、説明の文を、画像の前に添えて、AI に渡す
       reset('ok');
       const split = await post(

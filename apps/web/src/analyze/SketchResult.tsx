@@ -17,6 +17,7 @@ import { RequiredList } from './RequiredList.tsx';
  * 3. 「反映前に戻す」（読み取りが書き換えた項目だけを、元に戻す）
  * 4. 注意書き（AIは間違えることがある）と、「設備を入力して作成を開く」「図面を開く」
  * 5. 図面を作るのに必要で、スケッチから読み取れなかった項目（必須で未回答のもの）。答えると、その場で反映される
+ * 6. AIからのメモ（資料の間の食い違い・取り込まなかった項目など）。以前は出しておらず、AI が気づいたことが、人に届いていなかった（再検査 2026-12-31）
  */
 export function SketchResult({
   result,
@@ -39,6 +40,8 @@ export function SketchResult({
   const t = useT();
   const tx = useTx();
   const [showChanges, setShowChanges] = useState(false);
+  const [showNotes, setShowNotes] = useState(false);
+  const notes = (result.notes ?? []).filter((n) => typeof n === 'string' && n.trim() !== '');
 
   const stillMissing = missingRequiredFields(current).length > 0;
   // AIが質問した項目は、「AIからの質問」のほうに出すので、ここからは外す（二重に聞かない）
@@ -64,6 +67,24 @@ export function SketchResult({
                   <li key={c.key}>
                     {t('sketch.change', { label: labelOf(c.key, t, tx), before: displayValue(c.key, c.before, tx), after: displayValue(c.key, c.after, tx) })}
                   </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {notes.length > 0 && (
+          <div className="overwrote">
+            <p>
+              {t('sketch.notes', { n: notes.length })}{' '}
+              <button type="button" className="btn" aria-expanded={showNotes} onClick={() => setShowNotes((v) => !v)}>
+                {showNotes ? t('sketch.hideChanges') : t('sketch.showChanges')}
+              </button>
+            </p>
+            {/* AI が書いた文は、文字として出す（埋め込まない） */}
+            {showNotes && (
+              <ul>
+                {notes.map((n, i) => (
+                  <li key={i}>{n}</li>
                 ))}
               </ul>
             )}

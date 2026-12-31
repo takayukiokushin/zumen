@@ -53,6 +53,8 @@ const MAX_PDF_BYTES = 20 * 1024 * 1024;
 const MAX_FILES_PER_PROJECT = 200;
 const MAX_BYTES_PER_PROJECT = 1024 * 1024 * 1024;
 /** これより空きが少ないときは、ファイルを受け付けない（案件のデータを書けなくなる前に止める） */
+/** 練習用のアカウントが持てる案件の数（ごみ箱の中も数える） */
+const MAX_PRACTICE_PROJECTS = 300;
 const MIN_FREE_BYTES = (Number(process.env.ZUMEN_MIN_FREE_MB) >= 0 && process.env.ZUMEN_MIN_FREE_MB ? Number(process.env.ZUMEN_MIN_FREE_MB) : 1024) * 1024 * 1024;
 
 /**
@@ -513,6 +515,22 @@ projects.post('/practice/copy', async (c) => {
     : undefined;
   if (!src) {
     return c.json({ error: 'コピーする案件が見つかりません。すでに削除されたか、練習用の案件です。一覧を開き直して、選び直してください。' }, 404);
+  }
+
+  // 練習用の案件が、際限なく増えないように（同じ案件を何百回もコピーして、ディスクをいっぱいにされないように。再検査 2026-12-31）
+  const owned = db.prepare('SELECT COUNT(*) AS n FROM projects WHERE owner = ?').get(user.id) as { n: number };
+  if (Number(owned.n) >= MAX_PRACTICE_PROJECTS) {
+    return c.json({ error: `練習用の案件は、${MAX_PRACTICE_PROJECTS}件までです。使わない練習用の案件を削除し、ごみ箱も空にしてから、もう一度お試しください。` }, 409);
+  }
+  // 写真もコピーするので、サーバーの空きが少ないときは、受け付けない（案件のデータを書けなくなる前に止める）
+  try {
+    const srcBytes = (db.prepare('SELECT COALESCE(SUM(size), 0) AS bytes FROM project_files WHERE project_id = ?').get(src.id) as { bytes: number }).bytes;
+    const fsStat = statfsSync(FILES_DIR);
+    if (Number(fsStat.bavail) * Number(fsStat.bsize) < MIN_FREE_BYTES + Number(srcBytes)) {
+      return c.json({ error: 'サーバーの空き容量が少なくなっているため、いまはコピーできません。管理者に伝えてください。' }, 507);
+    }
+  } catch {
+    // 空きを調べられない環境では、確認を飛ばす
   }
 
   const id = newId();

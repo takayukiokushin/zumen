@@ -265,7 +265,7 @@ async function call<T>(path: string, init?: RequestInit, retried = false): Promi
 
 export const api = {
   /** サーバーの状態。手書きメモの読み取りが使えるかどうかもここで分かる */
-  health: () => call<{ ok: true; hasApiKey: boolean; userCount: number; version?: string; webBuild?: string | null }>('/api/health'),
+  health: () => call<{ ok: true; hasApiKey?: boolean; userCount?: number; version?: string; webBuild?: string | null }>('/api/health'),
   me: () => call<{ user: User | null }>('/api/auth/me'),
   /** 過去の案件の傾向（質問ごとの、選択肢の件数）。context：いまの案件の受電の形 */
   trends: (context?: string) =>

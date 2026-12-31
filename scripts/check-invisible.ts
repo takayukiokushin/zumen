@@ -36,6 +36,11 @@ const INVISIBLE = new RegExp(
     '\\u00AD', // ソフトハイフン
     '[\\u115F\\u1160\\u3164\\uFFA0]', // ハングルの埋め草（見えない）
     '\\u180E', // モンゴル語の母音区切り
+    '\\u061C', // アラビア文字の向きの印
+    '\\u034F', // 結合を止める見えない文字
+    '[\\u17B4\\u17B5]', // クメール文字の見えない母音
+    '[\\uFFF9-\\uFFFB]', // ふりがなの見えない印
+    '[\\u{1D173}-\\u{1D17A}]', // 楽譜の見えない書式の印
   ].join('|'),
   'gu',
 );
@@ -62,6 +67,8 @@ export function findInvisible(text: string): { index: number; code: string }[] {
 }
 /** 異体字セレクターが長く続く所（この攻撃の目印）があるか */
 const LONG_RUN = /[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]{20,}/u;
+/** 私用の文字（Private Use Area）が長く続く所。ふつうの部品には無い（アイコンの文字の表などの例外は、数十個まで）。中身を隠す攻撃の目印 */
+const LONG_PUA = /[\uE000-\uF8FF\u{F0000}-\u{FFFFD}\u{100000}-\u{10FFFD}]{200,}/u;
 
 /* 3. 見張り自体の確かめ */
 {
@@ -71,6 +78,9 @@ const LONG_RUN = /[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]{20,}/u;
     ['異体字セレクター補助の長い列', `eval(x)${vs(50)}`],
     ['タグ文字', `ok${String.fromCodePoint(0xe0041)}`],
     ['幅ゼロの空白', 'a\u200Bb'],
+    ['アラビア文字の向きの印', 'a\u061Cb'],
+    ['結合を止める見えない文字', 'a\u034Fb'],
+    ['ふりがなの見えない印', 'a\uFFF9b'],
     ['文字の向きを変える制御文字', 'if (admin) \u202E { }'],
     ['BOM', '\uFEFFimport x'],
     ['絵文字でない文字の後ろの U+FE0F', 'abc\uFE0F'],
@@ -79,9 +89,11 @@ const LONG_RUN = /[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]{20,}/u;
   for (const [name, text] of must) if (findInvisible(text).length === 0) fail(`見張りが、${name}を見つけられません`);
   for (const ok of ['\u26A0\uFE0F 注意', '\u2705\uFE0F', '\u{1F600}', 'ふつうの日本語と English']) if (findInvisible(ok).length > 0) fail(`見張りが、ふつうの文字（${JSON.stringify(ok)}）を見えない文字と間違えます`);
   if (!LONG_RUN.test(`x${vs(30)}`) || LONG_RUN.test('\u26A0\uFE0F')) fail('長く続く異体字セレクターの見分けが、正しくありません');
+  if (!LONG_PUA.test(String.fromCodePoint(...Array.from({ length: 300 }, (_, k) => 0xe000 + k))) || LONG_PUA.test('\uE000\uE001 icon')) fail('長く続く私用の文字の見分けが、正しくありません');
 }
 
 /* 1. アプリ本体（git で管理しているファイル） */
+const TEXT_EXT = new Set(['.ts', '.tsx', '.js', '.mjs', '.cjs', '.json', '.md', '.yaml', '.yml', '.html', '.css', '.svg', '.sh', '.command', '.bat', '.txt']);
 const BINARY = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.icns', '.pdf', '.zip', '.ttf', '.otf', '.woff', '.woff2', '.mp4', '.mp3', '.wav', '.db', '.sqlite']);
 const root = new URL('..', import.meta.url).pathname;
 const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
@@ -94,7 +106,8 @@ for (const f of files) {
   } catch {
     continue; // 消したばかりで、まだ git に記録していないもの
   }
-  if (buf.includes(0)) continue; // 文字のファイルではない
+  // 中に 0 の値があっても、文字のファイルの名前（.ts など）なら、読み飛ばさない（0 を混ぜて、見張りをすり抜けられないように）
+  if (buf.includes(0) && !TEXT_EXT.has(extname(f).toLowerCase())) continue;
   scanned++;
   const hits = findInvisible(buf.toString('utf8'));
   if (hits.length > 0) fail(`${f}：見えない文字が ${hits.length}個あります（例：${hits[0]!.code}）。消してください`);
@@ -125,6 +138,7 @@ console.log(`  アプリ本体：${scanned}個のファイルを調べた`);
       } else if (/\.(c|m)?js$|\.ts$/.test(name) && st.size < 20_000_000) {
         n++;
         const text = readFileSync(p, 'utf8');
+        if (LONG_PUA.test(text)) fail(`借りている部品に、私用の文字が長く続く所があります（中身を隠す攻撃の目印）：${p.slice(root.length)}`);
         if (LONG_RUN.test(text)) fail(`借りている部品に、見えない文字が長く続く所があります（攻撃の目印）：${p.slice(root.length)}`);
       }
     }
