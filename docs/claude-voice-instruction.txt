@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "vjpqugh",
+  "version": "vkkh79p",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -199,7 +199,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：vjpqugh）
+# 項目の一覧（版：vkkh79p）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -337,7 +337,7 @@
 - linkDsFuseSpec：DSのヒューズの定格｜文字｜条件：linkSwitch=ds/ds-vcb/ds-vcb-vcs かつ linkDsFuse=yes
 - linkVcbRating：VCBの定格｜文字｜条件：linkSwitch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - linkDrawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkSwitch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
-- linkPcRating：PCの定格｜文字｜条件：linkSwitch=pc
+- linkPcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：linkSwitch=pc
 - linkPcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：linkSwitch=pc
 - linkPcFuse：PCのヒューズの定格電流｜5A ／ 7.5A ／ 10A ／ 12.5A ／ 15A ／ 20A ／ 25A ／ 30A ／ 50A ／ 60A ／ 75A ／ 100A ／ -A=-A（未記入） ／ ほかの値も可｜条件：linkSwitch=pc
 - linkGsVoltage：GSの定格電圧｜7200=7200V ／ 6600=6600V ／ ほかの値も可｜条件：linkSwitch=gs
@@ -354,7 +354,7 @@
 - link2DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=2/3/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs かつ link2DsFuse=yes
 - link2VcbRating：VCBの定格｜文字｜条件：linkStageCount=2/3/4 かつ link2Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link2Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=2/3/4 かつ link2Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
-- link2PcRating：PCの定格｜文字｜条件：linkStageCount=2/3/4 かつ link2Switch=pc
+- link2PcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：linkStageCount=2/3/4 かつ link2Switch=pc
 - link2PcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：linkStageCount=2/3/4 かつ link2Switch=pc
 - link2PcFuse：PCのヒューズの定格電流｜linkPcFuse と同じ｜条件：linkStageCount=2/3/4 かつ link2Switch=pc
 - link2GsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：linkStageCount=2/3/4 かつ link2Switch=gs
@@ -376,7 +376,7 @@
 - link3DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=3/4 かつ link3Switch=ds/ds-vcb/ds-vcb-vcs かつ link3DsFuse=yes
 - link3VcbRating：VCBの定格｜文字｜条件：linkStageCount=3/4 かつ link3Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link3Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=3/4 かつ link3Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
-- link3PcRating：PCの定格｜文字｜条件：linkStageCount=3/4 かつ link3Switch=pc
+- link3PcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：linkStageCount=3/4 かつ link3Switch=pc
 - link3PcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：linkStageCount=3/4 かつ link3Switch=pc
 - link3PcFuse：PCのヒューズの定格電流｜linkPcFuse と同じ｜条件：linkStageCount=3/4 かつ link3Switch=pc
 - link3GsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：linkStageCount=3/4 かつ link3Switch=gs
@@ -398,7 +398,7 @@
 - link4DsFuseSpec：DSのヒューズの定格｜文字｜条件：linkStageCount=4 かつ link4Switch=ds/ds-vcb/ds-vcb-vcs かつ link4DsFuse=yes
 - link4VcbRating：VCBの定格｜文字｜条件：linkStageCount=4 かつ link4Switch=vcb/ds-vcb/ds-vcb-vcs/vcb-vcs
 - link4Drawout：この段のVCB・VCSは、引き出し型ですか｜yes/no｜条件：linkStageCount=4 かつ link4Switch=vcb/vcs/ds-vcb/ds-vcb-vcs/vcb-vcs/lbs-vcs
-- link4PcRating：PCの定格｜文字｜条件：linkStageCount=4 かつ link4Switch=pc
+- link4PcRating：PC本体の定格電流｜30A ／ 50A ／ 100A ／ ほかの値も可｜条件：linkStageCount=4 かつ link4Switch=pc
 - link4PcFuseCount：PCのヒューズの本数｜2 ／ 3｜条件：linkStageCount=4 かつ link4Switch=pc
 - link4PcFuse：PCのヒューズの定格電流｜linkPcFuse と同じ｜条件：linkStageCount=4 かつ link4Switch=pc
 - link4GsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：linkStageCount=4 かつ link4Switch=gs

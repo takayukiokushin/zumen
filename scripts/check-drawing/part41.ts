@@ -26,7 +26,7 @@ console.log('\n■ 送り出しの開閉器：PC（高圧カットアウト）')
   // 以前の自由な文字（「F×3 30A」）も、本数と定格に分けて「F×3」「F30A」と書く（2026-12-17 利用者の決めごと）
   if (label(a.items, 'a2:sendout-pc') !== 'PC/7200V 30A/F×3/F30A') bad.push(`PCの文字が違います（${label(a.items, 'a2:sendout-pc')}）`);
   const b = make({ 'a2:linkSwitch': 'pc' });
-  if (label(b.items, 'a2:sendout-pc') !== 'PC/F×3') bad.push(`空欄のとき、PCの文字が「PC／F×3」（本数は既定の3本）ではありません（${label(b.items, 'a2:sendout-pc')}）`);
+  if (label(b.items, 'a2:sendout-pc') !== 'PC/7200V/F×3') bad.push(`空欄のとき、PCの文字が「PC／7200V／F×3」（電圧は既定の7200V・本数は既定の3本）ではありません（${label(b.items, 'a2:sendout-pc')}）`);
   const c = make({ 'a2:linkSwitch': 'pc', 'a2:linkPanelName': '高圧盤', 'a2:linkPcRating': '7200V 30A' });
   if (label(c.items, 'a2:sendout-pc') !== '高圧盤/PC/7200V 30A/F×3') bad.push(`盤の名称が、PCの先頭に付いていません（${label(c.items, 'a2:sendout-pc')}）`);
   // 質問：PCのときだけ、定格・ヒューズの欄が出る
@@ -40,10 +40,16 @@ console.log('\n■ 送り出しの開閉器：PC（高圧カットアウト）')
   if (label(e.items, 'a2:sendout-pc-2') !== 'PC/7200V 50A/F×2/F50A') bad.push(`2段目のPCの文字が違います（${label(e.items, 'a2:sendout-pc-2')}）`);
   // 新しい欄（本数・定格を別々に）：「F×2」「F30A」。打った文字に「F」「F:」が付いていても、二重にしない
   const f = make({ 'a2:linkSwitch': 'pc', 'a2:linkPcFuseCount': '2', 'a2:linkPcFuse': '30A' });
-  if (label(f.items, 'a2:sendout-pc') !== 'PC/F×2/F30A') bad.push(`本数・定格の欄の文字が違います（${label(f.items, 'a2:sendout-pc')}）`);
+  if (label(f.items, 'a2:sendout-pc') !== 'PC/7200V/F×2/F30A') bad.push(`本数・定格の欄の文字が違います（${label(f.items, 'a2:sendout-pc')}）`);
   const g = make({ 'a2:linkSwitch': 'pc', 'a2:linkPcFuse': 'F:20' });
-  if (label(g.items, 'a2:sendout-pc') !== 'PC/F×3/F20A') bad.push(`「F:20」と打ったときの文字が違います（${label(g.items, 'a2:sendout-pc')}）`);
+  if (label(g.items, 'a2:sendout-pc') !== 'PC/7200V/F×3/F20A') bad.push(`「F:20」と打ったときの文字が違います（${label(g.items, 'a2:sendout-pc')}）`);
   if (!qIds('pc').has('linkPcFuseCount')) bad.push('PCのとき、ヒューズの本数の欄が出ません');
+  // PC本体の定格：電圧と電流を別の欄で、「7200V 30A」と並べて書く（2027-01 利用者の指示）。以前の「7200V 30A」の文字は、電圧を二重にしない
+  const h = make({ 'a2:linkSwitch': 'pc', 'a2:linkPcVoltage': '7200', 'a2:linkPcRating': '30A', 'a2:linkPcFuse': '20A' });
+  if (label(h.items, 'a2:sendout-pc') !== 'PC/7200V 30A/F×3/F20A') bad.push(`電圧・電流の欄の文字が違います（${label(h.items, 'a2:sendout-pc')}）`);
+  const h2 = make({ 'a2:linkSwitch': 'pc', 'a2:linkPcVoltage': '7200', 'a2:linkPcRating': '7200V 50A' });
+  if (label(h2.items, 'a2:sendout-pc') !== 'PC/7200V 50A/F×3') bad.push(`以前の「7200V 50A」の文字で、電圧が二重になります（${label(h2.items, 'a2:sendout-pc')}）`);
+  if (!qIds('pc').has('linkPcVoltage')) bad.push('PCのとき、定格電圧の欄が出ません');
   // 図面：点検の問題が出ない。PCの記号が置かれる
   for (const m of [a, e]) {
     const d2 = layout(m.items, m.eff);

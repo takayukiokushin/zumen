@@ -530,9 +530,13 @@ console.log('\n■ 主遮断装置「それ以外（高圧マンション・電�
   console.log(`  PCのヒューズ：${pcFuse.join(' / ')}（手入力もできる）`);
   console.log(`  LBSのパワーヒューズ：${pf.join(' / ')}（150Aは無し）`);
   // 図面には、PC本体は「50A」、ヒューズは「F:」から始めて書く
-  const pcLabel = buildComposition({ ...answers, transformerCount: 1, trHasPc: 'yes', trPcRating: '50A', trPcFuse: '12.5A' }).find((i) => i.role === 'tr-pc')?.label.join('|');
-  if (pcLabel !== '50A|F×3|F12.5A') fail(`PCの図面の文字が違います（${pcLabel}）`);
+  const pcLabel = buildComposition({ ...answers, transformerCount: 1, trHasPc: 'yes', trPcVoltage: '7200', trPcRating: '50A', trPcFuse: '12.5A' }).find((i) => i.role === 'tr-pc')?.label.join('|');
+  // 1行目はいつも「PC」、2行目は「7200V 50A」（LBSと同じ形。2027-01 利用者の指示）
+  if (pcLabel !== 'PC|7200V 50A|F×3|F12.5A') fail(`PCの図面の文字が違います（${pcLabel}）`);
   else console.log(`  図面の文字：${pcLabel}`);
+  // AIが読んだ「7200V 30A」が定格電流の欄に入っていても、電圧を二重に書かない
+  const pcRead = buildComposition({ ...answers, transformerCount: 1, trHasPc: 'yes', trPcVoltage: '7200', trPcRating: '6600V 30A' }).find((i) => i.role === 'tr-pc')?.label.join('|');
+  if (pcRead !== 'PC|6600V 30A|F×3') fail(`定格電流の欄に電圧まで入っているときの文字が違います（${pcRead}）`);
 }
 
 console.log('\n■ 変圧器ごとのPC・LBS（1台目は無し、2台目だけ有り）');

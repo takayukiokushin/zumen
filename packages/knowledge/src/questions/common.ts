@@ -284,9 +284,18 @@ export function breakerRatings(
   const hasLbs: Condition = { all: [showIf, { key: P('HasLbs'), eq: 'yes' }] };
   return [
     {
+      // PC本体の定格電圧（エンヴィジョンの読み取りのあと、利用者の指示で足した。2027-01）。LBSと同じく、白紙で始めた案件でも、初めから7200Vを入れておく
+      // AIには聞かない（指示文の長さのため）。図面に「7200V 30A」と書かれていれば、AIは定格電流の欄に、そのまま入れる（電圧を二重に書かない）
+      id: P('PcVoltage'), group, label: 'PC本体の定格電圧', type: 'select', noAi: true,
+      blankDefault: true,
+      options: [{ value: '7200', label: '7200V' }, { value: '6600', label: '6600V' }],
+      allowFreeInput: true, defaultValue: '7200', showIf: hasPc, ask: 'always',
+      help: 'ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く',
+    },
+    {
       id: P('PcRating'), group, label: `PC本体の定格電流`, type: 'select',
       options: PC_RATINGS, allowFreeInput: true, showIf: hasPc, ask: 'always',
-      help: `図面には「30A」のように、記号なしで書く`,
+      help: `図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）`,
     },
     {
       id: P('PcFuse'), group, label: 'PCのヒューズの定格電流', type: 'select',

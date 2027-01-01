@@ -2,6 +2,10 @@
 // キーは、質問（packages/knowledge）と記号（packages/symbols）にある日本語の文そのもの。
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
+  "PC本体の定格電圧": "PC rated voltage",
+  "ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く": "Usually 7200V. Written next to the rated current on the drawing, like “7200V 30A”",
+  "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）": "Written next to the rated voltage on the drawing, like “7200V 30A” (the current has no prefix letter)",
+  "任意。図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。空欄なら、電流は書かない": "Optional. Written next to the rated voltage on the drawing, like “7200V 30A” (the current has no prefix letter). If blank, the current is not written",
   "財産・責任分界点／財産分界点／責任分界点": "Property/responsibility, property, and responsibility demarcation points",
   "2つ目の次に付く開閉器。付かないときは「なし」": "A switch after the 2nd one. Choose “None” if there is no switch.",
   "ケーブルの電動機側の端末から、電動機までの間に付く開閉器。上から、選んだ順に並ぶ（「DS＋LBS」「LBS＋VCS」など）。付かないときは「なし」。母線から接続するときだけ": "A switch between the cable terminal on the motor side and the motor. They are drawn from the top in the order you choose (for example DS + LBS, LBS + VCS). Choose “None” if there is no switch. Only when connected from the busbar.",
@@ -235,7 +239,6 @@ const data: Record<string, string> = {
   "PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、「このコンデンサはどこに接続しますか？」で選ぶ": "Goes after the PC/LBS (on the transformer side) if there are any. A vacuum switch written as ‘VS’ on a drawing is also drawn with this. To branch a capacitor or other device from the output of this switch, choose it in “Where is this capacitor connected?”",
   "このコンデンサの手前にDS（断路器）が入りますか？": "Does a DS (disconnector) come before this capacitor?",
   "コンデンサ手前のDSの定格": "Rating of the DS before the capacitor",
-  "PCの定格": "PC rating",
   "励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか？": "Is there an inrush current suppression switch (LBS in parallel with the VCB)?",
   "励磁突入電流抑制開閉器の定格電圧": "Inrush suppression switch rated voltage",
   "励磁突入電流抑制開閉器の定格電流": "Inrush suppression switch rated current",
@@ -570,7 +573,6 @@ const data: Record<string, string> = {
   "一覧にない値は手入力できる": "Values not in the list can be typed in",
   "不明な場合は空欄にする": "If unknown, leave blank",
   "PC本体の定格電流": "Rated current of the PC body",
-  "図面には「30A」のように、記号なしで書く": "The drawing shows it without a unit symbol, like 「30A」",
   "PCのヒューズの定格電流": "Rated current of the PC fuse",
   "PCのヒューズの本数": "Number of PC fuses",
   "LAの定格電圧": "Rated voltage of the LA",
@@ -692,7 +694,6 @@ const data: Record<string, string> = {
   "任意。図面には、DSの文字の下に、そのまま書く。空欄なら、書かない": "Optional. Written as is below the DS text on the drawing. If blank, nothing is written",
   "任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない": "Optional. Written as is below the VCB text on the drawing. If blank, nothing is written",
   "任意。図面には、VCSの文字の下に、そのまま書く。空欄なら、書かない": "Optional. Written as is below the VCS text on the drawing. If blank, nothing is written",
-  "任意。図面には、PCの文字の下に、そのまま書く。空欄なら、書かない": "Optional. Written as is below the PC text on the drawing. If blank, nothing is written",
   "GSの定格電圧": "GS rated voltage",
   "任意。図面には、GSの文字の下に、「7200V 200A」のように書く（電圧と電流のあいだは半角スペース1つ）": "Optional. Written below the GS text on the drawing, like “7200V 200A” (one half-width space between voltage and current)",
   "GSの定格電流": "GS rated current",

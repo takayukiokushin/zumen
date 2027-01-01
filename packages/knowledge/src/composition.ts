@@ -1261,7 +1261,7 @@ export const SENDOUT: Placement[] = [
       },
       { role: `sendout-as${suffix}`, symbolId: 'as', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'as' }] }, labelTemplate: k === 1 ? ['{linkPanelAs}', 'AS'] : ['AS'] },
       { role: `sendout-gs${suffix}`, symbolId: 'gs', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'gs' }] }, labelTemplate: k === 1 ? ['{linkPanelGs}', 'GS', `{${p}GsRatingText}`] : ['GS', `{${p}GsRatingText}`] },
-      { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRating}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] : ['PC', `{${p}PcRating}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] },
+      { role: `sendout-pc${suffix}`, symbolId: 'pc', kind: 'sendout', stage: k, when: { all: [here, { key: sw, eq: 'pc' }] }, labelTemplate: k === 1 ? ['{linkPanelPc}', 'PC', `{${p}PcRatingLine}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] : ['PC', `{${p}PcRatingLine}`, `{${p}PcFuseCountLine}`, `{${p}PcFuseText}`] },
       { role: `sendout-vcs${suffix}`, symbolId: `{${p}VcsSymbol}`, kind: 'sendout', stage: k, when: { all: [here, { key: sw, in: ['vcs', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] }, labelTemplate: k === 1 ? ['{linkPanelVcs}', 'VCS'] : ['VCS'] },
     ];
   }),
@@ -1385,7 +1385,7 @@ export const TRANSFORMER: Placement[] = [
     kind: 'parallel',
     row: ROW.pc,
     when: { key: 'trHasPc', eq: 'yes' },
-    labelTemplate: ['{trPcHead}', '{trPcFuseCountLine}', '{trPcFuseText}'],
+    labelTemplate: ['PC', '{trPcRatingLine}', '{trPcFuseCountLine}', '{trPcFuseText}'],
     repeatCountKey: 'transformerCount',
     zeroOk: true,
   },
@@ -1618,7 +1618,7 @@ export const EXTRAS: Placement[] = [
     kind: 'parallel',
     row: ROW.pc,
     when: { all: [{ key: 'hasCapacitor', eq: 'yes' }, { key: 'capHasPc', eq: 'yes' }] },
-    labelTemplate: ['{capPcHead}', '{capPcFuseCountLine}', '{capPcFuseText}'],
+    labelTemplate: ['PC', '{capPcRatingLine}', '{capPcFuseCountLine}', '{capPcFuseText}'],
     repeatCountKey: 'capacitorCount',
   },
   {

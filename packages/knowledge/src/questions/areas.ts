@@ -1,6 +1,6 @@
 import type { Question, Choice } from './types.ts';
 import type { Condition } from '../condition.ts';
-import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, GS_CURRENTS, PC_FUSES, pfLbsQuestions, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
+import { DRAWOUT_OPTIONS, DS_FUSE_OPTIONS, GS_CURRENTS, PC_FUSES, PC_RATINGS, pfLbsQuestions, GS_VOLTAGES, TRANSFORMER_CHOICES, YES_NO_Q, connectionCableQuestions } from './common.ts';
 import { OH_POLE_MAX } from '../counts.ts';
 import { LINK_PARTS_TAP, LINK_PART_CT_COUNT, LINK_PART_MAX, LINK_PART_VT_COUNT, LINK_RELAYS, LINK_RELAY_NO_TEST_KEY, LINK_RELAY_SPECIAL_KEY, anyLinkRelay, anySpecialLinkRelay, linkPartKey, linkPartOpen, linkPartPositions, linkRelayKey } from '../link-parts.ts';
 
@@ -337,10 +337,19 @@ function ratingQuestions(k: number): Question[] {
       label: 'この段のVCB・VCSは、引き出し型ですか？', type: 'select' as const, options: DRAWOUT_OPTIONS, defaultValue: 'no',
       showIf: { all: [when, { key: `${p}Switch`, in: ['vcb', 'vcs', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'] }] },
     },
+    // PC本体の定格：電圧と電流を、別の欄で（変圧器の手前のPCと同じ。図面には「PC」の下に「7200V 30A」。2027-01 利用者の指示）。
+    // 以前の自由な文字（「7200V 30A」）が入っている案件は、そのまま出す（電圧を二重に書かない）
     {
-      ...base, id: `${p}PcRating`, label: 'PCの定格', placeholder: '7200V 30A',
+      ...base, id: `${p}PcVoltage`, label: 'PC本体の定格電圧', type: 'select', blankDefault: true, noAi: true,
+      options: [{ value: '7200', label: '7200V' }, { value: '6600', label: '6600V' }],
+      allowFreeInput: true, defaultValue: '7200',
       showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
-      help: '任意。図面には、PCの文字の下に、そのまま書く。空欄なら、書かない',
+      help: 'ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く',
+    },
+    {
+      ...base, id: `${p}PcRating`, label: 'PC本体の定格電流', type: 'select', options: PC_RATINGS, allowFreeInput: true, dropdown: true,
+      showIf: { all: [when, { key: `${p}Switch`, eq: 'pc' }] },
+      help: '任意。図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。空欄なら、電流は書かない',
     },
     // PCのヒューズ：本数と定格を、別の欄で（変圧器の手前のPCと同じ。2026-12-17 利用者の決めごと）。
     // 図面には「F×3」「F30A」と書く。以前の自由な文字（「F×3 30A」）が入っている案件は、その中から読む

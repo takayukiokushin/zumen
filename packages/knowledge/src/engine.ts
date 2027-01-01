@@ -555,6 +555,11 @@ export function withDerived(rawAnswers: Answers): Answers {
     // 本数を取り除いた残り（「F×3 30A」→「30A」）。数字が無ければ、書いてあるとおりに出す
     const amp = raw.replace(/F?\s*[×xX*]\s*[23]/, '').trim();
     d[`${p}PcFuseText`] = /\d/.test(amp) ? pcFuseText(amp) : amp;
+    // PC本体：「7200V 30A」。以前の自由な文字で、電圧まで入っているもの（「7200V 50A」）は、そのまま
+    {
+      const rating = String(answers[`${p}PcRating`] ?? '').trim();
+      d[`${p}PcRatingLine`] = /V/i.test(rating) ? rating : [withUnit(answers[`${p}PcVoltage`], 'V'), withUnit(rating, 'A')].filter(Boolean).join(' ');
+    }
     d[`${p}LbsRatingLine`] = [withUnit(answers[`${p}LbsVoltage`], 'V'), withUnit(answers[`${p}LbsRating`], 'A')].filter(Boolean).join(' ');
     d[`${p}PfLine`] = pfLine(answers[`${p}FuseCurrent`], '', '', answers[`${p}PfKa`]);
   }
@@ -867,7 +872,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.trgCtRatioText = /^\d+(\.\d+)?$/.test(trgCt) ? `${trgCt}/5A` : trgCt;
 
   // PC・LBSの定格の書き方
-  //   PC  … 1行目「30A」／「F×3」／「F10A」（PCは、ふつうのヒューズなので F。PF・G は付けない）
+  //   PC  … 1行目「PC」／「7200V 30A」／「F×3」／「F10A」（PCは、ふつうのヒューズなので F。PF・G は付けない）
   //   LBS … 1行目「LBS」／2行目「7200V 200A」／（3行目 PF×本数）／最後「G40A T30A 40kA」（半角スペース区切り）
   // 受電側のLBS（主遮断装置・エリアのLBS）の2行目：「7200V 200A」（定格電圧と定格電流。入れてあるものだけ）。
   // 変圧器・コンデンサの手前のLBSと同じ形（LBS／7200V 200A／PF×3／ヒューズの定格）にそろえる
@@ -883,8 +888,12 @@ export function withDerived(rawAnswers: Answers): Answers {
   const lbsKa = answers.lbsPfKa ? String(answers.lbsPfKa) : (/(\d+(?:\.\d+)?kA)/i.exec(legacySpec)?.[1] ?? '');
   d.lbsPfLine = [prefixedAmp('G', lbsG), withUnit(lbsKa, 'kA')].filter(Boolean).join(' ');
   for (const prefix of ['tr', 'cap'] as const) {
-    // 定格を入れていないときは、せめて記号名を出す
-    d[`${prefix}PcHead`] = answers[`${prefix}PcRating`] || 'PC';
+    // PC の2行目：「7200V 30A」（定格電圧と定格電流。入れてあるものだけ。1行目は、いつも「PC」。LBSと同じ形。2027-01 利用者の指示）
+    // 定格電流の欄に、電圧まで入っているもの（AIが読んだ「7200V 30A」など）は、そのまま（電圧を二重に書かない）
+    {
+      const rating = String(answers[`${prefix}PcRating`] ?? '').trim();
+      d[`${prefix}PcRatingLine`] = /V/i.test(rating) ? rating : [withUnit(answers[`${prefix}PcVoltage`], 'V'), withUnit(rating, 'A')].filter(Boolean).join(' ');
+    }
     // PCのヒューズの本数（「F×2」の行）。答えがあればそれ。無ければ、自動（変圧器：電灯（単相）は2本、ほかは3本。コンデンサ：3本）
     {
       const given = String(answers[`${prefix}PcFuseCount`] ?? '').trim();

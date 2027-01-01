@@ -2,6 +2,10 @@
 // キーは、質問（packages/knowledge）と記号（packages/symbols）にある日本語の文そのもの。
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
+  "PC本体の定格電圧": "Tension assignée du PC",
+  "ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く": "Généralement 7200V. Écrit à côté du courant assigné sur le schéma, par ex. « 7200V 30A »",
+  "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）": "Écrit à côté de la tension assignée sur le schéma, par ex. « 7200V 30A » (le courant sans lettre)",
+  "任意。図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。空欄なら、電流は書かない": "Facultatif. Écrit à côté de la tension assignée sur le schéma, par ex. « 7200V 30A » (le courant sans lettre). Si vide, le courant n’est pas écrit",
   "財産・責任分界点／財産分界点／責任分界点": "Points de démarcation de propriété et de responsabilité, de propriété, et de responsabilité",
   "2つ目の次に付く開閉器。付かないときは「なし」": "Appareil placé après le 2e. Choisissez « Aucun » s’il n’y en a pas.",
   "ケーブルの電動機側の端末から、電動機までの間に付く開閉器。上から、選んだ順に並ぶ（「DS＋LBS」「LBS＋VCS」など）。付かないときは「なし」。母線から接続するときだけ": "Appareil placé entre l’extrémité du câble côté moteur et le moteur. Ils sont dessinés de haut en bas dans l’ordre choisi (par exemple DS + LBS, LBS + VCS). Choisissez « Aucun » s’il n’y en a pas. Seulement pour un raccordement depuis le jeu de barres.",
@@ -229,7 +233,6 @@ const data: Record<string, string> = {
   "PC・LBSがあれば、その次（変圧器の側）に入る。図面に「VS」と書かれている真空開閉器も、これで描く。コンデンサなどを、この開閉器の出口から分けるときは、「このコンデンサはどこに接続しますか？」で選ぶ": "Se place après le PC/LBS (côté transformateur) s’il y en a. Un interrupteur à vide noté « VS » sur un plan se dessine aussi avec ceci. Pour dériver un condensateur ou un autre appareil de la sortie de cet interrupteur, choisissez-le dans « Où ce condensateur est-il raccordé ? »",
   "このコンデンサの手前にDS（断路器）が入りますか？": "Un DS (sectionneur) précède-t-il ce condensateur ?",
   "コンデンサ手前のDSの定格": "Valeurs nominales du DS avant le condensateur",
-  "PCの定格": "Valeurs nominales du PC",
   "励磁突入電流抑制開閉器（VCBと並列のLBS）はありますか？": "Y a-t-il un interrupteur de limitation du courant d’appel d’enclenchement (LBS en parallèle avec le VCB) ?",
   "励磁突入電流抑制開閉器の定格電圧": "Tension nominale de l’interrupteur de limitation d’appel",
   "励磁突入電流抑制開閉器の定格電流": "Courant nominal de l’interrupteur de limitation d’appel",
@@ -564,7 +567,6 @@ const data: Record<string, string> = {
   "一覧にない値は手入力できる": "Une valeur absente de la liste peut être saisie à la main.",
   "不明な場合は空欄にする": "Si inconnu, laissez vide.",
   "PC本体の定格電流": "Courant nominal du corps du PC",
-  "図面には「30A」のように、記号なしで書く": "Le schéma l’indique sans symbole, par exemple 「30A」.",
   "PCのヒューズの定格電流": "Courant nominal du fusible du PC",
   "PCのヒューズの本数": "Nombre de fusibles du PC",
   "LAの定格電圧": "Tension nominale du parafoudre (LA)",
@@ -686,7 +688,6 @@ const data: Record<string, string> = {
   "任意。図面には、DSの文字の下に、そのまま書く。空欄なら、書かない": "Facultatif. Écrit tel quel sous le texte du DS sur le plan. Si vide, rien n’est écrit",
   "任意。図面には、VCBの文字の下に、そのまま書く。空欄なら、書かない": "Facultatif. Écrit tel quel sous le texte du VCB sur le plan. Si vide, rien n’est écrit",
   "任意。図面には、VCSの文字の下に、そのまま書く。空欄なら、書かない": "Facultatif. Écrit tel quel sous le texte du VCS sur le plan. Si vide, rien n’est écrit",
-  "任意。図面には、PCの文字の下に、そのまま書く。空欄なら、書かない": "Facultatif. Écrit tel quel sous le texte du PC sur le plan. Si vide, rien n’est écrit",
   "GSの定格電圧": "Tension nominale du GS",
   "任意。図面には、GSの文字の下に、「7200V 200A」のように書く（電圧と電流のあいだは半角スペース1つ）": "Facultatif. Écrit sous le texte du GS sur le plan, p. ex. « 7200V 200A » (un espace demi-chasse entre la tension et le courant)",
   "GSの定格電流": "Courant nominal du GS",

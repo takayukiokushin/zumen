@@ -152,6 +152,23 @@ console.log('\n■ 見本4枚で足した、自由に書ける欄（敷設のし
   else console.log(`  ${shown}か所で、「&lt;script&gt;」「../」の形の、ただの文字で出た`);
 }
 
+console.log('\n■ PC本体の定格電圧の欄（2027-01 足した。手で書ける）に、悪い文字を入れても、ただの文字で出る');
+{
+  const evil = '<script>alert(1)</script>../../etc';
+  const a: Record<string, unknown> = {
+    transformerCount: 1, trCapacity: 100, trHasPc: 'yes', trPcVoltage: evil, trPcRating: '30A',
+    hasCapacitor: 'yes', capHasPc: 'yes', capPcVoltage: evil,
+    areaCount: 2, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'pc', 'a2:linkPcVoltage': evil, 'a2:linkPcRating': evil, 'a2:transformerCount': 1,
+  };
+  const eff = withAutoValues(a as never);
+  const svg = renderSvg(layout(buildComposition(eff), eff), { site: 'x', name: 'x', footer: '' });
+  const d = dangerous(svg);
+  const shown = (svg.match(/&lt;script&gt;/g) ?? []).length;
+  if (d) fail(`PCの定格電圧の文字が、命令になっています（${d}）`);
+  else if (shown < 3) fail(`PCの定格電圧の文字が、図面に「&lt;」の形で出ていません（${shown}か所）`);
+  else console.log(`  ${shown}か所で、ただの文字で出た`);
+}
+
 console.log('\n■ サーバーの点検：画面が作る図面は通し、悪い形は断る');
 {
   let ok = 0;
