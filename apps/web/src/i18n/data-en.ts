@@ -263,7 +263,7 @@ const data: Record<string, string> = {
   "CTの定格": "CT rating",
   "一次側の電流の数字だけを入れると、「/5A」が自動で付く（例：100 → 100/5A）。二次側は、ふつう5A": "Enter only the primary current number and “/5A” is added automatically (e.g. 100 → 100/5A). The secondary is normally 5A",
   "継電器の個数": "Number of relays",
-  "GR・DGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器の質問で答える）": "Do not enter GR or DGR here (answer them in the ground fault relay question under “ZPD, LA, grounding”)",
+  "GR・DGR・OVGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器・OVGRの質問で答える）": "Do not enter GR, DGR or OVGR here (answer them in the ground fault relay and OVGR questions under “ZPD, LA, grounding”)",
   "継電器の種類": "Relay type",
   "OCR（過電流継電器）": "OCR (overcurrent relay)",
   "UVR（不足電圧継電器）": "UVR (undervoltage relay)",

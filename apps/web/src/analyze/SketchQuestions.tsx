@@ -40,7 +40,9 @@ export function SketchQuestions({
   const answeredQ = (x: (typeof qs)[number]) => !!acked[x.key] || (!!x.item && isAnswered(current[x.questionId]) && current[x.questionId] !== first.current[x.questionId]);
   const doneQ = qs.filter(answeredQ).length;
 
-  const sure = result.uncertain.filter((k) => k in result.answers);
+  // 質問（上の枠）で聞いている項目は、確認（下の枠）に重ねて出さない（同じことを2回答えさせない。test14 の試しから）
+  const asked = new Set(result.questions.map((q) => q.questionId).filter(Boolean));
+  const sure = result.uncertain.filter((k) => k in result.answers && !asked.has(k));
   const doneC = sure.filter((k) => acked[`c:${k}`]).length;
 
   /** 次の、まだ答えていない質問へ（画面を動かして、入力欄に印を付ける） */

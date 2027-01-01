@@ -257,7 +257,7 @@ const data: Record<string, string> = {
   "CTの定格": "Caractéristiques du TC",
   "一次側の電流の数字だけを入れると、「/5A」が自動で付く（例：100 → 100/5A）。二次側は、ふつう5A": "Saisissez seulement le courant primaire : « /5A » est ajouté automatiquement (ex. 100 → 100/5A). Le secondaire est normalement de 5 A",
   "継電器の個数": "Nombre de relais",
-  "GR・DGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器の質問で答える）": "Ne saisissez pas ici les GR et DGR (ils se renseignent dans la question sur le relais de défaut à la terre de « ZPD, LA, mise à la terre »).",
+  "GR・DGR・OVGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器・OVGRの質問で答える）": "Ne saisissez pas ici les GR, DGR et OVGR (ils se renseignent dans les questions sur le relais de défaut à la terre et l’OVGR, sous « ZPD, LA, mise à la terre »)",
   "継電器の種類": "Type de relais",
   "OCR（過電流継電器）": "OCR (relais à maximum de courant)",
   "UVR（不足電圧継電器）": "UVR (relais à minimum de tension)",

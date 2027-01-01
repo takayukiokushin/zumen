@@ -386,7 +386,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     // （白紙で始めた案件は、CTの組数を答えたあとにだけ、OCR1個が入る）
     autoValue: [{ when: { all: [{ key: 'intakeVcb', eq: 'yes' }, CT_SHOWN, { not: { key: 'ctSetCount', in: ['0', 0] } }] }, value: '1', afterAnswered: 'ctSetCount' }, { value: '0' }],
     ask: 'ai-uncertain',
-    help: 'GR・DGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器の質問で答える）',
+    help: 'GR・DGR・OVGRは、ここには入れない（「ZPD・LA・接地」の地絡継電器・OVGRの質問で答える）',
     required: true,
   },
   {
