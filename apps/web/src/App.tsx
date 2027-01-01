@@ -1257,7 +1257,6 @@ export function App() {
                 onApply={applyFromAi}
                 onUndo={undoAiApply}
                 onSetAnswer={setAnswer}
-                onGoToDrawing={() => setTab('drawing')}
                 onAnalyzed={() => setSketchRead(true)}
                 onStatus={setAnalyzeStatus}
                 onGoToHearing={() => setTab('hearing')}

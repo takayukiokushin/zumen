@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Answers, Value } from '@zumen/knowledge';
 import { api } from '../session/api.ts';
-import { SketchResult } from './SketchResult.tsx';
+import { AppliedBar, SketchResult } from './SketchResult.tsx';
 import { AnalyzeProgress } from './Progress.tsx';
 import type { AiApplied } from './applied.ts';
 import { useT } from '../i18n/useT.ts';
@@ -24,7 +24,6 @@ interface Props {
   onUndo: (applied: AiApplied) => void;
   /** 足りない必須項目に答えたとき、その場で反映する */
   onSetAnswer: (key: string, value: Value) => void;
-  onGoToDrawing: () => void;
   /** 読み取りを実行して、結果が出たときに知らせる（ヒアリング画面の表示を切り替えるため） */
   onAnalyzed?: () => void;
   /** 読み取りの状態を、外（タブの表示）に知らせる。別のタブを見ているあいだも、読み取りは続く */
@@ -50,7 +49,7 @@ function toBase64(file: File): Promise<string> {
  * 読み取り結果はそのまま採用せず、必ずこの画面で人が選んでから反映する
  * （電気設備図面は保安上の重要書類のため、最終責任は人に残す）。
  */
-export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSetAnswer, onAnalyzed, onStatus, onGoToHearing, onGoToDrawing, isAdmin }: Props) {
+export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSetAnswer, onAnalyzed, onStatus, onGoToHearing, isAdmin }: Props) {
   const t = useT();
   const { settings } = useSettings();
   const { ask } = useDialogs();
@@ -290,6 +289,17 @@ export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSe
           </>
         )}
 
+        {result && applied && (
+          <AppliedBar
+            key={runId}
+            applied={applied}
+            onUndo={() => {
+              onUndo(applied);
+              updateJob(projectId, { applied: null, result: null, undone: true });
+            }}
+          />
+        )}
+
         {error && <p className="err">{error}</p>}
         </>
         )}
@@ -297,19 +307,7 @@ export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSe
 
       {undone && <p className="ok-note" role="status">{t('sketch.undone')}</p>}
       {result && applied && (
-        <SketchResult
-          key={runId}
-          result={result}
-          current={answers}
-          applied={applied}
-          onSetAnswer={onSetAnswer}
-          onUndo={() => {
-            onUndo(applied);
-            updateJob(projectId, { applied: null, result: null, undone: true });
-          }}
-          onGoToHearing={onGoToHearing}
-          onGoToDrawing={onGoToDrawing}
-        />
+        <SketchResult key={runId} result={result} current={answers} onSetAnswer={onSetAnswer} onGoToHearing={onGoToHearing} />
       )}
     </div>
   );

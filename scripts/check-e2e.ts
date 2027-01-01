@@ -232,7 +232,7 @@ try {
     await page.click('button:has-text("スケッチ読み取り")', { timeout: 10000 });
     // 入れた画像が残っていて、結果の画面が出る
     await page.locator('.thumbs figure').first().waitFor({ timeout: 15000 });
-    await page.locator('text=画像の読み込みが完了しました').first().waitFor({ timeout: 15000 });
+    await page.locator('button', { hasText: '反映前に戻す' }).first().waitFor({ timeout: 15000 });
     if (bSite) throw new Error('別の図面（E2E-B）に、読み取りの結果が入りました');
     // 読み取った内容（事業場名称）が、元の図面の入力に入っている
     await page.click('button:has-text("設備を入力")', { timeout: 10000 });
