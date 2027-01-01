@@ -2,6 +2,8 @@
 // キーは、質問（packages/knowledge）と記号（packages/symbols）にある日本語の文そのもの。
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
+  "LAの上位のPC本体の定格電圧": "Tension assignée du PC au-dessus du parafoudre",
+  "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。LAの上のPCは、ヒューズの定格・本数を書かない。空欄でもよい": "Écrit à côté de la tension assignée sur le schéma, par ex. « 7200V 30A » (le courant sans lettre). Pour le PC au-dessus du parafoudre, le calibre et le nombre de fusibles ne sont pas écrits. Peut rester vide",
   "PC本体の定格電圧": "Tension assignée du PC",
   "ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く": "Généralement 7200V. Écrit à côté du courant assigné sur le schéma, par ex. « 7200V 30A »",
   "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）": "Écrit à côté de la tension assignée sur le schéma, par ex. « 7200V 30A » (le courant sans lettre)",
@@ -574,10 +576,6 @@ const data: Record<string, string> = {
   "LAの公称放電電流": "Courant de décharge nominal du parafoudre (LA)",
   "図面の記載例: 2.5kA（単位も書く）。空欄でもよい": "Exemple sur un dessin : 2,5kA (écrire aussi l’unité). Peut rester vide.",
   "LAの上位のPC本体の定格電流": "Courant nominal du PC en amont du parafoudre (LA)",
-  "図面には「30A」のように、記号なしで書く。空欄でもよい": "Écrit sans symbole d’unité, comme « 30A », sur le dessin. Peut rester vide.",
-  "LAの上位のPCのヒューズの定格電流": "Courant nominal du fusible du PC en amont du parafoudre (LA)",
-  "LAの上位のPCのヒューズの本数": "Nombre de fusibles du PC en amont du parafoudre (LA)",
-  "図面には「F×3」のように書く。空欄のときは、3本": "Écrit « F×3 » sur le dessin. Si laissé vide, 3.",
   "図面には「F×2」のように書く。結線方式から自動で入る（単相は2本、三相・動力・V結線は3本）。違うときだけ、選び直す": "Il est écrit « F×2 » sur le dessin. Il est rempli automatiquement selon le mode de connexion (2 pour le monophasé, 3 pour le triphasé, la force et la connexion en V). Ne le changez que s’il est différent.",
   "図面には「F×2」のように書く。空欄のときは、3本": "Il est écrit « F×2 » sur le dessin. Si laissé vide, 3.",
   "LBS本体の定格電圧": "Tension nominale du corps du LBS",
@@ -1199,7 +1197,6 @@ const data: Record<string, string> = {
   "継電器": "Relais",
   "継電器（一覧にない種類）": "Relais (type absent de la liste)",
   "図面には、電動機の文字のいちばん下の行に書く。空欄なら、書かない": "Écrit sur la dernière ligne du texte du moteur sur le schéma. Rien n’est écrit si le champ est vide.",
-  "図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄でもよい": "Écrit avec « F » devant, comme « F30A », sur le schéma (un PC a un fusible ordinaire : on n’ajoute ni PF ni G). Peut rester vide.",
   "図面には「F10A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）": "Écrit avec « F » devant, comme « F10A », sur le schéma (un PC a un fusible ordinaire : on n’ajoute ni PF ni G).",
   "任意。図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄なら、書かない": "Facultatif. Écrit avec « F » devant, comme « F30A », sur le schéma (un PC a un fusible ordinaire : on n’ajoute ni PF ni G). Rien n’est écrit si le champ est vide.",
   "パワーヒューズの用途ごとの定格電流（M）": "Courant assigné du fusible de puissance par usage (M)",

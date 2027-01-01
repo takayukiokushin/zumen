@@ -1,7 +1,7 @@
 import type { Question } from './types.ts';
 import type { Condition } from '../condition.ts';
 import { CT_AT_VALUES, CT_SHOWN, VT_AT_VALUES, VT_SHOWN } from '../composition.ts';
-import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, connectionCableQuestions, PC_FUSES, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES, VT_RATIO_AUTO } from './common.ts';
+import { COUNT_OPTIONS, DRAWOUT_OPTIONS, YES_NO, connectionCableQuestions, PC_RATINGS, PF_RATINGS, SHORT_CIRCUIT, RELAY_COUNT_OPTIONS, RELAY_CHOICES, RELAY_ON_CT_TYPES, RELAY_ON_VT_TYPES, VT_RATIO_AUTO } from './common.ts';
 
 /** 質問の定義：受電設備の構成（VT・CT・保護継電器を含む） */
 export const COMPOSITION_QUESTIONS: Question[] = [
@@ -619,7 +619,20 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     help: '図面の記載例: 2.5kA（単位も書く）。空欄でもよい',
   },
   {
-    // LAの上位がPCのとき：PCの定格（空欄でもよい）。本数は、空欄なら、3本
+    // LAの上位がPCのとき：PC本体の定格だけを書く（「PC／7200V 30A」）。LAの上のPCは、ヒューズを入れず、素通しで使うことが多いので、
+    // ヒューズの定格・本数は書かない（2027-01 利用者の決めごと）。電圧はAIには聞かない（指示文の長さのため。初めから7200V）
+    id: 'laPcVoltage', noAi: true,
+    group: 'receiving', section: 'ZPD・LA・接地',
+    label: 'LAの上位のPC本体の定格電圧',
+    type: 'select',
+    blankDefault: true,
+    options: [{ value: '7200', label: '7200V' }, { value: '6600', label: '6600V' }],
+    allowFreeInput: true, defaultValue: '7200',
+    showIf: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: 'pc' }] },
+    ask: 'always',
+    help: 'ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く',
+  },
+  {
     id: 'laPcRating',
     group: 'receiving', section: 'ZPD・LA・接地',
     label: 'LAの上位のPC本体の定格電流',
@@ -628,28 +641,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     allowFreeInput: true,
     showIf: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: 'pc' }] },
     ask: 'always',
-    help: '図面には「30A」のように、記号なしで書く。空欄でもよい',
-  },
-  {
-    id: 'laPcFuse',
-    group: 'receiving', section: 'ZPD・LA・接地',
-    label: 'LAの上位のPCのヒューズの定格電流',
-    type: 'select',
-    options: PC_FUSES,
-    allowFreeInput: true,
-    showIf: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: 'pc' }] },
-    ask: 'always',
-    help: '図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄でもよい',
-  },
-  {
-    id: 'laPcFuseCount',
-    group: 'receiving', section: 'ZPD・LA・接地',
-    label: 'LAの上位のPCのヒューズの本数',
-    type: 'select',
-    options: [{ value: '2', label: '2' }, { value: '3', label: '3' }],
-    showIf: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: 'pc' }] },
-    ask: 'always',
-    help: '図面には「F×3」のように書く。空欄のときは、3本',
+    help: '図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。LAの上のPCは、ヒューズの定格・本数を書かない。空欄でもよい',
   },
   {
     id: 'gcTap',

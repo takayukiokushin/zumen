@@ -158,6 +158,7 @@ console.log('\n■ PC本体の定格電圧の欄（2027-01 足した。手で書
   const a: Record<string, unknown> = {
     transformerCount: 1, trCapacity: 100, trHasPc: 'yes', trPcVoltage: evil, trPcRating: '30A',
     hasCapacitor: 'yes', capHasPc: 'yes', capPcVoltage: evil,
+    hasLa: 'yes', laTap: 'ct-bus', laSwitch: 'pc', laPcVoltage: evil,
     areaCount: 2, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'pc', 'a2:linkPcVoltage': evil, 'a2:linkPcRating': evil, 'a2:transformerCount': 1,
   };
   const eff = withAutoValues(a as never);
@@ -165,7 +166,7 @@ console.log('\n■ PC本体の定格電圧の欄（2027-01 足した。手で書
   const d = dangerous(svg);
   const shown = (svg.match(/&lt;script&gt;/g) ?? []).length;
   if (d) fail(`PCの定格電圧の文字が、命令になっています（${d}）`);
-  else if (shown < 3) fail(`PCの定格電圧の文字が、図面に「&lt;」の形で出ていません（${shown}か所）`);
+  else if (shown < 4) fail(`PCの定格電圧の文字が、図面に「&lt;」の形で出ていません（${shown}か所）`);
   else console.log(`  ${shown}か所で、ただの文字で出た`);
 }
 

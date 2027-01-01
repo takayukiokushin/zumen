@@ -19,7 +19,7 @@ const LA_ITEMS: Placement[] = [
     upright: true,
     when: { all: [{ key: 'hasLa', eq: 'yes' }, { key: 'laSwitch', eq: v }] },
     // PCのときは、定格電流・ヒューズの本数・ヒューズの定格電流も書く（入れてあるものだけ。第20弾・図面再現の診断から）
-    labelTemplate: v === 'pc' ? ['PC', '{laPcRating}', '{laPcFuseCountLine}', '{laPcFuseText}'] : [v.toUpperCase()],
+    labelTemplate: v === 'pc' ? ['PC', '{laPcRatingLine}'] : [v.toUpperCase()],
     note: 'LAの上側（主回路の側）に付く開閉器。LAは、この開閉器の真下につなぐ',
   })),
   {

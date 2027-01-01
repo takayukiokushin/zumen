@@ -19,19 +19,18 @@ console.log('\n■ 引込みの LA・PC の定格（空欄でもよい）');
   };
   const label = (items: ReturnType<typeof buildComposition>, role: string) => items.find((i) => i.role === role)?.label.join('/');
   const q = (id: string) => QUESTIONS.find((x) => x.id === id);
-  for (const id of ['laRatedVoltage', 'laDischargeCurrent', 'laPcRating', 'laPcFuse', 'laPcFuseCount']) if (!q(id)) bad.push(`${id} の質問がありません`);
-  // 空欄：LA は「LA」だけ。PC は「PC」と、本数（3本）
+  for (const id of ['laRatedVoltage', 'laDischargeCurrent', 'laPcVoltage', 'laPcRating']) if (!q(id)) bad.push(`${id} の質問がありません`);
+  // 空欄：LA は「LA」だけ。PC は「PC」と、定格電圧（初めから7200V）。LAの上のPCは、ヒューズを書かない（2027-01 利用者の決めごと）
   const a = make({});
   if (label(a.items, 'site-la') !== 'LA') bad.push(`空欄のとき、LAの文字が「LA」だけではありません（${label(a.items, 'site-la')}）`);
-  if (label(a.items, 'la-switch') !== 'PC/F×3') bad.push(`空欄のとき、PCの文字が「PC/F×3」ではありません（${label(a.items, 'la-switch')}）`);
-  // 入力：図面1と同じ（PC 30A・F×3・F30A、LA 8.4kV・2.5kA）
+  if (label(a.items, 'la-switch') !== 'PC/7200V') bad.push(`空欄のとき、PCの文字が「PC/7200V」ではありません（${label(a.items, 'la-switch')}）`);
+  // 入力：PC 7200V 30A（ヒューズの答えが残っていても、書かない）、LA 8.4kV・2.5kA
   const b = make({ laRatedVoltage: '8.4kV', laDischargeCurrent: '2.5kA', laPcRating: '30A', laPcFuse: '30A' });
   if (label(b.items, 'site-la') !== 'LA/8.4kV/2.5kA') bad.push(`LAの文字が「LA/8.4kV/2.5kA」ではありません（${label(b.items, 'site-la')}）`);
-  if (label(b.items, 'la-switch') !== 'PC/30A/F×3/F30A') bad.push(`PCの文字が「PC/30A/F×3/F30A」ではありません（${label(b.items, 'la-switch')}）`);
-  // 本数の答え
-  const c = make({ laPcFuseCount: '2' });
-  if (label(c.items, 'la-switch') !== 'PC/F×2') bad.push('PCの本数の答え（2）が、使われていません');
-  for (const v of ['9', '1']) if (label(make({ laPcFuseCount: v }).items, 'la-switch') !== 'PC/F×3') bad.push(`2・3以外の本数（${v}）が、3本になっていません`);
+  if (label(b.items, 'la-switch') !== 'PC/7200V 30A') bad.push(`PCの文字が「PC/7200V 30A」ではありません（${label(b.items, 'la-switch')}）`);
+  // 電圧まで入っている答え（AIが読んだ「6600V 30A」）は、そのまま。電圧を二重に書かない
+  if (label(make({ laPcRating: '6600V 30A' }).items, 'la-switch') !== 'PC/6600V 30A') bad.push('定格電流の欄に電圧まで入っているとき、電圧が二重になります');
+  if (q('laPcFuse') || q('laPcFuseCount')) bad.push('LAの上のPCに、ヒューズの欄が残っています');
   // PC 以外（DS・LBS）：これまでどおり（定格の入力は、出ない）
   for (const [sw, txt] of [['ds', 'DS'], ['lbs', 'LBS']] as const) {
     const d = make({ laSwitch: sw, laPcRating: '30A' });
@@ -42,7 +41,7 @@ console.log('\n■ 引込みの LA・PC の定格（空欄でもよい）');
   const problems = inspectDrawing(doc, 'A3', 'landscape').filter((i) => ['overlap', 'through', 'floating', 'skew', 'stray'].includes(i.kind));
   if (problems.length > 0) bad.push(`LA・PCの定格を入れた図面に、点検の問題が ${problems.length}件あります`);
   if (bad.length > 0) fail(`引込みのLA・PCの定格に問題が ${bad.length}件あります（例：${bad.slice(0, 3).join(' ／ ')}）`);
-  else console.log('  LAの定格電圧・放電電流（空欄なら「LA」だけ）、PCの定格電流・ヒューズ・本数（空欄なら「F×3」）が、図面に出る。DS・LBSのときは、これまでどおり');
+  else console.log('  LAの定格電圧・放電電流（空欄なら「LA」だけ）、PCは本体の定格だけ（「PC／7200V 30A」。ヒューズは書かない）が、図面に出る。DS・LBSのときは、これまでどおり');
 }
 
 console.log('\n■ 電流が未記入のときの「-A」（第20弾・図面再現の診断から）');
@@ -54,7 +53,7 @@ console.log('\n■ 電流が未記入のときの「-A」（第20弾・図面再
     return buildComposition(eff);
   };
   const label = (items: ReturnType<typeof buildComposition>, role: string) => items.find((i) => i.role === role)?.label.join('/');
-  const pcOpts = ['trPcFuse', 'capPcFuse', 'laPcFuse', 'trPfG', 'trPfLoadAmp', 'capPfG', 'capPfLoadAmp', 'lbsPfG'];
+  const pcOpts = ['trPcFuse', 'capPcFuse', 'trPfG', 'trPfLoadAmp', 'capPfG', 'capPfLoadAmp', 'lbsPfG'];
   for (const id of pcOpts) {
     const opts = QUESTIONS.find((x) => x.id === id)?.options?.map((o) => o.value) ?? [];
     if (!opts.includes('-A')) bad.push(`${id} の選択肢に「-A」がありません`);

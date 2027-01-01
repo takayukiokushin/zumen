@@ -914,11 +914,10 @@ export function withDerived(rawAnswers: Answers): Answers {
     );
   }
 
-  // LAの上位のPCの、ヒューズの本数（「F×3」の行）。答え（1〜3）があればそれ。空欄は3本（第20弾・図面再現の診断から）
+  // LAの上位のPC：本体の定格だけ（「7200V 30A」）。ヒューズは書かない（2027-01 利用者の決めごと）。電圧まで入っている答えは、そのまま
   {
-    const given = String(answers.laPcFuseCount ?? '').trim();
-    d.laPcFuseCountLine = `F×${/^[23]$/.test(given) ? given : '3'}`;
-    d.laPcFuseText = pcFuseText(answers.laPcFuse);
+    const rating = String(answers.laPcRating ?? '').trim();
+    d.laPcRatingLine = /V/i.test(rating) ? rating : [withUnit(answers.laPcVoltage, 'V'), withUnit(rating, 'A')].filter(Boolean).join(' ');
   }
 
   /*

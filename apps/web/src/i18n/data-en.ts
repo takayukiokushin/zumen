@@ -2,6 +2,8 @@
 // キーは、質問（packages/knowledge）と記号（packages/symbols）にある日本語の文そのもの。
 // 図面に印刷される文字は、ここでは訳さない（日本語のまま）。足りないものは、検査（check-i18n）が見つける。
 const data: Record<string, string> = {
+  "LAの上位のPC本体の定格電圧": "Rated voltage of the PC above the LA",
+  "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）。LAの上のPCは、ヒューズの定格・本数を書かない。空欄でもよい": "Written next to the rated voltage on the drawing, like “7200V 30A” (the current has no prefix letter). For the PC above the LA, the fuse rating and count are not written. May be left blank",
   "PC本体の定格電圧": "PC rated voltage",
   "ふつうは7200V。図面には「7200V 30A」のように、定格電流と並べて書く": "Usually 7200V. Written next to the rated current on the drawing, like “7200V 30A”",
   "図面には「7200V 30A」のように、定格電圧と並べて書く（電流は、記号なし）": "Written next to the rated voltage on the drawing, like “7200V 30A” (the current has no prefix letter)",
@@ -580,10 +582,6 @@ const data: Record<string, string> = {
   "LAの公称放電電流": "Nominal discharge current of the LA",
   "図面の記載例: 2.5kA（単位も書く）。空欄でもよい": "Example on a drawing: 2.5kA (write the unit too). May be left blank.",
   "LAの上位のPC本体の定格電流": "Rated current of the PC above the LA",
-  "図面には「30A」のように、記号なしで書く。空欄でもよい": "Written without a unit symbol, like “30A”, on the drawing. May be left blank.",
-  "LAの上位のPCのヒューズの定格電流": "Rated current of the fuse of the PC above the LA",
-  "LAの上位のPCのヒューズの本数": "Number of fuses of the PC above the LA",
-  "図面には「F×3」のように書く。空欄のときは、3本": "Written like “F×3” on the drawing. If left blank, 3.",
   "図面には「F×2」のように書く。結線方式から自動で入る（単相は2本、三相・動力・V結線は3本）。違うときだけ、選び直す": "It is written like “F×2” on the drawing. It is filled in automatically from the connection method (2 for single-phase, 3 for three-phase, power and V connection). Change it only if it is different.",
   "図面には「F×2」のように書く。空欄のときは、3本": "It is written like “F×2” on the drawing. If left blank, 3.",
   "LBS本体の定格電圧": "Rated voltage of the LBS itself",
@@ -1205,7 +1203,6 @@ const data: Record<string, string> = {
   "継電器": "Relay",
   "継電器（一覧にない種類）": "Relay (type not in the list)",
   "図面には、電動機の文字のいちばん下の行に書く。空欄なら、書かない": "Written on the bottom line of the motor’s text on the drawing. Not written if left blank.",
-  "図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄でもよい": "Written with “F” in front, like “F30A”, on the drawing (a PC has an ordinary fuse, so PF and G are not added). May be left blank.",
   "図面には「F10A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）": "Written with “F” in front, like “F10A”, on the drawing (a PC has an ordinary fuse, so PF and G are not added).",
   "任意。図面には「F30A」のように、先頭にFを付けて書く（PCに付くのは、ふつうのヒューズ。パワーヒューズのPF・Gは付けない）。空欄なら、書かない": "Optional. Written with “F” in front, like “F30A”, on the drawing (a PC has an ordinary fuse, so PF and G are not added). Not written if left blank.",
   "パワーヒューズの用途ごとの定格電流（M）": "Rated current of the power fuse for each application (M)",
