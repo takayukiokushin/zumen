@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { baseQuestionId, missingRequiredFields, QUESTIONS } from '@zumen/knowledge';
+import { baseQuestionId, contextOfKey, missingRequiredFields, QUESTIONS } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
 import type { AnalysisResult, ReviewItem } from '@zumen/ai';
 import { Field } from '../Field.tsx';
@@ -120,7 +120,7 @@ export function VoiceReview({
         </dl>
         {key && question ? (
           <div className="fields">
-            <Field question={{ ...question, label: t('sketch.ai.answer') }} fieldKey={key} value={working[key]} onChange={set} context={working} />
+            <Field question={{ ...question, label: t('sketch.ai.answer') }} fieldKey={key} value={working[key]} onChange={set} context={contextOfKey(key, working)} />
           </div>
         ) : (
           <p className="ai-q-noitem">

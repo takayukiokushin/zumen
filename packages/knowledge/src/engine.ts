@@ -1356,6 +1356,19 @@ const AREA_GROUP_IDS: readonly string[] = QUESTIONS.filter((q) => q.group === 'a
  * 別のエリアの答えは入らず、まだ答えていない質問は、既定値になる。
  * エリアの番号は areaNo（1始まり）に入る（2か所目以降だけの質問の表示条件に使う）。
  */
+/**
+ * その項目から見た答え。「a3:linkFrom」なら3か所目のエリアから見た答え、「trCapacity__2」なら2台目から見た答え。
+ * AIからの質問・確認の答えの欄に渡す（選択肢の条件「このエリアより前のエリアだけ」などは、エリア・台ごとの答えで決まるため。
+ * 全体の答えのままだと、丸栄の読み取りで、「どのエリアから分岐しますか」の選択肢が、1つも出なかった）
+ */
+export function contextOfKey(key: string, answers: Answers): Answers {
+  const m = /^(?:a(\d+):)?.*?(?:__(\d+))?$/.exec(key);
+  const area = m?.[1] ? Number(m[1]) - 1 : 0;
+  const unit = m?.[2] ? Number(m[2]) - 1 : 0;
+  const view = area > 0 ? areaView(answers, area) : answers;
+  return unit > 0 ? viewAt(view, unit) : view;
+}
+
 export function areaView(answers: Answers, area: number): Answers {
   if (area === 0) return answers;
   const out: Answers = {};

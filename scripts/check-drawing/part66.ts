@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, inputNotices, normalizeAnswers, optionOf, QUESTIONS, sourceNameMissing, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, contextOfKey, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, inputNotices, normalizeAnswers, optionOf, QUESTIONS, sourceNameMissing, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
@@ -425,6 +425,15 @@ console.log('\n■ 再検査の直し：分界点の記号（財産分界点・3
   if (sm({}) !== 'pole' || sm({ poleName: '中電柱：' }) !== 'pole') bad.push('電柱番号が無いのに、「電柱番号を入力してください」が出ません');
   if (sm({ poleName: '中電柱：猪子山（分）81' }) !== null) bad.push('電柱番号が入っているのに、「電柱番号を入力してください」が出ます');
   if (sm({ sourceType: 'cabinet', cabinetName: 'キャビネット番号：' }) !== 'cabinet' || sm({ sourceType: 'cabinet', cabinetName: 'キャビネット番号：A-12' }) !== null) bad.push('キャビネット番号の知らせが、正しくありません');
+  // AIからの質問・確認の答えの欄：「a3:linkFrom」の選択肢は、3か所目から見た答えで絞る（全体の答えのままだと、1つも出なかった。丸栄の読み取り）
+  {
+    const all = { startMode: 'blank', areaCount: '7', 'a3:linkFrom': '2' } as Answers;
+    const q = QUESTIONS.find((x) => x.id === 'linkFrom')!;
+    const pick = (key: string) => q.options!.filter((o) => evaluateCond(o.showIf, contextOfKey(key, all))).map((o) => o.value).join(',');
+    if (pick('a3:linkFrom') !== '1,2') bad.push(`3か所目の「どのエリアから分岐しますか」の選択肢が、1か所目・2か所目になりません（${pick('a3:linkFrom')}）`);
+    if (pick('a7:linkFrom') !== '1,2,3,4,5,6') bad.push(`7か所目の「どのエリアから分岐しますか」の選択肢が、1〜6か所目になりません（${pick('a7:linkFrom')}）`);
+    if (contextOfKey('a3:linkFrom', all).linkFrom !== '2') bad.push('3か所目から見た答えに、3か所目の答えが入りません');
+  }
   // 1か所目が未回答なら、1か所目には出る
   const multiBlank = { ...multi } as Record<string, unknown>;
   delete multiBlank.mainBreakerForm;

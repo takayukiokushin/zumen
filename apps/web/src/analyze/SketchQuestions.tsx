@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { QUESTIONS, baseQuestionId } from '@zumen/knowledge';
+import { QUESTIONS, baseQuestionId, contextOfKey } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
 import type { AnalysisResult } from '@zumen/ai';
 import { Field } from '../Field.tsx';
@@ -97,7 +97,7 @@ export function SketchQuestions({
                   </dl>
                   {x.item ? (
                     <div className="fields">
-                      <Field question={{ ...x.item, label: t('sketch.ai.answer') }} fieldKey={x.questionId} value={current[x.questionId]} onChange={onSetAnswer} context={current} />
+                      <Field question={{ ...x.item, label: t('sketch.ai.answer') }} fieldKey={x.questionId} value={current[x.questionId]} onChange={onSetAnswer} context={contextOfKey(x.questionId, current)} />
                     </div>
                   ) : (
                     <p className="ai-q-noitem">
@@ -144,7 +144,7 @@ export function SketchQuestions({
                   )}
                   {q && (
                     <div className="fields">
-                      <Field question={{ ...q, label: t('sketch.ai.answer') }} fieldKey={k} value={current[k]} onChange={onSetAnswer} context={current} />
+                      <Field question={{ ...q, label: t('sketch.ai.answer') }} fieldKey={k} value={current[k]} onChange={onSetAnswer} context={contextOfKey(k, current)} />
                     </div>
                   )}
                   <label className="ai-q-ack">
