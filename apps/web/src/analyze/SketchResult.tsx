@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { sourceNameMissing } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
 import type { AnalysisResult } from '@zumen/ai';
 import { useT, useTx } from '../i18n/useT.ts';
@@ -11,14 +12,22 @@ import { RequiredList } from './RequiredList.tsx';
  * 読み取りが終わったあと、上の「画像・PDFを選ぶ」の枠の中に出す行（エンヴィジョンの読み取り結果から、利用者の指示で簡単にした）。
  *   ・「反映前に戻す」（読み取りが書き換えた項目だけを、元に戻す）と、1行の注意（AIは間違えることがある）
  *   ・すでに入力されていた項目を書き換えたときだけ、その知らせと「項目：前 → 後」の一覧
+ *   ・引込元の名称（電柱番号・キャビネット番号）が入っていないときは、「電柱番号を入力してください」の1行
  * 以前あった「読み込みが完了しました」の枠・AIからのメモ・「設備を入力して作成を開く」「図面を開く」は、出さない（上のタブで開ける）。
  */
-export function AppliedBar({ applied, onUndo }: { applied: AiApplied; onUndo: () => void }) {
+export function AppliedBar({ applied, current, onUndo }: { applied: AiApplied; current: Answers; onUndo: () => void }) {
   const t = useT();
   const tx = useTx();
   const [showChanges, setShowChanges] = useState(false);
+  // 引込元の名称（電柱番号・キャビネット番号）が入っていないときは、1行で知らせる（図面の一番上に書くもの。利用者の指示）
+  const sourceMissing = sourceNameMissing(current);
   return (
     <div className="applied-bar">
+      {sourceMissing && (
+        <p className="warn-box" role="status">
+          {t(sourceMissing === 'cabinet' ? 'sketch.cabinetMissing' : 'sketch.poleMissing')}
+        </p>
+      )}
       <div className="applied-row">
         <button type="button" className="btn" title={t('sketch.undoNote')} onClick={onUndo}>
           {t('sketch.undo')}

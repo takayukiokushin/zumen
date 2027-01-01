@@ -139,6 +139,24 @@ export function effectiveAnswers(answers: Answers): Answers {
  * 図面に書く定格の文字に、単位を付ける。すでに単位が付いていれば、足さない（手入力で「200A」と打つと「200AA」になっていた）。
  * 全角の数字・単位も、半角にそろえる。数字でない書き方（「-」など）は、そのまま。最終デバッグ第3回 記3
  */
+/**
+ * 引込元（電柱・キャビネット）の、図面に書く文字。「中電柱：」「キャビネット番号：」だけで、名称（番号）がまだ無いときは、空。
+ * （電力会社の呼び名は、会社の設定で変えられる。「○○柱：」のように、最後が「：」で、名称が無いものは、すべて、空）
+ */
+export function sourceLabelOf(answers: Answers): string {
+  const sourceText = String(answers.sourceType === 'cabinet' ? (answers.cabinetName ?? '') : (answers.poleName ?? '')).trim();
+  return /^(中電柱|キャビネット番号)\s*[：:]?$/.test(sourceText) || /^[^：:]{1,20}[：:]\s*$/.test(sourceText) ? '' : sourceText;
+}
+
+/**
+ * 読み取りのあとに、「電柱番号（キャビネット番号）を入力してください」と出すかどうか（エンヴィジョンの読み取りのあと、利用者の指示）。
+ * 引込元の名称（番号）が無いときに、'pole' か 'cabinet' を返す。入っていれば null
+ */
+export function sourceNameMissing(answers: Answers): 'pole' | 'cabinet' | null {
+  if (sourceLabelOf(answers) !== '') return null;
+  return answers.sourceType === 'cabinet' ? 'cabinet' : 'pole';
+}
+
 export function withUnit(v: unknown, unit: string): string {
   if (v === undefined || v === null) return '';
   const t = String(v).normalize('NFKC').trim();
@@ -452,9 +470,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   d.trVoltageText = /^\d+\s*V?\s*\/$/.test(trVoltage) ? '' : trVoltage;
 
   // 引込元の文字。「中電柱：」「キャビネット番号：」だけで名称がまだ無いときは、書かない
-  const sourceText = String(answers.sourceType === 'cabinet' ? (answers.cabinetName ?? '') : (answers.poleName ?? '')).trim();
-  // （電力会社の呼び名は、会社の設定で変えられる。「○○柱：」のように、最後が「：」で、名称が無いものは、すべて、書かない）
-  d.sourceLabel = /^(中電柱|キャビネット番号)\s*[：:]?$/.test(sourceText) || /^[^：:]{1,20}[：:]\s*$/.test(sourceText) ? '' : sourceText;
+  d.sourceLabel = sourceLabelOf(answers);
 
   // 区分開閉器（PAS／UGS／PGS／なし）。まだ答えていないときは、これまでどおりPAS（引込元がキャビネットならUGS）
   // （白紙で始めた案件で、引込元がキャビネットのまま未回答のときは、図面だけ、UGSとして描く。必須の未入力として残るので、答えるまで次へは進めない）

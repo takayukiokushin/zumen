@@ -569,6 +569,8 @@ export const ja = {
   'sketch.change': '{label}：{before} → {after}',
   'sketch.openHearing': '設備を入力して作成を開く',
   'sketch.openDrawing': '図面を開く',
+  'sketch.poleMissing': '電柱番号を入力してください（「設備を入力して作成」の「引込元の名称」）。',
+  'sketch.cabinetMissing': 'キャビネット番号を入力してください（「設備を入力して作成」の「引込元の名称」）。',
   'sketch.undo': '反映前に戻す',
   'sketch.undoNote': '読み取りが書き換えた項目だけを、反映前の状態に戻します（そのあとで手で直した、ほかの項目は、そのままです）。',
   'sketch.undone': '反映前に戻しました。もう一度、読み取れます。',

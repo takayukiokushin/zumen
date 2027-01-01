@@ -568,6 +568,8 @@ export const en: Dict = {
   'sketch.change': '{label}: {before} → {after}',
   'sketch.openHearing': 'Open “Enter equipment”',
   'sketch.openDrawing': 'Open the diagram',
+  'sketch.poleMissing': 'Please enter the pole number (“Name of incoming source” in “Enter equipment”).',
+  'sketch.cabinetMissing': 'Please enter the cabinet number (“Name of incoming source” in “Enter equipment”).',
   'sketch.undo': 'Undo what was applied',
   'sketch.undoNote': 'Restores only the items that the reading changed to their state before (other items you edited afterwards stay as they are).',
   'sketch.undone': 'Restored to before the reading was applied. You can read again.',

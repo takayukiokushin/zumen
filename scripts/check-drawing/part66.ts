@@ -2,7 +2,7 @@
  * 図面の検証（check-drawing）の66個目：全体の再検査（2026-12-27）の直し。
  *   ・1回目（5・6・7）：図面で消した、変圧器の手前の CT・VCB・OCR・試験端子・TC と、継電器が共有する試験端子を、入力に書き戻す
  */
-import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, inputNotices, normalizeAnswers, optionOf, QUESTIONS, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
+import { areaView, buildComposition, dropHiddenChoices, effectiveAnswers, evaluate as evaluateCond, inputNotices, normalizeAnswers, optionOf, QUESTIONS, sourceNameMissing, visibleQuestions, withAutoValues } from '../../packages/knowledge/src/index.ts';
 import { layout } from '../../packages/layout/src/index.ts';
 import { inspectDrawing } from '../../apps/web/src/editor/inspect.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
@@ -420,6 +420,11 @@ console.log('\n■ 再検査の直し：分界点の記号（財産分界点・3
   const multi = { ...done, areaCount: 3, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:areaIntake': 'lbs-pf', 'a2:transformerCount': 2, 'a2:hasCapacitor': 'yes', areaForm__3: 'cubicle', 'a3:linkFrom': '1', 'a3:linkTap': 'bus', 'a3:areaIntake': 'lbs-pf', 'a3:transformerCount': 1 } as unknown as Answers;
   const em = effectiveAnswers(multi);
   for (const n of [1, 2]) if (inputNotices(areaView(em, n), em, multi).some((x) => x.text.includes('「主遮断装置の形式」を、まだ答えていない'))) bad.push(`${n + 1}か所目に、主遮断装置の形式の知らせが出ます（1か所目で答えてあるのに）`);
+  // 読み取りのあと、電柱番号（キャビネット番号）が無いときは、知らせる（「中電柱：」だけでも、無いのと同じ）
+  const sm = (x: Record<string, unknown>) => sourceNameMissing(effectiveAnswers({ startMode: 'blank', ...x } as Answers));
+  if (sm({}) !== 'pole' || sm({ poleName: '中電柱：' }) !== 'pole') bad.push('電柱番号が無いのに、「電柱番号を入力してください」が出ません');
+  if (sm({ poleName: '中電柱：猪子山（分）81' }) !== null) bad.push('電柱番号が入っているのに、「電柱番号を入力してください」が出ます');
+  if (sm({ sourceType: 'cabinet', cabinetName: 'キャビネット番号：' }) !== 'cabinet' || sm({ sourceType: 'cabinet', cabinetName: 'キャビネット番号：A-12' }) !== null) bad.push('キャビネット番号の知らせが、正しくありません');
   // 1か所目が未回答なら、1か所目には出る
   const multiBlank = { ...multi } as Record<string, unknown>;
   delete multiBlank.mainBreakerForm;
