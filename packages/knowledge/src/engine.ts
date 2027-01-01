@@ -606,6 +606,14 @@ export function withDerived(rawAnswers: Answers): Answers {
 
   // 蓄電池：蓄電池ユニットの右に書く文字（出力・容量／台数）と、PCSの右に書く文字（容量ごとに1行。第14弾 項目2）
   d.batteryUnitCountText = answers.batteryUnitCount !== undefined && answers.batteryUnitCount !== '' && Number(answers.batteryUnitCount) >= 1 ? `×${countOf(answers.batteryUnitCount, 1, maxCountOf('batteryUnitCount'))}台` : '';
+  // 出力・容量は、全部の台数の合計を入れる（2027-01-01 決定）。2台以上のときは、台数の下に「(合計:1999.0kW 8128.0kWh)」と書く
+  // （PCSの合計の行と同じ形。1台のときは、合計と1台分が同じなので、そのまま書く）。入れた文字に「合計」やかっこが付いていても、二重にしない
+  {
+    const raw = String(answers.batteryUnitRating ?? '').trim();
+    const bare = raw.replace(/^[（(]\s*/, '').replace(/\s*[）)]$/, '').replace(/^合計\s*[:：]\s*/, '').trim();
+    const units = answers.batteryUnitCount !== undefined && answers.batteryUnitCount !== '' ? countOf(answers.batteryUnitCount, 1, maxCountOf('batteryUnitCount')) : 0;
+    d.batteryUnitRatingText = bare === '' ? '' : units >= 2 ? `(合計:${bare})` : raw;
+  }
   {
     const kinds = countOf(answers.batteryPcsGroupCount);
     const lines: string[] = [];

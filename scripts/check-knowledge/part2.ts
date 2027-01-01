@@ -374,9 +374,17 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
   if (pcsOf({ batteryPcsCapacity: '100kW×5' })?.label.join('|') !== '100kW×5') fail('以前の案件の「PCSの容量」の文字が、そのまま出ていません');
   if (pcsOf({ batteryPcsCapacity: '100kW×5', ...kinds })?.label.join('|') !== '100kW×5台|50kW×2台|(合計:600kW)') fail('容量ごとの入力があるとき、以前の文字は使わないはずです');
   if (!shown({ hasBattery: 'yes' }).some((q) => q.id === 'batteryPcsKw') || shown({ hasBattery: 'no' }).some((q) => q.id === 'batteryPcsKw') || QUESTIONS.some((q) => q.id === 'batteryPcsCapacity')) fail('PCSの容量の質問（容量ごと）は、蓄電池があるときだけ出て、「蓄電池のPCSの容量」の質問は無いはずです');
-  // 蓄電ユニットの右の文字：名前／出力・容量／台数。以前の案件の「規模」の文字は、出力・容量として読む。太陽光のPCSとは別
+  // 蓄電ユニットの右の文字：名前／台数／(合計:出力・容量)。出力・容量は全台の合計（1台のときは、かっこを付けない）。以前の案件の「規模」の文字は、出力・容量として読む。太陽光のPCSとは別
   const unit = (a: Answers) => comp(a).find((i) => i.role === 'battery')?.label.join('|');
-  if (unit({ batteryUnitRating: '2,000kW', batteryUnitCount: 5 }) !== '蓄電池ユニット|2,000kW|×5台') fail(`蓄電ユニットの文字が違います（${unit({ batteryUnitRating: '2,000kW', batteryUnitCount: 5 })}）`);
+  for (const [a, want] of [
+    [{ batteryUnitRating: '1999.0kW 8128.0kWh', batteryUnitCount: 4 }, '蓄電池ユニット|×4台|(合計:1999.0kW 8128.0kWh)'],
+    [{ batteryUnitRating: '(合計:1999kW 8128kWh)', batteryUnitCount: 4 }, '蓄電池ユニット|×4台|(合計:1999kW 8128kWh)'],
+    [{ batteryUnitRating: '500kW 2000kWh', batteryUnitCount: 1 }, '蓄電池ユニット|×1台|500kW 2000kWh'],
+    [{ batteryUnitRating: '500kW 2000kWh' }, '蓄電池ユニット|500kW 2000kWh'],
+    [{ batteryUnitCount: 4, batteryCapacity: '' }, '蓄電池ユニット|×4台'],
+  ] as [Answers, string][]) {
+    if (unit(a) !== want) fail(`蓄電ユニットの文字が違います（${unit(a)}。正しくは ${want}）`);
+  }
   if (unit({ batteryCapacity: '2,000kW' }) !== '蓄電池ユニット|2,000kW') fail(`以前の案件の「蓄電ユニットの規模」が、出力・容量として読まれていません（${unit({ batteryCapacity: '2,000kW' })}）`);
   const withPv = comp({ hasPv: 'yes', pvGroupCount: '1', pcsCapacity: 50, pcsCount: '3', batteryPcsGroupCount: '1', batteryPcsKw: 100, batteryPcsUnits: '2' });
   if (withPv.find((i) => i.role === 'battery-pcs')?.label.join('|') !== '100kW×2台|(合計:200kW)') fail('蓄電池のPCSが、太陽光のPCSと混ざっています');

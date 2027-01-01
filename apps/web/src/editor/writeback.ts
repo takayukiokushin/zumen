@@ -112,7 +112,7 @@ function roleTable(): Map<string, RoleInfo> {
     const common = [...(keySets[0] ?? [])].filter((k) => keySets.every((s) => s.has(k)));
     const countKeys = new Set(ps.map((p) => p.repeatCountKey).filter((k): k is string => Boolean(k)));
     // 文字の行が、「{質問}」だけの行（前後に文字が付かない）の、文字・数の質問
-    const fieldKeys = [...new Set(ps.flatMap((p) => (p.labelTemplate ?? []).map((l) => /^\{([\w.]+)\}$/.exec(l)?.[1]).filter((k): k is string => k !== undefined && (Q.get(k)?.type === 'text' || Q.get(k)?.type === 'number'))))];
+    const fieldKeys = [...new Set(ps.flatMap((p) => (p.labelTemplate ?? []).map((l) => /^\{([\w.]+)\}$/.exec(l)?.[1]).map((k) => (k !== undefined ? TEXT_OF[k] ?? k : k)).filter((k): k is string => k !== undefined && (Q.get(k)?.type === 'text' || Q.get(k)?.type === 'number'))))];
     const ratingLines = RATING_LINES.filter((r) => ps.some((p) => (p.labelTemplate ?? []).includes(`{${r.placeholder}}`)));
     table.set(role, {
       role,
@@ -317,6 +317,9 @@ function replacedAnswers(name: string, to: string | undefined, eff: Answers, tab
  * 行の数が同じで、書き換えた行が、入力の答えそのままの行（その機器の fieldKeys のどれかの答えと同じ文字）のときだけ。決められないときは null。
  * （書き戻したあとの図面の文字が、書き換えた文字と同じになるかは、あとで、答えを変えた図面を作って確かめる）
  */
+/** 図面の文字に、答えの文字を少し整えて書く項目（整えた文字の名前 → 答えの項目）。書き換えた文字を、もとの答えに書き戻すため */
+const TEXT_OF: Record<string, string> = { batteryUnitRatingText: 'batteryUnitRating' };
+
 function textFieldAnswers(name: string, base: string[], lines: string[], eff: Answers, table: Map<string, RoleInfo>): Answers | null {
   if (base.length === 0 || base.length !== lines.length) return null;
   const { area, rest } = splitArea(name);
@@ -350,13 +353,17 @@ function textFieldAnswers(name: string, base: string[], lines: string[], eff: An
       out[keyOf(r.current)] = cc.v;
       continue;
     }
+    // 「(合計:1999kW 8128kWh)」の行（蓄電池ユニット）は、かっこの中を、答えと比べる・書き戻す
+    const total = (t: string) => /^[\uFF08(]\s*\u5408\u8A08\s*[:\uFF1A]\s*(.*?)\s*[\uFF09)]$/.exec(t)?.[1];
+    const baseText = total(base[i]!) ?? base[i]!;
+    const nextText = total(base[i]!) !== undefined ? (total(next) ?? next) : next;
     const hit = info.fieldKeys
       .map((k) => ({ k, key: rep ? qKey(indexedKey(k, rep.no - 1), area) : qKey(k, area) }))
-      .filter((c) => String(eff[c.key] ?? '') === base[i]);
-    if (hit.length !== 1) return null;
+      .filter((c) => String(eff[c.key] ?? '') === baseText);
+    if (hit.length !== 1 || nextText === '') return null;
     const isNumber = Q.get(hit[0]!.k)?.type === 'number';
-    if (isNumber && !Number.isFinite(Number(next))) return null;
-    out[hit[0]!.key] = isNumber ? Number(next) : next;
+    if (isNumber && !Number.isFinite(Number(nextText))) return null;
+    out[hit[0]!.key] = isNumber ? Number(nextText) : nextText;
   }
   return Object.keys(out).length > 0 ? out : null;
 }

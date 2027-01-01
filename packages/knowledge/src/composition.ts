@@ -1691,7 +1691,7 @@ export const EXTRAS: Placement[] = [
     symbolId: 'battery-unit',
     kind: 'feeder',
     when: { all: [{ key: 'hasBattery', eq: 'yes' }, { key: 'batteryTransformer', ne: 'none' }] },
-    labelTemplate: ['蓄電池ユニット', '{batteryUnitRating}', '{batteryUnitCountText}'],
+    labelTemplate: ['蓄電池ユニット', '{batteryUnitCountText}', '{batteryUnitRatingText}'],
     props: { transformer: 'batteryTransformer' },
     laneBase: 300,
   },
@@ -1707,7 +1707,7 @@ export const EXTRAS: Placement[] = [
     symbolId: 'battery-unit',
     kind: 'free',
     when: { all: [{ key: 'hasBattery', eq: 'yes' }, { key: 'batteryTransformer', eq: 'none' }] },
-    labelTemplate: ['蓄電池ユニット', '{batteryUnitRating}', '{batteryUnitCountText}'],
+    labelTemplate: ['蓄電池ユニット', '{batteryUnitCountText}', '{batteryUnitRatingText}'],
   },
   /*
    * 補助変圧器（蓄電池の有無に関わらず、「補助変圧器はありますか？」が「あり」のとき）。選んだ変圧器の低圧側から、補助変圧器盤のMCCB → 補助変圧器の順にぶら下げる。

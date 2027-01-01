@@ -680,9 +680,10 @@ console.log('\n■ 図面で、変圧器以外の機器の文字（答えその�
     const d0 = fresh();
     const s0 = sym(d0, name);
     if (!s0) { bad.push(`${name}：試験の図面に、この機器がありません`); continue; }
-    const at = s0.label.findIndex((l) => l === String(eff[key]));
+    // 蓄電池ユニット（2台以上）は、「(合計:…)」の行に、答えが入る
+    const at = s0.label.findIndex((l) => l === String(eff[key]) || l === `(合計:${String(eff[key])})`);
     if (at < 0) { bad.push(`${name}：文字の中に、答え（${String(eff[key])}）の行がありません（${s0.label.join('｜')}）`); continue; }
-    const lines = s0.label.map((l, i) => (i === at ? next : l));
+    const lines = s0.label.map((l, i) => (i === at ? (l.startsWith('(合計:') ? `(合計:${next})` : next) : l));
     const d1: Doc = { ...setLabel(d0, s0.id, lines), edited: true };
     const r = writeBack(raw, d1, toEff);
     if (!r || String(r.answers[key]) !== next) { bad.push(`${name}：書き換えた文字が、答え（${key}）に書き戻されていません（${r ? String(r.answers[key]) : '何も起きない'}）`); continue; }
