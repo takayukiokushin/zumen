@@ -2518,7 +2518,10 @@ export function inputNotices(view: Answers, all?: Answers, raw?: Answers): Input
   }
   // 白紙で始めた案件で、主遮断装置の形式をまだ答えていないのに、変圧器・発電機・蓄電池・コンデンサを入れたとき：
   // 母線（主遮断装置の下の横の線）が、まだ図面に無いので、それらの線は、どこにもつながらない（全体の再検査 27）
-  if (isBlankStart(raw ?? all ?? view) && !isAnswered(view.mainBreakerForm)) {
+  // 2か所目以降のエリア（2回線受電のB系を除く）は、主遮断装置の形式ではなく、「このエリアの受電側の開閉器」（areaIntake）で描くので、聞かない
+  // （エンヴィジョンの読み取り結果で、1か所目で答えてあるのに、2か所目・3か所目に、この知らせが出ていた）
+  const subArea = Number(view.areaNo) > 1 && String(view.dualRoot ?? dv.dualRoot ?? 'no') !== 'yes';
+  if (!subArea && isBlankStart(raw ?? all ?? view) && !isAnswered(view.mainBreakerForm)) {
     const yes = (k: string) => String(view[k] ?? 'no') === 'yes';
     const groups = [
       ...(countOf(view.transformerCount, 0, maxCountOf('transformerCount')) > 0 ? ['transformer'] : []),

@@ -416,6 +416,15 @@ console.log('\n■ 再検査の直し：分界点の記号（財産分界点・3
   const done = { ...blank, mainBreakerForm: 'cb' } as unknown as Answers;
   const ed = effectiveAnswers(done);
   if (inputNotices(areaView(ed, 0), ed, done).some((n) => n.text.includes('「主遮断装置の形式」を、まだ答えていない'))) bad.push('主遮断装置の形式を答えたのに、知らせが残ります');
+  // 2か所目以降は、受電側の開閉器（areaIntake）で描くので、1か所目で答えてあれば、知らせは出ない（エンヴィジョンの読み取り結果から）
+  const multi = { ...done, areaCount: 3, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:areaIntake': 'lbs-pf', 'a2:transformerCount': 2, 'a2:hasCapacitor': 'yes', areaForm__3: 'cubicle', 'a3:linkFrom': '1', 'a3:linkTap': 'bus', 'a3:areaIntake': 'lbs-pf', 'a3:transformerCount': 1 } as unknown as Answers;
+  const em = effectiveAnswers(multi);
+  for (const n of [1, 2]) if (inputNotices(areaView(em, n), em, multi).some((x) => x.text.includes('「主遮断装置の形式」を、まだ答えていない'))) bad.push(`${n + 1}か所目に、主遮断装置の形式の知らせが出ます（1か所目で答えてあるのに）`);
+  // 1か所目が未回答なら、1か所目には出る
+  const multiBlank = { ...multi } as Record<string, unknown>;
+  delete multiBlank.mainBreakerForm;
+  const emb = effectiveAnswers(multiBlank as Answers);
+  if (!inputNotices(areaView(emb, 0), emb, multiBlank as Answers).some((x) => x.text.includes('主遮断装置の形式'))) bad.push('エリアが3か所で、1か所目の主遮断装置の形式が未回答のとき、知らせが出ません');
   if (bad.length) fail(`再検査の直し（15・16・23・26・27）：${bad.join(' ／ ')}`);
   else console.log('  ✓ 分界点の記号は、決まりどおり（古い保存も直る）。形D・グループのVT・文字の重なりは、点検で問題なし。入力の知らせも出る');
 }
