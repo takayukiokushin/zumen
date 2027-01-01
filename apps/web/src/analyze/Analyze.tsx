@@ -289,7 +289,6 @@ export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSe
           <AppliedBar
             key={runId}
             applied={applied}
-            current={answers}
             onUndo={() => {
               onUndo(applied);
               updateJob(projectId, { applied: null, result: null, undone: true });
