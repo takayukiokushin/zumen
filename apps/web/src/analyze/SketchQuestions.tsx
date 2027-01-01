@@ -76,7 +76,7 @@ export function SketchQuestions({
                 <li key={x.key} data-q={x.key} className={`ai-q${done ? ' done' : ''}`}>
                   <header>
                     <span className="no">{t('sketch.ai.cardNo', { n: x.no, total: qs.length })}</span>
-                    <b>{x.questionId ? (keyTitle(x.questionId, t, tx) ?? labelOf(x.questionId, t, tx)) : t('sketch.ai.untitled')}</b>
+                    <b>{x.questionId ? (keyTitle(x.questionId, t, tx, current) ?? labelOf(x.questionId, t, tx)) : t('sketch.ai.untitled')}</b>
                     {done && <span className="ok">{t('sketch.ai.answered')}</span>}
                   </header>
                   <dl>
@@ -133,7 +133,7 @@ export function SketchQuestions({
                 <li key={k} className={`ai-q${done ? ' done' : ''}`}>
                   <header>
                     <span className="no">{t('sketch.ai.cardNo', { n: i + 1, total: sure.length })}</span>
-                    <b>{keyTitle(k, t, tx) ?? labelOf(k, t, tx)}</b>
+                    <b>{keyTitle(k, t, tx, current) ?? labelOf(k, t, tx)}</b>
                     {done && <span className="ok">{t('sketch.confirm.checked')}</span>}
                   </header>
                   {result.evidence[k] && (

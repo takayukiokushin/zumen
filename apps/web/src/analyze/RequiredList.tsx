@@ -69,7 +69,7 @@ export function RequiredList({
             {g.rows.map((r) => (
               <Field
                 key={r.key}
-                question={{ ...r.question, label: missingTitle(r, t, tx) }}
+                question={{ ...r.question, label: missingTitle(r, t, tx, current) }}
                 fieldKey={r.key}
                 value={current[r.key]}
                 onChange={onSetAnswer}

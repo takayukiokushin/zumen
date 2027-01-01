@@ -272,7 +272,7 @@ export function VoiceReview({
               {Object.entries(result.answers).map(([id, v]) => (
                 <tr key={id} className={result.uncertain.includes(id) ? 'uncertain' : ''}>
                   <td>
-                    {keyTitle(id, t, tx) ?? labelOf(id, t, tx)}
+                    {keyTitle(id, t, tx, working) ?? labelOf(id, t, tx)}
                     {result.uncertain.includes(id) && <span className="warn-tag">{t('revui.unsureTag')}</span>}
                   </td>
                   <td>

@@ -558,3 +558,21 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (noisy.length) fail(`図面の見本（ふつうの構成）で、数値の知らせが出ています：${noisy.join('／')}`);
   else console.log(`  ✓ 図面の見本${GOLDEN_CASES.length}通りでは、数値の知らせは出ない（出すぎていない）`);
 }
+
+// AIからの質問・確認の見出しに、エリアの名前を添える（丸栄の読み取り。「4か所目」だけでは、どのエリアか分からなかった）
+{
+  const { keyTitle } = await import('../../apps/web/src/missingLabel.ts');
+  const DICT_JA = (await import('../../apps/web/src/i18n/dict-ja.ts')).ja as Record<string, string>;
+  const t = ((k: string, v: Record<string, unknown> = {}) => String(DICT_JA[k] ?? k).replace(/\{(\w+)\}/g, (_, n) => String(v[n] ?? ''))) as never;
+  const tx = ((s: string) => s) as never;
+  const all = { areaCount: '7', areaName__4: 'タイトラキュービクル' } as Answers;
+  const a = keyTitle('a4:linkFrom', t, tx, all) ?? '';
+  const b = keyTitle('areaForm__4', t, tx, all) ?? '';
+  const c = keyTitle('a3:linkFrom', t, tx, all) ?? '';
+  const bad2: string[] = [];
+  if (!a.includes('4か所目（タイトラキュービクル）')) bad2.push(`a4:linkFrom → ${a}`);
+  if (!b.includes('4か所目（タイトラキュービクル）')) bad2.push(`areaForm__4 → ${b}`);
+  if (c.includes('（') && c.includes('タイトラ')) bad2.push(`a3:linkFrom に、4か所目の名前が付きます → ${c}`);
+  if (bad2.length) fail(`AIからの質問の見出しに、エリアの名前が付きません：${bad2.join('／')}`);
+  else console.log(`  ✓ AIからの質問の見出しに、エリアの名前が付く（例：${a}）`);
+}
