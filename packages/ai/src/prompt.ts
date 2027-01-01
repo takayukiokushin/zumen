@@ -170,10 +170,18 @@ export const MAKER_DRAWING_READING = `- メーカーの単線接続図は、細�
 - 避雷器（SAR・LA）が、主回路から開閉器を通らずに、直接つながっているときは、laSwitch は none です。避雷器の上に DS・PC・LBS が描かれているときだけ、その開閉器を答えてください（すぐ近くの受電の DS と、取り違えないように）。
 - 引込ケーブルは「6.6kV CVT-100sq」のように書かれます。「sq」は mm2 のことです（cableStructure は CVT、cableVoltage は 6600、cableCrossSection は 100）。
   同じ文字が、区分開閉器（PAS）のそばと、受電設備のそばの2か所に書かれていることがあります。どちらも、同じ引込ケーブルです。
-  ケーブルが描かれていて、埋設（埋ケ）か架空（架ケ）かが書かれていないときも、cableStructure・cableVoltage・cableCrossSection は答えてください（cableInstallation は答えに入れず、人が選びます）。
+  ケーブルが描かれていて、埋設（埋ケ）か架空（架ケ）かが書かれていないときも、cableStructure・cableVoltage・cableCrossSection は答えてください。
+  このとき、cableInstallation は答えに入れず、**必ず questions に、questionId を cableInstallation にして**「引込ケーブルは、埋設（埋ケ）ですか、架空（架ケ）ですか」と聞いてください（答えるまで、図面にケーブルが描かれないため）。
 - **VCT（取引用の計器用変成器）が、キュービクル（受電設備の一点鎖線の枠）の外に描かれているとき**（「電力会社殿供給」「電力会社支給」と書かれ、区分開閉器と受電設備のあいだにあるもの）は、vctLocation を pole にします。
   キュービクル・電気室の枠の中に描かれているときだけ indoor にして、vctTap で主回路の位置を答えます。
-- **ZPD・避雷器（SAR・LA）は、主回路のどこから分かれているかを、線をたどって確かめてください。** 受電の DS のすぐ下（VCB の上）の横線から分かれていれば、zpdTap・laTap は ds-vcb です。
+- **ZPD・避雷器（SAR・LA）・VT は、主回路のどこから分かれているかを、線をたどって確かめてください。** 受電の DS のすぐ下（VCB の上）の横線から分かれていれば、zpdTap・laTap は ds-vcb、VT は vtPosition が primary（主遮断装置の一次側）です。
+  メーカーの図面では、DS と VCB のあいだに1本の横線が引かれ、左に避雷器・ZPD、右に VT（「2×VT」「V-V」など）が、同じ高さで分かれていることがよくあります。
+  VCB の下（CT のあと）から分かれている VT だけが、secondary です。
+  **CT の位置（ctPosition）も、上から順にたどります。** VCB のすぐ下の CT は secondary、VT の分かれ目より下にある CT は after-vt です。
+  例：DS →（VT「2×VT V-V」・ZPD・避雷器）→ VCB →「2×CT」→ VT「3×VT」→「3×CT」→ 変圧器 なら、VT 1組目は primary、2組目は secondary、CT 1組目は secondary、2組目は after-vt です。
+- **図に描かれていない継電器を、足さないでください。** 継電器は、図に描かれた箱（「U<」「I>」などの印や、27・51 などの番号）ごとに1個です。「U<」（不足電圧 UVR・27）と「U>」（過電圧 OVR・59）は、不等号の向きで見分けます。
+  **relayCount（個数）は、relayType（種類）を答えた継電器の数と、必ず同じにしてください。** 種類を答えていない分があると、アプリが、その分に OVR などを自動で入れてしまいます。
+  受電計測メータの中の印（P←・P< など）のように、読まないことにした継電器は、個数にも数えません。
 - **定格の電圧は、「7.2kV」を「7200V」、「8.4kV」を「8400V」のように、V で書きます**（DS・VCB・LBS・LA・PF の定格）。
   DS の定格（dsRating）は、電圧と電流だけを答えます（例：「7.2kV 400A 12.5kA」→「7200V 400A」。短時間耐電流の kA は書きません）。VCB の定格（vcbRating）は、kA まで答えます（例：「7200V 600A 12.5kA」）。
 - **機器番号（89PR・52PR・89 PAS・51PR など）は、機器の種類を知る手がかりに使うだけで、機器番号の項目（pasTag・dsTag・vcbTag など）には入れないでください。** 機器番号は、人が、必要なときに入力します。
