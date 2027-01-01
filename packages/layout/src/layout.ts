@@ -2469,7 +2469,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
         return sy.x + rb.dx > 4 && sy.y + rb.dy <= t.end + 3 && sy.y + rb.dy + rb.h >= t.end - 3;
       });
-    return crossing ? END_DROP : 0;
+    // 文字（CTの定格など）が、出口の高さにかかるときも、文字の下まで、出口をずらす（見本の図面で、送り出しの横線が「CT×2」と「40/5A」のあいだを通っていた）
+    const textDrop = Math.max(
+      0,
+      ...p.result.symbols
+        .filter((sy) => sy.label.length > 0)
+        .map((sy) => labelRect(sy.labelAt, sy.label))
+        .filter((r) => r.x1 > 4 && r.y0 < t.end + 3 && r.y1 > t.end - 3)
+        .map((r) => Math.ceil(r.y1 + 8 - t.end)),
+    );
+    return Math.max(crossing ? END_DROP : 0, textDrop);
   });
   /** つなぎ元の母線（母線が無いときは、主回路の末端を、母線とみなす） */
   const busOf = (pi: number): { x: number; xl: number; y: number } | undefined => {

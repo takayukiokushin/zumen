@@ -7,6 +7,7 @@
 import { buildComposition, dropHiddenChoices, effectiveAnswers } from '../../packages/knowledge/src/index.ts';
 import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { layout, renderSvg } from '../../packages/layout/src/index.ts';
+import { labelRect } from '../../packages/layout/src/layout.ts';
 import { PALETTE_ORDER, SYMBOLS, sortForPalette } from '../../packages/symbols/src/index.ts';
 import { paletteGrid } from '../../apps/web/src/editor/paletteGrid.ts';
 import { fromLayout, makeWire } from '../../apps/web/src/editor/doc.ts';
@@ -94,6 +95,26 @@ console.log('\n■ 母線・変圧器が無いエリアの、末端から出す�
   if (found.length > 0) bad.push(`図面に、${found[0]!.message}`);
   if (bad.length) for (const m of bad) fail(m);
   else console.log('  末端から出す線が、継電器を突き抜けない OK');
+}
+
+// 同じ形で、送り出しが2本（LBS）・CTが2個（文字が2行）のとき：送り出しの横線が、CTの文字（「CT×2」「40/5A」）のあいだを通らない（見本の図面 エンヴィジョンから）
+console.log('\n■ 母線・変圧器が無いエリアの、送り出しの横線が、CTの文字にかからない');
+{
+  const a = {
+    ...base, areaCount: '3', transformerCount: 0, hasCapacitor: 'no', hasPv: 'no', hasGenerator: 'no', ctRatio: '40', ctCount: '2',
+    'a2:linkTap': 'bus', 'a2:linkSwitch': 'lbs', 'a2:areaIntake': 'lbs-pf', 'a2:transformerCount': 1,
+    'a3:linkFrom': '1', 'a3:linkTap': 'bus', 'a3:linkSwitch': 'lbs', 'a3:areaIntake': 'lbs-pf', 'a3:transformerCount': 1,
+  } as Answers;
+  const e = effectiveAnswers(dropHiddenChoices(a));
+  const L = layout(buildComposition(e), e);
+  const ct = L.symbols.find((sy) => sy.role === 'ct');
+  if (!ct || ct.label.length < 2) fail('CTの文字が、2行で描かれていません');
+  else {
+    const r = labelRect(ct.labelAt, ct.label);
+    const hit = L.wires.find((w) => w.y1 === w.y2 && w.y1 > r.y0 && w.y1 < r.y1 && Math.max(w.x1, w.x2) > r.x0 && Math.min(w.x1, w.x2) < r.x1);
+    if (hit) fail(`送り出しの横線（高さ ${hit.y1}）が、CTの文字（${ct.label.join(' ')}）にかかっています`);
+    else console.log('  送り出しの横線は、CTの文字の下を通る OK');
+  }
 }
 
 // 「記号を追加・差し替え」の並び：仲間が隣り合う（VCB・VCS・VMCの固定式と引き出し型／区分開閉器の仲間）。MCCB・DTは、いちばん下。
