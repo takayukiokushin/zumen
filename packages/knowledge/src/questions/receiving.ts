@@ -56,6 +56,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
     bothChoices: true,
     group: 'pas',
     label: '客柱を描きますか？',
+    // PAS・PGSなら自動で描く。AIの読み取りでは、聞かない（利用者の指示）
+    aiQuiet: true,
     type: 'select',
     options: [
       { value: 'yes', label: '描く' },

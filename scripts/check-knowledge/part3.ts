@@ -1035,12 +1035,31 @@ console.log('\n■ 点検：太陽光があるときは、ZPD・OVGR が必須')
   else console.log('  太陽光あり：ZPD・OVGR が抜けていれば、それぞれ警告／両方あれば警告なし／太陽光なしなら警告なし');
 }
 
+console.log('\n■ AIの読み取り：聞かなくてよい項目（客柱など aiQuiet）は、確認・質問の一覧に出さない');
+{
+  const items = buildReview(
+    {
+      answers: { sectionalizer: 'pas', customerPole: 'yes', 'a2:customerPole': 'yes', cableLength: '30' },
+      uncertain: ['customerPole', 'a2:customerPole', 'cableLength'],
+      evidence: {},
+      notes: [],
+      questions: [{ questionId: 'customerPole', ask: '客柱を描きますか', why: '図に無い' }, { questionId: 'cableLength', ask: '長さは？', why: '書かれていない' }],
+    } as never,
+    {},
+  );
+  const ids = items.filter((i) => i.source !== 'missing').map((i) => i.questionId);
+  if (ids.some((x) => /customerPole/.test(x ?? ''))) fail(`客柱が、確認・質問の一覧に出ています（${ids.join('・')}）`);
+  else if (!ids.includes('cableLength')) fail('聞いてよい項目（ケーブルの長さ）まで、一覧から消えています');
+  else console.log('  客柱は出さない／ケーブルの長さなど、聞いてよい項目は出す');
+}
+
 console.log('\n■ 読み取りの指示文：現場で決まっていること');
 {
   const p = buildSystemPrompt();
   const must: [string, string][] = [
     ['太陽光があるときの ZPD・OVGR（必須）', '太陽光発電設備（PCS・PV。「太陽」「太陽光」「発電」などの書き方もあります）があるときは、ZPD と OVGR が必ず必要です'],
     ['RPR は、書かれていなければ質問で確認', 'RPR（逆電力継電器）は必要ですか'],
+    ['既存の図面は、図面のとおりのことを聞かない', '図面のとおりのことは、聞かないでください'],
     ['読み取れない機器は質問で確認', 'ZPD・OVGR・RPR のように、図やメモから読み取れない機器は、推測で答えず、questions で確認します'],
     ['中電柱の名前は、カナ・漢字を変換しない', '漢字とカタカナを、互いに変換しないでください'],
     ['CV・CVT は、書いてあるとおり', '別の資料（以前の図面など）と食い違っていても、補正しないでください'],

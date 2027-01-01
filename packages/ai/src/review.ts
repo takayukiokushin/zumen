@@ -30,6 +30,13 @@ export interface ReviewItem {
   source?: 'missing';
 }
 
+/** AIの読み取りで、確認・質問に出さない項目（aiQuiet。答えは受け取る）。2か所目以降（a2:）・2台目以降（__2）も同じ */
+const quiet = (id?: string): boolean => {
+  if (!id) return false;
+  const base = id.replace(/^a\d+:/, '').replace(/__\d+$/, '');
+  return QUESTIONS.some((q) => q.id === base && q.aiQuiet);
+};
+
 const labelOf = (id: string): string => QUESTIONS.find((q) => q.id === id)?.label ?? id;
 
 const displayValue = (id: string, v: unknown, answers?: Answers): string => {
@@ -46,7 +53,7 @@ export function buildReview(result: AnalysisResult, current: Answers): ReviewIte
 
   // 1. 自信が無いと申告された項目
   for (const id of result.uncertain) {
-    if (!(id in result.answers)) continue;
+    if (!(id in result.answers) || quiet(id)) continue;
     items.push({
       level: 'confirm',
       questionId: id,
@@ -59,6 +66,7 @@ export function buildReview(result: AnalysisResult, current: Answers): ReviewIte
 
   // 2. AIからの追加質問
   for (const q of result.questions) {
+    if (quiet(q.questionId)) continue;
     items.push({
       level: 'ask',
       questionId: q.questionId || undefined,
