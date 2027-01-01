@@ -13,6 +13,8 @@ export const NUMBER_RANGES: { match: RegExp; note: string; range: NumberRange }[
   { match: /^batteryUnitCount$/, note: '蓄電池ユニットの台数（台）', range: { integer: true, min: 1, max: 100 } },
   { match: /^pcsToTr\d+$/, note: '変圧器につなぐPCSの台数（台）', range: { integer: true, min: 0, max: 100 } },
   { match: /^(batteryPcsKw|pcsCapacity|pvKwPcs\d+|pvKw\d+)$/, note: 'PCS・PVの容量（kW）', range: { positive: true, max: 3000 } },
+  { match: /^generatorBatteryAh$/, note: '発電機の始動用の蓄電池の容量（AH）', range: { positive: true, max: 10000 } },
+  { match: /^generatorBatteryVoltage$/, note: '発電機の始動用の蓄電池の電圧（V）', range: { positive: true, max: 1000 } },
   { match: /^motorCapacity$/, note: '電動機の容量（kW）', range: { positive: true, max: 5000 } },
   // 力率・効率は、0.8 のように小数で入れる（80 と入れると、計算が合わなくなる）
   { match: /^motor(PowerFactor|Efficiency)$/, note: '電動機の力率・効率（小数）', range: { positive: true, max: 1 } },

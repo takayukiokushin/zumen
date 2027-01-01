@@ -74,6 +74,15 @@ export const CABLE_CROSS_SECTION_OPTIONS: Choice[] = [14, 22, 38, 60, 100, 150].
 export const CABLE_STRUCTURE_OPTIONS: Choice[] = [
   { value: 'CVT', label: 'CVT' },
   { value: 'CV', label: 'CV' },
+  // 見本の図面から（スキー場の構内ケーブル）
+  { value: 'CVT(E-E)', label: 'CVT(E-E)' },
+];
+/** ケーブルの種類（埋設・架空・架空＋埋設）。「種類を書かない」「なし」は、欄ごとに足す */
+export const CABLE_INSTALLATION_OPTIONS: Choice[] = [
+  { value: 'buried', label: '埋設（埋ケ）' },
+  { value: 'overhead', label: '架空（架ケ）' },
+  // 見本の図面から：途中まで架空、そこから埋設（図面の文字は「架ケ＋埋ケ」。線は実線）
+  { value: 'overhead-buried', label: '架空＋埋設（架ケ＋埋ケ）' },
 ];
 
 /**
@@ -94,15 +103,16 @@ export function connectionCableQuestions(o: {
     {
       id: id('Installation'), ...base, label: 'ケーブルは？', type: 'select',
       options: [
-        { value: 'buried', label: '埋設（埋ケ）' },
-        { value: 'overhead', label: '架空（架ケ）' },
+        ...CABLE_INSTALLATION_OPTIONS,
         { value: 'none', label: '種類を書かない' },
       ],
+      // 一覧にない書き方（「その他」など）は、手入力。図面には、書いたとおりに書く
+      allowFreeInput: true,
       defaultValue: 'none', showIf: o.when,
     },
     {
       id: id('Structure'), ...base, label: 'ケーブルの構造は？', type: 'select',
-      options: CABLE_STRUCTURE_OPTIONS, defaultValue: 'CVT', showIf: o.when,
+      options: CABLE_STRUCTURE_OPTIONS, defaultValue: 'CVT', showIf: o.when, allowFreeInput: true,
     },
     {
       // 引込ケーブルの定格電圧と同じ選択肢・同じ初期値（6600V）

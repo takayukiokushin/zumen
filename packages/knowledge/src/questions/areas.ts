@@ -89,7 +89,7 @@ export const AREAS_QUESTIONS: Question[] = [
   {
     // 「ほかの機器の開閉器の二次側」から送り出すときだけ（第18弾 F-③）。選択肢は、送り出す側のエリアに入力した機器の開閉器から、入力画面が自動で作る
     id: 'linkDevice',
-    noAi: true,
+    feedValue: true,
     noTrend: true,
     group: 'link',
     label: 'どの開閉器の二次側ですか？',

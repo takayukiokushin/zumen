@@ -17,8 +17,8 @@ export const COUNT_LIMITS: Readonly<Record<string, number>> = {
   transformerCount: 100,
   capacitorCount: 100,
   pcsCount: 100,
-  // 変圧器をまとめて受ける回路（第24弾 項目4）
-  trGroupCount: 4,
+  // 変圧器をまとめて受ける回路（第24弾 項目4）。高圧動力盤が5面以上ある工場の例があるので、8回路まで
+  trGroupCount: 8,
 };
 
 /** 架空電線（構内の電柱を通る）の、構内の電柱の本数の上限（第24弾 項目5） */

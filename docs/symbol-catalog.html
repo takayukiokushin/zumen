@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>108</b><span>記号</span></div>
-      <div class="stat"><b>108</b><span>確定</span></div>
+      <div class="stat"><b>109</b><span>記号</span></div>
+      <div class="stat"><b>109</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>5</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>2</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>5</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>3</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -2924,7 +2924,7 @@
     <section class="group" id="cat-compensation" data-cat="compensation">
       <header class="group-head">
         <h2>高圧進相設備</h2>
-        <span class="count">2</span>
+        <span class="count">3</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-sr" data-search="直列リアクトル  sr sr リアクトル 高圧進相設備" data-status="confirmed">
@@ -2984,6 +2984,38 @@
           
           <p class="statusnote">いただいた図記号のとおり、正方形の中に2枚の極板を描く形にしました。下の縦線は外枠に接しません。</p>
           <p class="note">変圧器と並列に入るパターンがある。台数は1台〜複数台。記載例「SC 3φ106kvar 7020V」。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-gsc" data-search="接地コンデンサ  gsc gsc コンデンサ 接地 gsc 3300v" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 60" width="74.8" height="102" role="img" aria-label="接地コンデンサ">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="14" y1="0" x2="14" y2="16" stroke-width="1" />
+    <line x1="4" y1="16" x2="24" y2="16" stroke-width="1" />
+    <line x1="4" y1="22" x2="24" y2="22" stroke-width="1" />
+    <line x1="14" y1="22" x2="14" y2="32" stroke-width="1" />
+    <line x1="5" y1="32" x2="23" y2="32" stroke-width="1" />
+    <line x1="8.5" y1="36" x2="19.5" y2="36" stroke-width="1" />
+    <line x1="11.5" y1="40" x2="16.5" y2="40" stroke-width="1" />
+    <g class="ports">
+      <circle cx="14" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">GSC</span>
+            <h3>接地コンデンサ</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>gsc</code> ・ 接続点 1</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格</span></div>
+          
+          <p class="statusnote">見本の図面の、変圧器の二次側の接地コンデンサから、自前で描いた形です（コンデンサの極板2枚と、接地のマーク）。</p>
+          <p class="note">3300Vなどの、非接地の系統の変圧器の二次側に付く。記載例「GSC 0.3μF×3」。</p>
           
         </div>
       </article></div>

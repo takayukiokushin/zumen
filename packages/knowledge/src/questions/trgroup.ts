@@ -6,9 +6,9 @@ import { DRAWOUT_OPTIONS, YES_NO } from './common.ts';
  * 変圧器をまとめて受ける回路（第24弾 項目4）。
  * 主遮断装置のあとの母線から、1本の列として下がる回路（上から：ZCT → DS → VT（右へ分岐）→ VCB → CT → ZCT）。
  * 回路のいちばん下から、右へ横の線（母線）を引き、その回路を選んだ変圧器（「この変圧器はどこに接続しますか？」）が、そこからぶら下がる。
- * 回路は、最大4つ。回路ごとに答える（くり返しのグループ trgroup）。AIの読み取り・音声入力では、まだ聞かない（第24弾 項目9で、案を出す）
+ * 回路は、最大8つ（counts.ts の上限と同じ）。回路ごとに答える（くり返しのグループ trgroup）。AIの読み取り・音声入力でも聞く（見本4枚 11）
  */
-export const TR_GROUP_MAX = 4;
+export const TR_GROUP_MAX = 8;
 
 /** 回路の機器が、図面にあるか（チェックの箱。DS・VCB・CTは、はじめからチェックが入っている。外したときだけ 'no'） */
 export const TRG_DS: Condition = { not: { key: 'trgDs', eq: 'no' } };
@@ -23,7 +23,7 @@ export const TRG_GR: Condition = { all: [TRG_VCB, TRG_ZCT, { key: 'trgGr', eq: '
 /** 継電器の手前の試験端子（はじめは、付ける） */
 export const TRG_TT: Condition = { not: { key: 'trgTest', eq: 'no' } };
 
-const base = { group: 'trgroup', noAi: true, ask: 'always' as const };
+const base = { group: 'trgroup', ask: 'always' as const };
 
 export const TR_GROUP_QUESTIONS: Question[] = [
   {

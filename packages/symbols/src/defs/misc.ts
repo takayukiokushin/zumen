@@ -1,6 +1,6 @@
 import type { SymbolDef } from '../types.ts';
 import { CELL, CELL_PORTS } from './switchgear.ts';
-import { circle, hline, line, path, poly, rect, text, vline } from '../shape.ts';
+import { circle, earth, hline, line, path, poly, rect, text, vline } from '../shape.ts';
 
 /** 一点鎖線（受電設備エリアの外枠に使う） */
 export const DASH_DOT = '9 3 2 3';
@@ -74,6 +74,22 @@ export const miscSymbols: SymbolDef[] = [
     status: 'confirmed',
     statusNote: 'いただいた図記号のとおり、正方形の中に2枚の極板を描く形にしました。下の縦線は外枠に接しません。',
     note: '変圧器と並列に入るパターンがある。台数は1台〜複数台。記載例「SC 3φ106kvar 7020V」。',
+  },
+  {
+    // 接地コンデンサ（GSC）。見本の図面から（6600/3300V の変圧器の二次側の、0.3μF×3）。自前の形：縦線 → 2枚の極板 → 縦線 → 接地のマーク
+    id: 'gsc',
+    labelLines: ['GSC', '{rating}'],
+    abbr: 'GSC',
+    nameJa: '接地コンデンサ',
+    category: 'compensation',
+    tags: ['コンデンサ', '接地', 'GSC', '3300V'],
+    box: { w: 28, h: 44 },
+    shapes: [vline(14, 0, 16), hline(16, 4, 24), hline(22, 4, 24), vline(14, 22, 32), ...earth(14, 32)],
+    ports: [{ id: 'in', x: 14, y: 0, dir: 'up', role: 'line' }],
+    fields: [{ key: 'rating', label: '定格', type: 'text' }],
+    status: 'confirmed',
+    statusNote: '見本の図面の、変圧器の二次側の接地コンデンサから、自前で描いた形です（コンデンサの極板2枚と、接地のマーク）。',
+    note: '3300Vなどの、非接地の系統の変圧器の二次側に付く。記載例「GSC 0.3μF×3」。',
   },
   {
     id: 'generator',

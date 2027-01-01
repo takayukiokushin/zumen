@@ -294,7 +294,7 @@ function replacedAnswers(name: string, to: string | undefined, eff: Answers, tab
     return { [key(Number(slot[3]))]: comp };
   }
   // 電動機の開閉器
-  const mfrom: Record<string, string> = { 'motor-ds': 'ds', 'motor-vcb': 'vcb', 'motor-lbs': 'lbs', 'motor-lbs-plain': 'lbs-plain', 'motor-mccb': 'mccb' };
+  const mfrom: Record<string, string> = { 'motor-ds': 'ds', 'motor-vcb': 'vcb', 'motor-vcs1': 'vcs', 'motor-lbs': 'lbs', 'motor-lbs-plain': 'lbs-plain', 'motor-mccb': 'mccb' };
   if (rep && mfrom[role]) {
     const valid = new Set((Q.get('motorSwitch')?.options ?? []).map((o) => String(o.value)));
     const next = swapComponent(String(eff[uk('motorSwitch')] ?? 'none'), mfrom[role]!, comp, valid);
@@ -434,11 +434,12 @@ function writeBackCore(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answ
       const slotKey = (k: number) => `${slot![1]}Cable${slot![2] === 'up' ? 'Up' : 'Dn'}${k}`;
       const msw = String(toEffective(raw)[uk('motorSwitch')] ?? 'none');
       const motorTo: Record<string, Record<string, string>> = {
-        'motor-ds': { ds: 'none', 'ds-vcb': 'vcb' },
+        'motor-ds': { ds: 'none', 'ds-vcb': 'vcb', 'ds-vcs': 'vcs' },
         'motor-vcb': { vcb: 'none', 'ds-vcb': 'ds' },
         'motor-lbs': { lbs: 'none' },
         'motor-lbs-plain': { 'lbs-plain': 'none' },
         'motor-mccb': { mccb: 'none' },
+        'motor-vcs1': { vcs: 'none', 'ds-vcs': 'ds' },
       };
       if (motorTo[rep.info.role]) {
         const to = motorTo[rep.info.role]![msw];
@@ -1054,7 +1055,7 @@ function swapSwitches(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answe
   let curRaw = raw;
   let curDoc = doc;
   const applied: AppliedChange[] = [];
-  const MOTOR_ROLE: Record<string, string> = { ds: 'motor-ds', vcb: 'motor-vcb', lbs: 'motor-lbs', 'lbs-plain': 'motor-lbs-plain', mccb: 'motor-mccb' };
+  const MOTOR_ROLE: Record<string, string> = { ds: 'motor-ds', vcb: 'motor-vcb', vcs: 'motor-vcs1', lbs: 'motor-lbs', 'lbs-plain': 'motor-lbs-plain', mccb: 'motor-mccb' };
   for (let guard = 0; guard < 8; guard++) {
     const ov = collectOverrides(curDoc);
     const eff = toEffective(curRaw);
@@ -1071,7 +1072,7 @@ function swapSwitches(raw: Answers, doc: Doc, toEffective: (a: Answers) => Answe
       let newName: string | null = null;
       let qid = '';
       let unit = 0;
-      const mfrom: Record<string, string> = { 'motor-ds': 'ds', 'motor-vcb': 'vcb', 'motor-lbs': 'lbs', 'motor-lbs-plain': 'lbs-plain', 'motor-mccb': 'mccb' };
+      const mfrom: Record<string, string> = { 'motor-ds': 'ds', 'motor-vcb': 'vcb', 'motor-vcs1': 'vcs', 'motor-lbs': 'lbs', 'motor-lbs-plain': 'lbs-plain', 'motor-mccb': 'mccb' };
       if (rep && mfrom[rep.info.role]) {
         qid = 'motorSwitch';
         key = qKey(indexedKey('motorSwitch', rep.no - 1), area);

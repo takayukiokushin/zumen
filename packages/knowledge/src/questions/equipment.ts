@@ -35,6 +35,9 @@ const MOTOR_BUS_SWITCH_OPTIONS: Choice[] = [
   { value: 'ds-vcb', label: 'DS＋VCB' },
   { value: 'lbs-plain', label: 'LBS（PFなし）', share: '実務では、ほとんど使わない' },
   { value: 'lbs', label: 'LBS（PF付）' },
+  // VCS（図面の「VS」も、これ。見本の図面から：3300Vの電動機の、DS → VS 3600V 200A）
+  { value: 'vcs', label: 'VCS（VSも）' },
+  { value: 'ds-vcs', label: 'DS＋VCS（VSも）' },
 ];
 
 /** 発電機の接続先：つながない／高圧母線／何台目の変圧器の二次側 */
@@ -55,6 +58,10 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
   // 補助変圧器：蓄電池の有無に関わらず、ここで「あり／なし」を答える（あり→下の「補助変圧器」の枠が出る。必須は台数だけ。第14弾 項目2）
   { id: 'hasAuxTr', group: 'special', label: '補助変圧器はありますか？', type: 'select', options: YES_NO, ask: 'ai-uncertain', help: '蓄電所などの補助電源（照明・空調・制御）に使う変圧器。「あり」のとき、台数などを入力する' },
   { id: 'hasMotor', group: 'special', label: '電動機はありますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: '電動機（モーター）がある場合。台数・始動方式・容量・設置場所を、台ごとに入力する。単線結線図に描くのは、ふつうは高圧の電動機。低圧の電動機も、必要なら図面に出せる（つなぎ先が複雑なので、図面に出してから、自分で動かして置く）' },
+  // 接地コンデンサ（GSC。見本の図面から：6600/3300V の変圧器の二次側に、0.3μF×3）。3300Vの系統などで、変圧器の二次側に付く
+  { id: 'hasGsc', group: 'special', label: '変圧器の二次側に、接地コンデンサ（GSC）はありますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain', help: '6600/3300V の変圧器の二次側（3300Vの系統）などに付く、接地コンデンサ。「あり」のとき、つなぐ変圧器と定格を入力する' },
+  { id: 'gscFrom', noTrend: true, group: 'special', label: '接地コンデンサは、どの変圧器の二次側につなぎますか？', type: 'select', options: TRANSFORMER_CHOICES.slice(1), autoValue: [{ value: '1' }], showIf: { key: 'hasGsc', eq: 'yes' }, ask: 'always', help: 'その変圧器の二次側の下に、接地コンデンサを描く' },
+  { id: 'gscRating', group: 'special', label: '接地コンデンサの定格', type: 'text', placeholder: '0.3μF×3', showIf: { key: 'hasGsc', eq: 'yes' }, ask: 'always', help: '任意。図面には、「GSC」の下に、書いたとおりに書く' },
 
   /* ---------------- 蓄電池（「あり」のとき、枠が増える。第14弾 項目2） ---------------- */
   {
@@ -257,6 +264,19 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     ask: 'always',
     help: '非常用発電機の場合は図面に明記する',
   },
+  {
+    // 始動用の蓄電池（見本の図面から：発電機の文字の下に「蓄電池 -AH -V」）
+    id: 'generatorStartBattery',
+    group: 'generator',
+    label: '始動用の蓄電池を書きますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    ask: 'always',
+    help: '「はい」のとき、発電機の文字の下に「蓄電池 100AH 24V」のように書く。分からない値は「-」（「蓄電池 -AH -V」）',
+  },
+  { id: 'generatorBatteryAh', group: 'generator', label: '蓄電池の容量', type: 'number', unit: 'AH', showIf: { key: 'generatorStartBattery', eq: 'yes' }, ask: 'always', help: '任意。分からなければ空欄（図面には「-AH」と書く）' },
+  { id: 'generatorBatteryVoltage', group: 'generator', label: '蓄電池の電圧', type: 'number', unit: 'V', showIf: { key: 'generatorStartBattery', eq: 'yes' }, ask: 'always', help: '任意。分からなければ空欄（図面には「-V」と書く）' },
 
   {
     // 引き出し型（引出形）：発電機の手前の、VCB・VCSの図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）
@@ -439,7 +459,7 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     defaultValue: 'none',
     dropdown: true,
     ask: 'always',
-    help: '接続元から電動機までの間に付く、1段目の開閉器。接続元が母線のときは、DS・VCB・DS＋VCB・LBS（PFなし／PF付）。変圧器の二次側のときは、低圧側のもの（いまは、MCCBだけ）。2段目（VCS）は、次の質問で答える',
+    help: '接続元から電動機までの間に付く、1段目の開閉器。接続元が母線のときは、DS・VCB・DS＋VCB・LBS（PFなし／PF付）・VCS・DS＋VCS（図面の「VS」は、VCSと同じ記号で描く）。変圧器の二次側のときは、低圧側のもの（いまは、MCCBだけ）。2段目（VCS）は、次の質問で答える',
   },
   {
     // 2段目の開閉器（VCS）。母線から接続するときだけ（DS・VCB・LBSの次に入る）
@@ -449,13 +469,77 @@ export const EQUIPMENT_QUESTIONS: Question[] = [
     type: 'select',
     options: [
       { value: 'none', label: 'なし' },
-      { value: 'vcs', label: 'VCS（真空電磁接触器）' },
+      { value: 'vcs', label: 'VCS（真空電磁接触器。図面の「VS」も）' },
     ],
     defaultValue: 'none',
     dropdown: true,
     showIf: { key: 'motorSource', eq: 'bus' },
     ask: 'always',
-    help: '1段目（DS・VCB・LBS）の次に入る開閉器。VCSを選ぶと、「DS＋VCB＋VCS」「VCB＋VCS」「LBS＋VCS」などの組み合わせになる。母線から接続するときだけ',
+    help: '1段目（DS・VCB・LBS・VCS）の次に入る開閉器。VCSを選ぶと、「DS＋VCB＋VCS」「VCB＋VCS」「LBS＋VCS」などの組み合わせになる。リアクトル始動で、始動用のリアクトルと並ぶ開閉器（VCS。図面の「VS」も）も、ここで選ぶ。母線から接続するときだけ',
+  },
+  {
+    // 電動機の回路のCT（見本の図面から：VS → CT 50/5（2E） → VS）。1段目の開閉器の次、2段目の開閉器の前に入る
+    id: 'motorHasCt',
+    group: 'motor', section: '接続元',
+    label: '途中にCTはありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: { key: 'motorSource', eq: 'bus' },
+    ask: 'always',
+    help: '1段目の開閉器の次、2段目の開閉器（VCS）の前に入るCT。電動機の保護の継電器（2E など）が、このCTにつながる',
+  },
+  {
+    id: 'motorCtRatio',
+    group: 'motor', section: '接続元',
+    label: 'CTの定格',
+    type: 'text',
+    placeholder: '50/5A',
+    showIf: { all: [{ key: 'motorSource', eq: 'bus' }, { key: 'motorHasCt', eq: 'yes' }] },
+    ask: 'always',
+    help: '任意。図面には、CTの文字の下に、書いたとおりに書く',
+  },
+  {
+    id: 'motorCtRelay',
+    group: 'motor', section: '接続元',
+    label: 'CTにつながる継電器',
+    type: 'text',
+    placeholder: '2E',
+    showIf: { all: [{ key: 'motorSource', eq: 'bus' }, { key: 'motorHasCt', eq: 'yes' }] },
+    ask: 'always',
+    help: '任意。電動機の保護の継電器（2E・3E・OCR など）を、書いたとおりに入れる。図面には、CTの文字の下に書く（継電器の図記号は描かない。要るときは、図面で足す）',
+  },
+  {
+    // リアクトル始動の、始動用のリアクトルの定格（見本の図面から：3φ99.999kvar 243V）。2段目の開閉器（VS・VCS）と並列に描く
+    id: 'motorStartSrRating',
+    group: 'motor', section: '接続元',
+    label: '始動用のリアクトル（SR）の定格',
+    type: 'text',
+    placeholder: '3φ100kvar 243V',
+    showIf: { all: [{ key: 'motorSource', eq: 'bus' }, { key: 'motorSwitch2', eq: 'vcs' }, { key: 'motorStartMethod', eq: 'リアクトル始動' }] },
+    ask: 'always',
+    help: '任意。始動方式が「リアクトル始動」で、2段目の開閉器（VCS。図面の「VS」も）があるとき、図面では、始動用のリアクトルを、その開閉器と並べて描く（並列）。ここには、その定格を書いたとおりに入れる',
+  },
+  {
+    // 1段目・2段目の開閉器が VCS（図面の「VS」も）のときの定格（見本の図面から：VS 3600V 200A → VS 3600V 150A）
+    id: 'motorVcs1Rating',
+    group: 'motor', section: '接続元',
+    label: '1段目のVCSの定格',
+    type: 'text',
+    placeholder: '3600V 200A',
+    showIf: { all: [{ key: 'motorSource', eq: 'bus' }, { key: 'motorSwitch', in: ['vcs', 'ds-vcs'] }] },
+    ask: 'always',
+    help: '任意。図面には、VCSの文字の下に、書いたとおりに書く',
+  },
+  {
+    id: 'motorVcs2Rating',
+    group: 'motor', section: '接続元',
+    label: '2段目のVCSの定格',
+    type: 'text',
+    placeholder: '3600V 150A',
+    showIf: { all: [{ key: 'motorSource', eq: 'bus' }, { key: 'motorSwitch2', eq: 'vcs' }] },
+    ask: 'always',
+    help: '任意。図面には、VCSの文字の下に、書いたとおりに書く',
   },
   {
     // 引き出し型（引出形）：電動機の、VCB・VMC（VCS）の図記号に、引き出し型のマークが付く。初期値は固定式（マークなし）

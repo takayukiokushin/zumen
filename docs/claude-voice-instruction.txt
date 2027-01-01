@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v10qgqjt",
+  "version": "vjpqugh",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -160,7 +160,8 @@
   書いていなければ、答えに入れないでください（アプリが、ふつうの2台にします）。
 - **CTの定格（変流比。ctRatio）は、一次側の電流の数字だけ**を答えてください（例：100:5 なら 100）。二次側はふつう5Aで、
   図面には自動で「100/5A」と書かれます。VTの変圧比（vtRatio）は、6600V受電では 6600/110V です（3300V系統では 3300/110V。書かれていなければ、答えに入れない）。
-- ケーブルは「埋ケ（埋設）」「架ケ（架空）」の2種類、構造は CV か CVT のほぼ2択です。
+- ケーブルは「埋ケ（埋設）」「架ケ（架空）」がほとんどで、途中まで架空・途中から埋設のものは「架ケ＋埋ケ」（overhead-buried）です。構造は CV か CVT のほぼ2択です（「CVT(E-E)」のような書き方は、そのまま答えます）。
+  そのほかの書き方（敷設のしかた・構造）は、選べる値に無くても、書かれているとおりの文字で答えてください（引込ケーブルの cableInstallation は除く）。
   ただし、**引込ケーブルが無い現場**があります（電柱の上に受電設備を構成する場合など。区分開閉器の後が、
   ケーブルを介さずふつうの電線でつながる）。図にケーブルの記載が無く、電線でつながっているときは、
   cableInstallation を none にしてください。定格電圧は 3300・6600・22000・33000 のいずれかです。
@@ -198,7 +199,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v10qgqjt）
+# 項目の一覧（版：vjpqugh）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -244,8 +245,8 @@
 
 【区分開閉器〜電源切替開閉器のケーブル】
 （このまとまりを聞くのは dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)）
-- dtCableInstallation：ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=種類を書かない｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
-- dtCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableInstallation：ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ overhead-buried=架空＋埋設（架ケ＋埋ケ） ／ none=種類を書かない ／ ほかの値も可｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
+- dtCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
 - dtCableVoltage：定格電圧は｜3300=3300V ／ 6600=6600V ／ 22000=22000V ／ 33000=33000V｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
 - dtCableCrossSection：断面積は｜数（14〜150）｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
 - dtCableLength：長さは｜数字のみ（m）｜条件：dualFeed=yes かつ dualForm=d かつ (dualDtPlace=board または dualDtCableA=yes または dualDtCableB=yes)
@@ -261,7 +262,7 @@
 - midRatedVoltage：定格電圧は｜数（3300〜34500）｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs
 - midRatedCurrent：定格電流は｜100=100A ／ 200=200A ／ 300=300A ／ 400=400A ／ ほかの値も可｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs
 - midCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
-- midCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
+- midCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
 - midCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
 - midCableCrossSection：断面積は｜数（14〜150）｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
 - midCableLength：長さは｜数字のみ（m）｜条件：midSwitch=yes かつ sectionalizer=pas/ugs/pgs かつ midKindに答えあり かつ midPlaceに答えあり
@@ -271,7 +272,7 @@
 （このまとまりを聞くのは sectionalizer=none かつ groundCabinet=no）
 - preCable：引込点から責任分界点までの間に、ケーブルはありますか｜yes/no
 - preCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：preCable=yes
-- preCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：preCable=yes
+- preCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：preCable=yes
 - preCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：preCable=yes
 - preCableCrossSection：断面積は｜数（14〜150）｜条件：preCable=yes
 - preCableLength：長さは｜数字のみ（m）｜条件：preCable=yes
@@ -285,9 +286,9 @@
 - vct2Tap：2台目のVCTを置く位置は｜vctTap と同じ｜条件：vctCount>1 かつ vct2Location=indoor
 
 【引込ケーブル】
-- cableInstallation：引込ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ none=なし（ケーブルを介さない）
+- cableInstallation：引込ケーブルは｜buried=埋設（埋ケ） ／ overhead=架空（架ケ） ／ overhead-buried=架空＋埋設（架ケ＋埋ケ） ／ none=なし（ケーブルを介さない）
 - cableOwner：引込ケーブルは、お客様のものですか、電力会社のものですか｜customer=お客様のケーブル ／ utility=電力会社のケーブル｜条件：sectionalizer=none
-- cableStructure：ケーブルの構造は｜CVT ／ CV
+- cableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可
 - cableVoltage：定格電圧は｜dtCableVoltage と同じ
 - cableCrossSection：断面積は｜数（14〜150）
 - cableLength：長さは｜数字のみ（m）
@@ -306,20 +307,21 @@
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:areaPasCable））
 - areaPasCable：このPASから、キュービクルまでの間に、ケーブルはありますか｜yes/no｜条件：areaPas=yes
 - areaPasCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：areaPas=yes かつ areaPasCable≠no
-- areaPasCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：areaPas=yes かつ areaPasCable≠no
+- areaPasCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableCrossSection：断面積は｜数（14〜150）｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableLength：長さは｜数字のみ（m）｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：areaPas=yes かつ areaPasCable≠no かつ areaPasCableLength>0
 - linkFrom：どのエリアから分岐しますか｜数（1〜29）
 - linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=DSの電源側（DSの手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側 ／ premises-pole=構内の電柱（架空電線の途中から分ける）
+- linkDevice：どの開閉器の二次側ですか｜文字｜条件：linkTap=device
 - linkPoleNo：何本目の構内の電柱から分けますか｜数（1〜10）｜条件：linkTap=premises-pole
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary
 - linkStageCount：何段つなぎますか｜1=1段 ／ 2=2段 ／ 3=3段 ／ 4=4段｜条件：linkTap≠premises-pole
 - linkCable：この送り先へは、何でつなぎますか｜yes=ケーブル ／ overhead=架空電線（構内の電柱を通る） ／ no=電線（ケーブルでない線）｜条件：linkTap≠premises-pole
 - linkMerge：この送り先は、送り出す側と同じキュービクルの中ですか｜yes/no｜条件：linkTap≠premises-pole かつ linkCable≠overhead
 - linkCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkCable≠no
-- linkCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkCable≠no
+- linkCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：linkCable≠no
 - linkCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkCable≠no
 - linkCableCrossSection：断面積は｜数（14〜150）｜条件：linkCable≠no
 - linkCableLength：長さは｜数字のみ（m）｜条件：linkCable≠no
@@ -363,7 +365,7 @@
 - link2PfKa：PFの許容できる短絡電流｜linkPfKa と同じ｜条件：linkStageCount=2/3/4 かつ link2Switch=lbs/lbs-vcs
 - link2Cable：この送り先へは、ケーブルでつなぎますか｜yes/no｜条件：linkStageCount=2/3/4
 - link2CableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
-- link2CableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
+- link2CableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
 - link2CableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
 - link2CableCrossSection：断面積は｜数（14〜150）｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
 - link2CableLength：長さは｜数字のみ（m）｜条件：linkStageCount=2/3/4 かつ link2Cable≠no
@@ -385,7 +387,7 @@
 - link3PfKa：PFの許容できる短絡電流｜linkPfKa と同じ｜条件：linkStageCount=3/4 かつ link3Switch=lbs/lbs-vcs
 - link3Cable：この送り先へは、ケーブルでつなぎますか｜yes/no｜条件：linkStageCount=3/4
 - link3CableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkStageCount=3/4 かつ link3Cable≠no
-- link3CableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkStageCount=3/4 かつ link3Cable≠no
+- link3CableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：linkStageCount=3/4 かつ link3Cable≠no
 - link3CableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkStageCount=3/4 かつ link3Cable≠no
 - link3CableCrossSection：断面積は｜数（14〜150）｜条件：linkStageCount=3/4 かつ link3Cable≠no
 - link3CableLength：長さは｜数字のみ（m）｜条件：linkStageCount=3/4 かつ link3Cable≠no
@@ -407,7 +409,7 @@
 - link4PfKa：PFの許容できる短絡電流｜linkPfKa と同じ｜条件：linkStageCount=4 かつ link4Switch=lbs/lbs-vcs
 - link4Cable：この送り先へは、ケーブルでつなぎますか｜yes/no｜条件：linkStageCount=4
 - link4CableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：linkStageCount=4 かつ link4Cable≠no
-- link4CableStructure：ケーブルの構造は｜CVT ／ CV｜条件：linkStageCount=4 かつ link4Cable≠no
+- link4CableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：linkStageCount=4 かつ link4Cable≠no
 - link4CableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：linkStageCount=4 かつ link4Cable≠no
 - link4CableCrossSection：断面積は｜数（14〜150）｜条件：linkStageCount=4 かつ link4Cable≠no
 - link4CableLength：長さは｜数字のみ（m）｜条件：linkStageCount=4 かつ link4Cable≠no
@@ -499,6 +501,7 @@
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:mainBreakerForm））
 - mainBreakerForm：主遮断装置の形式は｜pfs=PFS形（主遮断装置＝LBS） ／ cb=CB形（主遮断装置＝VCB） ／ pole-top=それ以外（高圧マンション・電柱上構成）
 - areaIntake：このエリアの受電側の開閉器は｜ds-vcb=DS＋VCB（CB形の標準） ／ vcb=VCBのみ（DSなし） ／ lbs-pf=LBS（PF付） ／ lbs=LBS（PFなし） ／ ds=DSのみ ／ none=なし（ケーブルが母線に直接つながる）
+- areaVct：このエリアにも、VCT（取引用の計器用変成器）がありますか｜yes/no
 - areaPas：PAS（区分開閉器）の有無｜yes/no
 - areaAs：AS（気中開閉器）の有無｜yes/no
 - areaPasControl：このPASのGR・DGR（制御装置）は｜pasControl と同じ｜条件：areaPas=yes
@@ -572,6 +575,24 @@
 - relayAt：この継電器は、どこについていますか｜ct-1=CT1組目（OCRなど） ／ ct-2=CT2組目（OCRなど） ／ ct-3=CT3組目（OCRなど） ／ ct-4=CT4組目（OCRなど） ／ ct-5=CT5組目（OCRなど） ／ ct-6=CT6組目（OCRなど） ／ vt-1=VT1組目（UVR・OVRなど） ／ vt-2=VT2組目（UVR・OVRなど） ／ vt-3=VT3組目（UVR・OVRなど） ／ vt-4=VT4組目（UVR・OVRなど） ／ vt-5=VT5組目（UVR・OVRなど） ／ vt-6=VT6組目（UVR・OVRなど） ／ none=図面に任意で配置
 - relayTest：継電器の手前に、試験端子（テストターミナル）はありますか｜yes/no｜条件：relayAt=ct-1/ct-2/ct-3/ct-4/ct-5/ct-6/vt-1/vt-2/vt-3/vt-4/vt-5/vt-6
 
+【変圧器をまとめて受ける回路】
+（回路ごとに繰り返す。件数は trGroupCount。2回路目以降は、項目IDの後ろに __2、__3 …（例：trgDs__2））
+（エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:trGroupCount））
+- trGroupCount：変圧器をまとめて受ける回路（DS・VCBなど）は、いくつありますか｜数（0〜8）
+- trgDs：DS｜yes/no
+- trgVt：VT（PF付）｜yes/no
+- trgVcb：VCB｜yes/no
+- trgCt：CT｜yes/no
+- trgDsRating：DSの定格｜文字
+- trgVtRatio：VTの変圧比｜文字｜条件：trgVt=yes
+- trgVcbRating：VCBの定格｜文字
+- trgDrawout：VCBは、引き出し型ですか｜yes/no
+- trgCtRatio：CTの定格｜文字
+- trgZctPos：ZCTの位置は｜none=なし ／ ds-source=DSの電源側（回路のいちばん上） ／ ct-below=CTの下（回路のいちばん下）
+- trgOcr：OCR（過電流継電器）｜yes/no
+- trgGr：GR（地絡継電器）｜yes/no｜条件：trgZctPos=ds-source/ct-below
+- trgTest：継電器の手前に、試験端子を付けますか｜yes/no｜条件：(trgOcr=yes または trgZctPos=ds-source/ct-below かつ trgGr=yes)
+
 【変圧器】
 （台ごとに繰り返す。件数は transformerCount。2台目以降は、項目IDの後ろに __2、__3 …（例：trUsage__2））
 （エリアが2か所以上のとき、2か所目以降は、項目IDの前に a2:（3か所目は a3:）（例：a2:transformerCount））
@@ -589,22 +610,25 @@
 - trComposition：構成｜文字｜条件：trConnection=tr-3p-dd/tr-vv
 - trHasPc：変圧器の手前にPC（高圧カットアウト）が入りますか｜yes/no
 - trHasLbs：変圧器の手前にLBSが入りますか｜yes/no
+- trFrom：この変圧器はどこに接続しますか｜bus=母線
 - trPhase：接続相｜R-S ／ S-T ／ T-R｜条件：trUsage=電灯 かつ trConnection≠tr-vv
 - trHasCable：変圧器の電源側に、高圧ケーブルがありますか｜yes/no
 - trCableUp1：ケーブルの手前の開閉器（1つ目）｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS（PF付） ／ lbs-plain=LBS（PFなし） ／ vcs=VCS ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：trHasCable=yes
 - trCableUp2：ケーブルの手前の開閉器（2つ目）｜trCableUp1 と同じ｜条件：trHasCable=yes かつ trCableUp1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - trCableUp3：ケーブルの手前の開閉器（3つ目）｜trCableUp1 と同じ｜条件：trHasCable=yes かつ trCableUp2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - trCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：trHasCable=yes
-- trCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：trHasCable=yes
+- trCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：trHasCable=yes
 - trCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：trHasCable=yes
 - trCableCrossSection：断面積は｜数（14〜150）｜条件：trHasCable=yes
 - trCableLength：長さは｜数字のみ（m）｜条件：trHasCable=yes
 - trCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：trHasCable=yes かつ trCableLength>0
+- trCableZct：ケーブルにZCTはありますか｜none=なし ／ gr=ZCT＋GR ／ dgr=ZCT＋DGR ／ zct=ZCTだけ｜条件：trHasCable=yes
 - trCableDn1：ケーブルのあとの開閉器（1つ目）｜trCableUp1 と同じ｜条件：trHasCable=yes
 - trCableDn2：ケーブルのあとの開閉器（2つ目）｜trCableUp1 と同じ｜条件：trHasCable=yes かつ trCableDn1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - trCableDn3：ケーブルのあとの開閉器（3つ目）｜trCableUp1 と同じ｜条件：trHasCable=yes かつ trCableDn2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - trGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
 - trGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：trHasCable=yes かつ (trCableUp1=gs または trCableDn1=gs または trCableUp2=gs または trCableDn2=gs または trCableUp3=gs または trCableDn3=gs)
+- trCableVcsRating：VCSの定格｜文字｜条件：trHasCable=yes かつ (trCableUp1=vcs または trCableDn1=vcs または trCableUp2=vcs または trCableDn2=vcs または trCableUp3=vcs または trCableDn3=vcs)
 - trHasVcs：変圧器の手前にVCS（真空電磁接触器）が入りますか｜yes/no
 - trHasVcb：変圧器の手前にVCB（真空遮断器）が入りますか｜yes/no
 - trVcbRating：変圧器手前のVCBの定格｜文字｜条件：trHasVcb=yes
@@ -637,21 +661,24 @@
 - capHasPc：このコンデンサの手前にPC（高圧カットアウト）が入りますか｜yes/no｜条件：hasCapacitor=yes
 - capHasLbs：このコンデンサの手前にLBSが入りますか｜yes/no｜条件：hasCapacitor=yes
 - capHasVcs：このコンデンサの手前にVCS（真空電磁接触器）が入りますか｜yes/no｜条件：hasCapacitor=yes
+- capFrom：このコンデンサはどこに接続しますか｜bus=母線｜条件：hasCapacitor=yes
 - capHasCable：このコンデンサの電源側に、高圧ケーブルがありますか｜yes/no｜条件：hasCapacitor=yes
 - capCableUp1：ケーブルの手前の開閉器（1つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableUp2：ケーブルの手前の開閉器（2つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableUp1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - capCableUp3：ケーブルの手前の開閉器（3つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableUp2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - capCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes
-- capCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：hasCapacitor=yes かつ capHasCable=yes
+- capCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableCrossSection：断面積は｜数（14〜150）｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableLength：長さは｜数字のみ（m）｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableLength>0
+- capCableZct：ケーブルにZCTはありますか｜trCableZct と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableDn1：ケーブルのあとの開閉器（1つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes
 - capCableDn2：ケーブルのあとの開閉器（2つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableDn1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - capCableDn3：ケーブルのあとの開閉器（3つ目）｜trCableUp1 と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ capCableDn2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - capGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ (capCableUp1=gs または capCableDn1=gs または capCableUp2=gs または capCableDn2=gs または capCableUp3=gs または capCableDn3=gs)
 - capGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：hasCapacitor=yes かつ capHasCable=yes かつ (capCableUp1=gs または capCableDn1=gs または capCableUp2=gs または capCableDn2=gs または capCableUp3=gs または capCableDn3=gs)
+- capCableVcsRating：VCSの定格｜文字｜条件：hasCapacitor=yes かつ capHasCable=yes かつ (capCableUp1=vcs または capCableDn1=vcs または capCableUp2=vcs または capCableDn2=vcs または capCableUp3=vcs または capCableDn3=vcs)
 - capDrawout：コンデンサのVCSは、引き出し型ですか｜yes/no｜条件：hasCapacitor=yes かつ (capHasVcs=yes または (capCableUp1=vcb/vcs または capCableUp2=vcb/vcs または capCableUp3=vcb/vcs または capCableDn1=vcb/vcs または capCableDn2=vcb/vcs または capCableDn3=vcb/vcs))
 - hasReactor：このコンデンサに直列リアクトルは入りますか｜yes/no｜条件：hasCapacitor=yes
 - reactorRatedVoltage：リアクトルの定格電圧｜文字｜条件：hasReactor=yes
@@ -673,6 +700,9 @@
 - hasBattery：蓄電池はありますか｜yes/no
 - hasAuxTr：補助変圧器はありますか｜yes/no
 - hasMotor：電動機はありますか｜yes/no
+- hasGsc：変圧器の二次側に、接地コンデンサ（GSC）はありますか｜yes/no
+- gscFrom：接地コンデンサは、どの変圧器の二次側につなぎますか｜数（1〜8）｜条件：hasGsc=yes
+- gscRating：接地コンデンサの定格｜文字｜条件：hasGsc=yes
 
 【発電機】
 （台ごとに繰り返す。件数は generatorCount。2台目以降は、項目IDの後ろに __2、__3 …（例：generatorUsage__2））
@@ -684,23 +714,29 @@
 - generatorCapacity：発電機の容量｜文字
 - generatorRatedVoltage：定格電圧｜数（200〜6600）
 - generatorPlace：設置場所｜文字
+- generatorStartBattery：始動用の蓄電池を書きますか｜yes/no
+- generatorBatteryAh：蓄電池の容量｜数字のみ（AH）｜条件：generatorStartBattery=yes
+- generatorBatteryVoltage：蓄電池の電圧｜数字のみ（V）｜条件：generatorStartBattery=yes
 - genDrawout：発電機のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(genCableUp1=vcb/vcs または genCableUp2=vcb/vcs または genCableUp3=vcb/vcs または genCableDn1=vcb/vcs または genCableDn2=vcb/vcs または genCableDn3=vcb/vcs)
 - generatorTransformer：この発電機の接続先は｜none=つながない（単独で置く） ／ bus=高圧母線から接続する ／ 1=1台目の二次側 ／ 2=2台目の二次側 ／ 3=3台目の二次側 ／ 4=4台目の二次側 ／ 5=5台目の二次側 ／ 6=6台目の二次側 ／ 7=7台目の二次側 ／ 8=8台目の二次側
+- genFrom：この発電機はどこに接続しますか｜bus=母線｜条件：generatorTransformer=bus
 - genHasCable：この発電機の電源側に、高圧ケーブルがありますか｜yes/no｜条件：generatorTransformer=bus
 - genCableUp1：ケーブルの手前の開閉器（1つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableUp2：ケーブルの手前の開閉器（2つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ genCableUp1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - genCableUp3：ケーブルの手前の開閉器（3つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ genCableUp2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - genCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes
-- genCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：generatorTransformer=bus かつ genHasCable=yes
+- genCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableVoltage：定格電圧は｜dtCableVoltage と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableCrossSection：断面積は｜数（14〜150）｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableLength：長さは｜数字のみ（m）｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：generatorTransformer=bus かつ genHasCable=yes かつ genCableLength>0
+- genCableZct：ケーブルにZCTはありますか｜trCableZct と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableDn1：ケーブルのあとの開閉器（1つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes
 - genCableDn2：ケーブルのあとの開閉器（2つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ genCableDn1=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - genCableDn3：ケーブルのあとの開閉器（3つ目）｜trCableUp1 と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ genCableDn2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - genGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ (genCableUp1=gs または genCableDn1=gs または genCableUp2=gs または genCableDn2=gs または genCableUp3=gs または genCableDn3=gs)
 - genGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：generatorTransformer=bus かつ genHasCable=yes かつ (genCableUp1=gs または genCableDn1=gs または genCableUp2=gs または genCableDn2=gs または genCableUp3=gs または genCableDn3=gs)
+- genCableVcsRating：VCSの定格｜文字｜条件：generatorTransformer=bus かつ genHasCable=yes かつ (genCableUp1=vcs または genCableDn1=vcs または genCableUp2=vcs または genCableDn2=vcs または genCableUp3=vcs または genCableDn3=vcs)
 
 【太陽光発電設備（PCS）】
 （種類ごとに繰り返す。件数は pvGroupCount。2種類目以降は、項目IDの後ろに __2、__3 …（例：pcsCapacity__2））
@@ -764,15 +800,22 @@
 - motorPlace：設置場所｜文字
 - motorSource：接続元は｜secondary=変圧器の二次側から接続する ／ bus=母線（高圧母線）から分岐して接続する
 - motorSourceTr：何台目の変圧器の二次側ですか｜数（1〜100）｜条件：motorSource=secondary かつ transformerCount>1
+- motorFrom：この電動機はどこに接続しますか｜bus=母線｜条件：motorSource=bus
 - motorCable：途中にケーブルはありますか｜yes/no｜条件：motorSource=bus/secondary
 - motorCableInstallation：ケーブルは｜dtCableInstallation と同じ｜条件：motorSource=bus/secondary かつ motorCable=yes
-- motorCableStructure：ケーブルの構造は｜CVT ／ CV｜条件：motorSource=bus/secondary かつ motorCable=yes
+- motorCableStructure：ケーブルの構造は｜CVT ／ CV ／ CVT(E-E) ／ ほかの値も可｜条件：motorSource=bus/secondary かつ motorCable=yes
 - motorCableVoltage：定格電圧は｜600=600V ／ 3300=3300V ／ 6600=6600V ／ 22000=22000V ／ 33000=33000V ／ ほかの値も可｜条件：motorSource=bus/secondary かつ motorCable=yes
 - motorCableCrossSection：断面積は｜数（14〜150）｜条件：motorSource=bus/secondary かつ motorCable=yes
 - motorCableLength：長さは｜数字のみ（m）｜条件：motorSource=bus/secondary かつ motorCable=yes
 - motorCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：motorSource=bus/secondary かつ motorCable=yes かつ motorCableLength>0
-- motorSwitch：途中に開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ ds-vcb=DS＋VCB ／ lbs-plain=LBS（PFなし） ／ lbs=LBS（PF付） ／ none=なし ／ mccb=MCCB（配線用遮断器）｜条件：motorSource=bus/secondary
-- motorSwitch2：2段目の開閉器はありますか｜none=なし ／ vcs=VCS（真空電磁接触器）｜条件：motorSource=bus
+- motorSwitch：途中に開閉器はありますか｜none=なし（母線から直接） ／ ds=DS ／ vcb=VCB ／ ds-vcb=DS＋VCB ／ lbs-plain=LBS（PFなし） ／ lbs=LBS（PF付） ／ vcs=VCS（VSも） ／ ds-vcs=DS＋VCS（VSも） ／ none=なし ／ mccb=MCCB（配線用遮断器）｜条件：motorSource=bus/secondary
+- motorSwitch2：2段目の開閉器はありますか｜none=なし ／ vcs=VCS（真空電磁接触器。図面の「VS」も）｜条件：motorSource=bus
+- motorHasCt：途中にCTはありますか｜yes/no｜条件：motorSource=bus
+- motorCtRatio：CTの定格｜文字｜条件：motorSource=bus かつ motorHasCt=yes
+- motorCtRelay：CTにつながる継電器｜文字｜条件：motorSource=bus かつ motorHasCt=yes
+- motorStartSrRating：始動用のリアクトル（SR）の定格｜文字｜条件：motorSource=bus かつ motorSwitch2=vcs かつ motorStartMethod=リアクトル始動
+- motorVcs1Rating：1段目のVCSの定格｜文字｜条件：motorSource=bus かつ motorSwitch=vcs/ds-vcs
+- motorVcs2Rating：2段目のVCSの定格｜文字｜条件：motorSource=bus かつ motorSwitch2=vcs
 - motorDrawout：電動機のVCB・VCSは、引き出し型ですか｜yes/no｜条件：(motorSwitch=vcb/ds-vcb または motorSwitch2=vcs または (motorCableDn1=vcb/vcs または motorCableDn2=vcb/vcs または motorCableDn3=vcb/vcs))
 - motorLbsVoltage：LBS本体の定格電圧｜linkGsVoltage と同じ｜条件：motorSwitch=lbs
 - motorLbsRating：LBS本体の定格電流｜linkLbsRating と同じ｜条件：motorSwitch=lbs
@@ -782,5 +825,6 @@
 - motorCableDn3：ケーブルのあとの開閉器（3つ目）｜trCableUp1 と同じ｜条件：motorSource=bus かつ motorCable=yes かつ motorCableDn2=ds/vcb/lbs/lbs-plain/vcs/as/gs
 - motorGsVoltage：GSの定格電圧｜linkGsVoltage と同じ｜条件：motorSource=bus かつ motorCable=yes かつ (motorCableDn1=gs または motorCableDn2=gs または motorCableDn3=gs)
 - motorGsCurrent：GSの定格電流｜linkGsCurrent と同じ｜条件：motorSource=bus かつ motorCable=yes かつ (motorCableDn1=gs または motorCableDn2=gs または motorCableDn3=gs)
+- motorCableVcsRating：VCSの定格｜文字｜条件：motorSource=bus かつ motorCable=yes かつ (motorCableDn1=vcs または motorCableDn2=vcs または motorCableDn3=vcs)
 - motorPfLoadAmp：パワーヒューズの用途ごとの定格電流（M）｜trPfLoadAmp と同じ｜条件：motorSwitch=lbs
 - motorPfKa：PFの許容できる短絡電流｜linkPfKa と同じ｜条件：motorSwitch=lbs

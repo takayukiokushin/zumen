@@ -160,6 +160,8 @@ const DEV_STACK_WIDTH = 130;
 const FREE_GAP = 56;
 /** 並列に入る機器（励磁突入電流抑制開閉器）を、主回路の縦線から左へ離す距離（記号の中心まで） */
 const BYPASS_OFFSET = 96;
+/** リアクトル始動の電動機：2段目の開閉器（VCS）の列から、始動用のリアクトル（並列）の縦線までの距離 */
+const START_SR_OFFSET = 56;
 /** 置き場所が決まっていない継電器の名前を、置き先の記号の上に書くときの隙間と、重ねるときの間隔 */
 const NOTE_GAP = 16;
 const NOTE_STEP = 8;
@@ -464,7 +466,13 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       return Math.max(ocrLeft, grLeft, vtNeed > 0 ? vtNeed - 40 + 10 : 0);
     };
     /** 列の右に、変圧器の手前のVCBのOCR・TCを置くときの、列からの広さ（第24弾 項目3）。VTの分岐もあれば、OCRの列は、その右 */
-    const laneBranchNeed = (lane: number): number => {
+    const laneBranchNeed = (lane: number): number => Math.max(startSrNeed(lane), laneRelayNeed(lane));
+    /** リアクトル始動の電動機の列：開閉器の右に、始動用のリアクトル（並列）と、その文字を置く広さ */
+    const startSrNeed = (lane: number): number => {
+      const sr = items.find((i) => i.kind === 'lane-branch' && i.lane === lane && /(^|:)motor-start-sr$/.test(i.role));
+      return sr ? START_SR_OFFSET + getSymbol('sr').box.w + LABEL_GAP + labelWidth(sr.label) + 40 : 0;
+    };
+    const laneRelayNeed = (lane: number): number => {
       const vtNeed = vtBranchNeed(lane);
       // 変圧器をまとめて受ける回路（第24弾 項目4）：OCR・GRの列（試験端子のぶんも）と、TC・GRからTCへの線のぶん
       const trgRel = items.filter((i) => i.kind === 'lane-branch' && i.lane === lane && /(^|:)trg-(ocr|gr)$/.test(i.role));
@@ -957,6 +965,31 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       const sym = add(item, def, ocrX - cb.x, linkY - cl.y, 0, 'right');
       wires.push({ x1: linkX, y1: linkY, x2: sym.x + cl.x, y2: linkY, dashed: true });
       wires.push({ x1: ocrX, y1: sym.y + cb.y, x2: ocrX, y2: ocrY });
+      continue;
+    }
+
+    /* ---- リアクトル始動の、始動用のリアクトル：2段目の開閉器（VCS）の右に並べ、開閉器の上と下で、列の線につなぐ（並列） ---- */
+    if (item.kind === 'lane-branch' && /(^|:)motor-start-sr$/.test(item.role)) {
+      const unit = item.unit ?? 0;
+      const base = item.role.replace(/motor-start-sr$/, '');
+      const find = (role: string) => (item.id === item.role ? placed.get(role) : placed.get(`${role}-${unit + 1}`));
+      const sw = find(`${base}motor-vcs`);
+      const sIn = sw ? portOf(sw.def, 'in') : undefined;
+      const sOut = sw ? portOf(sw.def, 'out', 'sec') : undefined;
+      const inP = portOf(def, 'in');
+      const outP = portOf(def, 'out', 'sec');
+      if (!sw || !sIn || !sOut || !inP || !outP) continue;
+      const laneX = sw.sym.x + sIn.x;
+      const topY = sw.sym.y + sIn.y + 4;
+      const botY = sw.sym.y + sOut.y - 4;
+      const cx = laneX + START_SR_OFFSET;
+      // リアクトルの高さは、開閉器の入口と出口のあいだの真ん中にそろえる
+      const midY = (topY + botY) / 2;
+      const sym = add(item, def, cx - inP.x, midY - (inP.y + outP.y) / 2, 0, 'right');
+      wires.push({ x1: laneX, y1: topY, x2: cx, y2: topY });
+      wires.push({ x1: cx, y1: topY, x2: cx, y2: sym.y + inP.y });
+      wires.push({ x1: cx, y1: sym.y + outP.y, x2: cx, y2: botY });
+      wires.push({ x1: cx, y1: botY, x2: laneX, y2: botY });
       continue;
     }
 

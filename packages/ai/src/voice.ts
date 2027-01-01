@@ -436,6 +436,14 @@ export function checkValue(q: Question, v: unknown): { value?: string | number; 
     const fixed = limitCountText(q.id, raw);
     if (fixed !== raw && /^\d+$/.test(fixed)) return { value: fixed, reread: { from: raw, to: fixed } };
   }
+  // 接続元（見本4枚 10・11）：「bus」か「役割:何台目」「trg:何回路目」。何台目は、AIは1から数える。アプリの形（0から数える）に直す
+  if (q.feedValue) {
+    const t = text.replace(/\s+/g, '').toLowerCase();
+    if (t === 'bus' || t === '母線') return { value: 'bus' };
+    const m = /^(trg|[a-z][a-z0-9-]{1,30}):(\d{1,3})$/.exec(t);
+    if (m && Number(m[2]) >= 1) return { value: `${m[1]}:${Number(m[2]) - 1}` };
+    return { reason: `接続元の書き方ではありません（「${text}」。bus、または「tr-lbs:2」「trg:1」のように書きます）` };
+  }
   if (q.type === 'select' && q.options?.length && !q.allowFreeInput) {
     const opts = q.options;
     if (opts.some((o) => o.value === raw)) return { value: raw };

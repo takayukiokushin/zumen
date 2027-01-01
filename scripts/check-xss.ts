@@ -11,6 +11,8 @@ import { checkDrawing } from '../apps/server/src/drawing-check.ts';
 import { buildLayerSheetSvg } from '../apps/web/src/editor/layerSheet.ts';
 import { withCleanLayers } from '../apps/web/src/editor/layers.ts';
 import { readFileSync } from 'node:fs';
+import { buildComposition, withAutoValues } from '../packages/knowledge/src/index.ts';
+import { layout, renderSvg } from '../packages/layout/src/index.ts';
 
 let failed = 0;
 const fail = (m: string) => {
@@ -127,6 +129,27 @@ console.log('\n■ 文字として入れたもの（機器名・コメント・�
   if (d) fail(`文字として入れたものが、命令になっています（${d}）`);
   else if (!svg.includes('&lt;script&gt;')) fail('文字として入れたものが、「&lt;」の形で出ていません');
   else console.log('  機器名・コメント・表題・枠の名前は、「&lt;」の形の、ただの文字で出た');
+}
+
+console.log('\n■ 見本4枚で足した、自由に書ける欄（敷設のしかた・構造・VCS/CT/SR/GSCの定格・継電器）に、悪い文字を入れても、ただの文字で出る');
+{
+  // 図面の文字にだけ使う欄。ファイル名・保存先には使わないので、「../」は、ただの文字として出ればよい
+  const evil = '<script>alert(1)</script>../../etc';
+  const a: Record<string, unknown> = {
+    transformerCount: 2, trCapacity: 100, trCapacity__2: 100,
+    trCable: 'yes', trCableInstallation: evil, trCableStructure: evil, trCableUp1: 'vcs', trCableVcsRating: evil, trCableZct: 'gr',
+    hasMotor: 'yes', motorSource: 'bus', motorSwitch: 'ds-vcs', motorSwitch2: 'vcs', motorHasCt: 'yes', motorCtRatio: evil, motorCtRelay: evil,
+    motorStartMethod: 'リアクトル始動', motorStartSrRating: evil, motorVcs1Rating: evil, motorVcs2Rating: evil,
+    hasGsc: 'yes', gscFrom: '2', gscRating: evil,
+    areaCount: 2, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:linkCableInstallation': evil, 'a2:linkCableStructure': evil, 'a2:areaVct': 'yes', 'a2:transformerCount': 1,
+  };
+  const eff = withAutoValues(a as never);
+  const svg = renderSvg(layout(buildComposition(eff), eff), { site: evil, name: evil, footer: '' });
+  const d = dangerous(svg);
+  const shown = (svg.match(/&lt;script&gt;/g) ?? []).length;
+  if (d) fail(`自由に書ける欄の文字が、命令になっています（${d}）`);
+  else if (shown < 8) fail(`自由に書ける欄の文字が、図面に「&lt;」の形で出ていません（${shown}か所）`);
+  else console.log(`  ${shown}か所で、「&lt;script&gt;」「../」の形の、ただの文字で出た`);
 }
 
 console.log('\n■ サーバーの点検：画面が作る図面は通し、悪い形は断る');

@@ -1,5 +1,5 @@
 import type { Question } from './types.ts';
-import { CABLE_CROSS_SECTION_OPTIONS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, MID_ASK, MID_CABLE, MID_PAS, MID_SOG, YES_NO } from './common.ts';
+import { CABLE_CROSS_SECTION_OPTIONS, CABLE_INSTALLATION_OPTIONS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, MID_ASK, MID_CABLE, MID_PAS, MID_SOG, YES_NO } from './common.ts';
 
 /**
  * 区分開閉器と主遮断装置の間の開閉器（第17弾 項目6）。
@@ -110,10 +110,11 @@ export const MIDSWITCH_QUESTIONS: Question[] = [
     label: 'ケーブルは？',
     type: 'select',
     options: [
-      { value: 'buried', label: '埋設（埋ケ）' },
-      { value: 'overhead', label: '架空（架ケ）' },
+      ...CABLE_INSTALLATION_OPTIONS,
       { value: 'none', label: '種類を書かない' },
     ],
+    // 一覧にない書き方（「その他」など）は、手入力。図面には、書いたとおりに書く
+    allowFreeInput: true,
     defaultValue: 'buried',
     showIf: MID_CABLE,
     ask: 'always',
@@ -126,6 +127,7 @@ export const MIDSWITCH_QUESTIONS: Question[] = [
     label: 'ケーブルの構造は？',
     type: 'select',
     options: CABLE_STRUCTURE_OPTIONS,
+    allowFreeInput: true,
     defaultValue: 'CVT',
     showIf: MID_CABLE,
     ask: 'always',

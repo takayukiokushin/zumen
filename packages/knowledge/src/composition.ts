@@ -229,8 +229,9 @@ export interface Placement {
 /** cable：電動機のケーブルの向かい側の端末。VCSがある列で、ケーブルの電源側の端末（reactorの段）の次に置く（誰も使わない段は、詰めて描く） */
 /** vcb：変圧器の手前のVCB（第24弾 項目3。LBSの次、VCSの手前） */
 // gZt〜gZb：変圧器をまとめて受ける回路（第24弾 項目4）の段（ZCT・DS・VCB・CT・ZCT）。誰も使わない段は、詰めて描く（回路が無い図面は変わらない）
-export const ROW = { gZt: 0, gDs: 1, gVcb: 2, gCt: 3, gZb: 4, up1: 5, up2: 6, up3: 7, cableS: 8, cableT: 9, dn1: 10, dn2: 11, dn3: 12, ds: 13, pc: 14, lbs: 15, vcb: 16, vcs: 17, reactor: 18, cable: 19, mdn1: 20, mdn2: 21, mdn3: 22, main: 23 } as const;
-export const ROW_COUNT = 24;
+// cableZ：機器の電源側の高圧ケーブルのZCT（見本の図面から。ケーブルの電源側の端末の、すぐ手前）
+export const ROW = { gZt: 0, gDs: 1, gVcb: 2, gCt: 3, gZb: 4, up1: 5, up2: 6, up3: 7, cableZ: 8, cableS: 9, cableT: 10, dn1: 11, dn2: 12, dn3: 13, ds: 14, pc: 15, lbs: 16, vcb: 17, vcs: 18, reactor: 19, cable: 20, mdn1: 21, mdn2: 22, mdn3: 23, main: 24 } as const;
+export const ROW_COUNT = 25;
 
 /**
  * 変圧器・高圧進相設備（コンデンサ）・高圧の発電機の、電源側の高圧ケーブル（第18弾 F）。
@@ -255,6 +256,16 @@ export function deviceCablePlacements(p: 'tr' | 'cap' | 'gen', repeatCountKey: s
     slot('Up', 1),
     slot('Up', 2),
     slot('Up', 3),
+    {
+      // ケーブルのZCT（見本の図面から：変圧器へのケーブルに ZCT＋GR）。ケーブルの電源側の端末の、すぐ手前（送り出しと同じ順番）。継電器は、文字で書く
+      role: `${p}-cable-zct`,
+      symbolId: 'zct',
+      kind: 'parallel',
+      row: ROW.cableZ,
+      when: { all: [has, { key: `${p}CableZct`, in: ['zct', 'gr', 'dgr'] }] },
+      labelTemplate: ['ZCT', `{${p}CableZctRelay}`],
+      ...rep,
+    },
     {
       role: `${p}-cable-source`,
       symbolId: 'cable-head',
@@ -1128,6 +1139,14 @@ export const AREA_CHAIN: Placement[] = [
     note: 'エリアの枠の中の、ケーブルを受ける端末（最後の段のケーブルがあるとき。PASがあるときは、PASの上に描く）',
   },
   {
+    // このエリアにも、取引用のVCTがあるとき（見本の図面から：1つのPASから2つの受電設備へ分かれ、それぞれにVCTがある）。受ける端末の次、受電側の開閉器の前
+    role: 'area-vct',
+    symbolId: 'vct',
+    kind: 'series',
+    when: { all: [{ key: 'areaVct', eq: 'yes' }, { not: { key: 'areaForm', in: ['dead-end'] } }] },
+    labelTemplate: ['VCT'],
+  },
+  {
     // 電気室などにAS（気中開閉器）が付いていて、そこから設備につながっている場合（2か所目以降だけ）
     role: 'area-as',
     symbolId: 'as',
@@ -1530,12 +1549,16 @@ const MOTOR_CABLE_LABEL = ['{motorCableInstallationLabel}', '{motorCableStructur
 const MOTOR_LANE_BASE = 1000;
 const MOTOR_ITEMS: Placement[] = [
   // ---- 母線から分岐する電動機（高圧母線から下へぶら下がる列） ----
-  { role: 'motor-ds', symbolId: 'ds', kind: 'parallel', row: ROW.pc, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['ds', 'ds-vcb'] }] }, labelTemplate: ['DS'], repeatCountKey: 'motorCount', zeroOk: true },
+  { role: 'motor-ds', symbolId: 'ds', kind: 'parallel', row: ROW.pc, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['ds', 'ds-vcb', 'ds-vcs'] }] }, labelTemplate: ['DS'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-vcb', symbolId: '{motorVcbSymbol}', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['vcb', 'ds-vcb'] }] }, labelTemplate: ['VCB'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-lbs', symbolId: 'lbs-pf', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs' }] }, labelTemplate: ['LBS', '{motorLbsRatingLine}', 'PF×3', '{motorPfLine}'], repeatCountKey: 'motorCount', zeroOk: true },
   { role: 'motor-lbs-plain', symbolId: 'lbs', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', eq: 'lbs-plain' }] }, labelTemplate: ['LBS'], repeatCountKey: 'motorCount', zeroOk: true },
+  // 1段目のVCS（図面の「VS」も、これ。見本の図面から：DS → VS 3600V 200A）
+  { role: 'motor-vcs1', symbolId: '{motorVcsSymbol}', kind: 'parallel', row: ROW.lbs, when: { all: [MOTOR_BUS, { key: 'motorSwitch', in: ['vcs', 'ds-vcs'] }] }, labelTemplate: ['VCS', '{motorVcs1Rating}'], repeatCountKey: 'motorCount', zeroOk: true },
   // 2段目の開閉器（VCS）。1段目（DS・VCB・LBS）の次、ケーブルの前に入る
-  { role: 'motor-vcs', symbolId: '{motorVcsSymbol}', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_VCS] }, labelTemplate: ['VCS'], repeatCountKey: 'motorCount', zeroOk: true },
+  // 電動機の回路のCT（見本の図面から：VS → CT 50/5 → VS。保護の継電器は「2E」などの文字で、CTの横に書く）
+  { role: 'motor-ct', symbolId: 'ct', kind: 'parallel', row: ROW.vcb, when: { all: [MOTOR_BUS, { key: 'motorHasCt', eq: 'yes' }] }, labelTemplate: ['CT', '{motorCtRatio}', '{motorCtRelay}'], props: { ratio: 'motorCtRatio' }, repeatCountKey: 'motorCount', zeroOk: true },
+  { role: 'motor-vcs', symbolId: '{motorVcsSymbol}', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_VCS] }, labelTemplate: ['VCS', '{motorVcs2Rating}'], repeatCountKey: 'motorCount', zeroOk: true },
   // ケーブル：VCSが無いときは、これまでの段（電源側の端末＝vcsの段、向かい側の端末＝reactorの段）。VCSがあるときは、1段ずつ下げる
   { role: 'motor-cable-source', symbolId: 'cable-head', kind: 'parallel', row: ROW.vcs, when: { all: [MOTOR_BUS, MOTOR_CABLE, { not: MOTOR_VCS }] }, dashedAfter: { key: 'motorCableInstallation', eq: 'buried' }, repeatCountKey: 'motorCount', zeroOk: true, note: '電動機へのケーブルの、電源側の端末' },
   { role: 'motor-cable-site', symbolId: 'cable-head', kind: 'parallel', row: ROW.reactor, when: { all: [MOTOR_BUS, MOTOR_CABLE, { not: MOTOR_VCS }] }, labelTemplate: MOTOR_CABLE_LABEL, repeatCountKey: 'motorCount', zeroOk: true, note: '電動機へのケーブルの、電動機側の端末（180°回して、頂点をケーブル側に向ける）' },
@@ -1552,6 +1575,17 @@ const MOTOR_ITEMS: Placement[] = [
     repeatCountKey: 'motorCount',
     zeroOk: true,
   })),
+  // リアクトル始動の、始動用のリアクトル（見本の図面から）：2段目の開閉器（VCS。図面の「VS」も）と並列に入る。開閉器の右に置き、上と下を列の線につなぐ
+  {
+    role: 'motor-start-sr',
+    symbolId: 'sr',
+    kind: 'lane-branch',
+    when: { all: [MOTOR_BUS, MOTOR_VCS, { key: 'motorStartMethod', eq: 'リアクトル始動' }] },
+    labelTemplate: ['SR', '{motorStartSrRating}'],
+    repeatCountKey: 'motorCount',
+    zeroOk: true,
+    note: '始動のときは、リアクトルを通して電流を絞り、始動が終わると、並列の開閉器を入れて、リアクトルを短絡する',
+  },
   { role: 'motor', symbolId: 'motor', kind: 'parallel', row: ROW.main, when: MOTOR_BUS, labelTemplate: MOTOR_LABEL, props: { startMethod: 'motorStartMethod', capacity: 'motorCapacity', place: 'motorPlace' }, repeatCountKey: 'motorCount', zeroOk: true },
   // ---- 変圧器の二次側から接続する電動機（その変圧器の低圧側の下へぶら下がる列） ----
   { role: 'motor-mccb', symbolId: 'mccb', kind: 'feeder', when: { all: [MOTOR_SECONDARY, { key: 'motorSwitch', eq: 'mccb' }] }, labelTemplate: ['MCCB'], props: { transformer: 'motorSourceTr' }, repeatCountKey: 'motorCount', laneBase: MOTOR_LANE_BASE, zeroOk: true },
@@ -1637,7 +1671,7 @@ export const EXTRAS: Placement[] = [
     symbolId: 'generator',
     kind: 'feeder',
     when: { all: [{ key: 'hasGenerator', eq: 'yes' }, { not: { key: 'generatorTransformer', in: ['none', 'bus'] } }] },
-    labelTemplate: ['G', '{generatorText}', '{generatorPlace}'],
+    labelTemplate: ['G', '{generatorText}', '{generatorBatteryText}', '{generatorPlace}'],
     props: { usage: 'generatorUsage', place: 'generatorPlace', fuel: 'generatorFuel', transformer: 'generatorTransformer' },
     repeatCountKey: 'generatorCount',
     laneBase: 100,
@@ -1650,7 +1684,7 @@ export const EXTRAS: Placement[] = [
     kind: 'parallel',
     row: ROW.main,
     when: { all: [{ key: 'hasGenerator', eq: 'yes' }, { key: 'generatorTransformer', eq: 'bus' }] },
-    labelTemplate: ['G', '{generatorText}', '{generatorPlace}'],
+    labelTemplate: ['G', '{generatorText}', '{generatorBatteryText}', '{generatorPlace}'],
     props: { usage: 'generatorUsage', place: 'generatorPlace', fuel: 'generatorFuel' },
     repeatCountKey: 'generatorCount',
   },
@@ -1659,7 +1693,7 @@ export const EXTRAS: Placement[] = [
     symbolId: 'generator',
     kind: 'free',
     when: { all: [{ key: 'hasGenerator', eq: 'yes' }, { key: 'generatorTransformer', eq: 'none' }] },
-    labelTemplate: ['G', '{generatorText}', '{generatorPlace}'],
+    labelTemplate: ['G', '{generatorText}', '{generatorBatteryText}', '{generatorPlace}'],
     props: { usage: 'generatorUsage', place: 'generatorPlace', fuel: 'generatorFuel' },
     repeatCountKey: 'generatorCount',
   },
@@ -1734,6 +1768,16 @@ export const EXTRAS: Placement[] = [
     repeatCountKey: 'auxTrCount',
     zeroOk: true,
     laneBase: 400,
+  },
+  {
+    // 接地コンデンサ（GSC。見本の図面から）：選んだ変圧器の二次側の下に、1つだけぶら下げる
+    role: 'gsc',
+    symbolId: 'gsc',
+    kind: 'feeder',
+    when: { key: 'hasGsc', eq: 'yes' },
+    labelTemplate: ['GSC', '{gscRating}'],
+    props: { transformer: 'gscFrom', rating: 'gscRating' },
+    laneBase: 450,
   },
 ];
 

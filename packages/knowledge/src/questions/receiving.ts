@@ -1,6 +1,6 @@
 import type { Condition } from '../condition.ts';
 import type { Choice, Question } from './types.ts';
-import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, DT_CABLE_ASK, DUAL_D, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
+import { CABLE_CROSS_SECTION_OPTIONS, CABLE_EXISTS, CABLE_INSTALLATION_OPTIONS, CABLE_STRUCTURE_OPTIONS, CABLE_VOLTAGE_OPTIONS, DT_CABLE_ASK, DUAL_D, PROPERTY_AT_DS, YES_NO, YES_NO_Q } from './common.ts';
 
 /** VCT（電気設備内）を置く位置の選択肢（1台目・2台目で同じ） */
 const VCT_TAP_OPTIONS: Choice[] = [
@@ -300,10 +300,11 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'ケーブルは？',
     type: 'select',
     options: [
-      { value: 'buried', label: '埋設（埋ケ）' },
-      { value: 'overhead', label: '架空（架ケ）' },
+      ...CABLE_INSTALLATION_OPTIONS,
       { value: 'none', label: '種類を書かない' },
     ],
+    // 一覧にない書き方（「その他」など）は、手入力。図面には、書いたとおりに書く
+    allowFreeInput: true,
     showIf: { key: 'preCable', eq: 'yes' },
     ask: 'always',
   },
@@ -313,6 +314,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'ケーブルの構造は？',
     type: 'select',
     options: CABLE_STRUCTURE_OPTIONS,
+    allowFreeInput: true,
     defaultValue: 'CVT',
     showIf: { key: 'preCable', eq: 'yes' },
     ask: 'always',
@@ -370,10 +372,11 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'ケーブルは？',
     type: 'select',
     options: [
-      { value: 'buried', label: '埋設（埋ケ）' },
-      { value: 'overhead', label: '架空（架ケ）' },
+      ...CABLE_INSTALLATION_OPTIONS,
       { value: 'none', label: '種類を書かない' },
     ],
+    // 一覧にない書き方（「その他」など）は、手入力。図面には、書いたとおりに書く
+    allowFreeInput: true,
     showIf: DT_CABLE_ASK,
     ask: 'always',
   },
@@ -383,6 +386,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'ケーブルの構造は？',
     type: 'select',
     options: CABLE_STRUCTURE_OPTIONS,
+    allowFreeInput: true,
     defaultValue: 'CVT',
     showIf: DT_CABLE_ASK,
     ask: 'always',
@@ -439,8 +443,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: '引込ケーブルは？',
     type: 'select',
     options: [
-      { value: 'buried', label: '埋設（埋ケ）' },
-      { value: 'overhead', label: '架空（架ケ）' },
+      ...CABLE_INSTALLATION_OPTIONS,
       { value: 'none', label: 'なし（ケーブルを介さない）' },
     ],
     ask: 'ai-uncertain',
@@ -479,6 +482,7 @@ export const RECEIVING_QUESTIONS: Question[] = [
     label: 'ケーブルの構造は？',
     type: 'select',
     options: CABLE_STRUCTURE_OPTIONS,
+    allowFreeInput: true,
     defaultValue: 'CVT',
     showIf: CABLE_EXISTS,
     ask: 'ai-uncertain',
@@ -537,8 +541,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
     group: 'area',
     label: '電気設備（受電設備）は何か所に分かれていますか？',
     type: 'select',
-    // 数字を打たなくても、押して選べる（11か所以上は「その他（手入力）」）
-    options: Array.from({ length: 10 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+    // 数字を打たなくても、押して選べる（21か所以上は「その他（手入力）」。スキー場などの大きな構内で18か所の例があるので、20か所まで並べる）
+    options: Array.from({ length: 20 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
     allowFreeInput: true,
     dropdown: true,
     unit: 'か所',

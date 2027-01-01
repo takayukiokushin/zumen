@@ -42,6 +42,17 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     required: true,
   },
   {
+    // 2か所目以降のエリアだけ。このエリアにも、取引用のVCTがある（見本の図面から：1つのPASから、2つの受電設備へ分かれ、それぞれにVCT）
+    id: 'areaVct',
+    group: 'receiving', section: '受電側の開閉器（このエリア）',
+    label: 'このエリアにも、VCT（取引用の計器用変成器）がありますか？',
+    type: 'select',
+    options: YES_NO,
+    defaultValue: 'no',
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { not: { key: 'dualRoot', eq: 'yes' } }] },
+    ask: 'always',
+  },
+  {
     // 2か所目以降のエリアだけ。2か所目の受電側にも電柱があって、PAS（区分開閉器）が付いている場合がある
     id: 'areaPas',
     group: 'receiving', section: '受電側の開閉器（このエリア）',

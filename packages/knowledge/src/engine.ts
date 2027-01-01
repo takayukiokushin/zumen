@@ -342,7 +342,13 @@ export function suggestMainBreakerForm(totalKva: number): 'pfs' | 'cb' | null {
 /* 回答から導出する値（図面の文字に使う）                                 */
 /* ------------------------------------------------------------------ */
 
-const CABLE_INSTALLATION_LABEL: Record<string, string> = { buried: '埋ケ', overhead: '架ケ' };
+const CABLE_INSTALLATION_LABEL: Record<string, string> = { buried: '埋ケ', overhead: '架ケ', 'overhead-buried': '架ケ＋埋ケ' };
+/** ケーブルの種類の、図面の文字。一覧にない書き方（手入力の「その他」など）は、書いたとおり。「種類を書かない」「なし」・空欄は、書かない */
+function installLabel(v: unknown): string {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (s === '' || s === 'none') return '';
+  return pickOwn(CABLE_INSTALLATION_LABEL, s) ?? s;
+}
 const GENERATOR_USAGE_LABEL: Record<string, string> = { normal: '常用', emergency: '非常用' };
 const GENERATOR_FUEL_LABEL: Record<string, string> = {
   diesel: '軽油',
@@ -597,6 +603,11 @@ export function withDerived(rawAnswers: Answers): Answers {
   ]
     .filter(Boolean)
     .join(' ');
+  // 発電機の始動用の蓄電池（見本の図面から：「蓄電池 -AH -V」）。分からない値は「-」
+  {
+    const num = (v: unknown) => (typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? String(v).trim() : '-');
+    d.generatorBatteryText = answers.generatorStartBattery === 'yes' ? `蓄電池 ${num(answers.generatorBatteryAh)}AH ${num(answers.generatorBatteryVoltage)}V` : '';
+  }
 
   // コンデンサ・リアクトルの定格電圧：数字だけなら「V」を付ける（7020 → 7020V）。どんな値でもよい（古いコンデンサは6600V、リアクトルは243Vでないこともある）
   for (const [from, to] of [['capacitorRatedVoltage', 'capacitorVoltageText'], ['reactorRatedVoltage', 'reactorVoltageText']] as const) {
@@ -708,7 +719,7 @@ export function withDerived(rawAnswers: Answers): Answers {
     ]
       .filter(Boolean)
       .join(' ');
-  d.cableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.cableInstallation)) ?? '';
+  d.cableInstallationLabel = installLabel(answers.cableInstallation);
   d.cableSpecLine = cableSpec(answers.cableVoltage, answers.cableCrossSection, answers.cableLength, answers.cableLengthApprox);
 
   // 送り出しの、最後の段のケーブルの有無（受け側の端末は、これで出る・出ないが決まる。以前は、1段目のケーブルの有無で決めていたので、2段以上のとき、食い違った）
@@ -718,20 +729,20 @@ export function withDerived(rawAnswers: Answers): Answers {
   // （枠の中には、PASからのケーブルの端末だけ。以前は、枠の中に2つ並んでいた。第24弾の続き A）
   d.linkHeadAtPas = d.linkLastCable === 'yes' && answers.areaPas === 'yes' && Number(answers.areaNo ?? 1) > 1 && answers.areaForm !== 'apartment-pole' ? 'yes' : 'no';
   // 2か所目以降のエリアの、前のエリアからのケーブルの注記
-  d.linkCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.linkCableInstallation)) ?? '';
+  d.linkCableInstallationLabel = installLabel(answers.linkCableInstallation);
   d.linkCableSpecLine = cableSpec(answers.linkCableVoltage, answers.linkCableCrossSection, answers.linkCableLength, answers.linkCableLengthApprox);
   // 2か所目以降のPASから外箱の線までのケーブルの注記
-  d.areaPasCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.areaPasCableInstallation)) ?? '';
+  d.areaPasCableInstallationLabel = installLabel(answers.areaPasCableInstallation);
   d.areaPasCableSpecLine = cableSpec(answers.areaPasCableVoltage, answers.areaPasCableCrossSection, answers.areaPasCableLength, answers.areaPasCableLengthApprox);
   // 2段目〜4段目（送り出しの段）：LBSのパワーヒューズの文字・ケーブルの注記
   for (const k of [2, 3, 4]) {
     const p = `link${k}`;
-    d[`${p}CableInstallationLabel`] = pickOwn(CABLE_INSTALLATION_LABEL, String(answers[`${p}CableInstallation`])) ?? '';
+    d[`${p}CableInstallationLabel`] = installLabel(answers[`${p}CableInstallation`]);
     d[`${p}CableSpecLine`] = cableSpec(answers[`${p}CableVoltage`], answers[`${p}CableCrossSection`], answers[`${p}CableLength`], answers[`${p}CableLengthApprox`]);
   }
 
   // 引込点から責任分界点までのケーブルの注記（区分開閉器なし・地上キャビネットなしのとき）
-  d.preCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.preCableInstallation)) ?? '';
+  d.preCableInstallationLabel = installLabel(answers.preCableInstallation);
   d.preCableSpecLine = cableSpec(answers.preCableVoltage, answers.preCableCrossSection, answers.preCableLength, answers.preCableLengthApprox);
 
   // 2回線受電の形D：区分開閉器から電源切替開閉器までのケーブル（第22弾 項目3）。引込盤の中のときは必ず。電柱の上のときは、A系・B系ごとに選んだとき
@@ -741,12 +752,12 @@ export function withDerived(rawAnswers: Answers): Answers {
     // 区分開閉器の横の客柱：形Dは、A系・B系ごとに選んだもの。それ以外は「客柱を描きますか？」
     d.customerPoleOn = String(answers.dualFeed ?? 'no') === 'yes' && String(answers.dualForm ?? 'a') === 'd' ? String((lineB ? answers.dualPoleB : answers.dualPoleA) ?? 'yes') : String(answers.customerPole ?? 'yes');
     d.dtCableOn = board || String((lineB ? answers.dualDtCableB : answers.dualDtCableA) ?? 'no') === 'yes' ? 'yes' : 'no';
-    d.dtCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.dtCableInstallation)) ?? '';
+    d.dtCableInstallationLabel = installLabel(answers.dtCableInstallation);
     d.dtCableSpecLine = cableSpec(answers.dtCableVoltage, answers.dtCableCrossSection, answers.dtCableLength, answers.dtCableLengthApprox);
   }
 
   // 区分開閉器と、その後ろの開閉器とのあいだのケーブルの注記
-  d.midCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.midCableInstallation)) ?? '';
+  d.midCableInstallationLabel = installLabel(answers.midCableInstallation);
   d.midCableSpecLine = cableSpec(answers.midCableVoltage, answers.midCableCrossSection, answers.midCableLength, answers.midCableLengthApprox);
 
   // 変圧器・コンデンサ・高圧の発電機の、電源側の高圧ケーブル（第18弾 F）：開閉器の図記号と文字（選んだ順に、最大3つずつ）・ケーブルの注記
@@ -761,6 +772,7 @@ export function withDerived(rawAnswers: Answers): Answers {
   };
   for (const p of ['tr', 'cap', 'gen', 'motor']) {
     const gsText = gsRating(answers[`${p}GsVoltage`], answers[`${p}GsCurrent`]);
+    const vcsText = String(answers[`${p}CableVcsRating`] ?? '').trim();
     for (const side of ['Up', 'Dn']) {
       for (const k of [1, 2, 3]) {
         const sw = pickOwn(SWITCH_SYMBOL, String(answers[`${p}Cable${side}${k}`]));
@@ -768,15 +780,16 @@ export function withDerived(rawAnswers: Answers): Answers {
         d[`${p}${side}${k}Symbol`] = sw?.symbol === 'vcb' || sw?.symbol === 'vcs' ? drawn(answers[`${p}Drawout`], sw.symbol) : (sw?.symbol ?? '');
         d[`${p}${side}${k}Label`] = sw?.label ?? '';
         // GSのときだけ、定格の行を足す
-        d[`${p}${side}${k}Rating`] = sw?.symbol === 'gs' ? gsText : '';
+        d[`${p}${side}${k}Rating`] = sw?.symbol === 'gs' ? gsText : sw?.symbol === 'vcs' ? vcsText : '';
       }
     }
-    d[`${p}CableInstallationLabel`] = pickOwn(CABLE_INSTALLATION_LABEL, String(answers[`${p}CableInstallation`])) ?? '';
+    d[`${p}CableInstallationLabel`] = installLabel(answers[`${p}CableInstallation`]);
+    d[`${p}CableZctRelay`] = ({ gr: 'GR', dgr: 'DGR' } as Record<string, string>)[String(answers[`${p}CableZct`])] ?? '';
     d[`${p}CableSpecLine`] = cableSpec(answers[`${p}CableVoltage`], answers[`${p}CableCrossSection`], answers[`${p}CableLength`], answers[`${p}CableLengthApprox`]);
   }
 
   // 電動機（台ごとの答えで組み立てる）：途中のケーブルの注記は、ほかのケーブルと同じ書き方。容量は「500kW」、LBSのパワーヒューズは「PF 30A」
-  d.motorCableInstallationLabel = pickOwn(CABLE_INSTALLATION_LABEL, String(answers.motorCableInstallation)) ?? '';
+  d.motorCableInstallationLabel = installLabel(answers.motorCableInstallation);
   d.motorCableSpecLine = cableSpec(answers.motorCableVoltage, answers.motorCableCrossSection, answers.motorCableLength, answers.motorCableLengthApprox);
   d.motorCapacityText = [
     withUnit(answers.motorCapacity, 'kW'),
@@ -1783,8 +1796,19 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
   }
   // ほかの機器の開閉器の二次側から、別のエリアへ出す線：その開閉器に印を付ける（元の列の右に、並びを置く広さを、空けるため）
   for (const l of out) {
-    const ref = l.kind === 'link' ? l.link?.devRef : undefined;
+    let ref = l.kind === 'link' ? l.link?.devRef : undefined;
     if (!ref) continue;
+    // 「trg:何件目」（AIの読み取りなど）：変圧器をまとめて受ける回路の、いちばん下の機器に置き換える（見本4枚 11）
+    const g = /^((?:a\d+:)?)trg:(\d+)$/.exec(ref);
+    if (g) {
+      const u = Number(g[2]);
+      const bottom = out
+        .filter((i) => i.kind === 'parallel' && (i.unit ?? 0) === u && i.role.startsWith(`${g[1]}trg-`))
+        .sort((a, b) => (b.row ?? 0) - (a.row ?? 0))[0];
+      ref = bottom ? `${bottom.role}:${u}` : undefined;
+      l.link!.devRef = ref;
+      if (!ref) continue;
+    }
     const src = out.find((i) => i.kind === 'parallel' && `${i.role}:${i.unit ?? 0}` === ref);
     if (src) src.linkOut = (src.linkOut ?? 0) + 1;
   }
@@ -1797,7 +1821,7 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
 /* ------------------------------------------------------------------ */
 
 /** 分かれる元にできる、開閉器の役割（機器の列にある、手前・あとの開閉器と、機器の手前のPC・LBS・VCS・VCB） */
-const FEED_SOURCE_ROLE = /^((tr|cap|gen)-cable-(up|dn)[123]|(tr|cap)-(pc|lbs)|cap-ds|(tr|cap)-vcs|tr-vcb|motor-(ds|vcb|lbs|lbs-plain|vcs)|motor-cable-dn[123])$/;
+const FEED_SOURCE_ROLE = /^((tr|cap|gen)-cable-(up|dn)[123]|(tr|cap)-(pc|lbs)|cap-ds|(tr|cap)-vcs|tr-vcb|motor-(ds|vcb|lbs|lbs-plain|vcs1|vcs)|motor-cable-dn[123])$/;
 const FEED_DEVICE_ROLE: Record<string, string> = { tr: 'transformer', cap: 'capacitor', gen: 'generator', motor: 'motor' };
 const FEED_SWITCH_NAME: Record<string, string> = { ds: 'DS', vcb: 'VCB', lbs: 'LBS', 'lbs-pf': 'LBS', vcs: 'VCS', as: 'AS', gs: 'GS', pc: 'PC' };
 
@@ -1825,7 +1849,24 @@ function deviceSwitches(view: Answers): PlacedItem[] {
  * 値は「役割:何件目」（送り出す側のエリアの役割の名前のまま）。無ければ、空
  */
 export function linkDeviceChoices(sourceView: Answers): { value: string; label: string }[] {
-  return deviceSwitches(sourceView).map((i) => ({ value: `${i.role}:${i.unit ?? 0}`, label: feedLabelOf(i) }));
+  return [...groupBottoms(sourceView), ...deviceSwitches(sourceView).map((i) => ({ value: `${i.role}:${i.unit ?? 0}`, label: feedLabelOf(i) }))];
+}
+
+/**
+ * 変圧器をまとめて受ける回路（第24弾 項目4）の、いちばん下の機器（回路ごとに1つ）。別のエリアへ送る線の分岐元に選べる
+ * （見本の図面から：高圧動力盤の DS → VCB → CT の下から、別のキュービクルへケーブルで送る）。値は「役割:何件目」、名前は「feed:trg:何回路目」
+ */
+function groupBottoms(view: Answers): { value: string; label: string }[] {
+  const clean: Answers = {};
+  for (const [k, v] of Object.entries(view)) if (!/^(tr|cap|gen|motor)From(__\d+)?$/.test(k)) clean[k] = v;
+  const bottom = new Map<number, PlacedItem>();
+  for (const i of composeChain(withAutoValues(normalizeAnswers(clean)), [...TRANSFORMER, ...EXTRAS])) {
+    if (i.kind !== 'parallel' || !i.role.startsWith('trg-') || i.role.startsWith('trg-relay') || i.role.startsWith('trg-tt')) continue;
+    const u = i.unit ?? 0;
+    const cur = bottom.get(u);
+    if (!cur || (i.row ?? 0) > (cur.row ?? 0)) bottom.set(u, i);
+  }
+  return [...bottom].sort((a, b) => a[0] - b[0]).map(([u, i]) => ({ value: `${i.role}:${u}`, label: `feed:trg:${u + 1}` }));
 }
 
 /**

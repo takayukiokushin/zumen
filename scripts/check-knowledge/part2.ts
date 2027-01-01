@@ -8,7 +8,8 @@ import type { Answers } from '../../packages/knowledge/src/index.ts';
 import { fail } from './common.ts';
 import { answers } from './part1.ts';
 import { layout } from '../../packages/layout/src/index.ts';
-import { feedChoices, trGroupWithoutTransformer } from '../../packages/knowledge/src/engine.ts';
+import { feedChoices, linkDeviceChoices, trGroupWithoutTransformer } from '../../packages/knowledge/src/engine.ts';
+import { TR_GROUP_MAX } from '../../packages/knowledge/src/questions/trgroup.ts';
 
 console.log('\n■ VTの変圧比（6600/110V固定の初期値）とCTの変流比（/5Aを自動で付ける）');
 {
@@ -109,7 +110,7 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (motor({ hasMotor: 'no' }) !== '' || motor({}) !== '') fail('電動機が「ない」のに、電動機の入力欄を出しています');
     // 接続元を選ぶまでは、続き（ケーブル・開閉器）の質問は出さない
     if (motor({ hasMotor: 'yes' }) !== 'motorCount,motorStartMethod,motorCapacity,motorRatedVoltage,motorPlace,motorSource') fail(`電動機の入力欄の順番が違います（${motor({ hasMotor: 'yes' })}）`);
-    if (motor({ hasMotor: 'yes', motorSource: 'bus' }) !== 'motorCount,motorStartMethod,motorCapacity,motorRatedVoltage,motorPlace,motorSource,motorFrom,motorCable,motorSwitch,motorSwitch2') fail(`接続元を選んだあとの、電動機の入力欄の順番が違います（${motor({ hasMotor: 'yes', motorSource: 'bus' })}）`);
+    if (motor({ hasMotor: 'yes', motorSource: 'bus' }) !== 'motorCount,motorStartMethod,motorCapacity,motorRatedVoltage,motorPlace,motorSource,motorFrom,motorCable,motorSwitch,motorSwitch2,motorHasCt') fail(`接続元を選んだあとの、電動機の入力欄の順番が違います（${motor({ hasMotor: 'yes', motorSource: 'bus' })}）`);
     if (withAutoValues({ hasMotor: 'yes', transformerCount: 2 } as Answers).motorSource !== undefined) fail('電動機の接続元は、最初は空欄のはずです');
     const opts = (QUESTIONS.find((q) => q.id === 'motorStartMethod')?.options ?? []).map((o) => o.value).join(',');
     if (opts !== '直入れ始動,リアクトル始動,コンドルファ始動,インバータ始動,スターデルタ始動') fail(`始動方式の選択肢の順番が違います（${opts}）`);
@@ -120,7 +121,7 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     // 接続元（第13弾 項目25）：二次側／母線で、開閉器・定格電圧の選択肢が変わる。ケーブル・LBSのときだけ、続きを聞く
     const base: Answers = { hasMotor: 'yes', transformerCount: 2 };
     const opt = (id: string, a: Answers) => (QUESTIONS.find((q) => q.id === id)?.options ?? []).filter((o) => evaluate(o.showIf, viewAt(normalizeAnswers({ ...base, ...a }), 0))).map((o) => o.value).join(',');
-    if (opt('motorSwitch', { motorSource: 'bus' }) !== 'none,ds,vcb,ds-vcb,lbs-plain,lbs') fail(`母線からのとき、開閉器の選択肢が違います（${opt('motorSwitch', { motorSource: 'bus' })}）`);
+    if (opt('motorSwitch', { motorSource: 'bus' }) !== 'none,ds,vcb,ds-vcb,lbs-plain,lbs,vcs,ds-vcs') fail(`母線からのとき、開閉器の選択肢が違います（${opt('motorSwitch', { motorSource: 'bus' })}）`);
     if (opt('motorSwitch', { motorSource: 'secondary' }) !== 'none,mccb') fail(`二次側からのとき、開閉器の選択肢が違います（${opt('motorSwitch', { motorSource: 'secondary' })}）`);
     // 二次側からでも、高圧（3.3kVなど）の電動機があるので、高圧に絞らず、どちらの接続元でも同じ選択肢
     if (opt('motorCableVoltage', { motorSource: 'bus' }) !== '600,3300,6600,22000,33000' || opt('motorCableVoltage', { motorSource: 'secondary' }) !== '600,3300,6600,22000,33000') fail('途中のケーブルの定格電圧の選択肢が、違います');
@@ -153,9 +154,9 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
       const z = roles({ trGroupCount: '1', trgZctPos: 'ct-below', trFrom: 'trg:0' }).find((i) => i.role === 'transformer');
       if (z?.feedFrom !== 'trg-zct-bot:0') fail(`ZCTがCTの下のとき、変圧器がZCTの下につながっていません（${z?.feedFrom}）`);
       // 想定外の値：無い回路・変な名前は、母線から受ける（落ちない）
-      const bad = roles({ trGroupCount: '9', trFrom: 'trg:7', trFrom__2: '__proto__', trFrom__3: 'trg:x', trgZctPos: '<script>', trgCtRatio: '<script>alert(1)</script>' });
+      const bad = roles({ trGroupCount: '99', trFrom: 'trg:9', trFrom__2: '__proto__', trFrom__3: 'trg:x', trgZctPos: '<script>', trgCtRatio: '<script>alert(1)</script>' });
       if (bad.filter((i) => i.role === 'transformer').some((i) => i.feedFrom !== undefined)) fail('無い回路・変な値の接続元が、母線から受ける形になっていません');
-      if (new Set(bad.filter((i) => i.role === 'trg-ds').map((i) => i.unit)).size !== 4) fail('回路の数が、上限（4）で止まっていません');
+      if (new Set(bad.filter((i) => i.role === 'trg-ds').map((i) => i.unit)).size !== TR_GROUP_MAX) fail(`回路の数が、上限（${TR_GROUP_MAX}）で止まっていません`);
       // 接続元の選択肢：変圧器には、回路が出る（コンデンサには出ない）
       const ch = feedChoices({ ...answers, transformerCount: 2, trGroupCount: '2' }, 'tr', 1).map((c) => c.value);
       if (!ch.includes('trg:0') || !ch.includes('trg:1')) fail(`変圧器の接続元に、回路が出ていません（${ch}）`);
@@ -164,6 +165,17 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
       if (!trGroupWithoutTransformer({ transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0' })) fail('変圧器がつながっていない回路の知らせが出ません');
       if (trGroupWithoutTransformer({ transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0', trFrom__2: 'trg:1' })) fail('どの回路にも変圧器があるのに、知らせが出ます');
       if (!inputNotices({ transformerCount: 1, trGroupCount: '1' }).some((n) => n.group === 'trgroup')) fail('回路の知らせが、入力画面に出ません');
+      // 回路から、別のエリアへ送る（見本の図面から：高圧動力盤の CT の下から、別のキュービクルへ）
+      const src: Answers = { ...answers, transformerCount: 2, trGroupCount: '2', trFrom: 'trg:0', trFrom__2: 'trg:1' };
+      const dev = linkDeviceChoices(withAutoValues(src)).map((c) => c.value);
+      if (!dev.includes('trg-ct:0') || !dev.includes('trg-ct:1')) fail(`別のエリアへ送る分岐元に、回路が出ていません（${dev.join(',')}）`);
+      if (linkDeviceChoices(withAutoValues({ ...src, trgCt__2: 'no' })).find((c) => c.label === 'feed:trg:2')?.value !== 'trg-vcb:1') fail('CTの無い回路の分岐元が、VCBになっていません');
+      const sent = buildComposition(withAutoValues({ ...src, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'device', 'a2:linkDevice': 'trg-ct:1', 'a2:transformerCount': 1 }));
+      if (sent.find((i) => i.role === 'trg-ct' && i.unit === 1)?.linkOut !== 1) fail('回路から別のエリアへ送る線が、回路のCTから出ていません');
+      // AIの読み取りでは「trg:何回路目」と答える（見本4枚 11）。回路のいちばん下の機器に置き換わる
+      const byAi = buildComposition(withAutoValues({ ...src, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'device', 'a2:linkDevice': 'trg:1', 'a2:transformerCount': 1 }));
+      if (byAi.find((i) => i.role === 'trg-ct' && i.unit === 1)?.linkOut !== 1) fail('「trg:何回路目」で答えた、別のエリアへ送る線が、回路のCTから出ていません');
+      if (buildComposition(withAutoValues({ ...src, areaCount: 2, 'a2:areaForm': 'cubicle', 'a2:linkTap': 'device', 'a2:linkDevice': 'trg:7', 'a2:transformerCount': 1 })).some((i) => (i.linkOut ?? 0) > 0)) fail('無い回路（trg:7）から、別のエリアへ送る線が出ています');
     }
     // 構内の電柱を通る架空電線（第24弾 項目5）
     {
@@ -304,6 +316,12 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     if (sw1({ motorSwitch: 'lbs-plain', motorSwitch2: 'vcs' }) !== 'motor-lbs-plain:parallel:0,motor-vcs:parallel:0,motor:parallel:0') fail('LBS（PFなし）＋VCSの並びが違います');
     if (sw1({ motorSwitch: 'none', motorSwitch2: 'vcs' }) !== 'motor-vcs:parallel:0,motor:parallel:0' || sw1({ motorSwitch: 'ds', motorSwitch2: 'none' }) !== 'motor-ds:parallel:0,motor:parallel:0') fail('VCSだけ／2段目なしの並びが違います');
     if (sw1({ motorSwitch: 'vcb', motorSwitch2: 'vcs', motorCable: 'yes' }) !== 'motor-vcb:parallel:0,motor-vcs:parallel:0,motor-cable-source:parallel:0,motor-cable-site:parallel:0,motor:parallel:0') fail('VCBの次にVCS、そのあとにケーブルの並びが違います');
+    // 見本の図面（3300Vの電動機）から：DS → VS（VCSと同じ記号）→ CT（2E）→ VS ∥ 始動用のリアクトル → 電動機
+    const rs = { motorSwitch: 'ds-vcs', motorVcs1Rating: '3600V 200A', motorHasCt: 'yes', motorCtRatio: '50/5A', motorCtRelay: '2E', motorSwitch2: 'vcs', motorVcs2Rating: '3600V 150A', motorStartMethod: 'リアクトル始動', motorStartSrRating: '3φ99.999kvar 243V' };
+    if (sw1(rs) !== 'motor-ds:parallel:0,motor-vcs1:parallel:0,motor-ct:parallel:0,motor-vcs:parallel:0,motor-start-sr:lane-branch:0,motor:parallel:0') fail(`DS＋VCS＋CT＋VCS（リアクトル始動）の並びが違います（${sw1(rs)}）`);
+    const rsItems = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', ...rs });
+    if (rsItems.find((i) => i.role === 'motor-vcs1')?.label.join('|') !== 'VCS|3600V 200A' || rsItems.find((i) => i.role === 'motor-ct')?.label.join('|') !== 'CT|50/5A|2E' || rsItems.find((i) => i.role === 'motor-start-sr')?.label.join('|') !== 'SR|3φ99.999kvar 243V') fail('電動機のVCS・CT・始動用のリアクトルの文字が違います');
+    if (sw1({ ...rs, motorStartMethod: '直入れ始動' }).includes('motor-start-sr')) fail('リアクトル始動でないのに、始動用のリアクトルが描かれています');
     const lp = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs-plain' }).find((i) => i.role === 'motor-lbs-plain');
     if (lp?.symbolId !== 'lbs' || lp.label.join('|') !== 'LBS') fail('LBS（PFなし）が、PFなしのLBSの記号・「LBS」の文字になっていません');
     if (mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs' }).find((i) => i.role === 'motor-lbs')?.symbolId !== 'lbs-pf') fail('LBS（PF付）が、PF付のLBSの記号になっていません（保存済みの「LBS」は、これまでどおりPF付）');
@@ -641,7 +659,31 @@ console.log('\n■ 引込ケーブル（埋設・架空・なし）と定格電�
     else console.log(`  ${name}：構造・定格電圧・断面積・長さの質問を${expectShown ? '聞く' : '聞かない'}`);
   }
   const opts = QUESTIONS.find((q) => q.id === 'cableInstallation')?.options?.map((o) => o.value) ?? [];
-  if (JSON.stringify(opts) !== JSON.stringify(['buried', 'overhead', 'none'])) fail(`付設方法の選択肢が違います（${opts.join('・')}）`);
+  if (JSON.stringify(opts) !== JSON.stringify(['buried', 'overhead', 'overhead-buried', 'none'])) fail(`付設方法の選択肢が違います（${opts.join('・')}）`);
+  // 見本の図面から：「架ケ＋埋ケ」・手入力の書き方（「その他」など）はそのまま・構造「CVT(E-E)」。「架ケ＋埋ケ」は実線（点線は、埋設だけ）
+  {
+    const cab = (inst: string) => buildComposition(withAutoValues({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorCable: 'yes', motorCableInstallation: inst, motorCableStructure: 'CVT(E-E)', motorCableVoltage: '6600', motorCableCrossSection: '38' }));
+    const site = (inst: string) => cab(inst).find((i) => i.role === 'motor-cable-site')?.label.join('|');
+    if (site('overhead-buried') !== '架ケ＋埋ケ|CVT(E-E)|6600V 38mm2 - m') fail(`「架ケ＋埋ケ」のケーブルの文字が違います（${site('overhead-buried')}）`);
+    if (site('その他') !== 'その他|CVT(E-E)|6600V 38mm2 - m') fail(`手入力のケーブルの種類が、そのまま書かれません（${site('その他')}）`);
+    if (site('none') !== 'CVT(E-E)|6600V 38mm2 - m') fail('「種類を書かない」のに、種類が書かれています');
+    if (cab('overhead-buried').find((i) => i.role === 'motor-cable-source')?.dashedAfter) fail('「架ケ＋埋ケ」のケーブルが、点線になっています（実線のはず）');
+    const manual = QUESTIONS.filter((q) => /CableInstallation$/.test(q.id) && q.id !== 'cableInstallation' && !q.allowFreeInput).map((q) => q.id);
+    if (manual.length) fail(`ケーブルの種類を、手入力できない欄があります（${manual.join('・')}）`);
+    console.log('  ケーブルの種類：架ケ＋埋ケ・手入力（その他など）・構造 CVT(E-E) OK');
+  }
+  // 見本の図面から：変圧器の二次側の接地コンデンサ（GSC）・変圧器へのケーブルの ZCT＋GR・発電機の始動用の蓄電池
+  {
+    const c = buildComposition(withAutoValues({ transformerCount: 2, hasGsc: 'yes', gscFrom: '2', gscRating: '0.3μF×3', trHasCable__2: 'yes', trCableZct__2: 'gr', hasGenerator: 'yes', generatorStartBattery: 'yes', generatorBatteryVoltage: 24 }));
+    const gsc = c.find((i) => i.role === 'gsc');
+    if (!gsc || gsc.kind !== 'feeder' || String(gsc.props.transformer) !== '2' || gsc.label.join('|') !== 'GSC|0.3μF×3') fail(`接地コンデンサが、2台目の変圧器の二次側に描かれません（${JSON.stringify(gsc?.props)}／${gsc?.label.join('|')}）`);
+    const zct = c.filter((i) => i.role === 'tr-cable-zct');
+    if (zct.length !== 1 || zct[0]!.unit !== 1 || zct[0]!.label.join('|') !== 'ZCT|GR') fail(`2台目の変圧器のケーブルに、ZCT＋GRが描かれません（${zct.map((i) => i.unit + ':' + i.label.join('|')).join('／')}）`);
+    const g = c.find((i) => i.role === 'generator');
+    if (!g?.label.includes('蓄電池 -AH 24V')) fail(`発電機の始動用の蓄電池が「蓄電池 -AH 24V」と書かれません（${g?.label.join('|')}）`);
+    if (buildComposition(withAutoValues({ transformerCount: 1 })).some((i) => i.role === 'gsc' || i.role.endsWith('-cable-zct'))) fail('答えていないのに、接地コンデンサ・ケーブルのZCTが描かれています');
+    console.log('  接地コンデンサ（GSC）・ケーブルのZCT＋GR・発電機の始動用の蓄電池 OK');
+  }
   const volt = QUESTIONS.find((q) => q.id === 'cableVoltage');
   const vOpts = volt?.options?.map((o) => o.value) ?? [];
   if (volt?.type !== 'select' || !volt.dropdown || JSON.stringify(vOpts) !== JSON.stringify(['3300', '6600', '22000', '33000'])) {
