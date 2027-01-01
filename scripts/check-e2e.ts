@@ -65,6 +65,7 @@ const runNode = (args: string[], env: NodeJS.ProcessEnv) =>
 const dataDir = mkdtempSync(join(tmpdir(), 'zumen-e2e-'));
 // APIキーは、にせもの（外には何も送れない）。スケッチ読み取りの画面が、写真を選べる状態になるようにするため
 const env = { DATA_DIR: dataDir, ANTHROPIC_API_KEY: 'sk-ant-dummy-for-e2e', BACKUP_DIR: '' };
+let readingDone = false;
 const USER = 'e2e';
 const PASS = 'Zq7-kelp-orbit-93';
 let server: ChildProcess | null = null;
@@ -190,12 +191,59 @@ try {
     await exact('保存').waitFor({ timeout: 15000 });
     await page.click('button:has-text("スケッチ読み取り")', { timeout: 10000 });
     await page.setInputFiles('input[type=file]', photo, { timeout: 15000 });
+    // 読み取りの進み具合の問い合わせは、この試験の中で答える（にせもののAPIキーでは、本物の読み取りは終わらないため）。
+    // readingDone を true にするまでは「読み取り中」、そのあとは「終わった」と答える
+    await page.route(/\/api\/analyze\/[^/]+$/, (route: any) => {
+      if (route.request().method() !== 'GET') return route.continue();
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(
+          readingDone
+            ? { state: 'done', result: { answers: { siteName: 'E2E読み取り結果' }, uncertain: [], evidence: {}, notes: [], questions: [] } }
+            : { state: 'running', stageNo: 2 },
+        ),
+      });
+    });
     const sent = page.waitForResponse((r: any) => r.url().endsWith('/api/analyze') && r.request().method() === 'POST', { timeout: 30000 });
     sent.catch(() => {});
     await page.locator('button', { hasText: /件を読み取る/ }).first().click({ timeout: 15000 });
     const r = await sent;
     // にせもののAPIキーなので、読み取りそのものは、あとで失敗する。ここで見るのは、「受け付けられた（202）」こと
     if (r.status() !== 202) throw new Error(`読み取りの受け付けの返事 ${r.status()}`);
+  });
+
+  await step('読み取り中に、別の図面を開いて戻っても、読み取りは消えず、元の図面にだけ結果が入る', async () => {
+    await page.locator('text=読み取りのあいだも').first().waitFor({ timeout: 15000 });
+    // 別の図面を新しく作って開く（読み取り中の図面からは離れる）
+    await page.click('button:has-text("図面一覧")', { timeout: 10000 });
+    await page.click('button:has-text("図面を新規作成")', { timeout: 10000 });
+    await page.locator('[role=dialog] input').first().fill('E2E-B');
+    await page.click('button:has-text("作成する")', { timeout: 10000 });
+    await exact('保存').waitFor({ timeout: 15000 });
+    // 離れているあいだに、読み取りが終わる
+    readingDone = true;
+    await sleep(8000);
+    const bSite = await page.evaluate(() => document.body.innerText.includes('E2E読み取り結果'));
+    // 元の図面に戻る
+    await page.click('button:has-text("図面一覧")', { timeout: 10000 });
+    await page.locator('tr', { hasNotText: 'E2E-B' }).locator('button', { hasText: /^開く$/ }).first().click({ timeout: 10000 });
+    await exact('保存').waitFor({ timeout: 15000 });
+    await page.click('button:has-text("スケッチ読み取り")', { timeout: 10000 });
+    // 入れた画像が残っていて、結果の画面が出る
+    await page.locator('.thumbs figure').first().waitFor({ timeout: 15000 });
+    await page.locator('text=画像の読み込みが完了しました').first().waitFor({ timeout: 15000 });
+    if (bSite) throw new Error('別の図面（E2E-B）に、読み取りの結果が入りました');
+    // 読み取った内容（事業場名称）が、元の図面の入力に入っている
+    await page.click('button:has-text("設備を入力")', { timeout: 10000 });
+    const hasSite = await page.evaluate(() => Array.from(document.querySelectorAll('input')).some((i) => (i as HTMLInputElement).value === 'E2E読み取り結果'));
+    if (!hasSite) throw new Error('元の図面に戻っても、読み取った内容が入力に入っていません');
+    await page.unroute(/\/api\/analyze\/[^/]+$/);
+    // 読み取った内容を保存して、このあとの操作（ログアウトなど）を、これまでと同じ状態で続ける
+    const saved = page.waitForResponse((r: any) => r.request().method() === 'PUT' && /\/api\/projects\/[0-9a-f-]{36}$/.test(r.url()), { timeout: 20000 });
+    saved.catch(() => {});
+    await exact('保存').click();
+    if (!(await saved).ok()) throw new Error('読み取った内容を、保存できません');
   });
 
   await step('利用者の追加・パスワードの変更・ログインの解除・削除が、画面からの通信で通る', async () => {

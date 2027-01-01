@@ -1,7 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Answers, Value } from '@zumen/knowledge';
-import type { AnalysisResult } from '@zumen/ai';
-import { prepareImages } from './prepare.ts';
 import { api } from '../session/api.ts';
 import { SketchResult } from './SketchResult.tsx';
 import { AnalyzeProgress } from './Progress.tsx';
@@ -10,8 +8,15 @@ import { useT } from '../i18n/useT.ts';
 import { tr } from '../i18n/index.ts';
 import { Rich } from '../i18n/Rich.tsx';
 import { useSettings } from '../settings/settings.tsx';
+import { useDialogs } from '../Dialogs.tsx';
+import { busyElsewhere, cancelJob, getJob, setJobName, startJob, subscribeJobs, updateJob } from './jobs.ts';
+import type { Picked } from './jobs.ts';
 
 interface Props {
+  /** どの図面の読み取りか（読み取りの中身は、図面ごとに、画面の外に覚えてある。jobs.ts） */
+  projectId: string;
+  /** 図面の名前（別の図面で読み取りを始めるときの確認に出す） */
+  projectName: string;
   answers: Answers;
   /** 読み取った内容を、案件に反映する（読み取りが終わったら、自動で呼ぶ）。反映前の値と、書き換えた項目を返す */
   onApply: (patch: Answers) => AiApplied;
@@ -27,13 +32,6 @@ interface Props {
   onGoToHearing: () => void;
   /** 管理者か（使えるようにする手順は、管理者にだけ見せる） */
   isAdmin: boolean;
-}
-
-interface Picked {
-  file: File;
-  url: string;
-  mediaType: string;
-  data: string;
 }
 
 /** 画像・PDFをbase64にする（データURLの接頭辞は外す） */
@@ -52,24 +50,19 @@ function toBase64(file: File): Promise<string> {
  * 読み取り結果はそのまま採用せず、必ずこの画面で人が選んでから反映する
  * （電気設備図面は保安上の重要書類のため、最終責任は人に残す）。
  */
-export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onStatus, onGoToHearing, onGoToDrawing, isAdmin }: Props) {
+export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSetAnswer, onAnalyzed, onStatus, onGoToHearing, onGoToDrawing, isAdmin }: Props) {
   const t = useT();
   const { settings } = useSettings();
-  const [images, setImages] = useState<Picked[]>([]);
-  /** 画面に出ている写真・PDFの一覧（ファイルを入れた直後の数と、画面を閉じるときのメモリの解放に使う） */
+  const { ask } = useDialogs();
+  // 読み取りの中身（画像・進み具合・結果）は、図面ごとに、画面の外に覚えてある。別の図面を開いて戻っても、消えない
+  const job = useSyncExternalStore(subscribeJobs, () => getJob(projectId));
+  const { images, busy, error, result, applied, undone, runId, stage, startedAt } = job;
+  /** 画面に出ている写真・PDFの一覧（ファイルを入れた直後の数に使う） */
   const imagesRef = useRef<Picked[]>([]);
   imagesRef.current = images;
+  useEffect(() => setJobName(projectId, projectName), [projectId, projectName]);
   /** ファイルを入れたときの知らせ（読み込めなかった・対象外・10枚を超えた）。次にファイルを入れたときに、消える */
   const [pickNotes, setPickNotes] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalysisResult | null>(null);
-  /** 読み取った内容を反映したときの記録（「反映前に戻す」・書き換えた項目の知らせ）。反映前に戻したあとは null */
-  const [applied, setApplied] = useState<AiApplied | null>(null);
-  /** 「反映前に戻す」を押したあとの知らせ */
-  const [undone, setUndone] = useState(false);
-  /** 読み取りを実行するたびに変える（確認画面の、チェックの状態を作り直すため） */
-  const [runId, setRunId] = useState(0);
   /** 読み取りが使える状態か（サーバーに利用券が置いてあるか）。未確認のあいだは undefined */
   const [ready, setReady] = useState<boolean | undefined>(undefined);
   /** ファイルを枠の上に持ってきているあいだ、枠を目立たせる */
@@ -128,107 +121,72 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
     if (unsupported.length > 0) notes.push(t('an.pick.unsupported', { names: nameList(unsupported) }));
     if (over.length > 0) notes.push(t('an.pick.over', { n: over.length }));
     setPickNotes(notes);
-    if (accepted.length > 0) setImages((prev) => [...prev, ...accepted].slice(0, MAX_IMAGES));
+    if (accepted.length > 0) updateJob(projectId, (j) => ({ images: [...j.images, ...accepted].slice(0, MAX_IMAGES) }));
   };
   /** 1枚外す（プレビュー用のメモリも、解放する） */
   const removeImage = (index: number) => {
     const gone = imagesRef.current[index];
     if (gone) URL.revokeObjectURL(gone.url);
-    setImages((p) => p.filter((_, j) => j !== index));
+    updateJob(projectId, (j) => ({ images: j.images.filter((_, k) => k !== index) }));
   };
-  // この画面を閉じるとき、残っているプレビュー用のメモリを、まとめて解放する
-  useEffect(
-    () => () => {
-      for (const i of imagesRef.current) URL.revokeObjectURL(i.url);
-    },
-    [],
-  );
+  // 画面を閉じても（別の図面を開いても）、画像は残す（戻ったときに、また使えるように。ログアウト・ページを閉じると、消える）
 
-  /**
-   * 読み取りの返事を待つ、いちばん長い時間。サーバーが必ず打ち切る時間（約10分15秒）より、少し長く待つ。
-   * 図面を分ける準備と、送る時間も、この中に入るので、その分も足してある
-   */
-  const CLIENT_WAIT_MS = 690_000;
-  /** いまの読み取りを、画面から打ち切るためのもの（「やめる」・時間切れ） */
-  const abortRef = useRef<{ ctl: AbortController; why: 'user' | 'timeout' | null } | null>(null);
   /** 読み取りを始めてから、何秒たったか */
   const [elapsed, setElapsed] = useState(0);
-  /** いま何段階目か（1〜4）。サーバーが知らせる、AI の実際の様子に合わせる。戻らない */
-  const [stage, setStage] = useState(1);
   useEffect(() => {
     if (!busy) return;
-    const started = Date.now();
-    setElapsed(0);
-    const timer = window.setInterval(() => setElapsed(Math.floor((Date.now() - started) / 1000)), 1000);
+    const tick = () => setElapsed(Math.max(0, Math.floor((Date.now() - startedAt) / 1000)));
+    tick();
+    const timer = window.setInterval(tick, 1000);
     return () => window.clearInterval(timer);
-  }, [busy]);
-  // この画面を閉じたら、待つのをやめる（サーバーへの問い合わせも、そこで止まる）
-  useEffect(() => () => abortRef.current?.ctl.abort(), []);
+  }, [busy, startedAt]);
 
-  /** 読み取りを頼んでいる最中か（ボタンを素早く2回押しても、二重に頼まない） */
-  const asking = useRef(false);
+  // 読み取りの状態を、外（タブの表示）に知らせる。別の図面から戻ってきたときも、いまの状態を知らせ直す
+  // （終わったときの「結果あり」は、下の、反映するところで知らせる。同じ描き直しの中で、こちらが先に動く）
+  useEffect(() => {
+    onStatus?.(busy ? 'busy' : 'idle');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy]);
+
+  // 読み取りが終わっていたら（別の図面を開いているあいだに終わったものも）、この図面に反映する。
+  // 反映は、この図面を開いているとき（この画面があるとき）にだけ行うので、別の図面に入ってしまうことはない
+  const applyingRef = useRef(false);
+  useEffect(() => {
+    const read = job.pending;
+    if (!read || applyingRef.current) return;
+    applyingRef.current = true;
+    const done = onApply(read.answers as Answers);
+    updateJob(projectId, (j) => ({ pending: null, result: read, applied: done, undone: false, runId: j.runId + 1 }));
+    applyingRef.current = false;
+    onAnalyzed?.();
+    onStatus?.('done');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [job.pending]);
+
   const run = async () => {
-    if (asking.current) return;
-    asking.current = true;
-    setBusy(true);
-    setError(null);
-    setStage(1);
-    onStatus?.('busy');
-    let ok = false;
-    const mine = { ctl: new AbortController(), why: null as 'user' | 'timeout' | null };
-    abortRef.current = mine;
-    const timer = window.setTimeout(() => {
-      mine.why = 'timeout';
-      mine.ctl.abort();
-    }, CLIENT_WAIT_MS);
-    try {
-      // 大きな図面は、文字が読める大きさに、分けて渡す（ブラウザの中で、自動で。小さい図面・写真は、そのまま）
-      const prepared = await prepareImages(images.map((i) => ({ file: i.file, mediaType: i.mediaType, data: i.data })));
-      if (mine.ctl.signal.aborted) throw new DOMException('aborted', 'AbortError');
-      const json = await api.analyze(
-        {
-          images: prepared.images.map((i) => ({ mediaType: i.mediaType, data: i.data, ...(i.caption ? { caption: i.caption } : {}) })),
-          // PDF に文字として入っていた文字（位置つき）。画像に描き直したPDFだけに付く（無ければ、空）
-          ...(prepared.pdfTexts.length > 0 ? { pdfTexts: prepared.pdfTexts } : {}),
-          answers,
-          // 画面の言葉。AIが書く質問・注意書きを、この言葉にしてもらう
-          lang: settings.lang,
-        },
-        mine.ctl.signal,
-        (n) => setStage((cur) => Math.max(cur, n)),
-      );
-      // 4段階目「内容を整理しています」：答えを受け取ったので、確認の画面に反映する。一瞬で終わるので、見える長さだけ見せる
-      setStage(4);
-      await new Promise<void>((resolve) => window.setTimeout(resolve, 700));
-      const read = json.result as AnalysisResult;
-      setResult(read);
-      // 読み取りが終わったら、読み取った内容を、自動で反映する（確認は、そのあとの画面と、図面のプレビューで行う）
-      setApplied(onApply(read.answers as Answers));
-      setUndone(false);
-      ok = true;
-      onAnalyzed?.();
-      setRunId((n) => n + 1);
-      // 読み取りに使った写真・PDFは、サーバーには預けない（この画面の中で確認に使うだけ。画面を閉じれば消える）
-    } catch (e) {
-      if ((e as { name?: string })?.name === 'AbortError') setError(mine.why === 'timeout' ? t('an.err.clientTimeout') : t('an.cancelled'));
-      else setError(e instanceof Error ? e.message : t('an.err.fail'));
-    } finally {
-      window.clearTimeout(timer);
-      asking.current = false;
-      if (abortRef.current === mine) abortRef.current = null;
-      setBusy(false);
-      onStatus?.(ok ? 'done' : 'idle');
+    if (busy) return;
+    // 同じ人が、別の図面でも読み取り中なら、確かめる（サーバーは、同じ人の読み取りを1つずつしか進めないので、前のものは止まる）
+    const other = busyElsewhere(projectId);
+    if (other) {
+      const yes = await ask({
+        title: t('an.other.title'),
+        message: [t('an.other.msg', { name: other.name || t('an.other.noname') })],
+        confirmLabel: t('an.other.confirm'),
+        danger: true,
+      });
+      if (!yes) return;
+      cancelJob(other.id, 'replaced');
     }
+    // 画面を閉じても（別の図面を開いても）、読み取りは最後まで続く。終わったら、この図面を開いたときに反映する
+    await startJob(projectId, {
+      answers,
+      lang: settings.lang,
+      messages: { timeout: t('an.err.clientTimeout'), cancelled: t('an.cancelled'), replaced: t('an.err.replaced'), fail: t('an.err.fail') },
+    });
   };
 
   /** 読み取りを、途中でやめる（サーバーへの問い合わせも止まる） */
-  const cancel = () => {
-    const cur = abortRef.current;
-    if (!cur) return;
-    cur.why = 'user';
-    cur.ctl.abort();
-  };
-
+  const cancel = () => cancelJob(projectId, 'user');
 
   return (
     <div className="analyze">
@@ -326,6 +284,7 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
                   {t('an.cancel')}
                 </button>
                 <AnalyzeProgress stage={stage} elapsed={elapsed} />
+                <p className="hint">{t('an.keepNote')}</p>
               </>
             )}
           </>
@@ -346,9 +305,7 @@ export function Analyze({ answers, onApply, onUndo, onSetAnswer, onAnalyzed, onS
           onSetAnswer={onSetAnswer}
           onUndo={() => {
             onUndo(applied);
-            setApplied(null);
-            setResult(null);
-            setUndone(true);
+            updateJob(projectId, { applied: null, result: null, undone: true });
           }}
           onGoToHearing={onGoToHearing}
           onGoToDrawing={onGoToDrawing}

@@ -26,6 +26,7 @@ import { useNewVersion } from './session/useNewVersion.ts';
 import { useServerStatus } from './session/useServerStatus.ts';
 import { useWarningText } from './projects/ServerStatusPanel.tsx';
 import { Analyze } from './analyze/Analyze.tsx';
+import { clearAllJobs } from './analyze/jobs.ts';
 import { HelpToggle } from './HelpToggle.tsx';
 import type { AiApplied } from './analyze/applied.ts';
 import { Voice } from './voice/Voice.tsx';
@@ -153,8 +154,11 @@ export function App() {
   }, [accountId]);
 
   const [projectId, setProjectId] = useState<string | null>(null);
-  // 別の案件を開いたら、読み取りの状態の印は、消す
-  useEffect(() => setAnalyzeStatus('idle'), [projectId]);
+  // 案件を閉じたら、読み取りの状態の印は、消す（別の案件を開いたときは、その案件の読み取りの画面が、いまの状態を知らせ直す。
+  // 読み取りの中身は、案件ごとに覚えてあるので、別の案件を開いても、消えない。analyze/jobs.ts）
+  useEffect(() => {
+    if (!projectId) setAnalyzeStatus('idle');
+  }, [projectId]);
   // 別の案件を開いたら、「消された案件」の印は、消す
   useEffect(() => {
     goneRef.current = false;
@@ -913,6 +917,8 @@ export function App() {
             void leaveCurrent();
             // 通信が切れているときは、サーバーに届かない（失敗しても、画面の上ではログアウトする。エラーを、画面の外に投げっぱなしにしない。でたらめ操作の探索で見つけた）
             void api.logout().catch(() => undefined);
+            // 読み取り中のもの・読み取りに使った画像は、ログアウトで捨てる（次にこの端末を使う人に、残さない）
+            clearAllJobs();
             setUser(null);
           })();
         }}
@@ -1245,6 +1251,8 @@ export function App() {
               <ErrorBoundary scope="screen" resetKey={projectId}>
               <Analyze
                 key={projectId}
+                projectId={projectId}
+                projectName={projectName}
                 answers={effective}
                 onApply={applyFromAi}
                 onUndo={undoAiApply}
