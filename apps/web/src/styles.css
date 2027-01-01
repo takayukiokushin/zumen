@@ -343,10 +343,6 @@ button { -webkit-touch-callout: none; }
 .analyze h2 { margin: 0 0 6px; font-size: calc(16px * var(--text-scale)); }
 .analyze .hint { margin: 0 0 14px; font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); color: var(--muted); line-height: 1.7; }
 .analyze .hint b { color: var(--ink); }
-.analyze .privacy-note { margin: 0 0 14px; padding: calc(9px * var(--text-scale)) calc(14px * var(--text-scale));
-  border: 1px solid var(--accent); background: var(--accent-soft); border-radius: 3px; color: var(--ink);
-  font-size: max(calc(12.5px * var(--text-scale)), var(--min-font)); line-height: 1.7; }
-.analyze .privacy-note b { display: block; }
 /* スケッチ読み取りの進み具合（4段階の小さな四角） */
 .an-progress { margin: 14px 0 4px; }
 .an-progress-now { margin: 0 0 8px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; font-size: calc(14px * var(--text-scale)); color: var(--ink); }

@@ -224,10 +224,6 @@ export function Analyze({ projectId, projectName, answers, onApply, onUndo, onSe
         <>
         <p className="hint">{t('an.hint')}</p>
 
-        <p className="privacy-note">
-          <Rich text={t('an.privacy')} />
-        </p>
-
         <label
           className={`drop${dragOver ? ' over' : ''}${images.length > 0 ? ' compact' : ''}`}
           onDragOver={(e) => {
