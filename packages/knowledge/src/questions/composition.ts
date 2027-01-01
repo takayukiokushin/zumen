@@ -238,7 +238,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     group: 'receiving', section: 'DS・VCB',
     label: '励磁突入電流抑制開閉器のヒューズ定格',
     type: 'text',
-    placeholder: '7200V G75A 40kA',
+    placeholder: '7200V G75A T50A 40kA',
     showIf: { all: [{ key: 'intakeVcb', eq: 'yes' }, { key: 'hasInrush', eq: 'yes' }] },
     ask: 'always',
   },
@@ -596,7 +596,7 @@ export const COMPOSITION_QUESTIONS: Question[] = [
     type: 'text',
     showIf: { key: 'hasLa', eq: 'yes' },
     ask: 'always',
-    help: '図面の記載例: 8.4kV（単位も書く）。空欄でもよい',
+    help: '図面の記載例: 8400V（単位も書く）。空欄でもよい',
   },
   {
     id: 'laDischargeCurrent',
