@@ -1139,3 +1139,20 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`分岐元の選択肢のエリア名：${bad.join('／')}`);
   else console.log('  ✓ 「どのエリアから分岐しますか」の選択肢に、エリアの名前を添える（例：2か所目（第2キュービクル））');
 }
+
+// 送り出しの PC を読み落とさない（丸栄の読み取り：第2の母線 → PC → ケーブル → タイトラ の PC が抜けた。2027-01-02）
+{
+  const { buildSystemPrompt } = await import('../../packages/ai/src/prompt.ts');
+  const sp = buildSystemPrompt();
+  const bad: string[] = [];
+  if (!/送り出しの開閉器（a2:linkSwitch など）を、必ず確かめて/.test(sp)) bad.push('送り先ごとに、送り出しの開閉器を確かめる説明がありません');
+  if (!/linkSwitch を pc/.test(sp) || !/linkPcRating/.test(sp)) bad.push('変圧器と同じ形の PC の下がケーブルの端末なら、送り出しの PC と読む説明がありません');
+  if (/丸栄/.test(sp)) bad.push('AIへの説明に、お客様の名前が入っています');
+  // 送り出しの PC を答えると、図面に描かれる
+  const a = { sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 2, areaName__2: 'T', areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'pc', 'a2:linkPcRating': '30', 'a2:linkPcFuseCount': '3', 'a2:linkPcFuse': '30', 'a2:transformerCount': 1 } as Answers;
+  const eff = effectiveAnswers(a);
+  const pc = layout(buildComposition(eff), eff).symbols.find((s) => s.id === 'a2:sendout-pc');
+  if (!pc || !(pc.label ?? []).join('/').includes('F30A')) bad.push('送り出しの PC が、図面に描かれません');
+  if (bad.length) fail(`送り出しの PC：${bad.join('／')}`);
+  else console.log('  ✓ 送り出しの PC：送り先ごとに開閉器を確かめる説明があり、答えると図面に描かれる');
+}
