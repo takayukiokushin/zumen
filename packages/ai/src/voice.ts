@@ -87,7 +87,7 @@ function valueForm(q: Question): string {
 function describeQuestion(q: Question, seen?: Map<string, string>): string {
   const cond = q.showIf ? compactCondition(q.showIf) : undefined;
   let form = valueForm(q);
-  if (seen && form.length >= 30) {
+  if (seen && form.length >= 20) {
     const first = seen.get(form);
     if (first) form = `${first} と同じ`;
     else seen.set(form, q.id);

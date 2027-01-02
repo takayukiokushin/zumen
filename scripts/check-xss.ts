@@ -170,6 +170,19 @@ console.log('\n■ PC本体の定格電圧の欄（2027-01 足した。手で書
   else console.log(`  ${shown}か所で、ただの文字で出た`);
 }
 
+console.log('\n■ 変圧器の手前のDSの定格の欄（2027-01 足した。手で書ける）に、悪い文字を入れても、ただの文字で出る');
+{
+  const evil = '<script>alert(1)</script>../../etc';
+  const a: Record<string, unknown> = { transformerCount: 2, trCapacity: 100, trHasDs: 'yes', trDsRating: evil, trHasDs__2: 'yes', trDsRating__2: `"><img src=x onerror=alert(1)>` };
+  const eff = withAutoValues(a as never);
+  const svg = renderSvg(layout(buildComposition(eff), eff), { site: 'x', name: 'x', footer: '' });
+  const d = dangerous(svg);
+  const shown = (svg.match(/&lt;script&gt;/g) ?? []).length + (svg.match(/&lt;img/g) ?? []).length;
+  if (d) fail(`変圧器の手前のDSの定格の文字が、命令になっています（${d}）`);
+  else if (shown < 2) fail(`変圧器の手前のDSの定格の文字が、図面に「&lt;」の形で出ていません（${shown}か所）`);
+  else console.log(`  ${shown}か所で、ただの文字で出た`);
+}
+
 console.log('\n■ サーバーの点検：画面が作る図面は通し、悪い形は断る');
 {
   let ok = 0;

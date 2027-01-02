@@ -614,3 +614,31 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (found.length) fail(`エリアをつなぐ線が、エリアの枠の辺に重なっています：${found.map(([n, o]) => `${n}（${o.slice(0, 3).join('・')}）`).join('／')}`);
   else console.log(`  ✓ エリアをつなぐ線が、エリアの枠の辺に重ならない（丸栄の形・送り出しの開閉器あり・見本の複数エリア、${cases.length}通り）`);
 }
+
+// 変圧器の手前のDS（丸栄の読み取り：「DS 7200V 200A → 動力Tr 3φ750kVA」を描けず、AIがVCSと答えていた）
+{
+  const bad: string[] = [];
+  const { feedChoices } = await import('../../packages/knowledge/src/engine.ts');
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  const base = { sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 2, trConnection__2: 'tr-3p-dy', trCapacity__2: 750 } as Answers;
+  const none = buildComposition(effectiveAnswers(base));
+  if (none.some((i) => i.role === 'tr-ds')) bad.push('何も答えないのに、変圧器の手前にDSが入っています');
+  const ans = { ...base, trHasDs__2: 'yes', trDsRating__2: '7200V 200A', hasCapacitor: 'yes', capacitorCount: 1 } as Answers;
+  const eff = effectiveAnswers(ans);
+  const items = buildComposition(eff);
+  const ds = items.filter((i) => i.role === 'tr-ds');
+  if (ds.length !== 1) bad.push(`変圧器の手前のDSが ${ds.length} 個です（2台目だけに1個のはず）`);
+  else if (ds[0]!.label.join('/') !== 'DS/7200V 200A') bad.push(`DSの文字が違います（${ds[0]!.label.join('/')}）`);
+  const L = layout(items, eff);
+  const dsSym = L.symbols.find((s) => s.role === 'tr-ds');
+  const trSym = L.symbols.filter((s) => s.role === 'transformer')[1];
+  if (!dsSym || !trSym) bad.push('DSか変圧器が描かれていません');
+  else if (Math.abs(dsSym.x - trSym.x) > 1 || dsSym.y >= trSym.y) bad.push('DSが、2台目の変圧器の真上にありません');
+  // コンデンサの「どこから接続しますか？」に、変圧器の手前のDSの二次側が出る
+  const ch = feedChoices(eff, 'cap', 0, items).map((c) => c.value);
+  if (!ch.includes('tr-ds:1')) bad.push(`コンデンサの接続元に、2台目の変圧器の手前のDS（tr-ds:1）が出ません（${ch.join(',')}）`);
+  if (!/VCS/.test(AI_HINTS.trHasDs ?? '')) bad.push('AIへの説明に、DSとVCSを取り違えないことが書かれていません');
+  if (!QUESTIONS.find((q) => q.id === 'trDsRating')) bad.push('変圧器の手前のDSの定格の質問がありません');
+  if (bad.length) fail(`変圧器の手前のDS：${bad.join('／')}`);
+  else console.log('  ✓ 変圧器の手前にDSを入れられる（変圧器の真上・定格の文字・コンデンサの接続元・AIへの説明。丸栄の1か所目）');
+}

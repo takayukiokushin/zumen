@@ -436,6 +436,8 @@ const data: Record<string, string> = {
   "電圧": "Tension",
   "構成": "Composition",
   "単相変圧器×3": "Transformateurs monophasés ×3",
+  "変圧器の手前にDS（断路器）が入りますか？": "Y a-t-il un DS (sectionneur) avant le transformateur ?",
+  "変圧器手前のDSの定格": "Valeurs nominales du DS avant le transformateur",
   "変圧器の手前にPC（高圧カットアウト）が入りますか？": "Y a-t-il un PC (coupe-circuit haute tension) en amont du transformateur ?",
   "変圧器の手前にLBSが入りますか？": "Y a-t-il un LBS en amont du transformateur ?",
   "高圧コンデンサ設備はありますか？": "Y a-t-il une installation de condensateurs haute tension ?",

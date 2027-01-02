@@ -1133,6 +1133,11 @@ export const AI_HINTS: Record<string, string> = {
     '変圧器の手前に、VCS（真空電磁接触器）があるかどうかを答える項目です（yes か no）。変圧器ごとに答えます（2台目以降は、キーの末尾に __2 のように付きます）。PC・LBSがあれば、その次（変圧器の側）に入ります。図面に「VS」と書かれている真空開閉器が、変圧器の手前にあるときも、yes です。メモに、変圧器の手前の開閉器としてVCS・VSが書かれているときだけ、yes にしてください。',
   trVcsRating:
     '変圧器の手前に付くVCS（真空電磁接触器。図面に「VS」と書かれているものも同じ）の定格を、書かれているとおりの文字で答える項目です（例：7200V 200A）。変圧器ごとに答えます（2台目以降は、キーの末尾に __2 のように付きます）。変圧器の手前にVCSがあるときだけ、書かれているときだけ答えてください。',
+  trHasDs:
+    '変圧器の手前に、DS（断路器）が、ケーブルを通らずに直接入っているかを答える項目です（図面の「DS 7200V 200A」の下に、すぐ変圧器があるもの）。' +
+    'DS は VCS（真空電磁接触器）・VS とは別の機器です。DS と書かれていれば、trHasVcs ではなく、これを yes にしてください。',
+  trDsRating:
+    '変圧器の手前に付くDS（断路器）の定格を、書かれているとおりの文字で答える項目です（例：7200V 200A）。変圧器ごとに答えます（2台目以降は、キーの末尾に __2 のように付きます）。書かれているときだけ答えてください。',
   capDsRating:
     'コンデンサの手前に付くDS（断路器）の定格を、書かれているとおりの文字で答える項目です（例：7200V 200A）。コンデンサごとに答えます（2台目以降は、キーの末尾に __2 のように付きます）。コンデンサの手前にDSがあるときだけ、書かれているときだけ答えてください。',
   capPcRating:
@@ -1238,7 +1243,7 @@ for (const k of [2, 3, 4]) {
 /** 接続元の書き方（見本4枚 10・11）。接続元（trFrom など）と、別のエリアへ送る開閉器（linkDevice）で共通 */
 const FEED_GUIDE =
   '書き方は「役割:何台目」です（何台目は、1から数えます）。役割は、次のとおりです。' +
-  'tr-pc・tr-lbs・tr-vcb・tr-vcs（変圧器の手前のPC・LBS・VCB・VCS）、cap-pc・cap-lbs・cap-ds・cap-vcs（コンデンサの手前のPC・LBS・DS・VCS）、' +
+  'tr-ds・tr-pc・tr-lbs・tr-vcb・tr-vcs（変圧器の手前のDS・PC・LBS・VCB・VCS）、cap-pc・cap-lbs・cap-ds・cap-vcs（コンデンサの手前のPC・LBS・DS・VCS）、' +
   'tr-cable-up1〜3・cap-cable-up1〜3・gen-cable-up1〜3（その機器の高圧ケーブルの手前の、1〜3つ目の開閉器）、tr-cable-dn1〜3・cap-cable-dn1〜3・gen-cable-dn1〜3（ケーブルのあとの開閉器）、' +
   'motor-ds・motor-vcb・motor-lbs・motor-lbs-plain・motor-vcs1・motor-vcs（電動機の途中の開閉器。motor-vcs1は1段目のVCS、motor-vcsは2段目のVCS）、motor-cable-dn1〜3（電動機のケーブルのあとの開閉器）。' +
   '変圧器をまとめて受ける回路（高圧動力盤などの DS → VCB → CT。trGroupCount）の下から分かれるときは、「trg:何回路目」と書きます。' +

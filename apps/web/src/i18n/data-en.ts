@@ -442,6 +442,8 @@ const data: Record<string, string> = {
   "電圧": "Voltage",
   "構成": "Configuration",
   "単相変圧器×3": "3 single-phase transformers",
+  "変圧器の手前にDS（断路器）が入りますか？": "Is a DS (disconnector) before the transformer?",
+  "変圧器手前のDSの定格": "Rating of the DS before the transformer",
   "変圧器の手前にPC（高圧カットアウト）が入りますか？": "Is a PC (high-voltage cutout) placed in front of the transformer?",
   "変圧器の手前にLBSが入りますか？": "Is an LBS placed in front of the transformer?",
   "高圧コンデンサ設備はありますか？": "Is there high-voltage capacitor equipment?",
