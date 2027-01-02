@@ -203,7 +203,7 @@ interface AreaTaps {
   /** 2回線受電（形D）の、電源切替開閉器（記号の上端・左右の接続点の高さ）と、その真上の、A系の線の下端 */
   dualDt?: { y: number; portY: number; inletEnd: number };
   /** 変圧器の二次側の出口（何台目か＝配列の番号＋1）。三巻線変圧器（出口が決まっていない）は、null */
-  trOut?: ({ x: number; y: number; /** 記号の下の端 */ bottom?: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean } | null)[];
+  trOut?: ({ x: number; y: number; /** 記号の下の端 */ bottom?: number; /** その出口から、低圧の回線が下へ出ているか */ lv: boolean; /** 接地コンデンサ（GSC）を右へ分けた点の高さ（分けたときだけ） */ gscY?: number } | null)[];
   /** 並列の機器の列にある開閉器の、二次側の出口（「役割:何件目」ごと）。ほかの機器の開閉器の二次側から、別のエリアへ出す線の、出る位置（第18弾 F-③） */
   devOut?: Record<string, { x: number; y: number; /** 送り出しの並び（開閉器・ケーブル端末）を置く、縦線の位置 */ stackX: number }>;
   /** 主回路のいちばん下 */
@@ -319,6 +319,8 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
   let hasLinkOut = false;
   /** 低圧の回線が下へ出ている変圧器（0始まり）。送り出しの線の、つなぎ方に使う */
   let trWithLv: Map<number, number[]> = new Map();
+  /** 接地コンデンサ（GSC）だけを、右へ分けて置いた変圧器と、分かれる点（この変圧器の二次側からは、送り出しの線を、まっすぐ下へ下ろせる） */
+  const gscBranch = new Map<number, { x: number; y: number }>();
   /** 下の出口を決めていない変圧器（三巻線変圧器）の番号（0始まり） */
   const transformerNoOut = new Set<number>();
 
@@ -1506,6 +1508,23 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       }
       // 変圧器が見つからないときだけ、主回路の末端からぶら下げる
       const anchor = transformerOut[t] ?? { x: feederAnchorX, y: feederAnchorY ?? spineY };
+      // 接地コンデンサ（GSC）だけが下がる変圧器は、二次側の少し下から、右へ分けて置く（丸栄の元の図面の描き方。
+      // 変圧器の真下を空け、二次側から別のエリアへ送る線を、まっすぐ下へ下ろせるようにする）
+      const onlyGsc = lanes.length === 1 && feeders.filter((f) => (f.lane ?? 0) === lanes[0]).every((f) => f.role === 'gsc');
+      if (onlyGsc && transformerOut[t]) {
+        const item = feeders.find((f) => (f.lane ?? 0) === lanes[0])!;
+        const def = getSymbol(item.symbolId);
+        const inP = portOf(def, 'in') ?? portOf(def, 'out')!;
+        const by = anchor.y + GSC_DROP;
+        const gx = anchor.x + GSC_SIDE;
+        wires.push({ x1: anchor.x, y1: anchor.y, x2: anchor.x, y2: by });
+        wires.push({ x1: anchor.x, y1: by, x2: gx, y2: by });
+        const yy = by + GAP - inP.y;
+        wires.push({ x1: gx, y1: by, x2: gx, y2: yy + inP.y });
+        add(item, def, gx - inP.x, yy, 0, 'right');
+        gscBranch.set(t, { x: anchor.x, y: by });
+        continue;
+      }
       // 右に、背の高い変圧器（並行運転など。下の端が、この変圧器の出口より下）があるときは、低圧の回線の母線を、その下の端より下げる。
       // 変圧器の二次側から右のエリアへ出す線を、その変圧器の下の端と、この母線のあいだに通すため（最終デバッグ第3回 乱1）
       const tallRight = tallBottomRightOf(anchor);
@@ -1655,7 +1674,7 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
     ...(portY('dual-lbs', 'out', 'sec') !== undefined ? { dualLbsOut: { x: SPINE, y: portY('dual-lbs', 'out', 'sec')! } } : {}),
     ...(placed.get('dual-dt') && portY('dual-dt', 'l') !== undefined ? { dualDt: { y: placed.get('dual-dt')!.sym.y, portY: portY('dual-dt', 'l')!, inletEnd: dtInletEnd ?? placed.get('dual-dt')!.sym.y } } : {}),
     devOut: Object.fromEntries([...placedByUnit].map(([k, v]) => [k, { x: v.x, y: v.exitY, stackX: stackXOf.get(k) ?? v.x + DEV_STACK_OFFSET }])),
-    trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, bottom: tallBottomRightOf(transformerOut[t]!), lv: trWithLv.has(t) } : null)),
+    trOut: Array.from({ length: transformerOut.length }, (_, t) => (transformerOut[t] && !transformerNoOut.has(t) ? { ...transformerOut[t]!, bottom: tallBottomRightOf(transformerOut[t]!), lv: trWithLv.has(t) && !gscBranch.has(t), ...(gscBranch.has(t) ? { gscY: gscBranch.get(t)!.y } : {}) } : null)),
     end: spineY,
   };
   return { symbols, wires, frames, bounds: { x0, y0, x1, y1 }, taps };
@@ -1973,6 +1992,9 @@ const FRAME_PAD = 16;
 const EDGE_CLEAR = 12;
 /** 分岐の位置から、主回路の端子の前後に空ける距離 */
 const TAP_OFFSET = 8;
+/** 接地コンデンサ（GSC）を、変圧器の二次側から右へ分けるときの、分かれる点の深さと、横の長さ（送り出しの並びの文字の幅より外） */
+const GSC_DROP = 14;
+const GSC_SIDE = 150;
 /**
  * 母線連絡の遮断器を、A系の母線の右はし（xa）と、B系の母線の左はし（xb）のあいだ（高さ y）に、横向きに置いて、線でつなぐ（第23弾）。
  *   ・2個：A系側の遮断器（×印が左＝A系の母線の側）と、B系側の遮断器（×印が右＝B系の母線の側）。2台のあいだは、電線か、ケーブル（端末が向かい合う）
@@ -2757,6 +2779,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const part = parts[f];
     if (mine.length === 0 || !part || trunks.some((x) => x.from === f && !stackedTrunk(x))) continue;
     const dy = dys[f]!;
+    const gscYOf = (sx: number, y0: number): number | undefined => {
+      const e = part.result.taps.trOut?.find((o) => o && Math.abs(o.x - sx) < 0.5 && Math.abs(o.y + dy - y0) < 0.5);
+      return e?.gscY !== undefined ? e.gscY + dy : undefined;
+    };
     const ok = mine.every((tr) => {
       const li = tr.links[0]!;
       if (li.feedFrom === undefined || tr.links.length !== 1) return false;
@@ -2777,7 +2803,15 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           const lr = labelRect({ ...sym.labelAt, y: sym.labelAt.y + dy }, sym.label);
           return lr.x1 > xl && lr.x0 < xr && lr.y0 >= y0 - 4 && lr.y1 > y0 + 1;
         }) ||
-        r.wires.some((w) => Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr && Math.max(w.y1, w.y2) + dy > y0 + 1) ||
+        r.wires.some((w) => {
+          if (!(Math.max(w.x1, w.x2) > xl && Math.min(w.x1, w.x2) < xr && Math.max(w.y1, w.y2) + dy > y0 + 1)) return false;
+          // 接地コンデンサ（GSC）を右へ分ける線（変圧器の真下の短い縦線と、右への横線）は、数えない（送り出しの並びは、その下を通る）
+          const g = gscYOf(li.sx, y0);
+          if (g === undefined) return true;
+          const vert = Math.abs(w.x1 - w.x2) < 0.5 && Math.abs(w.x1 - li.sx) < 0.5 && Math.max(w.y1, w.y2) + dy <= g + 0.5;
+          const horiz = Math.abs(w.y1 - w.y2) < 0.5 && Math.abs(w.y1 + dy - g) < 0.5 && Math.abs(Math.min(w.x1, w.x2) - li.sx) < 0.5;
+          return !vert && !horiz;
+        }) ||
         (r.texts ?? []).some((t) => {
           const lr = labelRect({ x: t.x, y: t.y + dy, anchor: t.anchor }, t.lines);
           return lr.x1 > xl && lr.x0 < xr && lr.y1 > y0 + 1;

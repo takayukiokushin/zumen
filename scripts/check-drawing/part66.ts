@@ -701,3 +701,28 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`入口の手前から送る形・PCで送る形：${bad.join('／')}`);
   else console.log('  ✓ 送り出す側の入口（LBS）の手前から送る形と、母線からPCで送る形を描ける・AIへの説明（丸栄の第2→第4・タイトラ）');
 }
+
+// 接地コンデンサ（GSC）だけが下がる変圧器は、二次側から右へ分けて置き、二次側から送る線は、まっすぐ下へ下ろす（丸栄のタイトラ。元の図面の描き方）
+{
+  const bad: string[] = [];
+  const base = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 3,
+    areaForm__2: 'cubicle', 'a2:areaIntake': 'lbs-pf', 'a2:linkTap': 'bus', 'a2:transformerCount': 1, 'a2:trConnection': 'tr-3p-yd', 'a2:hasGsc': 'yes', 'a2:gscRating': '0.3μF×3',
+    areaForm__3: 'cubicle', 'a3:linkFrom': '2', 'a3:linkTap': 'tr-secondary', 'a3:linkSwitch': 'lbs', 'a3:areaIntake': 'ds', 'a3:transformerCount': 0,
+  } as Answers;
+  for (const [name, ans] of [['送り出しあり', base], ['送り出しなし', { ...base, areaCount: 2 }]] as const) {
+    const eff = effectiveAnswers(ans as Answers);
+    const L = layout(buildComposition(eff), eff);
+    const tr = L.symbols.find((s) => s.role === 'a2:transformer');
+    const gsc = L.symbols.find((s) => s.role === 'a2:gsc');
+    if (!tr || !gsc) { bad.push(`${name}：変圧器かGSCが描かれていません`); continue; }
+    if (gsc.x <= tr.x + 60) bad.push(`${name}：GSCが、変圧器の右へ分かれていません`);
+    if (name === '送り出しあり') {
+      const lbs = L.symbols.find((s) => /^a3:.*lbs/.test(s.role) || (s.role.startsWith('a3:') && s.symbolId === 'lbs-pf') || (/sendout/.test(s.role) && s.symbolId === 'lbs-pf'));
+      if (!lbs) bad.push(`${name}：送り出しのLBSがありません`);
+      else if (Math.abs(lbs.x - tr.x) > 1 || lbs.y <= tr.y) bad.push(`${name}：送り出しのLBSが、変圧器の真下にありません`);
+    }
+  }
+  if (bad.length) fail(`GSCを右へ分ける：${bad.join('／')}`);
+  else console.log('  ✓ GSCだけが下がる変圧器は、GSCを右へ分け、二次側から送るLBSは、変圧器の真下へ下ろす（丸栄のタイトラ）');
+}
