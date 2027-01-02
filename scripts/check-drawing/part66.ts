@@ -726,3 +726,31 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`GSCを右へ分ける：${bad.join('／')}`);
   else console.log('  ✓ GSCだけが下がる変圧器は、GSCを右へ分け、二次側から送るLBSは、変圧器の真下へ下ろす（丸栄のタイトラ）');
 }
+
+// 電動機だけのエリア：入口の DS を、電動機の開閉器（ds-vcs）と重ねて読まない・そのエリアの VT も答える（丸栄の電動機用。DS が2つ描かれ、VT＋PF が抜けていた）
+{
+  const bad: string[] = [];
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/motorSwitch に含めないでください/.test(AI_HINTS.motorSwitch ?? '')) bad.push('AIへの説明（motorSwitch）に、入口の開閉器を含めないことが書かれていません');
+  if (!/areaIntake を ds、motorSwitch を vcs、motorSwitch2 を vcs/.test(AI_HINTS.motorSwitch ?? '')) bad.push('AIへの説明（motorSwitch）に、電動機だけのエリアの答え方の例がありません');
+  if (!/2か所目以降のエリアにも、VT＋PF が描かれていれば/.test(AI_HINTS.vtSetCount ?? '')) bad.push('AIへの説明（vtSetCount）に、2か所目以降のエリアの VT の答え方がありません');
+  const a = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 2,
+    areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:areaIntake': 'ds', 'a2:dsRating': '3600V 200A', 'a2:transformerCount': 0,
+    'a2:vtSetCount': '1', 'a2:vtPosition': 'primary', 'a2:vtCount': '1', 'a2:vtRatio': '3300/110V',
+    'a2:hasMotor': 'yes', 'a2:motorCount': 1, 'a2:motorSource': 'bus', 'a2:motorSwitch': 'vcs', 'a2:motorVcs1Rating': '3600V 200A', 'a2:motorHasCt': 'yes', 'a2:motorCtRatio': '50/5A',
+    'a2:motorSwitch2': 'vcs', 'a2:motorVcs2Rating': '3600V 150A', 'a2:motorStartMethod': 'リアクトル始動', 'a2:motorStartSrRating': '3φ99.999kvar 243V', 'a2:motorCapacity': 130, 'a2:motorRatedVoltage': '3300',
+  } as Answers;
+  const eff = effectiveAnswers(a);
+  const L = layout(buildComposition(eff), eff);
+  const inA2 = L.symbols.filter((s) => s.role.startsWith('a2:'));
+  const ds = inA2.filter((s) => s.symbolId === 'ds');
+  const vt = inA2.filter((s) => /^vt/.test(s.symbolId) || /vt/.test(s.role.slice(3)));
+  const vcs = inA2.filter((s) => /vcs/.test(s.symbolId));
+  if (ds.length !== 1) bad.push(`DS が ${ds.length} 個あります（1個のはず）`);
+  if (vt.length < 1) bad.push('VT＋PF が描かれていません');
+  if (vcs.length !== 2) bad.push(`VCS が ${vcs.length} 個あります（2個のはず）`);
+  if (ds[0] && vt[0] && vcs.length && !(ds[0].y < vt[0].y && vt[0].y < Math.min(...vcs.map((v) => v.y)))) bad.push('VT が、DS と1段目の VCS の間にありません');
+  if (bad.length) fail(`電動機だけのエリア（入口のDS・VT）：${bad.join('／')}`);
+  else console.log('  ✓ 電動機だけのエリア：入口の DS を電動機の開閉器と重ねない・VT＋PF は DS の下（AIへの説明と、正しい答えから描く図。丸栄の電動機用）');
+}

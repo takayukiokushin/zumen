@@ -410,6 +410,7 @@ export const AI_HINTS: Record<string, string> = {
     'メモや図に、VTが描かれていない、または「VTなし」と書かれているときだけ、0 と答えてください（主遮断装置がVCBでも、VTが無い現場があります）。' +
     'PFS形（主遮断装置がLBS）は、VTが入る現場と、入らない現場があります。メモに書かれているかどうかで判断し、書かれていなければ答えに入れないでください（アプリが、0組にします）。' +
     'DSとVCBの標準構成は、ふつう1組あります。' +
+    '2か所目以降のエリアにも、VT＋PF が描かれていれば、そのエリアの組として答えます（例：3か所目の入口の DS のすぐ下に「VT＋PF 3300/110V」があれば、a3:vtSetCount を 1、a3:vtPosition を primary、a3:vtRatio を 3300/110V）。エリアごとに、VT を見落としていないか確かめてください。' +
     '位置の違いが分からないときは、1組として、自信がない項目として uncertain にも入れてください。',
   vtCount:
     '1組のVT（計器用変圧器）が、何台かを、数字で答える項目です。' +
@@ -817,7 +818,8 @@ export const AI_HINTS: Record<string, string> = {
     '電動機の接続元から電動機までの間に、開閉器があるかどうかと、その種類を選ぶ項目です。' +
     '選べる値は、none（なし）・ds（DS）・vcb（VCB）・ds-vcb（DS＋VCB）・lbs-plain（LBS＝パワーヒューズ無し）・lbs（LBS＝パワーヒューズ付き）・vcs（VCS）・ds-vcs（DS＋VCS）・mccb（MCCB＝配線用遮断器）です。これは1段目の開閉器です（2段目のVCSは、motorSwitch2 で答えます）。' +
     '接続元が bus（母線）のときは、none・ds・vcb・ds-vcb・lbs-plain・lbs・vcs・ds-vcs から、secondary（変圧器の二次側）のときは、none・mccb から選びます。' +
-    '図面に「VS」と書かれている真空開閉器は、VCSと同じに扱います（DS → VS → CT → VS のときは、motorSwitch を ds-vcs、motorSwitch2 を vcs）。' +
+    '図面に「VS」と書かれている真空開閉器は、VCSと同じに扱います（母線から DS → VS → CT → VS と分かれるときは、motorSwitch を ds-vcs、motorSwitch2 を vcs）。' +
+    '**エリアの入口の開閉器（受けるケーブルの端末のすぐ下の DS など。areaIntake で答えるもの）は、motorSwitch に含めないでください。** 電動機だけのエリアで、端末 → DS → VS → CT → VS → 電動機 と並ぶときは、DS はエリアの入口なので、areaIntake を ds、motorSwitch を vcs、motorSwitch2 を vcs にします（ds-vcs にすると、DS が2つ描かれます）。' +
     'LBSにPF（パワーヒューズ）が付いているときは lbs、付いていないときだけ lbs-plain にしてください（LBS（PFなし）は、実務ではほとんど使いません。迷ったら lbs）。' +
     'メモや図に、開閉器が書かれているときだけ、その種類を選んでください。' +
     '書かれていないときは、答えに入れないでください。',
