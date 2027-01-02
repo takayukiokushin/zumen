@@ -1087,3 +1087,34 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`文字と線の重なり：${bad.join('／')}`);
   else console.log('  ✓ 文字と線の重なり：エリアの名前を線が横切らない（2行に分ける・右へずらす）・ケーブルの文字に線がかからない・悪意ある名前も無害');
 }
+
+// 詰めた並べ方（丸栄の見本と比べて、利用者が決めた。2027-01-02）：いちばん下の段の末端のエリアを、送り元の横に上げて、段を1つ減らす
+{
+  const { levelPlan } = await import('../../packages/layout/src/rows.ts');
+  const bad: string[] = [];
+  // 0 → 1・2、1 → 3・4、4 → 5（末端）、2 → 6（末端）。いちばん下の段は 5 だけ（末端）→ 4 の横へ。段は 4 → 3
+  const parentOf = [null, 0, 0, 1, 1, 2, 4];
+  const lv = levelPlan(parentOf)!;
+  const cp = levelPlan(parentOf, true);
+  if (lv.rows !== 4) bad.push(`真下の並べ方の段の数が4ではありません（${lv.rows}）`);
+  if (!cp || cp.rows !== 3 || cp.rowOf[6] !== cp.rowOf[4] || cp.order.indexOf(6) !== cp.order.indexOf(4) + 1) bad.push(`詰めた並べ方で、末端のエリアが送り元のすぐ右に上がりません（${JSON.stringify(cp)}）`);
+  // 段が2つだけのときは、詰めない（1段になってしまう）
+  if (levelPlan([null, 0, 0], true) !== null) bad.push('段が2つだけのときに、詰めた並べ方を作りました');
+  // 丸栄に似せた見本：3段になり、電動機用（7か所目）が、タイトラ（5か所目）と同じ段に並ぶ
+  const a = { sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 2, areaCount: 7, areaForm: 'cubicle', hasCapacitor: 'yes', capacitorCount: 3,
+    areaName__2: '第2', areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:transformerCount': 2, 'a2:hasCapacitor': 'yes', 'a2:capacitorCount': 2,
+    areaName__3: '分岐', areaForm__3: 'cubicle', 'a3:linkTap': 'bus', 'a3:areaIntake': 'ds-vcb', 'a3:transformerCount': 0, 'a3:vtSetCount': '0', 'a3:ctSetCount': '1',
+    areaName__4: '第4', areaForm__4: 'cubicle', 'a4:linkFrom': 2, 'a4:linkTap': 'bus', 'a4:transformerCount': 1,
+    areaName__5: 'タイトラ', areaForm__5: 'cubicle', 'a5:linkFrom': 2, 'a5:linkTap': 'bus', 'a5:transformerCount': 2,
+    areaName__6: '第5', areaForm__6: 'cubicle', 'a6:linkFrom': 3, 'a6:linkTap': 'vcb-load', 'a6:linkGroundRelay': 'gr', 'a6:areaIntake': 'ds-vcb', 'a6:transformerCount': 3, 'a6:hasCapacitor': 'yes', 'a6:capacitorCount': 2,
+    areaName__7: '電動機用', areaForm__7: 'cubicle', 'a7:linkFrom': 5, 'a7:linkTap': 'bus', 'a7:transformerCount': 0, 'a7:hasMotor': 'yes', 'a7:motorCount': 1 } as Answers;
+  const eff = effectiveAnswers(a);
+  const L = layout(buildComposition(eff), eff);
+  const tops = [...new Set((L.areaBoxes ?? []).map((b) => Math.round(b.y / 40)))];
+  const topOf = (name: string) => { const f = L.frames.find((x) => x.label?.startsWith(name)); return f ? Math.round(f.y / 40) : NaN; };
+  if (tops.length !== 3) bad.push(`丸栄に似せた見本が、3段になりません（${tops.length}段）`);
+  if (topOf('電動機用') !== topOf('タイトラ')) bad.push('電動機用が、タイトラと同じ段に並びません');
+  if ((L.cableCrossings ?? 0) > 0) bad.push(`ケーブルの線が交わります（${L.cableCrossings}）`);
+  if (bad.length) fail(`詰めた並べ方：${bad.join('／')}`);
+  else console.log('  ✓ 詰めた並べ方：いちばん下の段の末端のエリアを、送り元の横に上げて、段を1つ減らす（丸栄に似せた見本は3段）');
+}

@@ -2139,6 +2139,7 @@ export function layout(allItems: PlacedItem[], answers: Answers): DrawingLayout 
 
 /** 並べ方を「つなぎ元の真下に、つなぎ先を置く」に決めて作る（検査・調査用） */
 export const layoutLevels = (allItems: PlacedItem[], answers: Answers): DrawingLayout => convertOnWire(layoutAll(allItems, answers, 'levels'));
+export const layoutCompactLevels = (allItems: PlacedItem[], answers: Answers): DrawingLayout => convertOnWire(layoutAll(allItems, answers, 'compact'));
 
 /** 並べ方を「番号順に、左から右へ、段に折り返す」に決めて作る（検査・調査用） */
 export const layoutRowsOnly = (allItems: PlacedItem[], answers: Answers): DrawingLayout => convertOnWire(layoutAll(allItems, answers, 'auto'));
@@ -2169,17 +2170,17 @@ interface RowsMeasure {
  * 受電設備エリアが2か所以上のとき：エリアが多くて、横一列では用紙に小さく収まるときは、段に分けて並べる（rows.ts）。
  * 段の間（通路）の広さは、並べてみて、実際の高さを測り、足りなければ、広げて、並べ直す。
  */
-function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'levels'): DrawingLayout {
+function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'levels' | 'compact'): DrawingLayout {
   const areaNos = [...new Set(allItems.map((i) => i.area ?? 0))].sort((a, b) => a - b);
   if (areaNos.length <= 1) return layoutArea(allItems.filter((i) => i.kind !== 'link' && i.kind !== 'sendout' && i.kind !== 'tie'), answers);
   /** 並べ方（auto：番号順・折り返し。levels：つなぎ元の真下の段に、つなぎ先を置く）ごとに、段の間の広さを、測って合わせる */
-  const run = (mode: 'auto' | 'levels'): { drawing: DrawingLayout; rows: number; rowOf: number[] } | null => {
+  const run = (mode: 'auto' | 'levels' | 'compact'): { drawing: DrawingLayout; rows: number; rowOf: number[] } | null => {
     let plan: RowsInput | undefined;
     let last: ReturnType<typeof layoutMulti> | null = null;
     for (let pass = 0; pass < 6; pass++) {
       const r = layoutMulti(allItems, answers, plan, mode);
       last = r;
-      if (r.measure.rows <= 1) return mode === 'levels' ? null : { drawing: r.drawing, rows: 1, rowOf: r.measure.rowOf };
+      if (r.measure.rows <= 1) return mode !== 'auto' ? null : { drawing: r.drawing, rows: 1, rowOf: r.measure.rowOf };
       const { needTops, rowTops, rowOf, order } = r.measure;
       // 足りていて、余りが少し（80以下）なら、これでよい
       if (needTops.every((t, i) => t <= rowTops[i]! + 0.5 && rowTops[i]! - t <= 80)) return { drawing: r.drawing, rows: r.measure.rows, rowOf };
@@ -2188,9 +2189,10 @@ function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'l
     }
     const r = layoutMulti(allItems, answers, plan, mode);
     void last;
-    return r.measure.rows <= 1 && mode === 'levels' ? null : { drawing: r.drawing, rows: r.measure.rows, rowOf: r.measure.rowOf };
+    return r.measure.rows <= 1 && mode !== 'auto' ? null : { drawing: r.drawing, rows: r.measure.rows, rowOf: r.measure.rowOf };
   };
   if (force === 'levels') return (run('levels') ?? run('auto')!).drawing;
+  if (force === 'compact') return (run('compact') ?? run('levels') ?? run('auto')!).drawing;
   const a = run('auto')!;
   if (force === 'auto') return a.drawing;
   // つなぎ元と同じキュービクルの中に収めるエリアがあるときは、並べ方は決まっている（ほかの並べ方と比べない）
@@ -2211,9 +2213,18 @@ function layoutAll(allItems: PlacedItem[], answers: Answers, force?: 'auto' | 'l
   if (!b) return a.drawing;
   // 1段で並んでいたもの：枝分かれの形は、ケーブルの線が、これまでより交わらないときだけ選ぶ
   if (a.rows <= 1 && (b.drawing.cableCrossings ?? 0) > (a.drawing.cableCrossings ?? 0)) return a.drawing;
-  return betterOf(a.drawing, b.drawing);
+  const ab = betterOf(a.drawing, b.drawing);
+  // 詰めた並べ方（いちばん下の段の、末端のエリアを、つなぎ元の横に置いて、段を1つ減らす。元の図面の並べ方）も試す。
+  // 枝分かれの形が選ばれたときだけ。段が減るなら、文字が1割小さくなるまでは、こちらを選ぶ。ケーブルの線が、より交わるときは選ばない
+  // （丸栄の見本と比べて、利用者が決めた。2027-01-02）
+  if (ab !== b.drawing) return ab;
+  const c = levelPlan(parentOf, true) ? run('compact') : null;
+  if (!c || c.rows >= b.rows || (c.drawing.cableCrossings ?? 0) > (b.drawing.cableCrossings ?? 0)) return ab;
+  return sheetScale(c.drawing) >= sheetScale(b.drawing) * COMPACT_MIN_SCALE ? c.drawing : ab;
 }
 
+/** 詰めた並べ方（段を減らす）を選ぶのは、文字の大きさが、これ以上のとき（段を減らさない並べ方に比べて） */
+const COMPACT_MIN_SCALE = 0.9;
 /** 用紙に収めたときの倍率（大きいほど、文字が大きい） */
 function sheetScale(d: DrawingLayout): number {
   const w = Math.max(1, d.bounds.x1 - d.bounds.x0);
@@ -2449,7 +2460,7 @@ function dualDInletTop(r: AreaLayout): number {
   return Number.isFinite(top) ? top : 0;
 }
 
-function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
+function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput, mode: 'auto' | 'levels' | 'compact' = 'auto'): { drawing: DrawingLayout; measure: RowsMeasure } {
   // エリアの番号は、0から順に、すき間なく並べる（途中のエリアに、描くものが1つも無いとき（白紙の2回線受電のB系など）も、空のエリアとして数える）。
   // 以下では、エリアの並び（parts）の番号を、エリアの番号として使うため（すき間があると、つなぐ線の行き先がずれて、落ちていた。再検査 1）
   const areaNos = Array.from({ length: Math.max(0, ...allItems.map((i) => i.area ?? 0)) + 1 }, (_, i) => i);
@@ -2637,7 +2648,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 外枠は、あとで、つなぎ元の枠に、まとめる
     const mergeParentOf = parts.map((p) => (p.link?.link?.merge && p.link.link.from < p.n ? p.link.link.from : null));
     const mergePlan = !plan && mergeParentOf.some((q) => q !== null) ? levelPlan(mergeParentOf) : null;
-    const rp = mergePlan ? mergePlan : dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : mirrorLeft ? { order: [2, 0, 1], rowOf: [0, 0, 0], rows: 1 } : (((mode === 'levels' || dualMany) ? levelPlan(parentOf) : null) ?? planLayout(sizes, parentOf, ROW_GAP));
+    const rp = mergePlan ? mergePlan : dualPair ? { order: [0, 1], rowOf: [0, 0], rows: 1 } : mirrorLeft ? { order: [2, 0, 1], rowOf: [0, 0, 0], rows: 1 } : (((mode !== 'auto' || dualMany) ? levelPlan(parentOf, mode === 'compact') : null) ?? planLayout(sizes, parentOf, ROW_GAP));
     order = rp.order;
     rowOf = rp.rowOf;
     rowTops = [baseTop];
@@ -2949,7 +2960,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const xOf = (t: Trunk) => t.links[0]!.sx + (t.devArea ? (t.links[0]!.stackDx ?? DEV_STACK_OFFSET) : 0);
     const inside = mine.filter((x) => x.inArea || x.devArea).sort((a, b) => xOf(a) - xOf(b) || a.sy - b.sy);
     // 真下の並べ方（levels）では、つなぎ先の並びの順（左から右）に、並びを置く（線が交わらないように）
-    const outside = mine.filter((x) => !(x.inArea || x.devArea)).sort(mode === 'levels' && rowCount > 1 ? (a, b) => pos[destOf(a)]! - pos[destOf(b)]! : gapFirst);
+    const outside = mine.filter((x) => !(x.inArea || x.devArea)).sort(mode !== 'auto' && rowCount > 1 ? (a, b) => pos[destOf(a)]! - pos[destOf(b)]! : gapFirst);
     mine.splice(0, mine.length, ...inside, ...outside);
     mine.forEach((x, i) => { x.index = i; });
     const cables = mine.filter((x) => x.cable);
@@ -3308,8 +3319,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     // 真下の並べ方（levels）：下りるケーブルは、左の線ほど、枠に近い通路（交わらない）
     const down = here
       .filter((l) => rowOf[l.from] !== r)
-      .sort(mode === 'levels' ? (a, b) => pos[a.n]! - pos[b.n]! : (a, b) => span(a) - span(b) || a.from - b.from || a.n - b.n);
-    if (mode === 'levels') {
+      .sort(mode !== 'auto' ? (a, b) => pos[a.n]! - pos[b.n]! : (a, b) => span(a) - span(b) || a.from - b.from || a.n - b.n);
+    if (mode !== 'auto') {
       // 真下の並べ方：横に進む範囲が重ならない線は、同じ高さの通路を、いっしょに使う（通路が1本で済むので、段のあいだが狭くなる）
       const range = (l: LinkInfo): [number, number] => {
         const tr = trunks.find((t) => t.links.includes(l));
@@ -3380,14 +3391,14 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       return m.part.result.bounds.x0 + m.dx - 14;
     }
     // 真下の並べ方で、すぐ下の段のエリアへ、1本だけ送る線：送り出しの並びの真下から、そのまま、下へ（横へ寄り道をしない）。曲がる所が、少なくなる
-    if (mode === 'levels' && tr.links.length === 1 && stackedTrunk(tr) && rowOf[tr.links[0]!.n] === rowOf[tr.from]! + 1 && !mirrorLeft) {
+    if (mode !== 'auto' && tr.links.length === 1 && stackedTrunk(tr) && rowOf[tr.links[0]!.n] === rowOf[tr.from]! + 1 && !mirrorLeft) {
       const sxl = tr.links[0]!.sx + moved[tr.from]!.dx;
       return tr.devArea ? sxl + (tr.links[0]!.stackDx ?? DEV_STACK_OFFSET) : tr.inArea ? sxl : stackX(tr);
     }
     if (stackedArea(tr.from)) {
       // 同じ位置から出るケーブルの線が2本以上：近いエリアへの線ほど、外側（右）を通る。
       // 遠いエリアへの線は、横の線が高い所を通るので、内側にしておくと、近い線の縦線と交わらない
-      if (tr.cable && tr.gn > 1 && !(mode === 'levels' && rowCount > 1)) {
+      if (tr.cable && tr.gn > 1 && !(mode !== 'auto' && rowCount > 1)) {
         const last = trunks.find((x) => x.cable && x.from === tr.from && x.gi === tr.gn - 1)!;
         return stackX(last) + stackW(tr.from) + TRUNK_STEP + (tr.gn - 1 - tr.gi) * GROUP_STEP;
       }

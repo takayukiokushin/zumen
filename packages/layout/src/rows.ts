@@ -252,7 +252,7 @@ export interface LayoutPlan extends RowPlan {
  * 1か所目が横に長く、つなぎ先がたくさんぶら下がる図面（母線から、盤が下へ並ぶ形）に向く。
  * 段の数が1（つなぎ先が無い）か、MAX_ROWS を超えるときは null。
  */
-export function levelPlan(parentOf: (number | null)[]): LayoutPlan | null {
+export function levelPlan(parentOf: (number | null)[], compact = false): LayoutPlan | null {
   const n = parentOf.length;
   const numeric = Array.from({ length: n }, (_, i) => i);
   const depth = new Array<number>(n).fill(0);
@@ -260,19 +260,29 @@ export function levelPlan(parentOf: (number | null)[]): LayoutPlan | null {
     const p = parentOf[a];
     depth[a] = p !== null && p !== undefined && p < a ? depth[p]! + 1 : 0;
   }
+  // 詰めた並べ方（元の図面の並べ方）：いちばん下の段のエリアが、どれも、その先へ送らない（末端の）エリアなら、つなぎ元の横（同じ段）に置いて、段を1つ減らす
+  if (compact) {
+    const maxD = Math.max(...depth);
+    const deepest = numeric.filter((a) => depth[a] === maxD);
+    if (maxD < 2 || deepest.some((a) => parentOf.some((q, b) => q === a && b > a))) return null;
+    for (const a of deepest) depth[a] = depth[parentOf[a]!]!;
+  }
   const levels = Math.max(...depth) + 1;
   if (levels < 2 || levels > MAX_ROWS) return null;
   // 同じ段の中の並び：つなぎ元の並びの順（同じつなぎ元なら、番号順）
   const rank = new Array<number>(n).fill(0);
   const order: number[] = [];
   for (let d = 0; d < levels; d++) {
-    const row = numeric
-      .filter((a) => depth[a] === d)
+    const sameRow = (a: number) => depth[a] !== 0 && depth[parentOf[a]!] === d;
+    const base = numeric
+      .filter((a) => depth[a] === d && !sameRow(a))
       .sort((a, b) => {
         const pa = depth[a] === 0 ? -1 : rank[parentOf[a]!]!;
         const pb = depth[b] === 0 ? -1 : rank[parentOf[b]!]!;
         return pa - pb || a - b;
       });
+    // 同じ段に置いたつなぎ先（詰めた並べ方）は、つなぎ元のすぐ右
+    const row = base.flatMap((a) => [a, ...numeric.filter((b) => depth[b] === d && sameRow(b) && parentOf[b] === a)]);
     for (const a of row) {
       rank[a] = order.length;
       order.push(a);
