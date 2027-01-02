@@ -1118,3 +1118,24 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`詰めた並べ方：${bad.join('／')}`);
   else console.log('  ✓ 詰めた並べ方：いちばん下の段の末端のエリアを、送り元の横に上げて、段を1つ減らす（丸栄に似せた見本は3段）');
 }
+
+// 「どのエリアから分岐しますか」の選択肢に、エリアの名前を添える（丸栄の読み取り。2027-01-02 利用者の指摘：「2か所目」だけでは、どのエリアか分からない）
+{
+  const { areaNames, withAreaNames } = await import('../../apps/web/src/analyze/dynamicQuestion.ts');
+  const bad: string[] = [];
+  const q = QUESTIONS.find((x) => x.id === 'linkFrom')!;
+  const names = areaNames({ areaName: '受電', areaName__2: '第2キュービクル', areaName__3: '  ', areaName__4: '<script>alert(1)</script>', areaNameX: 'x' } as Answers);
+  const w = withAreaNames(q, names);
+  const share = (v: string) => w.options?.find((o) => o.value === v)?.share;
+  if (share('1') !== '受電' || share('2') !== '第2キュービクル') bad.push(`名前が添わりません（${share('1')}・${share('2')}）`);
+  if (share('3') !== undefined) bad.push('空白だけの名前を添えました');
+  if (share('4') !== '<script>alert(1)</script>') bad.push('名前が、そのままの文字で渡りません');
+  if (names.size !== 3) bad.push(`名前の数が違います（${names.size}）`);
+  if (q.options?.some((o) => 'share' in o)) bad.push('元の質問の選択肢を書き換えました');
+  if (withAreaNames(q, new Map()) !== q) bad.push('名前が無いときに、質問を作り直しました');
+  // 画面は、名前を文字として出す（innerHTML などで埋め込まない）
+  const fsrc = (await import('node:fs')).readFileSync(new URL('../../apps/web/src/Field.tsx', import.meta.url), 'utf8');
+  if (/dangerouslySetInnerHTML|innerHTML/.test(fsrc)) bad.push('入力欄の部品が、文字を HTML として埋め込んでいます');
+  if (bad.length) fail(`分岐元の選択肢のエリア名：${bad.join('／')}`);
+  else console.log('  ✓ 「どのエリアから分岐しますか」の選択肢に、エリアの名前を添える（例：2か所目（第2キュービクル））');
+}

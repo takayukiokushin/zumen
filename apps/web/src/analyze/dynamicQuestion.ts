@@ -25,5 +25,32 @@ export function useQuestionOf(keys: (string | undefined)[], answers: Answers): (
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, sig]);
-  return (key: string) => dynamic.get(key) ?? QUESTIONS.find((q) => q.id === baseQuestionId(key));
+  const names = useMemo(() => areaNames(answers), [answers]);
+  return (key: string) => {
+    const q = dynamic.get(key) ?? QUESTIONS.find((x) => x.id === baseQuestionId(key));
+    return q && LINK_FROM.test(key) ? withAreaNames(q, names) : q;
+  };
+}
+
+/** どのエリアから分岐するか（linkFrom）。選択肢は「2か所目」などの番号だけなので、エリアの名前を添える */
+const LINK_FROM = /(?:^|:)linkFrom$/;
+
+/** エリアの番号 → 名前（入力してあるものだけ。1か所目は areaName、2か所目以降は areaName__2 など） */
+export function areaNames(answers: Answers): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const [k, v] of Object.entries(answers)) {
+    const x = /^areaName(?:__(\d+))?$/.exec(k);
+    const name = typeof v === 'string' ? v.trim() : '';
+    if (x && name) m.set(x[1] ?? '1', name);
+  }
+  return m;
+}
+
+/**
+ * 「2か所目」だけでは、どのエリアか分からない（丸栄の読み取り。2027-01-02 利用者の指摘）。
+ * 選択肢に、エリアの名前を添える（例：「2か所目（第2キュービクル）」）。名前は、文字として出す（画面の部品が、そのまま文字で表示する）
+ */
+export function withAreaNames(q: Question, names: Map<string, string>): Question {
+  if (!q.options || names.size === 0) return q;
+  return { ...q, options: q.options.map((o) => (names.has(o.value) ? { ...o, share: names.get(o.value) } : o)) };
 }
