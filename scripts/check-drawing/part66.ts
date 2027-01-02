@@ -963,3 +963,27 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`真空の開閉器の書き方（VS）：${bad.join('／')}`);
   else console.log('  ✓ 真空の開閉器の書き方＝VS：VCS をすべて VS の記号・文字で描く（引き出し型も）・ふつうは VCS のまま・AIへの説明');
 }
+
+// AIの質問・確認の見出し：エリアが2か所以上あるとき、1か所目のエリアごとの項目にも「1か所目（名前）」を添える（丸栄の「VTの組数」。2027-01-02）
+{
+  const bad: string[] = [];
+  const { keyTitle } = await import('../../apps/web/src/missingLabel.ts');
+  const t = ((k: string, v?: Record<string, unknown>) => (k === 'hearing.areaPrefix' ? `${v?.n}か所目：` : k === 'hearing.unitPrefix' ? `${v?.nth}：` : k === 'hearing.nth' ? `${v?.n}${v?.unit}目` : k)) as never;
+  const tx = ((s: string) => s) as never;
+  const multi = { areaCount: 7, areaName: '第1キュービクル（受電）', areaName__2: '第2キュービクル' } as Answers;
+  const c1 = keyTitle('vtSetCount', t, tx, multi) ?? '';
+  const c2 = keyTitle('vtPosition__2', t, tx, multi) ?? '';
+  const c3 = keyTitle('a2:vtSetCount', t, tx, multi) ?? '';
+  const c4 = keyTitle('vtSetCount', t, tx, { areaCount: 1 } as Answers) ?? '';
+  const c5 = keyTitle('siteName', t, tx, multi) ?? '';
+  if (!/1か所目（第1キュービクル（受電））/.test(c1)) bad.push(`1か所目のVTの組数に、エリアが付いていません（${c1}）`);
+  if (!/1か所目/.test(c2) || !/2組目/.test(c2)) bad.push(`1か所目の2組目のVTの位置に、エリアと組が付いていません（${c2}）`);
+  if (!/2か所目（第2キュービクル）/.test(c3)) bad.push(`2か所目のVTの組数に、エリアが付いていません（${c3}）`);
+  if (/か所目/.test(c4)) bad.push(`エリアが1か所だけのときは、「1か所目」を付けないはずです（${c4}）`);
+  if (/か所目/.test(c5)) bad.push(`エリアに関わらない項目（事業場名称）に、「1か所目」を付けないはずです（${c5}）`);
+  const { buildSystemPrompt } = await import('../../packages/ai/src/prompt.ts');
+  const sp = buildSystemPrompt();
+  if (!/どのエリアの、どの機器のあいだのものか/.test(sp)) bad.push('AIへの指示に、VT・CTの場所を書く決まりがありません');
+  if (bad.length) fail(`AIの質問の見出し（どのエリアか）：${bad.join('／')}`);
+  else console.log(`  ✓ AIの質問の見出し：1か所目の項目にも「1か所目（名前）」を添える（例：${c2}）・AIへの指示（VT・CTの場所を書く）`);
+}

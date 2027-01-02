@@ -155,7 +155,7 @@ export function Voice({ answers, onApply, onUndo, onSetAnswer, onGoToHearing, on
             <ul>
               {/* 項目は、入力画面と同じ呼び名で出す（「a2:trCapacity__2」のようなプログラム用の名前は、アプリに無い項目のときだけ出す。決8） */}
               {parsed.parse.rejected.map((r) => {
-                const title = keyTitle(r.key, t, tx);
+                const title = keyTitle(r.key, t, tx, parsed.parse.result?.answers as Answers | undefined);
                 return (
                   <li key={r.key}>
                     {title ?? <code>{r.key}</code>}　{vp(r.reason)}

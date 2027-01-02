@@ -100,7 +100,7 @@ export function VoiceReview({
     const key = r.questionId;
     const question = key ? questionOf(key) : undefined;
     const done = !!touched[`c:${i}`] || (!!key && !!touched[`k:${key}`]);
-    const title = key ? (keyTitle(key, t, tx) ?? translateReviewText(r.label)) : translateReviewText(r.label);
+    const title = key ? (keyTitle(key, t, tx, working) ?? translateReviewText(r.label)) : translateReviewText(r.label);
     return (
       <li key={`${tag ?? 'c'}${i}`} className={`ai-q${done ? ' done' : ''}${r.level === 'error' ? ' error' : ''}`}>
         <header>

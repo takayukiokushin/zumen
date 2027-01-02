@@ -30,14 +30,19 @@ const noColon = (text: string) => text.replace(/[：:]\s*$/, '').trim();
 export function missingTitle(f: MissingField, t: T, tx: Tx, answers?: Answers): string {
   // エリアの名前が入っていれば、番号に添える（例：「4か所目（タイトラキュービクル）」）。番号だけでは、どのエリアか分からない（丸栄の読み取り）
   // （エリアの名前は「areaName__4」のように持つ。エリアそのものの項目（areaForm__4 など）は、__4 が、エリアの番号）
-  const nameOf = (n: number | undefined) => (n && n > 1 && answers ? String(answers[`areaName__${n}`] ?? '').trim() : '');
-  const areaName = nameOf(f.areaNo);
-  const area = f.areaNo ? `${noColon(t('hearing.areaPrefix', { n: f.areaNo }))}${areaName ? `（${areaName}）` : ''}` : '';
+  // （1か所目の名前は「areaName」。図面の見出しには書かないが、読み取りで入っていれば添える）
+  const nameOf = (n: number | undefined) => (n && answers ? String(answers[n > 1 ? `areaName__${n}` : 'areaName'] ?? '').trim() : '');
+  const group = QUESTION_GROUPS.find((g) => g.id === f.question.group);
+  // エリアが2か所以上あるとき、エリアごとの項目は、1か所目でも「1か所目」と添える。
+  // 以前は、1か所目の項目に何も付けず、「VTの組数」だけでは、どのエリアのVTか分からなかった（丸栄の読み取り。2027-01-02）
+  const multiArea = Number(answers?.areaCount) > 1;
+  const areaNo = f.areaNo ?? (group?.perArea && multiArea ? 1 : undefined);
+  const areaName = nameOf(areaNo);
+  const area = areaNo ? `${noColon(t('hearing.areaPrefix', { n: areaNo }))}${areaName ? `（${areaName}）` : ''}` : '';
   const unitAreaName = f.question.group === 'area' ? nameOf(f.unitNo) : '';
   const unit = f.unitNo ? `${noColon(t('hearing.unitPrefix', { nth: t('hearing.nth', { n: f.unitNo, unit: tx(f.unitName ?? '件', 'nth') }) }))}${unitAreaName ? `（${unitAreaName}）` : ''}` : '';
   const where = [area, unit].filter(Boolean).join(' ');
   const label = tx(f.question.label);
-  const group = QUESTION_GROUPS.find((g) => g.id === f.question.group);
   const g = group ? tx(group.label) : '';
   const gp = plain(g);
   const addGroup = gp !== '' && !label.includes(gp) && !gp.includes(label);
