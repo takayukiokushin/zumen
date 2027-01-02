@@ -117,7 +117,7 @@ export const EXISTING_DRAWING_READING = `- **既存の図面（CADで作った�
     uncertain に入れるのは、文字がかすれて読みにくいとき・図の中で食い違いがあるときだけです。
   - questions に入れてよいのは、図面に書かれていない値（ケーブルの種類が書かれていない、など。ケーブルの長さは聞きません）と、読んでも判断できないことだけです。
 - **「-」は、値ではありません。** 既存の図面の「- mm2 - m」「T-A」「-A」「- kVA」のような「-」は、「まだ決まっていない・空欄」の印です。その項目は、答えに入れないでください（空欄のまま、人が答えます）。
-- **図面の「VS」（真空開閉器）は、VCS と同じものとして読みます**（このアプリでは、VCS の記号で描きます）。変圧器・コンデンサ・電動機の途中の「VS」は、その開閉器を VCS として答え、定格は VCS の定格の項目（trCableVcsRating・motorVcs1Rating など）に、書かれているとおりに答えます。
+- **図面の「VS」（真空開閉器）は、VCS と同じものとして読み**、vacuumSwitchStyle を vs にします（VS の記号・文字で描きます）。変圧器・コンデンサ・電動機の途中の「VS」は、その開閉器を VCS として答え、定格は VCS の定格の項目（trCableVcsRating・motorVcs1Rating など）に、書かれているとおりに答えます。
   電動機の線で、上から「DS → VS → CT → VS → 電動機」と並ぶときは、motorSwitch を ds-vcs、motorHasCt を yes、motorSwitch2 を vcs にします。2段目の VS と並列に「SR」（直列リアクトル）が付き、「リアクトル始動」と書かれていれば、motorStartMethod をリアクトル始動にし、SR の定格を motorStartSrRating に答えます。
 - **接地コンデンサ（GSC。コンデンサの記号の下に接地の印）** が、変圧器の二次側に付いているときは、hasGsc を yes にし、どの変圧器か（gscFrom。何台目か）と定格（gscRating）を答えます。
 - **機器の高圧ケーブルに付く「ZCT」と「GR」「DGR」**（ケーブルの手前に ZCT があり、横に GR・DGR の箱があるもの）は、その機器の「〇〇CableZct」（例：trCableZct）に、gr・dgr・zct（ZCTだけ）で答えます。

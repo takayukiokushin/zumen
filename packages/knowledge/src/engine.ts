@@ -1868,6 +1868,14 @@ export function buildComposition(givenAnswers: Answers): PlacedItem[] {
     const src = out.find((i) => i.kind === 'parallel' && `${i.role}:${i.unit ?? 0}` === ref);
     if (src) src.linkOut = (src.linkOut ?? 0) + 1;
   }
+  // 真空の開閉器の書き方＝VS：VCS を、すべて VS の記号と文字で描く（VMC は変えない。2027-01-02）
+  if (rawAnswers.vacuumSwitchStyle === 'vs') {
+    for (const i of out) {
+      if (i.symbolId !== 'vcs' && i.symbolId !== 'vcs-draw') continue;
+      i.symbolId = i.symbolId === 'vcs' ? 'vs' : 'vs-draw';
+      i.label = i.label.map((l) => l.replace(/^VCS(?=\s|$)/, 'VS'));
+    }
+  }
   return blank ? dropOrphans(out) : out;
 }
 

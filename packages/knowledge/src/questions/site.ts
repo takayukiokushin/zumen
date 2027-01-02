@@ -30,6 +30,21 @@ export const SITE_QUESTIONS: Question[] = [
     help: '事業場名称と異なる書き方（略称など）をする場合に入力する',
   },
 
+  {
+    // 図面の「VS」（真空開閉器）。図面ごとに、VCS を VS の記号と文字で描く（丸栄の読み取り。利用者が「図面ごとに切り替え」を選んだ。2027-01-02）
+    id: 'vacuumSwitchStyle',
+    group: 'customer',
+    label: '真空の開閉器の書き方',
+    type: 'select',
+    options: [
+      { value: 'vcs', label: 'VCS（真空電磁接触器）' },
+      { value: 'vs', label: 'VS（真空開閉器）' },
+    ],
+    defaultValue: 'vcs',
+    ask: 'ai-uncertain',
+    help: '「VS」を選ぶと、この図面の VCS を、すべて VS の記号（上に丸と横棒）と「VS」の文字で描きます。1枚の図面に、VCS と VS を混ぜては描けません。VMC は変わりません。',
+  },
+
   /* ---------------- 引込元 ---------------- */
   {
     id: 'sourceType',

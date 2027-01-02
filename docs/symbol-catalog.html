@@ -198,8 +198,8 @@
     <h1>単線結線図 記号カタログ</h1>
     <p class="lede">高圧受電設備の単線結線図で使う図記号を、記号マスタ（データ）から描き起こしたものです。作図エンジン・記号パレット・PDF出力はすべてこの同じ定義を参照します。</p>
     <div class="stats">
-      <div class="stat"><b>109</b><span>記号</span></div>
-      <div class="stat"><b>109</b><span>確定</span></div>
+      <div class="stat"><b>111</b><span>記号</span></div>
+      <div class="stat"><b>111</b><span>確定</span></div>
       <div class="stat"><b>0</b><span>見本待ち</span></div>
       <div class="stat"><b>0</b><span>要確認</span></div>
     </div>
@@ -229,7 +229,7 @@
         <button type="button" class="toggle" id="t-grid" aria-pressed="true">方眼</button>
       </div>
     </div>
-    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>5</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>23</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>3</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
+    <nav class="navchips" aria-label="カテゴリ"><a class="navchip" href="#cat-incoming">引込元・引込点<i>7</i></a><a class="navchip" href="#cat-boundary">財産・責任分界点／財産分界点／責任分界点<i>5</i></a><a class="navchip" href="#cat-switchgear">開閉器・遮断器<i>25</i></a><a class="navchip" href="#cat-instrument">計器用変成器・計器<i>11</i></a><a class="navchip" href="#cat-protection">保護継電器・避雷器<i>21</i></a><a class="navchip" href="#cat-transformer">変圧器<i>16</i></a><a class="navchip" href="#cat-compensation">高圧進相設備<i>3</i></a><a class="navchip" href="#cat-source">発電機・太陽光・蓄電池・電動機<i>5</i></a><a class="navchip" href="#cat-wiring">結線要素<i>3</i></a><a class="navchip" href="#cat-enclosure">外枠（キュービクル・電気室）<i>2</i></a><a class="navchip" href="#cat-other">その他図記号<i>4</i></a><a class="navchip" href="#cat-earth">接地<i>9</i></a></nav>
   </div>
 
   <p class="empty" id="empty" hidden>該当する記号がありません。</p>
@@ -610,7 +610,7 @@
     <section class="group" id="cat-switchgear" data-cat="switchgear">
       <header class="group-head">
         <h2>開閉器・遮断器</h2>
-        <span class="count">23</span>
+        <span class="count">25</span>
       </header>
       <div class="grid">
       <article class="card card--confirmed" id="sym-as" data-search="気中開閉器  as as 電力会社 引込元 屋側" data-status="confirmed">
@@ -1222,6 +1222,72 @@
           <div class="chips"><span class="chips-label">内蔵スロット</span><span class="chip">ZCT（GR/DGR方式のとき内蔵）</span><span class="chip">LA内蔵</span><span class="chip">VT内蔵</span><span class="chip">ZPD内蔵（DGR方式のとき）</span></div>
           <p class="statusnote">実図面のとおり、実線の四角＋負荷開閉器の印（横バー＋丸）＋左上がりの可動刃。内蔵機器（ZCT/VT/LA）を枠内に収められる大きさにしました。</p>
           <p class="note">記載例「PAS 7200V 300A VT,LA内蔵型」。制御装置（GR/DGR）は枠の外に描き、ZCT・VTから制御線を引く。枠の一番下の接地記号はLAの接地で、LAとPAS本体の接地を同じ箇所で施工していることを表す。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-vs" data-search="真空開閉器（vs）  vs vs vs 真空開閉器 負荷開閉器" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 78" width="108.8" height="132.6" role="img" aria-label="真空開閉器（VS）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="24" y1="0" x2="24" y2="10.5" stroke-width="1" />
+    <line x1="15" y1="10.5" x2="33" y2="10.5" stroke-width="1" />
+    <circle cx="24" cy="14.5" r="4" fill="none" stroke-width="1" />
+    <line x1="24" y1="48" x2="13" y2="24" stroke-width="1" />
+    <line x1="24" y1="48" x2="24" y2="62" stroke-width="1" />
+    <g class="ports">
+      <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="24" cy="62" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">VS</span>
+            <h3>真空開閉器（VS）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>vs</code> ・ 接続点 2</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
+          
+          <p class="statusnote">LBS（負荷開閉器）と同じ形（上に丸と横棒、可動刃は左上がり）。文字は「VS」。</p>
+          <p class="note">図面の「VS」。「真空の開閉器の書き方」を VS にすると、VCS の代わりに、この記号で描く。</p>
+          
+        </div>
+      </article>
+      <article class="card card--confirmed" id="sym-vs-draw" data-search="真空開閉器（vs・引き出し型）  vs vs-draw vs 真空開閉器 負荷開閉器 引き出し型" data-status="confirmed">
+        <div class="tile"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 104" width="108.8" height="176.79999999999998" role="img" aria-label="真空開閉器（VS・引き出し型）">
+  <g transform="translate(8 8)" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <line x1="24" y1="13" x2="24" y2="23.5" stroke-width="1" />
+    <line x1="15" y1="23.5" x2="33" y2="23.5" stroke-width="1" />
+    <circle cx="24" cy="27.5" r="4" fill="none" stroke-width="1" />
+    <line x1="24" y1="61" x2="13" y2="37" stroke-width="1" />
+    <line x1="24" y1="61" x2="24" y2="75" stroke-width="1" />
+    <path d="M 18.5 5.5 A 5.5 5.5 0 0 1 29.5 5.5" fill="none" stroke-width="1" />
+    <rect x="21.75" y="8.5" width="4.5" height="4.5" fill="currentColor" stroke-width="1" />
+    <rect x="21.75" y="75" width="4.5" height="4.5" fill="currentColor" stroke-width="1" />
+    <path d="M 18.5 82.5 A 5.5 5.5 0 0 0 29.5 82.5" fill="none" stroke-width="1" />
+    <g class="ports">
+      <circle cx="24" cy="0" r="2.2" fill="currentColor" stroke="none" class="port" />
+      <circle cx="24" cy="88" r="2.2" fill="currentColor" stroke="none" class="port" />
+    </g>
+  </g>
+</svg></div>
+        <div class="card-body">
+          <div class="card-head">
+            <span class="abbr">VS</span>
+            <h3>真空開閉器（VS・引き出し型）</h3>
+            <span class="badge badge--confirmed">確定</span>
+          </div>
+          
+          
+          <p class="idline"><code>vs-draw</code> ・ 接続点 2</p>
+          
+          <div class="chips"><span class="chips-label">入力項目</span><span class="chip">定格電圧<i>V</i></span><span class="chip">定格電流<i>A</i></span></div>
+          
+          <p class="statusnote">LBS（負荷開閉器）と同じ形（上に丸と横棒、可動刃は左上がり）。文字は「VS」。 引き出し型：上と下の端に、半円と黒い正方形のマークを付けた記号（半円と四角のあいだは空白）。</p>
+          <p class="note">図面の「VS」。「真空の開閉器の書き方」を VS にすると、VCS の代わりに、この記号で描く。</p>
           
         </div>
       </article>

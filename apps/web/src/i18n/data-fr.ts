@@ -1317,5 +1317,11 @@ const data: Record<string, string> = {
   "任意。図面には、VCSの文字の下に、書いたとおりに書く": "Facultatif. Écrit sur le schéma sous le texte VCS tel que saisi",
   "2段目のVCSの定格": "Caractéristiques du VCS de deuxième étape",
   "定格": "Caractéristiques",
+  "真空の開閉器の書き方": "Représentation des interrupteurs sous vide",
+  "VCS（真空電磁接触器）": "VCS (contacteur sous vide)",
+  "VS（真空開閉器）": "VS (interrupteur sous vide)",
+  "「VS」を選ぶと、この図面の VCS を、すべて VS の記号（上に丸と横棒）と「VS」の文字で描きます。1枚の図面に、VCS と VS を混ぜては描けません。VMC は変わりません。": "Avec « VS », tous les VCS de ce schéma sont dessinés avec le symbole VS (cercle et barre en haut) et le texte « VS ». On ne peut pas mélanger VCS et VS sur un même schéma. Le VMC ne change pas.",
+  "真空開閉器（VS）": "Interrupteur sous vide (VS)",
+  "真空開閉器（VS・引き出し型）": "Interrupteur sous vide (VS, débrochable)",
 };
 export default data;

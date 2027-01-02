@@ -932,3 +932,34 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`エリアの見出しの置き場所：${bad.join('／')}`);
   else console.log('  ✓ エリアの見出し：同じ置き場所の言葉を2回書かない（「屋内、地上屋内」→「地上屋内」）・AIへの説明');
 }
+
+// 真空の開閉器の書き方＝VS：VCS を、すべて VS の記号（負荷開閉器の形）と「VS」の文字で描く。VMC は変えない（丸栄の「VS」。2027-01-02）
+{
+  const bad: string[] = [];
+  if (!getSymbol('vs') || !getSymbol('vs-draw')) bad.push('VS の記号（固定式・引き出し型）がありません');
+  const base = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 2, trHasVcs: 'yes', trVcsRating: '7200V 200A',
+    hasCapacitor: 'yes', capacitorCount: 1, capHasLbs: 'yes', capHasVcs: 'yes',
+  } as Answers;
+  const pick = (a: Answers) => buildComposition(effectiveAnswers(a)).filter((i) => /^(vcs|vs|vmc)/.test(i.symbolId));
+  const std = pick(base);
+  const vs = pick({ ...base, vacuumSwitchStyle: 'vs' } as Answers);
+  if (std.length === 0 || std.some((i) => !i.symbolId.startsWith('vcs'))) bad.push(`ふつうは VCS のまま描くはずです（${std.map((i) => i.symbolId).join('・')}）`);
+  if (vs.length !== std.length || vs.some((i) => !/^vs(-draw)?$/.test(i.symbolId))) bad.push(`VS にすると、すべて VS の記号になるはずです（${vs.map((i) => i.symbolId).join('・')}）`);
+  if (vs.some((i) => i.label.some((l) => /^VCS/.test(l))) || !vs.some((i) => i.label[0] === 'VS')) bad.push(`VS にすると、文字も「VS」になるはずです（${vs.map((i) => i.label.join(' ')).join('／')}）`);
+  // 選択肢にない値（命令入りの文字など）は、ふつうの VCS のまま
+  const evil = pick({ ...base, vacuumSwitchStyle: '<script>alert(1)</script>' } as Answers);
+  if (evil.some((i) => !i.symbolId.startsWith('vcs'))) bad.push('選択肢にない値のときも、VCS のまま描くはずです');
+  // 引き出し型は、VS の引き出し型に
+  const dv = pick({ ...base, capHasVcs: 'no', trDrawout: 'yes', vacuumSwitchStyle: 'vs' } as Answers);
+  if (dv.some((i) => i.symbolId === 'vcs-draw')) bad.push('引き出し型の VCS が、VS の引き出し型になっていません');
+  // 図が描ける（重なりなどは、ほかの検査で見る）
+  const eff = effectiveAnswers({ ...base, vacuumSwitchStyle: 'vs' } as Answers);
+  const { renderSvg } = await import('../../packages/layout/src/index.ts');
+  const svg = renderSvg(layout(buildComposition(eff), eff), { site: 'T', name: 'T', footer: '' });
+  if (!/>VS</.test(svg)) bad.push('図に「VS」の文字が出ていません');
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/vs にします/.test(AI_HINTS.vacuumSwitchStyle ?? '')) bad.push('AIへの説明（vacuumSwitchStyle）がありません');
+  if (bad.length) fail(`真空の開閉器の書き方（VS）：${bad.join('／')}`);
+  else console.log('  ✓ 真空の開閉器の書き方＝VS：VCS をすべて VS の記号・文字で描く（引き出し型も）・ふつうは VCS のまま・AIへの説明');
+}

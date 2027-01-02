@@ -17,7 +17,7 @@ export const PALETTE_ORDER: Partial<Record<SymbolCategory, readonly string[]>> =
     // 負荷開閉器・ヒューズ・コンビネーションスイッチ
     'lbs', 'lbs-pf', 'pf', 'pc', 'pc-pas-la',
     // 遮断器・電磁接触器（固定式と引き出し型は、隣り合わせ）
-    'vcb', 'vcb-draw', 'vcs', 'vcs-draw', 'vmc', 'vmc-draw',
+    'vcb', 'vcb-draw', 'vcs', 'vcs-draw', 'vs', 'vs-draw', 'vmc', 'vmc-draw',
     // 使う回数の少ないもの
     'mccb', 'dt', 'dt-r', 'dt-l',
   ],

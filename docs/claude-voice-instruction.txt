@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v1dymyjw",
+  "version": "v1jionja",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -202,9 +202,12 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v1dymyjw）
+# 項目の一覧（版：v1jionja）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
+
+【お客様・現場】
+- vacuumSwitchStyle：真空の開閉器の書き方｜vcs=VCS（真空電磁接触器） ／ vs=VS（真空開閉器）
 
 【引込元】
 - sourceType：引込元は何ですか｜pole=電柱 ／ cabinet=地上キャビネット

@@ -662,7 +662,22 @@ const vmcDef: SymbolDef = {
   statusNote: 'VCSの上に、PF（パワーヒューズ）が付いた形。標準は固定式。',
   note: '電動機の始動などに使う、ヒューズ付きの真空電磁接触器。',
 };
+// VS（真空開閉器）。図面の「VS」は、負荷開閉器の記号（上に丸と横棒。LBS と同じ形）で描かれている（丸栄の図面から。2027-01-02）。
+// 図面ごとに、VCS の代わりに使う（「真空の開閉器の書き方」＝VS のとき）
+const lbsDef = switchgearRaw.find((d) => d.id === 'lbs')!;
+const vsDef: SymbolDef = {
+  ...lbsDef,
+  id: 'vs',
+  abbr: 'VS',
+  labelLines: ['VS', '{ratedVoltage}V', '{ratedCurrent}A'],
+  nameJa: '真空開閉器（VS）',
+  tags: ['VS', '真空開閉器', '負荷開閉器'],
+  statusNote: 'LBS（負荷開閉器）と同じ形（上に丸と横棒、可動刃は左上がり）。文字は「VS」。',
+  note: '図面の「VS」。「真空の開閉器の書き方」を VS にすると、VCS の代わりに、この記号で描く。',
+};
 switchgearRaw.push(
+  vsDef,
+  withDrawout(vsDef, 'vs-draw', '真空開閉器（VS・引き出し型）'),
   withDrawout(switchgearRaw.find((d) => d.id === 'vcb')!, 'vcb-draw', '真空遮断器（引き出し型）'),
   withDrawout(vcsDef, 'vcs-draw', '真空電磁接触器（引き出し型）'),
   vmcDef,

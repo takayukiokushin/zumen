@@ -1323,5 +1323,11 @@ const data: Record<string, string> = {
   "任意。図面には、VCSの文字の下に、書いたとおりに書く": "Optional. Written on the drawing under the VCS text as entered",
   "2段目のVCSの定格": "Second-stage VCS rating",
   "定格": "Rating",
+  "真空の開閉器の書き方": "How to draw vacuum switches",
+  "VCS（真空電磁接触器）": "VCS (vacuum contactor)",
+  "VS（真空開閉器）": "VS (vacuum switch)",
+  "「VS」を選ぶと、この図面の VCS を、すべて VS の記号（上に丸と横棒）と「VS」の文字で描きます。1枚の図面に、VCS と VS を混ぜては描けません。VMC は変わりません。": "Choosing \"VS\" draws every VCS on this drawing with the VS symbol (a circle and bar on top) and the text \"VS\". VCS and VS cannot be mixed on one drawing. VMC is not changed.",
+  "真空開閉器（VS）": "Vacuum switch (VS)",
+  "真空開閉器（VS・引き出し型）": "Vacuum switch (VS, draw-out)",
 };
 export default data;
