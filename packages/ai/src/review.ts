@@ -1,4 +1,4 @@
-import { QUESTIONS, missingRequired, normalizeAnswers, optionOf, totalTransformerKva } from '@zumen/knowledge';
+import { QUESTIONS, areaCountOf, areaView, linkFromOf, missingRequired, normalizeAnswers, optionOf, totalTransformerKva } from '@zumen/knowledge';
 import type { Answers } from '@zumen/knowledge';
 import type { AnalysisResult } from './schema.ts';
 
@@ -234,6 +234,27 @@ export function checkConsistency(raw: Answers): ReviewItem[] {
         });
       }
     }
+  }
+
+  // 「受電側の開閉器の手前（DSとVCBの間）から分かれる」と読んだのに、分岐元のエリアの入口の開閉器が「なし」（丸栄の第2キュービクル：
+  // 入口の LBS を、ほかのエリアへ送る開閉器と取り違えて、入口を「なし」にした。2027-01-02）。入口の開閉器の読み落としを疑う
+  const areaN = areaCountOf(a);
+  for (let k = 1; k < areaN; k++) {
+    const view = areaView(a, k);
+    const tap = String(view.linkTap ?? '');
+    if (tap !== 'ds-source' && tap !== 'ds-vcb') continue;
+    const from = linkFromOf(view, k);
+    if (from === 0) continue;
+    const sender = areaView(a, from);
+    if (sender.areaIntake !== 'none') continue;
+    const name = (v: typeof view, i: number) => String(v.areaName ?? '').trim() || `${i + 1}か所目のエリア`;
+    items.push({
+      level: 'confirm',
+      questionId: `a${from + 1}:areaIntake`,
+      label: `${name(sender, from)}の受電側の開閉器`,
+      value: 'なし',
+      message: `${name(view, k)}は、${name(sender, from)}の受電側の開閉器の${tap === 'ds-source' ? '手前' : '途中'}から分かれる、と読みました。でも、${name(sender, from)}の受電側の開閉器が「なし」になっています。入口の開閉器（LBS・DS など）を、ほかのエリアへ送る開閉器と取り違えていないか、確認してください。`,
+    });
   }
 
   // 受電設備が2か所以上なら、エリアごとの形態・設置場所が要る

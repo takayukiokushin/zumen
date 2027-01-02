@@ -570,7 +570,7 @@ const data: Record<string, string> = {
   "選んだ変圧器は三巻線変圧器です。二次側の出口が決まっていない記号なので、「変圧器の二次側」からではなく、高圧母線から送り出す形で描きます（図面は、そのまま描きます）。": "The chosen transformer is a three-winding transformer. Its secondary outlet is not defined, so the line is drawn from the high-voltage busbar instead of the transformer secondary (the diagram will be drawn as it is).",
   "選んだ変圧器の二次側は、低圧（600V以下）です。送り出し先は、高圧の設備です。二次側が高圧（600Vを超える）の変圧器から送り出していませんか（図面は、このまま描きます）。": "The secondary of the chosen transformer is low voltage (600 V or less). The destination is high-voltage equipment. Are you sending out from a transformer whose secondary is high voltage (over 600 V)? (the diagram will be drawn as it is).",
   "電柱の上（PAS・PGS・ASの二次側）": "On the pole (secondary side of the PAS / PGS / AS)",
-  "DSの電源側（DSの手前）": "Power source side of the DS (before the DS)",
+  "受電側の開閉器（DS・LBSなど）の電源側（手前）": "Source side of the receiving switch (DS, LBS, etc.) (before it)",
   "VCBの負荷側（CTの下）": "Load side of the VCB (below the CT)",
   "高圧母線（変圧器の手前）": "High-voltage busbar (in front of the transformer)",
   "ケーブルは？": "Cable?",

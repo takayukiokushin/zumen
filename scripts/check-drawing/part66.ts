@@ -789,3 +789,37 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`送り出しのケーブルの ZCT＋GR：${bad.join('／')}`);
   else console.log('  ✓ 送り出しに開閉器が無くても、上に VCB があれば ZCT＋GR を描く・ZCT はケーブル端末の手前／下のどちらにも描ける（丸栄の高圧分岐盤 → 第5）');
 }
+
+// 入口の開閉器（LBS）の手前から、ほかのエリアへ分かれる（丸栄の第2キュービクル → 第4。2027-01-02）：
+// 選択肢の言い方（DS とは限らない）・AIへの説明・読み落としの確認・正しい答えから描く図
+{
+  const bad: string[] = [];
+  const { QUESTIONS } = await import('../../packages/knowledge/src/questions.ts');
+  const tapQ = QUESTIONS.find((q) => q.id === 'linkTap');
+  const lbl = tapQ?.options?.find((o) => o.value === 'ds-source')?.label ?? '';
+  if (!/LBS/.test(lbl)) bad.push(`分岐の位置の選択肢が、DS だけの言い方のまま（${lbl}）`);
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/areaIntake に必ず答えて/.test(AI_HINTS.linkTap ?? '')) bad.push('AIへの説明（linkTap）に、入口の開閉器も答える話がありません');
+  if (!/端末と入口の開閉器の間から/.test(AI_HINTS.areaIntake ?? '')) bad.push('AIへの説明（areaIntake）に、入口の手前から分かれる例がありません');
+  if (!/母線から PC が下がり/.test(AI_HINTS.linkSwitch ?? '')) bad.push('AIへの説明（linkSwitch）に、PC から送る話がありません');
+  const { checkConsistency } = await import('../../packages/ai/src/review.ts');
+  const base = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 3,
+    areaForm__2: 'cubicle', areaName__2: '第2キュービクル', 'a2:linkTap': 'bus', 'a2:transformerCount': 1,
+    areaForm__3: 'cubicle', areaName__3: '第4キュービクル', 'a3:linkFrom': '2', 'a3:linkTap': 'ds-source', 'a3:transformerCount': 1,
+  } as Answers;
+  const hit = (a: Answers) => checkConsistency(a).filter((i) => i.questionId === 'a2:areaIntake');
+  const h = hit({ ...base, 'a2:areaIntake': 'none' } as Answers);
+  if (h.length !== 1 || !/第4キュービクル/.test(h[0]!.message) || !/第2キュービクル/.test(h[0]!.message)) bad.push('入口が「なし」なのに、入口の手前から分かれると読んだとき、確認が出ていません');
+  if (hit({ ...base, 'a2:areaIntake': 'lbs-pf' } as Answers).length) bad.push('入口に LBS があるのに、確認が出ています');
+  if (hit({ ...base, 'a2:areaIntake': 'none', 'a3:linkTap': 'bus' } as Answers).length) bad.push('母線から分かれるのに、確認が出ています');
+  // 正しい答え：第4への線は、第2の入口の LBS より上から出る
+  const eff = effectiveAnswers({ ...base, 'a2:areaIntake': 'lbs-pf' } as Answers);
+  const L = layout(buildComposition(eff), eff);
+  const lbs = L.symbols.find((s) => s.role === 'a2:main-breaker');
+  const head = L.symbols.find((s) => s.role === 'a2:cable-head-site');
+  const br = L.wires.find((w) => w.y1 === w.y2 && lbs && head && w.y1 > head.y && w.y1 < lbs.y && Math.min(w.x1, w.x2) >= lbs.x - 20 && Math.max(w.x1, w.x2) - Math.min(w.x1, w.x2) > 100);
+  if (!lbs || lbs.symbolId !== 'lbs-pf' || !br) bad.push('正しい答えのとき、第4への線が、第2の入口の LBS より上から出ていません');
+  if (bad.length) fail(`入口の LBS の手前からの分岐：${bad.join('／')}`);
+  else console.log('  ✓ 入口の LBS の手前から、ほかのエリアへ分かれる：選択肢の言い方・AIへの説明・読み落としの確認・図（丸栄の第2キュービクル → 第4）');
+}

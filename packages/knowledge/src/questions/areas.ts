@@ -71,7 +71,8 @@ export const AREAS_QUESTIONS: Question[] = [
     options: [
       // 1か所目の電柱の上に、PAS・PGS・ASがあるときだけ選べる。そこから、受電設備の箱の外で、2方向に分かれる形（第21弾 項目20の2）
       { value: 'pole', label: '電柱の上（PAS・PGS・ASの二次側）', showIf: { key: 'linkPoleSwitch', eq: 'yes' } },
-      { value: 'ds-source', label: 'DSの電源側（DSの手前）' },
+      // 入口の開閉器は、DS とは限らない（LBS など。丸栄の第2キュービクル → 第4。2027-01-02 利用者の指摘）
+      { value: 'ds-source', label: '受電側の開閉器（DS・LBSなど）の電源側（手前）' },
       { value: 'ds-vcb', label: 'DSとVCBの間' },
       { value: 'vcb-load', label: 'VCBの負荷側（CTの下）' },
       { value: 'bus', label: '高圧母線（変圧器の手前）' },

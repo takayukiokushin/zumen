@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "v196y7rs",
+  "version": "vw8zddl",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -202,7 +202,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：v196y7rs）
+# 項目の一覧（版：vw8zddl）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -316,7 +316,7 @@
 - areaPasCableLength：長さは｜数字のみ（m）｜条件：areaPas=yes かつ areaPasCable≠no
 - areaPasCableLengthApprox：長さに「約」を付ける｜yes/no｜条件：areaPas=yes かつ areaPasCable≠no かつ areaPasCableLength>0
 - linkFrom：どのエリアから分岐しますか｜数（1〜29）
-- linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=DSの電源側（DSの手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側 ／ premises-pole=構内の電柱（架空電線の途中から分ける）
+- linkTap：分岐する位置は｜pole=電柱の上（PAS・PGS・ASの二次側） ／ ds-source=受電側の開閉器（DS・LBSなど）の電源側（手前） ／ ds-vcb=DSとVCBの間 ／ vcb-load=VCBの負荷側（CTの下） ／ bus=高圧母線（変圧器の手前） ／ tr-secondary=変圧器の二次側 ／ device=ほかの機器の開閉器の二次側 ／ premises-pole=構内の電柱（架空電線の途中から分ける）
 - linkDevice：どの開閉器の二次側ですか｜文字｜条件：linkTap=device
 - linkPoleNo：何本目の構内の電柱から分けますか｜数（1〜10）｜条件：linkTap=premises-pole
 - linkSourceTr：何台目の変圧器の二次側ですか｜数（1〜8）｜条件：linkTap=tr-secondary

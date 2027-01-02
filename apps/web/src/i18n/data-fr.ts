@@ -564,7 +564,7 @@ const data: Record<string, string> = {
   "選んだ変圧器は三巻線変圧器です。二次側の出口が決まっていない記号なので、「変圧器の二次側」からではなく、高圧母線から送り出す形で描きます（図面は、そのまま描きます）。": "Le transformateur choisi est un transformateur à trois enroulements. Sa sortie secondaire n’étant pas définie, la ligne est tracée depuis le jeu de barres haute tension et non depuis le secondaire du transformateur (le schéma sera tracé tel quel).",
   "選んだ変圧器の二次側は、低圧（600V以下）です。送り出し先は、高圧の設備です。二次側が高圧（600Vを超える）の変圧器から送り出していませんか（図面は、このまま描きます）。": "Le secondaire du transformateur choisi est en basse tension (600 V ou moins). La destination est un équipement haute tension. Partez-vous d’un transformateur dont le secondaire est en haute tension (plus de 600 V) ? (le schéma sera tracé tel quel).",
   "電柱の上（PAS・PGS・ASの二次側）": "Sur le poteau (côté secondaire du PAS / PGS / AS)",
-  "DSの電源側（DSの手前）": "Côté source du DS (en amont du DS)",
+  "受電側の開閉器（DS・LBSなど）の電源側（手前）": "Côté source de l'appareil d'arrivée (DS, LBS, etc.) (en amont)",
   "VCBの負荷側（CTの下）": "Côté charge du VCB (sous le CT)",
   "高圧母線（変圧器の手前）": "Jeu de barres haute tension (en amont du transformateur)",
   "ケーブルは？": "Câble ?",
