@@ -110,7 +110,7 @@ export const TRANSFORMER_QUESTIONS: Question[] = [
     ask: 'ai-uncertain',
   },
   { id: 'trComposition', group: 'transformer', label: '構成', type: 'text', placeholder: '単相変圧器×3', showIf: { key: 'trConnection', in: ['tr-3p-dd', 'tr-vv'] }, ask: 'always' },
-  // 変圧器の手前のDS（断路器）。PC・LBSより上（電源側）に入る（丸栄の読み取り：「DS 7200V 200A → 動力Tr 3φ750kVA」を描けず、AIがVCSと答えていた）
+  // 変圧器の手前のDS（断路器）。PC・LBSより上（電源側）に入る（変圧器の手前に、DSを描ける形が無かったため足した）
   { id: 'trHasDs', group: 'transformer', label: '変圧器の手前にDS（断路器）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain' },
   { id: 'trDsRating', group: 'transformer', label: '変圧器手前のDSの定格', type: 'text', placeholder: '7200V 200A', showIf: { key: 'trHasDs', eq: 'yes' }, ask: 'always', help: '任意。図面には、DSの文字の下に、そのまま書く。空欄なら、書かない' },
   { id: 'trHasPc', group: 'transformer', label: '変圧器の手前にPC（高圧カットアウト）が入りますか？', type: 'select', options: YES_NO, defaultValue: 'no', ask: 'ai-uncertain' },

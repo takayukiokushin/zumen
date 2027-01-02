@@ -615,7 +615,7 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   else console.log(`  ✓ エリアをつなぐ線が、エリアの枠の辺に重ならない（丸栄の形・送り出しの開閉器あり・見本の複数エリア、${cases.length}通り）`);
 }
 
-// 変圧器の手前のDS（丸栄の読み取り：「DS 7200V 200A → 動力Tr 3φ750kVA」を描けず、AIがVCSと答えていた）
+// 変圧器の手前のDS（変圧器の手前に、DSを描ける形が無かったため足した）
 {
   const bad: string[] = [];
   const { feedChoices } = await import('../../packages/knowledge/src/engine.ts');
@@ -640,5 +640,36 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (!/VCS/.test(AI_HINTS.trHasDs ?? '')) bad.push('AIへの説明に、DSとVCSを取り違えないことが書かれていません');
   if (!QUESTIONS.find((q) => q.id === 'trDsRating')) bad.push('変圧器の手前のDSの定格の質問がありません');
   if (bad.length) fail(`変圧器の手前のDS：${bad.join('／')}`);
-  else console.log('  ✓ 変圧器の手前にDSを入れられる（変圧器の真上・定格の文字・コンデンサの接続元・AIへの説明。丸栄の1か所目）');
+  else console.log('  ✓ 変圧器の手前にDSを入れられる（変圧器の真上・定格の文字・コンデンサの接続元・AIへの説明）');
+}
+
+// 1つの開閉器の下に、コンデンサが何台もぶら下がる形（丸栄の読み取り：第2の「DS → SC 12.8kvar・SC 106kvar」、1か所目の「VS → LBS → SC×3」）
+{
+  const bad: string[] = [];
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  const { checkValue } = await import('../../packages/ai/src/voice.ts');
+  const hint = AI_HINTS.capFrom ?? '';
+  for (const w of ['cap-ds:1', 'cap-lbs:1', 'tr-vcs', '母線から直接']) if (!hint.includes(w)) bad.push(`AIへの説明（capFrom）に「${w}」がありません`);
+  // AIの答え（1から数える）を、アプリの形に直して描く
+  const q = QUESTIONS.find((x) => x.id === 'capFrom')!;
+  const fromAi = (v: string) => String(checkValue(q, v).value);
+  const a = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 2, trHasVcs__2: 'yes', hasCapacitor: 'yes', capacitorCount: 3,
+    capHasLbs: 'yes', capFrom: fromAi('tr-vcs:2'), capFrom__2: fromAi('cap-lbs:1'), capFrom__3: fromAi('cap-lbs:1'),
+    areaCount: 2, areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:transformerCount': 1, 'a2:hasCapacitor': 'yes', 'a2:capacitorCount': 2, 'a2:capHasDs': 'yes', 'a2:capFrom__2': fromAi('cap-ds:1'),
+  } as Answers;
+  const eff = effectiveAnswers(a);
+  const items = buildComposition(eff);
+  const L = layout(items, eff);
+  const one = (role: string, area: number) => L.symbols.filter((s) => s.role === (area > 0 ? `a${area + 1}:${role}` : role));
+  if (one('cap-lbs', 0).length !== 1) bad.push(`1か所目のLBSが ${one('cap-lbs', 0).length} 個です（3台のコンデンサで1個のはず）`);
+  if (one('cap-ds', 1).length !== 1) bad.push(`2か所目のDSが ${one('cap-ds', 1).length} 個です（2台のコンデンサで1個のはず）`);
+  const caps0 = one('capacitor', 0), lbs = one('cap-lbs', 0)[0], vcs = L.symbols.find((s) => s.role === 'tr-vcs');
+  if (caps0.length !== 3) bad.push(`1か所目のコンデンサが ${caps0.length} 台です`);
+  if (lbs && caps0.some((c) => c.y <= lbs.y)) bad.push('1か所目のコンデンサが、LBSの下にありません');
+  if (lbs && vcs && lbs.y <= vcs.y) bad.push('1か所目のLBSが、VCS（VS）の下にありません');
+  const caps1 = one('capacitor', 1), ds = one('cap-ds', 1)[0];
+  if (ds && caps1.some((c) => c.y <= ds.y)) bad.push('2か所目のコンデンサが、DSの下にありません');
+  if (bad.length) fail(`1つの開閉器の下の、何台ものコンデンサ：${bad.join('／')}`);
+  else console.log('  ✓ 1つの開閉器の下に、コンデンサを何台もつなげる（AIの答え「cap-lbs:1」「cap-ds:1」「tr-vcs:2」から描く・AIへの説明。丸栄の1か所目・第2）');
 }

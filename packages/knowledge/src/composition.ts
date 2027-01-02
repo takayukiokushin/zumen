@@ -1380,7 +1380,7 @@ export const TRANSFORMER: Placement[] = [
   // 変圧器は主回路から「分岐」して並列に入る（直列ではない）。
   // PCやLBSが手前に付く場合は、その変圧器と同じ列の上に入る。
   {
-    // 変圧器の手前のDS（断路器）。PC・LBSより上（電源側）。丸栄の読み取りから
+    // 変圧器の手前のDS（断路器）。PC・LBSより上（電源側）
     role: 'tr-ds',
     symbolId: 'ds',
     kind: 'parallel',
