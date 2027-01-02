@@ -15,9 +15,29 @@ export function compactCondition(c: Condition): string | undefined {
     return parts.length ? parts.join(' かつ ') : undefined;
   }
   if ('any' in c) {
-    const parts = c.any.map(compactCondition);
+    // 「または」の中の「または」は、1つにならす（意味は同じ）
+    const flat: Condition[] = [];
+    const walk = (x: Condition) => ('any' in x ? x.any.forEach(walk) : flat.push(x));
+    c.any.forEach(walk);
+    const parts = flat.map(compactCondition);
     // 1つでも「アプリが決める目印」が入っていたら、全体を省く（正確に書けないため）
-    return parts.every((x) => x !== undefined) ? `(${parts.join(' または ')})` : undefined;
+    if (!parts.every((x) => x !== undefined)) return undefined;
+    // 同じ値の「＝」が3つ以上並ぶときは、「A・B・C のどれかが yes」とまとめる（意味は同じ。指示文を短くするため。2027-01-02）
+    const byValue = new Map<string, string[]>();
+    flat.forEach((x) => {
+      if ('eq' in x && 'key' in x && QUESTION_BY_ID.has(x.key)) byValue.set(String(x.eq), [...(byValue.get(String(x.eq)) ?? []), x.key]);
+    });
+    const out: string[] = [];
+    const done = new Set<string>();
+    flat.forEach((x, i) => {
+      const v = 'eq' in x && 'key' in x && QUESTION_BY_ID.has(x.key) ? String(x.eq) : undefined;
+      const keys = v === undefined ? undefined : byValue.get(v);
+      if (v !== undefined && keys && keys.length >= 3) {
+        if (!done.has(v)) out.push(`${keys.join('・')} のどれかが ${v}`);
+        done.add(v);
+      } else out.push(parts[i]!);
+    });
+    return out.length === 1 && flat.length > 1 ? `(${out[0]})` : `(${out.join(' または ')})`;
   }
   if ('not' in c) return undefined;
   if (!QUESTION_BY_ID.has(c.key)) return undefined;

@@ -84,8 +84,13 @@ function valueForm(q: Question): string {
  * 長い値の書き方（選択肢の一覧）が、前に載せた項目と同じときは、「〇〇と同じ」と書く（指示文を6万文字以内におさめるため。
  * 送り出しの2〜4段目、変圧器とコンデンサの手前のLBS など、同じ選択肢が何度も出る）
  */
-function describeQuestion(q: Question, seen?: Map<string, string>): string {
-  const cond = q.showIf ? compactCondition(q.showIf) : undefined;
+function describeQuestion(q: Question, seen?: Map<string, string>, groupCond?: string): string {
+  let cond = q.showIf ? compactCondition(q.showIf) : undefined;
+  // まとまりの見出しに「このまとまりを聞くのは 〇〇」と書いた条件は、項目ごとには繰り返さない（中身は同じ。文字数を減らすため。2027-01-02）
+  if (cond && groupCond) {
+    if (cond === groupCond) cond = undefined;
+    else if (cond.startsWith(`${groupCond} かつ `)) cond = cond.slice(groupCond.length + ' かつ '.length);
+  }
   let form = valueForm(q);
   if (seen && form.length >= 20) {
     const first = seen.get(form);
@@ -102,7 +107,8 @@ function buildQuestionList(): string {
     const qs = voiceQuestions().filter((q) => q.group === g.id);
     if (qs.length === 0) return '';
     const notes = groupNotes(g, qs);
-    return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${qs.map((q) => describeQuestion(q, seen)).join('\n')}`;
+    const groupCond = g.showIf ? compactCondition(g.showIf) || undefined : undefined;
+    return `【${g.label}】${notes.length ? `\n（${notes.join('）\n（')}）` : ''}\n${qs.map((q) => describeQuestion(q, seen, groupCond)).join('\n')}`;
   })
     .filter(Boolean)
     .join('\n\n');

@@ -346,5 +346,21 @@ console.log('\n■ スケッチ読み取りの、AIに答えてもらう形（�
   console.log('  AIの答え（項目ID＋値）を確認画面の形に直せる。合わない項目は、取り込まずに理由を出す');
 }
 
+console.log('\n■ 指示文を短くしても、意味は同じ（2027-01-02：まとまりの条件を繰り返さない・同じ値の「または」をまとめる）');
+{
+  const { compactCondition } = await import('../packages/ai/src/question-notes.ts');
+  const c = compactCondition({ any: [{ key: 'trCableUp1', eq: 'gs' }, { any: [{ key: 'trCableDn1', eq: 'gs' }, { key: 'trCableUp2', eq: 'gs' }] }, { key: 'trHasVcs', eq: 'yes' }] });
+  ok(c === '(trCableUp1・trCableDn1・trCableUp2 のどれかが gs または trHasVcs=yes)', `「または」のまとめ方が違います：${c}`);
+  ok(compactCondition({ any: [{ key: 'trHasVcs', eq: 'yes' }, { key: 'trHasVcb', eq: 'yes' }] }) === '(trHasVcs=yes または trHasVcb=yes)', '2つだけの「または」は、まとめないはずです');
+  const { buildVoiceInstruction } = await import('../packages/ai/src/index.ts');
+  const text = buildVoiceInstruction();
+  // まとまりの見出しの条件を、項目ごとに繰り返していない。見出しの条件は残っている
+  const block = text.split('【区分開閉器〜電源切替開閉器のケーブル】')[1]?.split('\n\n')[0] ?? '';
+  ok(/このまとまりを聞くのは dualFeed=yes かつ dualForm=d/.test(block), 'まとまりの見出しの条件が消えています');
+  ok(!/^- dtCable.*条件：dualFeed=yes/m.test(block), '見出しの条件を、項目ごとに繰り返しています');
+  ok(/dtCableLengthApprox：.*条件：dtCableLength>0/.test(block), '見出しの条件のあとに続く条件（長さ>0）が消えています');
+  console.log('  見出しの条件は1回だけ・続く条件は残す／同じ値の「または」は「A・B・C のどれかが」にまとめる');
+}
+
 console.log(failed === 0 ? '\n✓ すべて確認できました' : `\n✗ ${failed}件の問題があります`);
 process.exit(failed === 0 ? 0 : 1);
