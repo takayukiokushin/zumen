@@ -595,6 +595,7 @@ export const zh: Dict = {
   'sketch.confirm.hint': 'AI 读取了这些内容，但没有把握。已经应用。如有错误，请在此修改。',
   'sketch.confirm.count': '共 {total} 项，已确认 {done} 项',
   'sketch.confirm.evidence': '读取依据',
+  'sketch.unnamedArea': '有没有名称的区域（{list}）。AI 可能把同一个区域数了两次，或把只有线路的部分算作区域。请确认数量与图纸上的区域框一致。',
   'sketch.confirm.ack': '已确认',
   'sketch.confirm.checked': '已确认',
   'feed.opt': '{device}第{n}台：{sw}的二次侧（{pos}）',

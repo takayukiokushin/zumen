@@ -598,6 +598,7 @@ export const en: Dict = {
   'sketch.confirm.hint': 'The AI read these but was not sure. They are already applied. Correct them here if they are wrong.',
   'sketch.confirm.count': '{done} of {total} checked',
   'sketch.confirm.evidence': 'Where it was read from',
+  'sketch.unnamedArea': 'Some areas have no name ({list}). The AI may have counted the same area twice, or counted a cable-only part as an area. Please check that the number matches the area frames on the drawing.',
   'sketch.confirm.ack': 'Checked',
   'sketch.confirm.checked': 'Checked',
   'feed.opt': '{device} #{n}: secondary of {sw} ({pos})',

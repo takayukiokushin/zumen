@@ -597,6 +597,7 @@ export const ko: Dict = {
   'sketch.confirm.hint': 'AI가 읽었지만 확신하지 못한 항목입니다. 이미 반영되어 있습니다. 틀렸다면 여기서 고쳐 주세요.',
   'sketch.confirm.count': '전체 {total}건 중 {done}건 확인 완료',
   'sketch.confirm.evidence': '읽은 근거',
+  'sketch.unnamedArea': '이름이 없는 구역이 있습니다({list}). 같은 구역을 두 번 세었거나, 선만 있는 부분을 구역으로 세었을 수 있습니다. 도면의 구역 틀 수와 맞는지 확인해 주세요.',
   'sketch.confirm.ack': '확인함',
   'sketch.confirm.checked': '확인 완료',
   'feed.opt': '{device} {n}번째: {sw}의 2차 측({pos})',

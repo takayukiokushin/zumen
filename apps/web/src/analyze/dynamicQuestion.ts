@@ -54,3 +54,21 @@ export function withAreaNames(q: Question, names: Map<string, string>): Question
   if (!q.options || names.size === 0) return q;
   return { ...q, options: q.options.map((o) => (names.has(o.value) ? { ...o, share: names.get(o.value) } : o)) };
 }
+
+/**
+ * 名前の無いエリアの番号（2か所目以降。ほかのエリアには名前があるときだけ）。
+ * AIが、同じエリアを2回数えたり、線だけの部分をエリアに数えたりすると、名前の無いエリアができる
+ * （丸栄の読み取り：7か所を8か所と読み、8か所目は名前が無かった。2027-01-02）。確認の画面で、数え直しを促す
+ */
+export function unnamedAreas(answers: Answers): number[] {
+  const count = Math.min(30, Math.floor(Number(answers.areaCount)));
+  if (!(count > 1)) return [];
+  const names = areaNames(answers);
+  const out: number[] = [];
+  let named = 0;
+  for (let n = 2; n <= count; n++) {
+    if (names.has(String(n))) named++;
+    else out.push(n);
+  }
+  return named > 0 ? out : [];
+}

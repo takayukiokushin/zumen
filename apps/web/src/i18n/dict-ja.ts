@@ -599,6 +599,7 @@ export const ja = {
   'sketch.confirm.hint': 'AIが読み取りましたが、自信がないものです。すでに反映してあります。違っていたら、その場で直してください。',
   'sketch.confirm.count': '全{total}件中 {done}件 確認済み',
   'sketch.confirm.evidence': '読み取りの根拠',
+  'sketch.unnamedArea': '名前の無いエリアがあります（{list}）。同じエリアを2回数えた、または線だけの部分をエリアに数えた、数え間違いかもしれません。図面の枠の数と合っているか、確かめてください。',
   'sketch.confirm.ack': '確認した',
   'sketch.confirm.checked': '確認済み',
   'feed.opt': '{device}{n}台目：{sw}の二次側（{pos}）',

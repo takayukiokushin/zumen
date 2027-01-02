@@ -599,6 +599,7 @@ export const fr: Dict = {
   'sketch.confirm.hint': 'L’IA a lu ces valeurs sans en être sûre. Elles sont déjà appliquées. Corrigez-les ici si elles sont fausses.',
   'sketch.confirm.count': '{done} sur {total} vérifié(s)',
   'sketch.confirm.evidence': 'Source de la lecture',
+  'sketch.unnamedArea': "Certaines zones n'ont pas de nom ({list}). L'IA a peut-être compté deux fois la même zone, ou compté une partie avec seulement un câble comme une zone. Vérifiez que le nombre correspond aux cadres de zone du schéma.",
   'sketch.confirm.ack': 'Vérifié',
   'sketch.confirm.checked': 'Vérifié',
   'feed.opt': '{device} n°{n} : secondaire de {sw} ({pos})',

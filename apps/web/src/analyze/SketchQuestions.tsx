@@ -6,7 +6,7 @@ import type { AnalysisResult } from '@zumen/ai';
 import { Field } from '../Field.tsx';
 import { useT, useTx } from '../i18n/useT.ts';
 import { labelOf } from './AnalysisReview.tsx';
-import { useQuestionOf } from './dynamicQuestion.ts';
+import { unnamedAreas, useQuestionOf } from './dynamicQuestion.ts';
 import { keyTitle } from '../missingLabel.ts';
 
 /**
@@ -49,6 +49,16 @@ export function SketchQuestions({
   // 質問（上の枠）で聞いている項目は、確認（下の枠）に重ねて出さない（同じことを2回答えさせない。test14 の試しから）
   const asked = new Set(result.questions.map((q) => q.questionId).filter(Boolean));
   const sure = result.uncertain.filter((k) => k in result.answers && !asked.has(k) && !isAiQuiet(k));
+  // 名前の無いエリアがあるときは、エリアの数を、確認に出す（数え間違いの疑い。開いたときの答えで決め、直しても枠は消さない）
+  if (unnamedAreas(first.current).length > 0 && 'areaCount' in first.current && !asked.has('areaCount') && !sure.includes('areaCount')) sure.unshift('areaCount');
+  const unnamed = unnamedAreas(current);
+  /** エリアの数の欄に添える、名前の無いエリアの知らせ（名前は、文字として出す） */
+  const unnamedNote = (key?: string) =>
+    key === 'areaCount' && unnamed.length > 0 ? (
+      <p className="warn" role="status">
+        {t('sketch.unnamedArea', { list: unnamed.map((n) => t('hearing.areaNth', { n })).join('・') })}
+      </p>
+    ) : null;
   const doneC = sure.filter((k) => acked[`c:${k}`]).length;
 
   /** 次の、まだ答えていない質問へ（画面を動かして、入力欄に印を付ける） */
@@ -101,6 +111,7 @@ export function SketchQuestions({
                       </>
                     )}
                   </dl>
+                  {unnamedNote(x.questionId)}
                   {x.item ? (
                     <div className="fields">
                       <Field question={{ ...x.item, label: t('sketch.ai.answer') }} fieldKey={x.questionId} value={current[x.questionId]} onChange={onSetAnswer} context={contextOfKey(x.questionId, current)} />
@@ -148,6 +159,7 @@ export function SketchQuestions({
                       <dd>{result.evidence[k]}</dd>
                     </dl>
                   )}
+                  {unnamedNote(k)}
                   {q && (
                     <div className="fields">
                       <Field question={{ ...q, label: t('sketch.ai.answer') }} fieldKey={k} value={current[k]} onChange={onSetAnswer} context={contextOfKey(k, current)} />

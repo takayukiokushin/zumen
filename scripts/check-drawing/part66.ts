@@ -1156,3 +1156,22 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`送り出しの PC：${bad.join('／')}`);
   else console.log('  ✓ 送り出しの PC：送り先ごとに開閉器を確かめる説明があり、答えると図面に描かれる');
 }
+
+// エリアの数え間違い（丸栄の読み取り：7か所を8か所と読み、8か所目は名前が無かった。2027-01-02）
+{
+  const { unnamedAreas } = await import('../../apps/web/src/analyze/dynamicQuestion.ts');
+  const { buildSystemPrompt } = await import('../../packages/ai/src/prompt.ts');
+  const bad: string[] = [];
+  const base = { areaCount: 8, areaName__2: '第2', areaName__3: '第3', areaName__4: '第4', areaName__5: '第5', areaName__6: '第6', areaName__7: '<script>x</script>' } as Answers;
+  if (JSON.stringify(unnamedAreas(base)) !== '[8]') bad.push(`名前の無い8か所目を見つけません（${JSON.stringify(unnamedAreas(base))}）`);
+  if (unnamedAreas({ ...base, areaCount: 7 }).length) bad.push('7か所に直したあとも、知らせが残ります');
+  if (unnamedAreas({ areaCount: 3 } as Answers).length) bad.push('どのエリアにも名前が無い（名前を書かない図面）のに、知らせを出しました');
+  if (unnamedAreas({ ...base, areaCount: '１０００' as unknown as number }).length > 29) bad.push('エリアの数が大きすぎる値でも、30か所で止まりません');
+  if (unnamedAreas({ ...base, areaCount: 'abc' as unknown as number }).length) bad.push('数でないエリアの数で、知らせを出しました');
+  const src = (await import('node:fs')).readFileSync(new URL('../../apps/web/src/analyze/SketchQuestions.tsx', import.meta.url), 'utf8');
+  if (!src.includes("t('sketch.unnamedArea'") || /innerHTML/.test(src)) bad.push('確認の画面に、名前の無いエリアの知らせがありません（または文字を HTML として埋め込んでいます）');
+  const sp = buildSystemPrompt();
+  if (!/エリアの数（areaCount）は、見出し（名前・形）の付いた枠の数/.test(sp) || !/名前の無いエリアを作らない/.test(sp)) bad.push('AIへの説明に、エリアの数え方がありません');
+  if (bad.length) fail(`エリアの数え間違い：${bad.join('／')}`);
+  else console.log('  ✓ エリアの数え間違い：AIへの説明に数え方があり、名前の無いエリアがあれば、確認の画面で知らせる');
+}
