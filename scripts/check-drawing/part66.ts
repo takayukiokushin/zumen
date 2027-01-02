@@ -908,3 +908,27 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`エリアの形態の読み方：${bad.join('／')}`);
   else console.log('  ✓ エリアの形態：「キュービクル式（変台上・タラップ）」は、迷わず cubicle（確認に入れない）');
 }
+
+// エリアの見出しで、同じ置き場所の言葉を2回書かない（丸栄の「屋内、地上屋内」「3階、屋内、3階屋内」。2027-01-02）
+{
+  const { areaLabel } = await import('../../packages/knowledge/src/engine.ts');
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  const bad: string[] = [];
+  const cases: [Record<string, string>, string][] = [
+    [{ areaForm: 'cubicle', areaPlacement: 'indoor', areaDetail: '地上屋内' }, 'キュービクル式（地上屋内）'],
+    [{ areaForm: 'cubicle', areaPlacement: 'outdoor', areaDetail: '地上屋外' }, 'キュービクル式（地上屋外）'],
+    [{ areaForm: 'cubicle', areaFloor: '3階', areaPlacement: 'indoor', areaDetail: '3階屋内' }, 'キュービクル式（3階屋内）'],
+    [{ areaForm: 'cubicle', areaDetail: '変台上・タラップ' }, 'キュービクル式（変台上・タラップ）'],
+    // 重なっていないときは、これまでどおり全部書く
+    [{ areaForm: 'cubicle', areaFloor: '2階', areaPlacement: 'indoor', areaDetail: '駐車場横' }, 'キュービクル式（2階、屋内、駐車場横）'],
+    // まったく同じ言葉は1回
+    [{ areaForm: 'cubicle', areaPlacement: 'indoor', areaDetail: '屋内' }, 'キュービクル式（屋内）'],
+  ];
+  for (const [a, want] of cases) {
+    const got = areaLabel(a as Answers);
+    if (got !== want) bad.push(`${JSON.stringify(a)} → ${got}（正しくは ${want}）`);
+  }
+  if (!/1回だけ入れて/.test(AI_HINTS.areaDetail ?? '') || !/areaDetail へ入れて/.test(AI_HINTS.areaPlacement ?? '')) bad.push('AIへの説明（areaDetail・areaPlacement）に、2つの欄に分けて入れない説明がありません');
+  if (bad.length) fail(`エリアの見出しの置き場所：${bad.join('／')}`);
+  else console.log('  ✓ エリアの見出し：同じ置き場所の言葉を2回書かない（「屋内、地上屋内」→「地上屋内」）・AIへの説明');
+}

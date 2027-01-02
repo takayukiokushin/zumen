@@ -1046,13 +1046,13 @@ export function areaLabel(answers: Answers): string {
   const head = pickOwn(AREA_FORM_LABEL, String(answers.areaForm)) ?? '受電設備';
   // 高圧マンション（電柱上構成）の設置場所は、必ず電柱上
   const placement = answers.areaForm === 'apartment-pole' ? 'pole' : answers.areaPlacement;
-  const inner = [
-    answers.areaFloor,
-    pickOwn(AREA_PLACEMENT_LABEL, String(placement)) ?? placement,
-    answers.areaDetail,
-  ]
+  const parts = [answers.areaFloor, pickOwn(AREA_PLACEMENT_LABEL, String(placement)) ?? placement, answers.areaDetail]
     .filter((v) => v !== undefined && v !== null && v !== '')
-    .join('、');
+    .map((v) => String(v).trim())
+    .filter((v) => v !== '');
+  // 同じ言葉を2回書かない：ほかの欄に、まるごと含まれている言葉は省く（階層「3階」・設置場所「屋内」・補足「3階屋内」→「3階屋内」だけ）。
+  // AIが、見出しの「地上屋内」を、設置場所と補足の両方に入れて、「屋内、地上屋内」と書いていた（丸栄の読み取り。2027-01-02）
+  const inner = parts.filter((v, i) => !parts.some((w, j) => j !== i && w.includes(v) && (w !== v || j < i))).join('、');
   const body = inner ? `${head}（${inner}）` : head;
   // エリアの名前（2か所目以降）を、いちばん前に書く
   const name = Number(answers.areaNo) > 1 ? String(answers.areaName ?? '').trim() : '';
