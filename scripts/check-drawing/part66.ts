@@ -842,3 +842,26 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`ケーブルの長さを聞かない：${bad.join('／')}`);
   else console.log(`  ✓ ケーブルの長さ（${lens.length}項目）は、AIの読み取りで、分からなくても聞かない（図面には「- m」）`);
 }
+
+// 同じエリアを2度数えない（丸栄：第2キュービクルを、もう1つ「第3キュービクル」として数えた。2027-01-02）
+{
+  const bad: string[] = [];
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/同じ枠を2度数えないで/.test(AI_HINTS.areaCount ?? '')) bad.push('AIへの説明（areaCount）に、同じ枠を2度数えない話がありません');
+  if (/第3キュービクル/.test(AI_HINTS.areaName ?? '')) bad.push('AIへの説明（areaName）の例に、「第3キュービクル」が残っています（無い名前を作る手がかりになる）');
+  if (!/番号から名前を作らないで/.test(AI_HINTS.areaName ?? '')) bad.push('AIへの説明（areaName）に、番号から名前を作らない話がありません');
+  if (/丸栄/.test(`${AI_HINTS.areaCount}${AI_HINTS.areaName}`)) bad.push('AIへの説明に、お客様の名前が入っています');
+  const { checkConsistency } = await import('../../packages/ai/src/review.ts');
+  const base = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, trCapacity: 750, areaCount: 3,
+    areaName__2: '第2キュービクル', 'a2:transformerCount': 2, 'a2:trCapacity': 75, 'a2:trCapacity__2': 300,
+    areaName__3: '第3キュービクル', 'a3:transformerCount': 2, 'a3:trCapacity': 75, 'a3:trCapacity__2': 300,
+  } as Answers;
+  const hit = (a: Answers) => checkConsistency(a).filter((i) => i.questionId === 'areaCount' && /そっくり同じ/.test(i.message));
+  const h = hit(base);
+  if (h.length !== 1 || !/第2キュービクルと第3キュービクル/.test(h[0]!.message)) bad.push('中身が同じエリアが2つあるのに、確認が出ていません');
+  if (hit({ ...base, 'a3:trCapacity__2': 200 } as Answers).length) bad.push('容量が違うのに、確認が出ています');
+  if (hit({ ...base, 'a3:trCapacity__2': undefined } as unknown as Answers).length) bad.push('容量が分からないのに、確認が出ています');
+  if (bad.length) fail(`同じエリアを2度数えない：${bad.join('／')}`);
+  else console.log('  ✓ 同じエリアを2度数えない：AIへの説明（無い番号のエリアを足さない）・中身がそっくり同じエリアの確認（丸栄の「第3キュービクル」）');
+}

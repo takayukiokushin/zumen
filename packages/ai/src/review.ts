@@ -257,6 +257,37 @@ export function checkConsistency(raw: Answers): ReviewItem[] {
     });
   }
 
+  // 中身（変圧器の台数・容量）がそっくり同じエリアが2つある：同じ枠を2度数えた疑い（丸栄：第2キュービクルを、もう1つ「第3キュービクル」として数えた。2027-01-02）
+  {
+    const sig = (k: number): string | null => {
+      const v = areaView(a, k);
+      const n = num(v.transformerCount);
+      if (!Number.isFinite(n) || n < 1) return null;
+      const caps: string[] = [];
+      for (let i = 1; i <= n; i++) {
+        const c = v[i === 1 ? 'trCapacity' : `trCapacity__${i}`];
+        if (c === undefined || c === '') return null;
+        caps.push(String(c));
+      }
+      return `${n}:${caps.join(',')}`;
+    };
+    const seen = new Map<string, number>();
+    for (let k = 1; k < areaN; k++) {
+      const s = sig(k);
+      if (!s) continue;
+      const first = seen.get(s);
+      if (first === undefined) { seen.set(s, k); continue; }
+      const nm = (i: number) => String(areaView(a, i).areaName ?? '').trim() || `${i + 1}か所目のエリア`;
+      items.push({
+        level: 'confirm',
+        questionId: 'areaCount',
+        label: '受電設備エリアの数',
+        value: String(areaN),
+        message: `${nm(first)}と${nm(k)}は、変圧器の台数・容量が、そっくり同じです。同じエリアを2度数えていないか、確認してください（図面に、同じ形のエリアが本当に2つあるなら、このままで構いません）。`,
+      });
+    }
+  }
+
   // 受電設備が2か所以上なら、エリアごとの形態・設置場所が要る
   if (num(a.areaCount) >= 2) {
     items.push({
