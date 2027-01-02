@@ -2,7 +2,7 @@ import { getSymbol, sizedSymbol } from '@zumen/symbols';
 import { LABEL_FONT, LABEL_LINE, clampTextSize, labelRect, labelWidth, renderSvg } from '@zumen/layout';
 import { ARROW_HEAD_HALF, DOT_RADIUS, areaLabelAt, linkApex, arrowLabelAt, arrowTail, groundBounds, groundLabelAt } from '@zumen/layout';
 import type { DrawingArea, DrawingArrow, DrawingCross, DrawingDot, DrawingLink, DrawingGround, DrawingLayout, Orientation, PaperSize, TitleBlock } from '@zumen/layout';
-import { INTERLOCK_TEXT, interlockShapes, liveAreaBoxes } from './doc.ts';
+import { frameLabelDx, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes } from './doc.ts';
 import type { Doc } from './doc.ts';
 
 /** 編集中の図面を、図枠・表題欄つきの1枚のSVGにする */
@@ -41,7 +41,7 @@ export function buildSheetSvg(
     if (it.kind === 'wire') {
       drawing.wires.push({ x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2, dashed: it.dashed, ...(it.heavy === true ? { heavy: true } : {}) });
     } else if (it.kind === 'frame') {
-      drawing.frames.push({ x: it.x, y: it.y, w: it.w, label: it.label, ...(it.bare ? { bare: true } : {}) });
+      drawing.frames.push({ x: it.x, y: it.y, w: it.w, label: it.label, ...(it.bare ? { bare: true } : {}), ...(frameLabelDx(it) ? { labelDx: frameLabelDx(it) } : {}), ...(it.labelSplit ? { labelSplit: it.labelSplit } : {}) });
     } else if (it.kind === 'text') {
       drawing.texts!.push({
         x: it.x,
@@ -134,7 +134,7 @@ export function buildSheetSvg(
   for (const w of drawing.wires) {
     ext(Math.min(w.x1, w.x2), Math.min(w.y1, w.y2), Math.max(w.x1, w.x2), Math.max(w.y1, w.y2));
   }
-  for (const f of drawing.frames) ext(f.x, f.y - 14, f.x + f.w, f.y + 26);
+  for (const f of drawing.frames) ext(f.x, f.y - 14 - (f.labelSplit ? LABEL_LINE : 0), f.x + f.w, f.y + 26);
   const areaBoxes = liveAreaBoxes(doc);
   if (areaBoxes.length > 0) {
     drawing.areaBoxes = areaBoxes;

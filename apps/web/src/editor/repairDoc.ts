@@ -67,6 +67,8 @@ function repairItem(v: unknown): Record<string, unknown> | null {
     case 'frame': {
       const out: Record<string, unknown> = { ...v, x: num(v.x), y: num(v.y), w: num(v.w) };
       if (out.label !== undefined && !isStr(out.label)) delete out.label;
+      if (out.labelDx !== undefined) out.labelDx = num(out.labelDx);
+      if (out.labelSplit !== undefined && !isStr(out.labelSplit)) delete out.labelSplit;
       return out;
     }
     case 'text':

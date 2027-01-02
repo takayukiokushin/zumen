@@ -6,7 +6,7 @@ import type { DrawingArea } from './area.ts';
 import type { DrawingArrow, DrawingDot } from './dot.ts';
 import type { DrawingGround } from './ground.ts';
 import type { DrawingLink } from './link.ts';
-import { LABEL_FONT, LABEL_LINE, labelWidth } from './text.ts';
+import { LABEL_FONT, LABEL_LINE, frameLabelLines, labelWidth } from './text.ts';
 import { convertOnWire } from './onwire.ts';
 import { SHEET_H, SHEET_W, levelPlan, planLayout } from './rows.ts';
 
@@ -65,6 +65,10 @@ export interface FrameMark {
   label?: string;
   /** true＝コの字の線は描かず、名前の文字だけ（エリアの枠線が、同じ位置にあるとき。二重に描かない） */
   bare?: boolean;
+  /** 名前の文字を、枠の左の端から、右へずらす量（エリアへ下りる線が、名前を横切らないように。2027-01-02） */
+  labelDx?: number;
+  /** 名前を2行に分けて書くときの、1行目の文字（ずらしても枠の幅に入らないとき。2027-01-02） */
+  labelSplit?: string;
 }
 
 /** エリアの外枠（受電設備エリアが2か所以上のとき、エリアごとに1つ。四角の左上と、大きさ） */
@@ -2327,6 +2331,90 @@ function shiftDualDInlet(r: AreaLayout, dx: number): void {
 }
 
 /** その高さより下にある、記号・文字・線・枠の、左右の範囲 */
+/**
+ * 文字と線の重なりを、あとから直す（丸栄の読み取りで見つかった。2027-01-02）。
+ * ・エリアの枠の名前：エリアへ下りる線が、名前を横切るときは、名前を、その線の右へずらす（枠の幅の中で）。
+ * ・エリアどうしをつなぐケーブルの文字（「埋ケ／CVT／6600V 38mm2 - m」など）：ほかの線・記号・文字と重なるときは、
+ *   つなぐ先へ下りる縦線の右 → 上へ1行ずつ、の順に、重ならない場所を探して移す（見つからなければ、そのまま）
+ */
+function clearTextsOffLines(symbols: PlacedSymbol[], wires: Wire[], frames: FrameMark[], texts: DrawingText[], cableTexts: { t: DrawingText; ex: number; ty: number }[]): void {
+  const hitWire = (r: Rect, w: Wire) =>
+    Math.max(w.x1, w.x2) > r.x0 + 0.5 && Math.min(w.x1, w.x2) < r.x1 - 0.5 && Math.max(w.y1, w.y2) > r.y0 + 0.5 && Math.min(w.y1, w.y2) < r.y1 - 0.5;
+  const symRects = symbols.map((sy) => {
+    const rb = rotatedBox(getSymbol(sy.symbolId).box, sy.rotate);
+    return { x0: sy.x + rb.dx, y0: sy.y + rb.dy, x1: sy.x + rb.dx + rb.w, y1: sy.y + rb.dy + rb.h };
+  });
+  const symLabels = symbols.filter((sy) => sy.label.length > 0).map((sy) => labelRect(sy.labelAt, sy.label));
+  /** 枠の名前の四角（2行のときは、1行目を上に足す。2行目が、これまでの1行の位置） */
+  const titleRect = (f: FrameMark, dx: number, split?: string): Rect => {
+    const lines = frameLabelLines(f.label ?? '', split);
+    return labelRect({ x: f.x + dx, y: f.y - 6 - (lines.length - 1) * LABEL_LINE, anchor: 'start' }, lines);
+  };
+  const frameRect = (f: FrameMark): Rect => titleRect(f, f.labelDx ?? 0, f.labelSplit);
+  const textRect = (t: DrawingText): Rect => labelRect({ x: t.x, y: t.y, anchor: t.anchor }, t.lines);
+  /** この四角に、線・記号・記号の文字・ほかの文字・枠の名前が、かかるか（self は数えない） */
+  const blocked = (r: Rect, self: DrawingText | FrameMark): boolean =>
+    wires.some((w) => hitWire(r, w)) ||
+    symRects.some((q) => rectsOverlap(r, q)) ||
+    symLabels.some((q) => rectsOverlap(r, q)) ||
+    texts.some((t) => t !== self && rectsOverlap(r, textRect(t))) ||
+    frames.some((f) => f !== self && !!f.label && rectsOverlap(r, frameRect(f)));
+
+  // 枠の名前
+  for (const f of frames) {
+    if (!f.label || !f.bare) continue;
+    if (!wires.some((w) => hitWire(frameRect(f), w))) continue;
+    /** 線を横切らない所まで、右へずらす量（枠の幅に入らなければ、undefined） */
+    const shift = (split?: string): number | undefined => {
+      let dx = 0;
+      for (let k = 0; k < 20; k++) {
+        const cross = wires.filter((w) => hitWire(titleRect(f, dx, split), w));
+        if (cross.length === 0) break;
+        dx = Math.max(...cross.map((w) => Math.max(w.x1, w.x2))) + 8 - f.x;
+      }
+      const r = titleRect(f, dx, split);
+      return r.x1 <= f.x + f.w && !wires.some((w) => hitWire(r, w)) ? dx : undefined;
+    };
+    // 次の順に、線を横切らない書き方を探す：
+    // ① エリアの名前と、形（キュービクル式など）のあいだで、2行に分ける（元の図面と同じ書き方。左の端のまま）
+    // ② 1行のまま、線の右へずらす　③ 2行に分けて、線の右へずらす
+    // （2行にするのは、1行目を足す上の場所に、ほかの線・記号・文字が無いときだけ）
+    const cut = f.label.indexOf('　');
+    const split = cut > 0 ? f.label.slice(0, cut) : undefined;
+    const twoOk = (dx: number) => split !== undefined && !blocked(titleRect(f, dx, split), f);
+    if (twoOk(0)) {
+      f.labelSplit = split;
+      continue;
+    }
+    const dx1 = shift();
+    if (dx1 !== undefined) {
+      f.labelDx = Math.round(dx1 * 10) / 10;
+      continue;
+    }
+    const dx2 = split !== undefined ? shift(split) : undefined;
+    if (dx2 === undefined || !twoOk(dx2)) continue;
+    f.labelSplit = split;
+    f.labelDx = Math.round(dx2 * 10) / 10;
+  }
+
+  // ケーブルの文字
+  for (const c of cableTexts) {
+    const t = c.t;
+    if (!blocked(textRect(t), t)) continue;
+    const up = (k: number) => k * LABEL_LINE;
+    const cands: DrawingText[] = [
+      { ...t, x: c.ex + 8, anchor: 'start' },
+      ...[1, 2, 3].flatMap((k) => [{ ...t, y: t.y - up(k) }, { ...t, x: c.ex + 8, y: t.y - up(k), anchor: 'start' as const }]),
+    ];
+    const ok = cands.find((q) => !blocked(textRect(q), t));
+    if (ok) {
+      t.x = ok.x;
+      t.y = ok.y;
+      t.anchor = ok.anchor;
+    }
+  }
+}
+
 function xRangeBelow(r: AreaLayout, yTop: number): { x0: number; x1: number } {
   let x0 = Infinity;
   let x1 = -Infinity;
@@ -2978,6 +3066,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const frames: FrameMark[] = [];
   const areaBoxes: AreaBox[] = [];
   const texts: DrawingText[] = [];
+  /** エリアどうしをつなぐケーブルの文字（あとで、線と重なっていれば、置き場所を変える） */
+  const cableTexts: { t: DrawingText; ex: number; ty: number }[] = [];
   let x0 = Infinity;
   let y0 = Infinity;
   let x1 = -Infinity;
@@ -3824,7 +3914,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
       const alone = tr.links.length === 1 && !useStack && !lanes.has(l);
       const tx = alone ? gx - 8 : ex - 8;
       const tyText = (alone ? sy - 24 : ty - 6) - (lines.length - 1) * LABEL_LINE;
-      texts.push({ x: tx, y: tyText, lines, anchor: 'end' });
+      const ct: DrawingText = { x: tx, y: tyText, lines, anchor: 'end' };
+      texts.push(ct);
+      cableTexts.push({ t: ct, ex, ty });
       const r = labelRect({ x: tx, y: tyText, anchor: 'end' }, lines);
       ext(r.x0, r.y0, r.x1, r.y1);
     }
@@ -4022,5 +4114,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     for (let i = 0; i < Math.min(2, parts.length); i++) if (parts[i]!.n <= 1 && parts[i]!.result.frames.length === 0) drops.add(boxIdxOfPart[i]!);
   }
   for (const i of [...drops].sort((x, y) => y - x)) areaBoxes.splice(i, 1);
+  clearTextsOffLines(symbols, wires, frames, texts, cableTexts);
+  for (const f of frames) if (f.labelSplit) ext(f.x, f.y - 14 - LABEL_LINE, f.x + f.w, f.y);
+  for (const c of cableTexts) {
+    const r = labelRect(c.t, c.t.lines);
+    ext(r.x0, r.y0, r.x1, r.y1);
+  }
   return { drawing: { symbols, wires, frames, areaBoxes, texts, bounds: { x0, y0, x1, y1 }, cableCrossings, ...(interlocks.length > 0 ? { interlocks } : {}) }, measure: { rows: rowCount, order, rowOf, rowTops, needTops } };
 }

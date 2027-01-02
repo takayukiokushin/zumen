@@ -1,7 +1,7 @@
 import { healBeforeRemove } from './rewire.ts';
 import { clampSize, fillLabelLines, getSymbol, initialLabelValues, sideLabelOrigin, sizedSymbol } from '@zumen/symbols';
 import type { SizeRange, SymbolDef } from '@zumen/symbols';
-import { LABEL_FONT, LABEL_LINE, clampTextSize, hasOpenPortShapes, labelRect, labelWidth, linkedPortsOf, rotatedBox, rotatedPort, snap, straighten } from '@zumen/layout';
+import { LABEL_FONT, LABEL_LINE, clampTextSize, frameLabelLines, hasOpenPortShapes, labelRect, labelWidth, linkedPortsOf, rotatedBox, rotatedPort, snap, straighten } from '@zumen/layout';
 import type { AreaBox, AreaFrameStyle, DrawingLayout, Orientation } from '@zumen/layout';
 import type { GroundAnchor, Layer } from './layers.ts';
 
@@ -119,6 +119,10 @@ export interface DocFrame {
   label?: string;
   /** true＝コの字の線は描かず、名前の文字だけ（エリアの枠線が、同じ位置にあるとき） */
   bare?: boolean;
+  /** 名前の文字を、枠の左の端から右へずらす量（エリアへ下りる線が、名前を横切らないように） */
+  labelDx?: number;
+  /** 名前を2行に分けて書くときの、1行目の文字 */
+  labelSplit?: string;
 }
 
 export interface DocText {
@@ -554,13 +558,19 @@ export function makeWire(x1: number, y1: number, x2: number, y2: number, at1: An
  *  2＝VCT・CT・ZCTが「線の上に乗せる記号」になった（第20弾 項目2）
  *  3＝蓄電池ユニットの外形が、横96から56に縮んだ（第20弾 項目4）
  */
+/** 枠の名前の文字を、右へずらす量。枠の幅を縮めたときも、枠の外へは出さない（数でない・負の値は0） */
+export function frameLabelDx(f: { w: number; labelDx?: number }): number {
+  const d = Number(f.labelDx);
+  return Number.isFinite(d) && d > 0 ? Math.min(d, Math.max(0, f.w - 40)) : 0;
+}
+
 export const ONWIRE_V = 2;
 export const LAYOUT_V = 3;
 
 export function fromLayout(drawing: DrawingLayout, basis?: string): Doc {
   const items: DocItem[] = [];
   for (const f of drawing.frames) {
-    items.push({ kind: 'frame', id: nextId('frame'), x: f.x, y: f.y, w: f.w, label: f.label, ...(f.bare ? { bare: true } : {}) });
+    items.push({ kind: 'frame', id: nextId('frame'), x: f.x, y: f.y, w: f.w, label: f.label, ...(f.bare ? { bare: true } : {}), ...(f.labelDx ? { labelDx: f.labelDx } : {}), ...(f.labelSplit ? { labelSplit: f.labelSplit } : {}) });
   }
   for (const w of drawing.wires) {
     items.push({ kind: 'wire', id: nextId('wire'), x1: w.x1, y1: w.y1, x2: w.x2, y2: w.y2, dashed: w.dashed, ...(w.heavy ? { heavy: true } : {}) });
@@ -2277,7 +2287,7 @@ export function itemBounds(it: DocItem): { x0: number; y0: number; x1: number; y
       y1: Math.max(it.y1, it.y2),
     };
   }
-  if (it.kind === 'frame') return { x0: it.x, y0: it.y - 14, x1: it.x + it.w, y1: it.y + 26 };
+  if (it.kind === 'frame') return { x0: it.x, y0: it.y - 14 - (frameLabelLines(it.label ?? '', it.labelSplit).length - 1) * LABEL_LINE, x1: it.x + it.w, y1: it.y + 26 };
   if (it.kind === 'text') {
     const k = clampTextSize(it.size);
     const w = labelWidth(it.lines, LABEL_FONT * k);

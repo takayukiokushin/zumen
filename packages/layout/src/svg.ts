@@ -7,7 +7,7 @@ import { arrowSvg, dotSvg } from './dot.ts';
 import { linkSvg } from './link.ts';
 import { groundSvg } from './ground.ts';
 import { hasOpenPortShapes, linkedPortsOf } from './openport.ts';
-import { LABEL_FONT, LABEL_LINE, OVERLAY_RED, boldStrokeWidth, clampTextSize, textWidth } from './text.ts';
+import { LABEL_FONT, LABEL_LINE, OVERLAY_RED, boldStrokeWidth, clampTextSize, frameLabelLines, textWidth } from './text.ts';
 
 /** 架空電線（構内の電柱を通る。第24弾 項目5）の線の太さ（ふつうの線は1） */
 export const HEAVY_WIRE_WIDTH = 2.6;
@@ -273,7 +273,7 @@ export function renderSvg(drawing: DrawingLayout, title: TitleBlock, opts: Sheet
     }
     if (f.label) {
       body.push(
-        `    <text x="${num(f.x)}" y="${num(f.y) - 6}" font-size="${LABEL_FONT}" font-family="${FONT_FAMILY}" fill="currentColor" stroke="none">${esc(f.label)}</text>`,
+        `    <text x="${num(f.x) + num(f.labelDx ?? 0)}" y="${num(f.y) - 6 - (frameLabelLines(f.label, f.labelSplit).length - 1) * LABEL_LINE}" font-size="${LABEL_FONT}" font-family="${FONT_FAMILY}" fill="currentColor" stroke="none">${frameLabelLines(f.label, f.labelSplit).length === 1 ? esc(f.label) : frameLabelLines(f.label, f.labelSplit).map((l, i) => `<tspan x="${num(f.x) + num(f.labelDx ?? 0)}" dy="${i === 0 ? 0 : LABEL_LINE}">${esc(l)}</tspan>`).join('')}</text>`,
       );
     }
   }

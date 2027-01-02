@@ -1048,3 +1048,42 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`始動用リアクトル：${bad.join('／')}`);
   else console.log('  ✓ 始動用リアクトル：縦線が横線の外へ突き抜けない・文字は「始動用リアクトル」');
 }
+
+// 文字と線の重なり（丸栄の読み取り。2027-01-02）：エリアの枠の名前を、エリアへ下りる線が横切らない。エリアどうしをつなぐケーブルの文字に、ほかの線がかからない
+{
+  const { labelRect: lr, frameLabelLines, LABEL_LINE: LL, renderSvg } = await import('../../packages/layout/src/index.ts');
+  const a = { siteName: '見本', sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 2, areaCount: 7,
+    areaName: 'キュービクル', areaForm: 'cubicle', areaPlacement: '屋内', hasCapacitor: 'yes', capacitorCount: 3,
+    areaName__2: '第2キュービクル', areaForm__2: 'cubicle', areaPlacement__2: '変台上', areaDetail__2: 'タラップ', 'a2:linkTap': 'bus', 'a2:transformerCount': 2, 'a2:hasCapacitor': 'yes', 'a2:capacitorCount': 2,
+    areaName__3: '高圧分岐盤キュービクル', areaForm__3: 'cubicle', areaPlacement__3: '地上', areaDetail__3: '地上屋外', 'a3:linkTap': 'bus', 'a3:areaIntake': 'ds-vcb', 'a3:transformerCount': 0, 'a3:vtSetCount': '0', 'a3:ctSetCount': '1',
+    areaName__4: '第4キュービクル(殺虫用集塵機)', areaForm__4: 'cubicle', areaFloor__4: '3階', areaPlacement__4: '屋内', areaDetail__4: '3階屋内', 'a4:linkFrom': 2, 'a4:linkTap': 'bus', 'a4:transformerCount': 1,
+    areaName__5: 'タイトラキュービクル', areaForm__5: 'cubicle', areaPlacement__5: '変台上', areaDetail__5: 'タラップ', 'a5:linkFrom': 2, 'a5:linkTap': 'bus', 'a5:transformerCount': 2,
+    areaName__6: '第5キュービクル', areaForm__6: 'cubicle', areaPlacement__6: '屋内', areaDetail__6: '地上屋内', 'a6:linkFrom': 3, 'a6:linkTap': 'vcb-load', 'a6:linkGroundRelay': 'gr', 'a6:areaIntake': 'ds-vcb', 'a6:transformerCount': 3, 'a6:hasCapacitor': 'yes', 'a6:capacitorCount': 2,
+    areaName__7: '<script>alert(1)</script>電動機用', areaForm__7: 'cubicle', areaPlacement__7: '変台上', 'a7:linkFrom': 5, 'a7:linkTap': 'bus', 'a7:transformerCount': 0, 'a7:hasMotor': 'yes', 'a7:motorCount': 1 } as Answers;
+  const eff = effectiveAnswers(a);
+  const L = layout(buildComposition(eff), eff);
+  const bad: string[] = [];
+  const hit = (r: { x0: number; y0: number; x1: number; y1: number }, w: { x1: number; y1: number; x2: number; y2: number }) =>
+    Math.max(w.x1, w.x2) > r.x0 + 0.5 && Math.min(w.x1, w.x2) < r.x1 - 0.5 && Math.max(w.y1, w.y2) > r.y0 + 0.5 && Math.min(w.y1, w.y2) < r.y1 - 0.5;
+  for (const f of L.frames) {
+    if (!f.label) continue;
+    const ls = frameLabelLines(f.label, f.labelSplit);
+    const r = lr({ x: f.x + (f.labelDx ?? 0), y: f.y - 6 - (ls.length - 1) * LL, anchor: 'start' }, ls);
+    if (L.wires.some((w) => hit(r, w))) bad.push(`枠の名前「${f.label}」に線がかかります`);
+    if (r.x1 > f.x + f.w + 0.5) bad.push(`枠の名前「${f.label}」が、枠の幅からはみ出します`);
+  }
+  for (const t of L.texts ?? []) if (L.wires.some((w) => hit(lr(t, t.lines), w))) bad.push(`文字「${t.lines.join('/')}」に線がかかります`);
+  // 2行に分けた・ずらした名前が、少なくとも1つある（この見本では、線が名前を横切る所が4つあった）
+  if (L.frames.filter((f) => f.labelSplit || (f.labelDx ?? 0) > 0).length < 3) bad.push('名前を2行に分ける・右へずらす直しが、働いていません');
+  // 図面の文字は、無害にして書く（名前に <script> を入れても、そのまま埋め込まれない）
+  const svg = renderSvg(L, { site: '見本', name: '単線結線図', footer: '' });
+  if (svg.includes('<script>')) bad.push('エリアの名前の <script> が、そのまま図面に入りました');
+  // 編集の画面へ渡すときも、ずらす量・2行の分け方が引き継がれる。壊れた値は、直して（捨てて）読む
+  const doc = fromLayout(L);
+  if (doc.items.filter((i) => i.kind === 'frame' && (i.labelSplit || (i.labelDx ?? 0) > 0)).length !== L.frames.filter((f) => f.labelSplit || (f.labelDx ?? 0) > 0).length) bad.push('編集の画面へ、名前のずらし・2行の分け方が引き継がれません');
+  const broken = repairDoc({ ...doc, items: doc.items.map((i) => (i.kind === 'frame' ? { ...i, labelDx: '../x' as unknown as number, labelSplit: { x: 1 } as unknown as string } : i)) });
+  const bf = broken?.items.find((i) => i.kind === 'frame');
+  if (!bf || bf.kind !== 'frame' || typeof bf.labelDx !== 'number' || bf.labelSplit !== undefined) bad.push('壊れた「ずらす量」「2行の分け方」を、直して読めません');
+  if (bad.length) fail(`文字と線の重なり：${bad.join('／')}`);
+  else console.log('  ✓ 文字と線の重なり：エリアの名前を線が横切らない（2行に分ける・右へずらす）・ケーブルの文字に線がかからない・悪意ある名前も無害');
+}

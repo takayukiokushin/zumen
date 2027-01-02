@@ -53,3 +53,14 @@ export function textWidth(s: string, size: number): number {
 /** 複数行の文字のうち、いちばん長い行の幅 */
 export const labelWidth = (lines: string[], size = LABEL_FONT): number =>
   Math.max(0, ...lines.map((l) => textWidth(l, size)));
+
+/**
+ * 枠の名前を、書く行に分ける。split（1行目の文字）があり、名前がその文字で始まるときだけ、2行にする
+ * （名前「第4キュービクル　キュービクル式（3階屋内）」→「第4キュービクル」「キュービクル式（3階屋内）」）。
+ * 名前を書き換えて、1行目の文字で始まらなくなったときは、1行のまま
+ */
+export function frameLabelLines(label: string, split?: string): string[] {
+  if (!split || !label.startsWith(split) || label.length <= split.length) return [label];
+  const rest = label.slice(split.length).trim();
+  return rest ? [split, rest] : [label];
+}

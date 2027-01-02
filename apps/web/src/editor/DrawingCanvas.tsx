@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { tr } from '../i18n/index.ts';
 import { FONT_FAMILY, shapesToSvg } from '@zumen/symbols';
-import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT_RADIUS, LABEL_FONT, LABEL_LINE, OVERLAY_RED, areaLabelAt, areaSvg, arrowFromTail, arrowLabelAt, arrowSvg, arrowTail, clampTextSize, dotSvg, linkPath, linkSvg, crossPointsAttr, groundBounds, groundFromTip, groundLabelAt, groundLabelBounds, groundSvg, groundTip, labelWidth } from '@zumen/layout';
+import { boldStrokeWidth, labelRect, AREA_MIN, ARROW_HEAD_HALF, LINK_STROKE, DOT_RADIUS, LABEL_FONT, LABEL_LINE, OVERLAY_RED, areaLabelAt, areaSvg, arrowFromTail, arrowLabelAt, arrowSvg, arrowTail, clampTextSize, dotSvg, linkPath, linkSvg, crossPointsAttr, groundBounds, groundFromTip, groundLabelAt, groundLabelBounds, groundSvg, groundTip, labelWidth, frameLabelLines } from '@zumen/layout';
 import type { Doc, DocItem, DocSymbol, PointAssist } from './doc.ts';
 import { HEAVY_WIRE_WIDTH, snap } from '@zumen/layout';
 import { insertTarget } from './rewire.ts';
-import { assistGroundPoint, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, drawDefOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
+import { assistGroundPoint, frameLabelDx, fanSourcePort, fanTargetPort, assistMove, assistPoint, assistWireEnd, assistWireNew, defOf, drawDefOf, docBounds, INTERLOCK_TEXT, interlockShapes, liveAreaBoxes, groupOf, groupRootOf, itemBounds, itemsInRange, unconnectedFree, BOUNDARY_FREE_ID, moveItem, moveItems, moveWireEnd, resizeInfoOf, setItemRect } from './doc.ts';
 import type { Issue } from './inspect.ts';
 import { groundOverlapsSymbols, isHorizontalWire, markPoint, normalizeRect } from './layers.ts';
 import type { AreaRect, ArrowDir, LinkShape } from '@zumen/layout';
@@ -1012,8 +1012,12 @@ export function DrawingCanvas({ zoomRef, revealRef, multiAdd = false, doc, selec
                   stroke="transparent"
                 />
                 {it.label && (
-                  <text x={it.x} y={it.y - 6} fontSize={LABEL_FONT} fontFamily={FONT_FAMILY} fill="currentColor" stroke="none">
-                    {it.label}
+                  <text x={it.x + frameLabelDx(it)} y={it.y - 6 - (frameLabelLines(it.label, it.labelSplit).length - 1) * LABEL_LINE} fontSize={LABEL_FONT} fontFamily={FONT_FAMILY} fill="currentColor" stroke="none">
+                    {frameLabelLines(it.label, it.labelSplit).map((l, i) => (
+                      <tspan key={i} x={it.x + frameLabelDx(it)} dy={i === 0 ? 0 : LABEL_LINE}>
+                        {l}
+                      </tspan>
+                    ))}
                   </text>
                 )}
               </g>
