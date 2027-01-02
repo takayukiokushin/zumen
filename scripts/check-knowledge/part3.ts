@@ -1052,6 +1052,14 @@ console.log('\n■ AIの読み取り：聞かなくてよい項目（客柱な�
   else if (!ids.includes('cableLength')) fail('聞いてよい項目（ケーブルの長さ）まで、一覧から消えています');
   else console.log('  客柱は出さない／ケーブルの長さなど、聞いてよい項目は出す');
 }
+{
+  // 単相変圧器の接続相（trPhase）も、聞かない（丸栄の読み取り。利用者の指示）。2台目・2か所目も同じ。スケッチの画面も、同じ判定（isAiQuiet）を使う
+  const { isAiQuiet } = await import('../../packages/ai/src/review.ts');
+  const q = ['trPhase', 'trPhase__2', 'a3:trPhase'].filter((k) => !isAiQuiet(k));
+  if (q.length) fail(`単相変圧器の接続相が、AIの確認・質問に出ます（${q.join('・')}）`);
+  else if (isAiQuiet('cableLength')) fail('聞いてよい項目（ケーブルの長さ）まで、聞かない扱いになっています');
+  else console.log('  単相変圧器の接続相も出さない（2台目・2か所目も）');
+}
 
 console.log('\n■ 読み取りの指示文：現場で決まっていること');
 {

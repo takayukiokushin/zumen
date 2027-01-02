@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { QUESTIONS, baseQuestionId, contextOfKey } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
+import { isAiQuiet } from '@zumen/ai';
 import type { AnalysisResult } from '@zumen/ai';
 import { Field } from '../Field.tsx';
 import { useT, useTx } from '../i18n/useT.ts';
@@ -36,13 +37,16 @@ export function SketchQuestions({
   const root = useRef<HTMLDivElement>(null);
 
   const questionOf = (key: string) => QUESTIONS.find((q) => q.id === baseQuestionId(key));
-  const qs = result.questions.map((q, i) => ({ ...q, no: i + 1, key: `q${i}`, item: q.questionId ? questionOf(q.questionId) : undefined }));
+  // 聞かなくてよい項目（aiQuiet：客柱・単相変圧器の接続相など）は、質問にも確認にも出さない（音声入力の確認画面と同じ。答えは反映してある）
+  const qs = result.questions
+    .filter((q) => !isAiQuiet(q.questionId))
+    .map((q, i) => ({ ...q, no: i + 1, key: `q${i}`, item: q.questionId ? questionOf(q.questionId) : undefined }));
   const answeredQ = (x: (typeof qs)[number]) => !!acked[x.key] || (!!x.item && isAnswered(current[x.questionId]) && current[x.questionId] !== first.current[x.questionId]);
   const doneQ = qs.filter(answeredQ).length;
 
   // 質問（上の枠）で聞いている項目は、確認（下の枠）に重ねて出さない（同じことを2回答えさせない。test14 の試しから）
   const asked = new Set(result.questions.map((q) => q.questionId).filter(Boolean));
-  const sure = result.uncertain.filter((k) => k in result.answers && !asked.has(k));
+  const sure = result.uncertain.filter((k) => k in result.answers && !asked.has(k) && !isAiQuiet(k));
   const doneC = sure.filter((k) => acked[`c:${k}`]).length;
 
   /** 次の、まだ答えていない質問へ（画面を動かして、入力欄に印を付ける） */

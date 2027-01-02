@@ -217,6 +217,8 @@ const TR_PHASE_QUESTION: Question = {
   ],
   showIf: { all: [{ key: 'trUsage', eq: '電灯' }, { key: 'trConnection', ne: 'tr-vv' }] },
   ask: 'ai-uncertain',
+  // 書きたいときに、人が入れる項目。AIの確認・質問には出さない（丸栄の読み取りで、指定があるかを聞いてきた。利用者の指示）。書いてあれば、答えは受け取る
+  aiQuiet: true,
   help: '単相の変圧器を、どの相の間につなぐか。選ぶと、図面の変圧器の文字の最後に「R-S相」のように書く。分からなければ空のまま（図面には書かない）',
 };
 

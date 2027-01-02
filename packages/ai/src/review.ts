@@ -31,6 +31,7 @@ export interface ReviewItem {
 }
 
 /** AIの読み取りで、確認・質問に出さない項目（aiQuiet。答えは受け取る）。2か所目以降（a2:）・2台目以降（__2）も同じ */
+export const isAiQuiet = (id?: string): boolean => quiet(id);
 const quiet = (id?: string): boolean => {
   if (!id) return false;
   const base = id.replace(/^a\d+:/, '').replace(/__\d+$/, '');
