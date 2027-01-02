@@ -673,3 +673,31 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`1つの開閉器の下の、何台ものコンデンサ：${bad.join('／')}`);
   else console.log('  ✓ 1つの開閉器の下に、コンデンサを何台もつなげる（AIの答え「cap-lbs:1」「cap-ds:1」「tr-vcs:2」から描く・AIへの説明。丸栄の1か所目・第2）');
 }
+
+// 送り出す側のエリアの入口（LBS）の手前から送る形と、母線から PC で送る形（丸栄の読み取り：第2の入口のLBSを、タイトラへ送るLBSと読み、第4を母線からと読んでいた）
+{
+  const bad: string[] = [];
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/入口の開閉器が LBS でも ds-source/.test(AI_HINTS.linkTap ?? '')) bad.push('AIへの説明（linkTap）に、LBSの手前から分かれるときも ds-source と書かれていません');
+  if (!/linkSwitch）と取り違えない/.test(AI_HINTS.areaIntake ?? '')) bad.push('AIへの説明（areaIntake）に、入口の開閉器と送る開閉器を取り違えないことが書かれていません');
+  const a = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 4,
+    areaForm__2: 'cubicle', 'a2:areaIntake': 'lbs-pf', 'a2:linkTap': 'bus', 'a2:linkSwitch': 'lbs', 'a2:transformerCount': 1,
+    areaForm__3: 'cubicle', 'a3:linkFrom': '2', 'a3:linkTap': 'ds-source', 'a3:transformerCount': 1,
+    areaForm__4: 'cubicle', 'a4:linkFrom': '2', 'a4:linkTap': 'bus', 'a4:linkSwitch': 'pc', 'a4:transformerCount': 1,
+  } as Answers;
+  const eff = effectiveAnswers(a);
+  const L = layout(buildComposition(eff), eff);
+  const intake = L.symbols.find((s) => s.role === 'a2:main-breaker' && s.symbolId === 'lbs-pf');
+  const head = L.symbols.find((s) => s.role === 'a2:cable-head-site');
+  const pc = L.symbols.filter((s) => s.role === 'a4:sendout-pc');
+  if (!intake || !head) bad.push('第2の入口（ケーブルの端末とLBS）が描かれていません');
+  if (pc.length !== 1) bad.push(`タイトラへ送るPCが ${pc.length} 個です`);
+  // 第4へ向かう横の線が、第2の入口の端末とLBSの間の高さから、右へ出る
+  if (intake && head) {
+    const out = L.wires.filter((w) => Math.abs(w.y1 - w.y2) < 0.5 && w.y1 > head.y && w.y1 < intake.y && Math.max(w.x1, w.x2) > intake.x + 100);
+    if (out.length === 0) bad.push('第4へ向かう線が、第2の入口のLBSより上から出ていません');
+  }
+  if (bad.length) fail(`入口の手前から送る形・PCで送る形：${bad.join('／')}`);
+  else console.log('  ✓ 送り出す側の入口（LBS）の手前から送る形と、母線からPCで送る形を描ける・AIへの説明（丸栄の第2→第4・タイトラ）');
+}
