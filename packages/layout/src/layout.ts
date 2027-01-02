@@ -2623,7 +2623,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
    * 間にほかのエリアがあっても、その上を通るので、エリアの中を横切らない。
    * 同じ位置から出る線は、1本の縦線（幹）を共有し、高さごとに横へ分かれる。
    */
-  type LinkInfo = { n: number; from: number; sx: number; sy: number; /** 送り出しの段（1段目から順に）ごとの、線（ケーブル／電線）の様子。最後の段が、送り先のエリアへ向かう */ stages: { cable: boolean; dashed: boolean; label: string[] }[]; /** 変圧器の二次側から出すとき、出口の高さ（低圧の回線が無いときだけ。ここから分岐の高さまで、線を引く） */ feedFrom?: number; /** ほかの機器の開閉器の二次側から出すとき（第18弾 F-③）。dx：開閉器の列から、送り出しの並びの縦線までの距離 */ dev?: boolean; stackDx?: number; label: string[]; dashed: boolean; cable: boolean; /** 送り先名称（送り出し側の端末の近くに書く） */ name: string[]; /** 構内の電柱から分ける、架空電線（第24弾 項目5） */ ohBranch?: boolean };
+  type LinkInfo = { n: number; from: number; sx: number; sy: number; /** 送り出しの段（1段目から順に）ごとの、線（ケーブル／電線）の様子。最後の段が、送り先のエリアへ向かう */ stages: { cable: boolean; dashed: boolean; label: string[] }[]; /** 変圧器の二次側から出すとき、出口の高さ（低圧の回線が無いときだけ。ここから分岐の高さまで、線を引く） */ feedFrom?: number; /** ほかの機器の開閉器の二次側から出すとき（第18弾 F-③）。dx：開閉器の列から、送り出しの並びの縦線までの距離 */ dev?: boolean; stackDx?: number; label: string[]; dashed: boolean; cable: boolean; /** 送り先名称（送り出し側の端末の近くに書く） */ name: string[]; /** 構内の電柱から分ける、架空電線（第24弾 項目5） */ ohBranch?: boolean; /** 主回路の末端から出る（母線も変圧器も無いエリア） */ chainEnd?: boolean };
   const linkInfos: LinkInfo[] = [];
   for (const part of parts) {
     const link = part.link?.link;
@@ -2643,6 +2643,9 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     else if (link.tap === 'premises-pole' && t.ohPoles && t.ohPoles.length > 0) y = t.ohPoles[Math.max(0, Math.min(t.ohPoles.length - 1, (link.poleNo ?? 1) - 1))]!;
     else if (link.tap === 'ds-source' && dsTop !== undefined) y = dsTop - TAP_OFFSET;
     else if (link.tap === 'ds-vcb' && breakerTop !== undefined) y = t.breakerEntry !== undefined ? t.breakerEntry - 5 : breakerTop + TAP_OFFSET;
+    // 母線も変圧器も無いエリア（DS → VCB → CT だけの、高圧分岐盤など）の、VCBの負荷側：CTの下（主回路の末端）から、まっすぐ下へ出す（下の「位置が決まらないとき」と同じ）。
+    // 以前は、VCBとCTのあいだから横へ出て、CTの下に、行き止まりの短い線が残っていた（丸栄の高圧分岐盤 → 第5。2027-01-02）
+    else if (link.tap === 'vcb-load' && !t.bus && !(t.trOut ?? []).some((x) => x)) y = undefined;
     else if (link.tap === 'vcb-load' && breakerBottom !== undefined) {
       // VCBのすぐ下が高圧母線で、間に記号が無い（直線でつながっている）ときは、母線と同じ場所。母線の横線の途中から出す
       const sameAsBus = t.bus !== undefined && !src.result.symbols.some((s) => {
@@ -2667,8 +2670,10 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     const sy = (trTap ? (trTap.bottom !== undefined ? trTap.bottom : trTap.y) + TAP_OFFSET : devPt ? devPt.y : (y ?? (t.bus ? t.bus.y : t.end + (endShift[link.from] ?? 0)))) + dys[link.from]!;
     // 構内の電柱から分けるときは、電柱の丸の右の端から出す（丸を突き抜けない。第24弾 項目5）
     const ohBranch = link.tap === 'premises-pole' && y !== undefined;
+    // 主回路の末端（母線も変圧器も無いエリアの、CTの下など）から出る線：送り出しの並びを、主回路の真下に、そのまま続けて置く
+    const chainEnd = y === undefined && !trTap && !devPt && !t.bus && t.end !== undefined;
     const sx = trTap ? trTap.x : devPt ? devPt.x : ohBranch ? OH_POLE_TAP_X : y !== undefined ? 0 : t.bus ? t.bus.x : 0;
-    linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [], ...(ohBranch ? { ohBranch: true } : {}) });
+    linkInfos.push({ n: part.n, from: link.from, sx, sy, stages: link.stages && link.stages.length > 0 ? link.stages : [{ cable: link.cable !== false, dashed: link.dashed, label: part.link?.label ?? [] }], feedFrom: trTap && !trTap.lv ? trTap.y + dys[link.from]! : undefined, ...(devPt ? { dev: true, stackDx: devPt.stackX - devPt.x + linkInfos.filter((l) => l.dev && l.from === link.from && l.sx === devPt.x && Math.abs(l.sy - (devPt.y + dys[link.from]!)) < 0.5).length * DEV_STACK_WIDTH } : {}), label: part.link?.label ?? [], dashed: link.dashed, cable: link.cable !== false, name: link.cable !== false ? (link.name ?? []) : [], ...(ohBranch ? { ohBranch: true } : {}), ...(chainEnd ? { chainEnd: true } : {}) });
   }
   // 同じエリアから出る線のうち、主回路の同じ縦線から、ごく近い高さ（8以内）で出るものは、間に記号が無い、同じ場所なので、同じ高さにそろえる
   // （2本の横線が、数ピクセルの間隔で並んで、太い1本に見えないように）
@@ -2777,6 +2782,13 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
    * 変圧器の真下（並びと文字が入る幅）に、すでに記号・文字・線がある（図面の下に置いた電動機・発電機など。重ならないように、避ける）。
    * 同じエリアから出る、ほかの線が、すきまに置くものになるときは、そのエリアの線は、すべて、これまでどおり（真下に置くものと、すきまに置くものが混ざると、線が交わるため）
    */
+  // 主回路の末端から出る線が、そのエリアから出る、ただ1本の線のとき：送り出しの並び（ZCT・地絡継電器も）を、主回路の真下に続けて置く
+  // （DS → VCB → CT → ケーブル端末 → ZCT と、まっすぐ下りる。元の図面のとおり。2027-01-02）
+  for (const tr of trunks) {
+    if (tr.links.length !== 1 || !tr.links[0]!.chainEnd || !stackedTrunk(tr) || tr.devArea) continue;
+    if (trunks.some((x) => x !== tr && x.from === tr.from)) continue;
+    tr.inArea = true;
+  }
   for (const f of new Set(trunks.map((x) => x.from))) {
     const mine = trunks.filter((x) => x.from === f && stackedTrunk(x) && !x.devArea);
     const part = parts[f];

@@ -987,3 +987,35 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`AIの質問の見出し（どのエリアか）：${bad.join('／')}`);
   else console.log(`  ✓ AIの質問の見出し：1か所目の項目にも「1か所目（名前）」を添える（例：${c2}）・AIへの指示（VT・CTの場所を書く）`);
 }
+
+// 母線も変圧器も無いエリア（DS → VCB → CT だけ）の「VCBの負荷側」から送る線：CTの下から、ケーブル端末 → ZCT と、まっすぐ下ろす（丸栄の高圧分岐盤 → 第5。2027-01-02）
+{
+  const bad: string[] = [];
+  const mk = (tap: string) => {
+    const a = {
+      sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 3,
+      areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:areaIntake': 'ds-vcb', 'a2:transformerCount': 0, 'a2:vtSetCount': '0', 'a2:ctSetCount': '1',
+      areaForm__3: 'cubicle', 'a3:linkFrom': 2, 'a3:linkTap': tap, 'a3:linkGroundRelay': 'gr', 'a3:linkZctPos': 'cable-below', 'a3:areaIntake': 'ds', 'a3:transformerCount': 1,
+    } as Answers;
+    const eff = effectiveAnswers(a);
+    return layout(buildComposition(eff), eff);
+  };
+  for (const tap of ['vcb-load', 'bus']) {
+    const L = mk(tap);
+    const cen = (s: { x: number; symbolId: string }) => { const d = getSymbol(s.symbolId)!; return s.x + (d.ports.find((p) => p.id === 'in')?.x ?? d.box.w / 2); };
+    const ct = L.symbols.find((s) => s.role === 'a2:ct');
+    const head = L.symbols.find((s) => s.role === 'a2:cable-head-send');
+    const zct = L.symbols.find((s) => s.role === 'a3:sendout-zct');
+    if (!ct || !head || !zct) { bad.push(`${tap}：CT・ケーブル端末・ZCT が見つかりません`); continue; }
+    // 主回路の縦線（CTを通る線）が、そのまま、ケーブル端末の入口まで続いている。ZCT も、同じ縦線の上
+    const hx = cen(head);
+    const onLine = (w: { x1: number; x2: number }) => Math.abs(w.x1 - hx) < 1 && Math.abs(w.x2 - hx) < 1;
+    // CTを通る縦線と、CTの下から端末の入口までの縦線が、同じ x
+    const through = L.wires.some((w) => onLine(w) && Math.min(w.y1, w.y2) <= ct.y + 1 && Math.max(w.y1, w.y2) > ct.y + 10) && L.wires.some((w) => onLine(w) && Math.abs(Math.max(w.y1, w.y2) - head.y) < 1);
+    const below = L.wires.some((w) => Math.abs(w.x1 - hx) < 1 && Math.abs(w.x2 - hx) < 1 && Math.min(w.y1, w.y2) <= zct.y + 1 && Math.max(w.y1, w.y2) >= head.y);
+    if (!through || !below) bad.push(`${tap}：ケーブル端末・ZCT が、CTの真下（主回路の縦線の上）にありません（端末 ${hx}）`);
+    if (!(head.y > ct.y && zct.y > head.y)) bad.push(`${tap}：CT → ケーブル端末 → ZCT の順に、下へ並んでいません`);
+  }
+  if (bad.length) fail(`CTの下から、まっすぐ送る線：${bad.join('／')}`);
+  else console.log('  ✓ 母線も変圧器も無いエリアから送る線：CT → ケーブル端末 → ZCT と、まっすぐ下ろす（VCBの負荷側・高圧母線）');
+}
