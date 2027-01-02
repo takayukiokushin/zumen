@@ -347,6 +347,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'preCableLength',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'precable',
     label: '長さは？',
     type: 'number',
@@ -357,6 +359,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'preCableLengthApprox',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'precable',
     label: '長さに「約」を付ける',
     type: 'boolean',
@@ -419,6 +423,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'dtCableLength',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'dtcable',
     label: '長さは？',
     type: 'number',
@@ -429,6 +435,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'dtCableLengthApprox',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'dtcable',
     label: '長さに「約」を付ける',
     type: 'boolean',
@@ -515,6 +523,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'cableLength',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'cable',
     label: '長さは？',
     type: 'number',
@@ -525,6 +535,8 @@ export const RECEIVING_QUESTIONS: Question[] = [
   },
   {
     id: 'cableLengthApprox',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'cable',
     label: '長さに「約」を付ける',
     type: 'boolean',

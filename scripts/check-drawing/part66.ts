@@ -823,3 +823,22 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`入口の LBS の手前からの分岐：${bad.join('／')}`);
   else console.log('  ✓ 入口の LBS の手前から、ほかのエリアへ分かれる：選択肢の言い方・AIへの説明・読み落としの確認・図（丸栄の第2キュービクル → 第4）');
 }
+
+// ケーブルの長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+{
+  const bad: string[] = [];
+  const { QUESTIONS } = await import('../../packages/knowledge/src/questions.ts');
+  const { isAiQuiet, buildReview } = await import('../../packages/ai/src/review.ts');
+  const lens = QUESTIONS.filter((q) => /CableLength(Approx)?$/.test(q.id));
+  if (lens.length < 8) bad.push(`長さの項目が少なすぎます（${lens.length}）`);
+  for (const q of lens) if (!q.aiQuiet) bad.push(`${q.id} を、AIの読み取りで聞いてしまいます`);
+  for (const k of ['cableLength', 'a3:linkCableLength', 'trCableLength__2', 'a2:motorCableLength']) if (!isAiQuiet(k)) bad.push(`${k} が、聞かない項目になっていません`);
+  // 読み取り結果に、長さの質問・確認が入っていても、画面の一覧には出さない
+  const items = buildReview({ answers: { cableLength: 20 }, uncertain: ['cableLength'], evidence: {}, questions: [{ questionId: 'a3:linkCableLength', ask: '長さは？', why: '図面に書くため' }] } as never, {} as Answers);
+  if (items.some((i) => /CableLength/.test(i.questionId ?? ''))) bad.push('長さの質問・確認が、一覧に出ています');
+  const src = (await import('node:fs')).readFileSync(new URL('../../packages/ai/src/prompt.ts', import.meta.url), 'utf8');
+  if (!/ケーブルの長さは、分からなくても、questions にも uncertain にも入れないでください/.test(src)) bad.push('指示文に、長さを聞かない話がありません');
+  if (/ケーブルの長さ・種類が書かれていない/.test(src)) bad.push('指示文に、長さを聞いてよいという古い例が残っています');
+  if (bad.length) fail(`ケーブルの長さを聞かない：${bad.join('／')}`);
+  else console.log(`  ✓ ケーブルの長さ（${lens.length}項目）は、AIの読み取りで、分からなくても聞かない（図面には「- m」）`);
+}

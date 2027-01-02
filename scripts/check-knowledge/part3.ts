@@ -1044,25 +1044,26 @@ console.log('\n■ AIの読み取り：聞かなくてよい項目（客柱な�
 {
   const items = buildReview(
     {
-      answers: { sectionalizer: 'pas', customerPole: 'yes', 'a2:customerPole': 'yes', cableLength: '30' },
-      uncertain: ['customerPole', 'a2:customerPole', 'cableLength'],
+      answers: { sectionalizer: 'pas', customerPole: 'yes', 'a2:customerPole': 'yes', trCapacity: 300 },
+      uncertain: ['customerPole', 'a2:customerPole', 'trCapacity'],
       evidence: {},
       notes: [],
-      questions: [{ questionId: 'customerPole', ask: '客柱を描きますか', why: '図に無い' }, { questionId: 'cableLength', ask: '長さは？', why: '書かれていない' }],
+      questions: [{ questionId: 'customerPole', ask: '客柱を描きますか', why: '図に無い' }, { questionId: 'trCapacity', ask: '容量は？', why: '文字がかすれている' }],
     } as never,
     {},
   );
   const ids = items.filter((i) => i.source !== 'missing').map((i) => i.questionId);
   if (ids.some((x) => /customerPole/.test(x ?? ''))) fail(`客柱が、確認・質問の一覧に出ています（${ids.join('・')}）`);
-  else if (!ids.includes('cableLength')) fail('聞いてよい項目（ケーブルの長さ）まで、一覧から消えています');
-  else console.log('  客柱は出さない／ケーブルの長さなど、聞いてよい項目は出す');
+  // ケーブルの長さは、2027-01-02 から聞かない項目になった（利用者の指示）。聞いてよい項目の例は、変圧器の容量
+  else if (!ids.includes('trCapacity')) fail('聞いてよい項目（変圧器の容量）まで、一覧から消えています');
+  else console.log('  客柱は出さない／変圧器の容量など、聞いてよい項目は出す');
 }
 {
   // 単相変圧器の接続相（trPhase）も、聞かない（丸栄の読み取り。利用者の指示）。2台目・2か所目も同じ。スケッチの画面も、同じ判定（isAiQuiet）を使う
   const { isAiQuiet } = await import('../../packages/ai/src/review.ts');
   const q = ['trPhase', 'trPhase__2', 'a3:trPhase'].filter((k) => !isAiQuiet(k));
   if (q.length) fail(`単相変圧器の接続相が、AIの確認・質問に出ます（${q.join('・')}）`);
-  else if (isAiQuiet('cableLength')) fail('聞いてよい項目（ケーブルの長さ）まで、聞かない扱いになっています');
+  else if (isAiQuiet('trCapacity')) fail('聞いてよい項目（変圧器の容量）まで、聞かない扱いになっています');
   else console.log('  単相変圧器の接続相も出さない（2台目・2か所目も）');
 }
 

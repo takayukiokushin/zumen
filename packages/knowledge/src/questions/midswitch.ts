@@ -160,6 +160,8 @@ export const MIDSWITCH_QUESTIONS: Question[] = [
   },
   {
     id: 'midCableLength',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'midswitch',
     section: 'ケーブル（区分開閉器 → この開閉器）',
     label: '長さは？',
@@ -171,6 +173,8 @@ export const MIDSWITCH_QUESTIONS: Question[] = [
   },
   {
     id: 'midCableLengthApprox',
+    // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+    aiQuiet: true,
     group: 'midswitch',
     section: 'ケーブル（区分開閉器 → この開閉器）',
     label: '長さに「約」を付ける',

@@ -124,13 +124,15 @@ export function connectionCableQuestions(o: {
       options: CABLE_CROSS_SECTION_OPTIONS, allowFreeInput: true, showIf: o.when, help: '一覧にない値は手入力できる',
     },
     {
-      id: id('Length'), ...base, label: '長さは？', type: 'number', unit: 'm', showIf: o.when, help: '不明な場合は空欄にする',
+      // 長さは、AIの読み取りで、分からなくても聞かない（図面には「- m」。2027-01-02 利用者の指示）
+      id: id('Length'), ...base, label: '長さは？', type: 'number', unit: 'm', showIf: o.when, help: '不明な場合は空欄にする', aiQuiet: true,
     },
     {
       // 名前が途中で折り返されないよう、横幅をふつう（m）にする。既定値は置かない（未回答は「付けない」と同じ）
       id: id('LengthApprox'), ...base, label: '長さに「約」を付ける', type: 'boolean', size: 'm',
       showIf: { all: [o.when, { key: id('Length'), gt: 0 }] },
       help: '歩測などで、きっちりした実測ではないとき。「約20m」と書かれる',
+      aiQuiet: true,
     },
   ];
 }
