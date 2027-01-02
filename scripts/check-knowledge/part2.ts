@@ -883,7 +883,7 @@ console.log('\n■ 受電設備エリアごとの入力（2か所以上のとき
   // 地絡継電器が付く段：はじめにVCB・LBS（を含む組み合わせ）がある段。DS・VCSだけでは付かない（質問も出ない）
   const gs = (a: Answers) => Number(areaView(withAutoValues({ areaCount: 2, 'a2:linkTap': 'tr-secondary', ...a } as Answers), 1).linkGroundStage);
   ok(gs({ 'a2:linkSwitch': 'vcb' }) === 1 && gs({ 'a2:linkSwitch': 'ds', 'a2:linkStageCount': '2', 'a2:link2Switch': 'vcb-vcs' }) === 2 && gs({ 'a2:linkSwitch': 'ds', 'a2:linkStageCount': '2', 'a2:link2Switch': 'vcs' }) === 0, '地絡継電器が付く段が違います');
-  ok(gs({ 'a2:linkSwitch': 'ds' }) === 0 && !qids({ 'a2:linkSwitch': 'ds' }).has('linkGroundRelay') && qids({ 'a2:linkSwitch': 'ds', 'a2:linkStageCount': '2', 'a2:link2Switch': 'lbs' }).has('linkGroundRelay'), 'DSだけのときは、地絡継電器の質問が出ないはずです（2段目にLBSがあれば出る）');
+  ok(gs({ 'a2:linkSwitch': 'ds' }) === 0 && !qids({ 'a2:linkTap': 'ds-source', 'a2:linkSwitch': 'ds' }).has('linkGroundRelay') && qids({ 'a2:linkTap': 'ds-source', 'a2:linkSwitch': 'ds', 'a2:linkStageCount': '2', 'a2:link2Switch': 'lbs' }).has('linkGroundRelay'), 'DSだけで、上にも VCB・LBS が無いときは、地絡継電器の質問が出ないはずです（2段目にLBSがあれば出る）');
   // 途中に付ける機器（VT・CT・ZPD・GC。段階3-1）：個数が0のときは、なにも聞かない。個数に合わせて、種類・位置の質問が出る。VTのときだけ台数・変圧比、CTのときだけ変流比、ZPDのときだけOVGR
   ok(qids({}).has('linkPartCount') && qids({ 'a2:linkTap': 'bus' }).has('linkPartCount') && !qids({ 'a2:linkTap': 'ds-source' }).has('linkPartCount') && !qids({ 'a2:linkTap': 'vcb-load' }).has('linkPartCount'), '「途中に付ける機器は何個ですか？」は、「変圧器の二次側」と「母線から直接」のときだけのはずです');
   ok(!qids({}).has('linkPart1Kind') && qids({ 'a2:linkPartCount': '2' }).has('linkPart2Kind') && !qids({ 'a2:linkPartCount': '2' }).has('linkPart3Kind'), '途中の機器の質問が、個数に合わせて出ていません');

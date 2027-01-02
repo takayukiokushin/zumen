@@ -1436,6 +1436,11 @@ export function areaView(answers: Answers, area: number): Answers {
   Object.assign(out, overheadView(answers, area, out, sender, from));
   // 送り出しの、地絡継電器（GR・DGR）が付く段：段のうち、はじめに、VCB・LBS（を含む組み合わせ）がある段。DS・VCSだけの段には付かない。無ければ0
   if (area >= 1) out.linkGroundStage = linkGroundStageOf(out);
+  // 送り出しに、遮断できる開閉器（VCB・LBS）が無いとき、分かれる位置より上（送り出す側のエリアの中）に、VCB・LBS があるか（2027-01-02 利用者の決めごと：
+  // VCB・LBS がどこにも無ければ、GR は描かない。あれば、送り出しのケーブルに ZCT と GR を描く。丸栄の高圧分岐盤 → 第5）
+  if (area >= 1) out.linkUpstreamBreaker = linkUpstreamBreakerOf(out, sender, from);
+  // 送り出しの地絡継電器（GR・DGR）を描けるか：送り出しに VCB・LBS がある、または、分かれる位置より上に VCB・LBS がある
+  if (area >= 1) out.linkGroundOk = Number(out.linkGroundStage) > 0 || out.linkUpstreamBreaker === 'yes' ? 'yes' : 'no';
   // 送り出しの途中のCT・VTの数（継電器のつなぐ先を、2つ以上のときだけ聞くため）
   if (area >= 1) {
     const kinds = linkPartsByKind(out);
@@ -1523,6 +1528,18 @@ export const linkStagePrefix = (k: number): string => (k <= 1 ? 'link' : `link${
 
 /** 遮断できる開閉器（VCB・LBS）を含む組み合わせ。地絡継電器（GR・DGR）は、これらにだけ付く */
 const BREAKING_SWITCH = ['vcb', 'lbs', 'ds-vcb', 'ds-vcb-vcs', 'vcb-vcs', 'lbs-vcs'];
+
+/**
+ * 送り出しが分かれる位置より上（送り出す側のエリアの中）に、遮断できる開閉器（VCB・LBS）があるか。
+ * 1か所目：主遮断装置（VCB・LBS）の下から分かれるとき（電柱の上・DSの電源側・DSとVCBの間は、その上）。
+ * 2か所目以降：そのエリアの入口の開閉器に、VCB・LBS が含まれ、その下から分かれるとき。
+ */
+function linkUpstreamBreakerOf(view: Answers, sender: Answers, from: number): 'yes' | 'no' {
+  const tap = String(view.linkTap ?? 'bus');
+  if (['pole', 'ds-source', 'ds-vcb', 'premises-pole'].includes(tap)) return 'no';
+  if (from === 0) return ['cb', 'pfs'].includes(String(sender.mainBreakerForm ?? 'cb')) ? 'yes' : 'no';
+  return ['ds-vcb', 'vcb', 'lbs-pf', 'lbs'].includes(String(sender.areaIntake ?? '')) ? 'yes' : 'no';
+}
 
 /** 地絡継電器が付く段（1始まり）。無ければ0 */
 export function linkGroundStageOf(view: Answers): number {
@@ -1619,6 +1636,8 @@ export const VIEW_KEYS: ReadonlySet<string> = new Set([
   'linkSenderNoTr',
   'linkPoleSwitch',
   'linkGroundStage',
+  'linkUpstreamBreaker',
+  'linkGroundOk',
   'linkOverhead',
   'linkOverheadCable',
   'ohInlinePoles',

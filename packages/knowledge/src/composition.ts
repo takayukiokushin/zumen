@@ -1266,25 +1266,26 @@ export const SENDOUT: Placement[] = [
     ];
   }),
   // 送り出しの開閉器に付くDGR：ZCTは送り出しの高圧ケーブルに、DGRはその横（上）に、TCは開閉器の上に描く（layout が置く）。
-  // 地絡継電器は、VCB・LBSにだけ付く。段のうち、はじめにVCB・LBSがある段（linkGroundStage）の開閉器に付ける
+  // 地絡継電器は、VCB・LBSにだけ付く。段のうち、はじめにVCB・LBSがある段（linkGroundStage）の開閉器に付ける。
+  // 送り出しに、遮断できる開閉器が無くても、分かれる位置より上に VCB・LBS があるとき（linkGroundOk。丸栄の高圧分岐盤 → 第5）は、ZCT と継電器だけを描き、TC は描かない
   {
     role: 'sendout-zct',
     symbolId: 'zct',
     kind: 'sendout',
     posFrom: 'linkZctPos',
-    when: { all: [{ key: 'areaNo', gt: 1 }, SENDOUT_GROUND_ON, { key: 'linkGroundStage', gt: 0 }] },
+    when: { all: [{ key: 'areaNo', gt: 1 }, SENDOUT_GROUND_ON, { key: 'linkGroundOk', eq: 'yes' }] },
   },
   {
     role: 'sendout-ground-relay',
     symbolId: 'relay-dgr',
     kind: 'sendout',
-    when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundRelay', eq: 'dgr' }, { key: 'linkSenderZpd', eq: 'yes' }, { key: 'linkGroundStage', gt: 0 }] },
+    when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundRelay', eq: 'dgr' }, { key: 'linkSenderZpd', eq: 'yes' }, { key: 'linkGroundOk', eq: 'yes' }] },
   },
   {
     role: 'sendout-ground-relay',
     symbolId: 'relay-gr',
     kind: 'sendout',
-    when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundRelay', eq: 'gr' }, { key: 'linkGroundStage', gt: 0 }] },
+    when: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundRelay', eq: 'gr' }, { key: 'linkGroundOk', eq: 'yes' }] },
   },
   {
     // TC（トリップコイル）：VCB・LBSがある段（linkGroundStage）の開閉器に付く。地絡継電器（GR・DGR）がつくとき、または、OCRがつくとき（OCRは、途中のCTにつなぐものだけ。名前だけのものには付けない）

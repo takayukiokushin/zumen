@@ -253,7 +253,8 @@ export const AREAS_QUESTIONS: Question[] = [
   // 送り出しが LBS（PF付）のとき：変圧器の手前の LBS と同じ欄（2026-12-17 利用者の決めごと）
   ...pfLbsQuestions({ prefix: 'link', group: 'link', showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkSwitch', in: ['lbs', 'lbs-vcs'] }] } }),
   {
-    // 送り出しの開閉器（VCB・LBS）に付く地絡継電器。DGRは、送り出す側のエリアにZPDがあるときだけ選べる
+    // 送り出しの開閉器（VCB・LBS）に付く地絡継電器。DGRは、送り出す側のエリアにZPDがあるときだけ選べる。
+    // 送り出しに VCB・LBS が無いときも、ZCT と継電器だけをケーブルに描く（丸栄の高圧分岐盤 → 第5。2027-01-02）
     id: 'linkGroundRelay',
     group: 'link',
     label: '送り出しの開閉器の地絡継電器は？',
@@ -264,30 +265,33 @@ export const AREAS_QUESTIONS: Question[] = [
       { value: 'gr', label: 'GR（無方向性）' },
     ],
     defaultValue: 'none',
-    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundStage', gt: 0 }] },
+    showIf: { all: [{ key: 'areaNo', gt: 1 }, { key: 'linkGroundOk', eq: 'yes' }] },
     ask: 'always',
     help:
-      '送り出しの開閉器に、VCB・LBSが含まれるときだけ答える（DS・VCSだけでは遮断できない）。開閉器を追加したときは、はじめにVCB・LBSがある開閉器に付く。DGRは、送り出す側のエリアにZPDがあるときだけ描く。GRは、ZCTだけで動くので、ZPDは要らない。' +
-      'DGR・GRを選ぶと、送り出しの高圧ケーブルにZCTを付け、継電器をZCTの横に描き、継電器から、送り出しの開閉器のTC（トリップコイル）まで、線を描く',
+      '送り出しの開閉器に、VCB・LBSが含まれるときは、はじめにVCB・LBSがある開閉器に付き、継電器から、その開閉器のTC（トリップコイル）まで、線を描く。' +
+      '送り出しに、VCB・LBSが無いとき（開閉器なし・DS・VCSだけ）は、送り出しの高圧ケーブルに、ZCTと継電器だけを描く（TCへの線は描かない。送り出す側のエリアの遮断器で切る形）。' +
+      'DGRは、送り出す側のエリアにZPDがあるときだけ描く。GRは、ZCTだけで動くので、ZPDは要らない',
   },
   {
-    // 送り出しの開閉器のDGRのZCTを、どこに付けるか。ほとんどは、高圧ケーブル（送り出しの高圧ケーブル）
+    // 送り出しの開閉器のDGRのZCTを、どこに付けるか。ほとんどは、高圧ケーブル（送り出しの高圧ケーブル）。
+    // ケーブルでは、端末の手前（CT と端末の間）と、端末の下（ケーブルの途中）の両方がある（2027-01-02 利用者の決めごと）
     id: 'linkZctPos',
     group: 'link',
     label: 'ZCT（DGR・GR用）の取り付け位置は？',
     type: 'select',
     options: [
-      { value: 'cable', label: '高圧ケーブル（送り出しの高圧ケーブル）' },
+      { value: 'cable', label: '高圧ケーブル（ケーブル端末の手前）' },
+      { value: 'cable-below', label: '高圧ケーブル（ケーブル端末の下）' },
       { value: 'bus-primary', label: '母線（送り出しの開閉器の一次側）' },
       { value: 'bus-secondary', label: '母線（送り出しの開閉器の二次側）' },
     ],
     defaultValue: 'cable',
     dropdown: true,
     showIf: {
-      all: [{ key: 'areaNo', gt: 1 }, { any: [{ key: 'linkGroundRelay', eq: 'gr' }, { all: [{ key: 'linkGroundRelay', eq: 'dgr' }, { key: 'linkSenderZpd', eq: 'yes' }] }] }, { key: 'linkGroundStage', gt: 0 }],
+      all: [{ key: 'areaNo', gt: 1 }, { any: [{ key: 'linkGroundRelay', eq: 'gr' }, { all: [{ key: 'linkGroundRelay', eq: 'dgr' }, { key: 'linkSenderZpd', eq: 'yes' }] }] }, { key: 'linkGroundOk', eq: 'yes' }],
     },
     ask: 'always',
-    help: 'ほとんどのケースは、高圧ケーブル（答えなければ、高圧ケーブルとして描く）。母線を選ぶと、送り出しの開閉器の一次側（手前）または二次側（すぐ後ろ）に、ZCTを描く',
+    help: 'ほとんどのケースは、高圧ケーブル（答えなければ、ケーブル端末の手前に描く）。ケーブル端末の下（ケーブルの途中）に付く図面もある。母線を選ぶと、送り出しの開閉器の一次側（手前）または二次側（すぐ後ろ）に、ZCTを描く（送り出しに開閉器が無いときは、ケーブル端末の手前）',
   },
   ...[2, 3, 4].flatMap((k): Question[] => stageQuestions(k)),
   ...partQuestions(),

@@ -38,7 +38,7 @@
 ```json
 {
   "format": "zumen-voice",
-  "version": "voddtk5",
+  "version": "v196y7rs",
   "answers": {
     "sourceType": "pole",
     "sectionalizer": "pas",
@@ -202,7 +202,7 @@
 - **小数点が見えにくい数字に注意します。** 手書きでは、「4.95kW」が「495kW」、「45.0kW」が「450kW」に見えることがあります。
   PCS の容量が、つながる変圧器の容量より大きいときなど、常識に合わない数字は、そのまま答えず、uncertain に入れて、questions で確認してください。
 
-# 項目の一覧（版：voddtk5）
+# 項目の一覧（版：v196y7rs）
 
 項目の書き方：`- 項目ID：名前｜値の書き方｜条件：その項目を答えるとき`。「条件」が無い項目は、いつでも答えてよい項目です。値の書き方が「〇〇 と同じ」の項目は、項目ID〇〇と同じ値の書き方（同じ選択肢）です。
 
@@ -350,7 +350,7 @@
 - linkFuseCurrent：PF（パワーヒューズ）の定格電流（G）｜数（10〜200）｜条件：linkSwitch=lbs/lbs-vcs
 - linkPfKa：PFの許容できる短絡電流｜12.5kA ／ 20kA ／ 31.5kA ／ 40kA ／ ほかの値も可｜条件：linkSwitch=lbs/lbs-vcs
 - linkGroundRelay：送り出しの開閉器の地絡継電器は｜none=なし ／ dgr=DGR（方向性）※ZPDが「あり」のときだけ描く ／ gr=GR（無方向性）
-- linkZctPos：ZCT（DGR・GR用）の取り付け位置は｜cable=高圧ケーブル（送り出しの高圧ケーブル） ／ bus-primary=母線（送り出しの開閉器の一次側） ／ bus-secondary=母線（送り出しの開閉器の二次側）｜条件：(linkGroundRelay=gr または linkGroundRelay=dgr)
+- linkZctPos：ZCT（DGR・GR用）の取り付け位置は｜cable=高圧ケーブル（ケーブル端末の手前） ／ cable-below=高圧ケーブル（ケーブル端末の下） ／ bus-primary=母線（送り出しの開閉器の一次側） ／ bus-secondary=母線（送り出しの開閉器の二次側）｜条件：(linkGroundRelay=gr または linkGroundRelay=dgr)
 - link2Switch：送り出しに開閉器はありますか｜none=なし ／ ds=DS ／ vcb=VCB ／ lbs=LBS ／ vcs=VCS ／ ds-vcb=DS＋VCB ／ ds-vcb-vcs=DS＋VCB＋VCS ／ vcb-vcs=VCB＋VCS ／ lbs-vcs=LBS＋VCS ／ pc=PC（高圧カットアウト） ／ as=AS（気中開閉器） ／ gs=GS（ガス開閉器）｜条件：linkStageCount=2/3/4
 - link2DsRating：DSの定格｜文字｜条件：linkStageCount=2/3/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs
 - link2DsFuse：このDSには、ヒューズが付いていますか｜yes/no｜条件：linkStageCount=2/3/4 かつ link2Switch=ds/ds-vcb/ds-vcb-vcs

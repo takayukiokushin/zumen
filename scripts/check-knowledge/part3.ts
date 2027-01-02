@@ -208,12 +208,16 @@ console.log('\n■ ZPD・LAをつなぐ位置');
   const sq = (a: Answers) => new Set(visibleQuestions(areaView(a, 1), {}).map((q) => q.id));
   const two = { ...cbBase, areaCount: 2 };
   ok(sq({ ...two, 'a2:linkSwitch': 'vcb' }).has('linkGroundRelay') && sq({ ...two, 'a2:linkSwitch': 'lbs' }).has('linkGroundRelay') && sq({ ...two, 'a2:linkSwitch': 'ds-vcb' }).has('linkGroundRelay'), 'VCB・LBS・DS＋VCBのとき、送り出しの地絡継電器の質問が出ていません');
-  ok(!sq({ ...two, 'a2:linkSwitch': 'ds' }).has('linkGroundRelay') && !sq({ ...two, 'a2:linkSwitch': 'none' }).has('linkGroundRelay'), 'DSだけ・なしのとき、送り出しの地絡継電器の質問が出ています');
+  // 送り出しが DS だけ・なしでも、分かれる位置より上（1か所目の主遮断装置など）に VCB・LBS があれば、質問が出る（2027-01-02 利用者の決めごと。丸栄の高圧分岐盤 → 第5）。
+  // 上にも VCB・LBS が無い（DS の電源側から分かれる）ときは、出ない
+  ok(sq({ ...two, 'a2:linkSwitch': 'ds' }).has('linkGroundRelay') && sq({ ...two, 'a2:linkSwitch': 'none' }).has('linkGroundRelay'), '送り出しが DS だけ・なしで、上に主遮断装置があるとき、送り出しの地絡継電器の質問が出ていません');
+  ok(!sq({ ...two, 'a2:linkTap': 'ds-source', 'a2:linkSwitch': 'ds' }).has('linkGroundRelay') && !sq({ ...two, 'a2:linkTap': 'ds-source', 'a2:linkSwitch': 'none' }).has('linkGroundRelay'), '上にも VCB・LBS が無い（DSの電源側から分かれる）のに、送り出しの地絡継電器の質問が出ています');
   ok(sq({ ...two, 'a2:linkSwitch': 'vcb', hasZpd: 'no' }).has('linkGroundRelay'), 'ZPDが「ない」のときも、送り出しのGRのために、地絡継電器の質問は出るはずです');
   const sendRoles = (a: Answers) => buildComposition({ ...two, ...a }).filter((i) => i.kind === 'sendout').map((i) => i.role).join();
   ok(sendRoles({ 'a2:linkSwitch': 'vcb', 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-vcb,a2:sendout-zct,a2:sendout-ground-relay,a2:sendout-trip-coil', `送り出しのDGR（VCB）の構成：${sendRoles({ 'a2:linkSwitch': 'vcb', 'a2:linkGroundRelay': 'dgr' })}`);
   ok(sendRoles({ 'a2:linkSwitch': 'ds-vcb', 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-ds,a2:sendout-vcb,a2:sendout-zct,a2:sendout-ground-relay,a2:sendout-trip-coil', 'DS＋VCBのときの送り出しのDGRの構成が違います');
-  ok(sendRoles({ 'a2:linkSwitch': 'ds', 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-ds', 'DSだけのとき、DGRの答えが残っていても、描いています');
+  ok(sendRoles({ 'a2:linkSwitch': 'ds', 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-ds,a2:sendout-zct,a2:sendout-ground-relay', `DSだけで、上に主遮断装置があるとき、ZCTとDGRだけを描く（TCは描かない）はずです：${sendRoles({ 'a2:linkSwitch': 'ds', 'a2:linkGroundRelay': 'dgr' })}`);
+  ok(sendRoles({ 'a2:linkTap': 'ds-source', 'a2:linkSwitch': 'ds', 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-ds', '上にも VCB・LBS が無いのに、DGRの答えが残っていて、描いています');
   ok(sendRoles({ 'a2:linkSwitch': 'vcb', 'a2:linkGroundRelay': 'dgr', hasZpd: 'no' }) === 'a2:sendout-vcb', 'ZPDが「ない」のとき、送り出しのDGRを描いています');
   // 送り先ごとの開閉器：持ち主は送り出す側のエリア、送り先の番号が付く。DGRの零相電圧は、送り出す側のエリアのZPDから得る（第13弾 項目22）
   {
@@ -508,7 +512,8 @@ console.log('\n■ ZPD・LAをつなぐ位置');
   const sendGr = (a: Answers) => buildComposition({ ...answers, areaCount: 2, 'a2:areaIntake': 'ds-vcb', 'a2:trCapacity': 100, 'a2:linkTap': 'bus', hasZpd: 'no', 'a2:linkSwitch': 'vcb', ...a }).filter((i) => i.kind === 'sendout').map((i) => `${i.role}:${i.symbolId}`).join();
   ok(sendGr({ 'a2:linkGroundRelay': 'gr' }) === 'a2:sendout-vcb:vcb,a2:sendout-zct:zct,a2:sendout-ground-relay:relay-gr,a2:sendout-trip-coil:trip-coil', `送り出しのGR（ZPDなし）の構成：${sendGr({ 'a2:linkGroundRelay': 'gr' })}`);
   ok(sendGr({ 'a2:linkGroundRelay': 'dgr' }) === 'a2:sendout-vcb:vcb', '送り出しのDGRを、ZPDなしで描いています');
-  ok(sendGr({ 'a2:linkGroundRelay': 'gr', 'a2:linkSwitch': 'ds' }) === 'a2:sendout-ds:ds', '送り出しがDSだけのとき、GRの答えが残っていても、描いています');
+  ok(sendGr({ 'a2:linkGroundRelay': 'gr', 'a2:linkSwitch': 'ds' }) === 'a2:sendout-ds:ds,a2:sendout-zct:zct,a2:sendout-ground-relay:relay-gr', `送り出しがDSだけで、上に主遮断装置があるとき、ZCTとGRだけを描くはずです：${sendGr({ 'a2:linkGroundRelay': 'gr', 'a2:linkSwitch': 'ds' })}`);
+  ok(sendGr({ 'a2:linkGroundRelay': 'gr', 'a2:linkSwitch': 'ds', 'a2:linkTap': 'ds-source' }) === 'a2:sendout-ds:ds', '上にも VCB・LBS が無いのに、GRの答えが残っていて、描いています');
   // 主遮断装置にGR、送り出しの開閉器にDGR（別々の開閉器に、GRとDGRが両方付く）
   const both = buildComposition({ ...answers, areaCount: 2, mainBreakerForm: 'cb', hasZpd: 'yes', mainGroundRelay: 'gr', 'a2:areaIntake': 'ds-vcb', 'a2:trCapacity': 100, 'a2:linkTap': 'bus', 'a2:linkSwitch': 'vcb', 'a2:linkGroundRelay': 'dgr' }).map((i) => i.symbolId);
   ok(both.includes('relay-gr') && both.includes('relay-dgr'), 'GRとDGRが別々の開閉器に付くパターンで、両方が描かれていません');

@@ -2705,13 +2705,16 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
   const SEND_EXTRA = /sendout-(zct|ground-relay|trip-coil)$|sendout-part-\d+-|sendout-relay-/;
   const sendoutsOfDest = (dest: number) =>
     allItems.filter((i) => i.kind === 'sendout' && i.dest === dest && findSymbol(i.symbolId) && !SEND_EXTRA.test(i.role));
-  /** 送り出しの開閉器に付くDGR（ZCT・DGR・TC）。3つそろっているときだけ */
+  /**
+   * 送り出しの開閉器に付くDGR（ZCT・DGR・TC）。ZCTと継電器がそろっているときだけ。
+   * TC が無い（送り出しに、VCB・LBS が無い）ときは、ZCT と継電器だけを描く（送り出す側のエリアの遮断器で切る形。丸栄の高圧分岐盤 → 第5）
+   */
   const groundOfDest = (dest: number) => {
     const pick = (suffix: string) => allItems.find((i) => i.kind === 'sendout' && i.dest === dest && i.role.endsWith(suffix));
     const zct = pick('sendout-zct');
     const relay = pick('sendout-ground-relay');
     const coil = pick('sendout-trip-coil');
-    return zct && relay && coil ? { zct, relay, coil } : undefined;
+    return zct && relay ? { zct, relay, coil } : undefined;
   };
   const destOf = (tr: Trunk): number => tr.links[0]!.n;
   /**
@@ -3379,10 +3382,12 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         return sym;
       };
       // ZCTの位置：primary＝開閉器（VCB・LBS）の一次側（手前）、secondary＝二次側（すぐ後ろ）、cable（初期値）＝ケーブル端末のすぐ手前（CT → ZCT → ケーブル端末の順。第24弾 項目4）
-      const zctPos = gr?.zct.pos === 'bus-primary' || gr?.zct.pos === 'bus-secondary' ? gr.zct.pos : 'cable';
+      // cable-below＝ケーブル端末の下（ケーブルの途中）。端末の手前・下の両方の図面がある（2027-01-02 利用者の決めごと）。
+      // 送り出しに開閉器（VCB・LBS）が無いときは、母線の位置は選べないので、ケーブル端末の手前
+      const zctPos = gr?.zct.pos === 'cable-below' ? 'cable-below' : gr?.coil && (gr.zct.pos === 'bus-primary' || gr.zct.pos === 'bus-secondary') ? gr.zct.pos : 'cable';
       let zsym: PlacedSymbol | undefined;
-      const putZct = () => {
-        if (gr && !zsym) zsym = stackPut(`${gr.zct.id}`, `${gr.zct.role}`, 'zct', []);
+      const putZct = (opt: { dashedIn?: boolean } = {}) => {
+        if (gr && !zsym) zsym = stackPut(`${gr.zct.id}`, `${gr.zct.role}`, 'zct', [], opt);
       };
       let breaker: PlacedSymbol | undefined;
       // 段ごと（1段目から順に）：開閉器 → 線（ケーブルなら、端末）。最後の段のケーブルは、送り先のエリアへ向かう（端末は下向きの1つだけ。もう一方は、送り先の側）
@@ -3554,6 +3559,8 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
             if (k === groundStage && zctPos === 'cable') putZct();
             const hid0 = `${base}cable-head-send${sfx}`;
             sendHeads.push({ from: tr.from, sym: stackPut(hid0, hid0, 'cable-head', tr.links[0]!.name) });
+            // ZCT がケーブル端末の下（ケーブルの途中）のとき：端末のすぐ下に置く（そこまでの線は、ケーブルの線）
+            if (k === groundStage && zctPos === 'cable-below') putZct({ dashedIn: tr.links.every((l) => l.dashed) });
           }
         } else if (st.cable) {
           // 途中の段のケーブル：下向きの端末と、向かい側の端末（180°回す）を並べる。注記は、向かい側の端末の右に書く。埋設は、2つの端末のあいだを点線にする
@@ -3561,10 +3568,11 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
           const hs = `${base}cable-head-send${sfx}-s${k}`;
           if (k === groundStage && zctPos === 'cable') putZct();
           sendHeads.push({ from: tr.from, sym: stackPut(hs, hs, 'cable-head', []) });
+          if (k === groundStage && zctPos === 'cable-below') putZct({ dashedIn: st.dashed });
           const hr = `${base}cable-head-site${sfx}-s${k}`;
           stackPut(hr, hr, 'cable-head', st.label, { rotate: 180, dashedIn: st.dashed });
         }
-        if (k === groundStage && zctPos === 'cable' && (last || !st.cable)) putZct();
+        if (k === groundStage && (zctPos === 'cable' || zctPos === 'cable-below') && (last ? !tr.cable || zctPos === 'cable' : !st.cable)) putZct();
         if (st.cable) putParts(`line${k}`);
       });
       // 外側の線は、内側の線の並びの下を通って、右へ出る。端末のあとを、その分、下へ延ばす（ここから先が、ケーブル）
@@ -3677,7 +3685,24 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         wireOcrToTc(tsym, tcX);
       }
       // 送り出しの開閉器に付くDGR：DGRは、ZCTの横。TCは、開閉器の横
-      if (gr && breaker && zsym) {
+      // 送り出しに、遮断できる開閉器が無いとき：継電器を、ZCTの横に置くだけ（TC・TCへの線は描かない）
+      if (gr && !gr.coil && zsym) {
+        const zdef = getSymbol('zct');
+        const zsec = portOf(zdef, 'sec')!;
+        const secX = zsym.x + zsec.x;
+        const secY = zsym.y + zsec.y;
+        const rdef = getSymbol(gr.relay.symbolId);
+        const rl = portOf(rdef, 'l')!;
+        const rsym: PlacedSymbol = {
+          id: `${gr.relay.id}`, role: `${gr.relay.role}`, symbolId: gr.relay.symbolId,
+          x: secX + DGR_OFFSET - rl.x, y: secY - rl.y, rotate: 0, label: [],
+          labelAt: { x: secX + DGR_OFFSET - rl.x, y: secY - rl.y, anchor: 'start' },
+        };
+        symbols.push(rsym);
+        ext(rsym.x, rsym.y, rsym.x + rdef.box.w, rsym.y + rdef.box.h);
+        wires.push({ x1: secX, y1: secY, x2: rsym.x + rl.x, y2: secY });
+      }
+      if (gr && gr.coil && breaker && zsym) {
         const bdef = getSymbol(breaker.symbolId);
         // 点線は、開閉器の図記号の真ん中から引く
         const linkY = breaker.y + bdef.box.h / 2;
@@ -3708,7 +3733,7 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
         const side = !below || ocrRelays.length > 0;
         const tcX = Math.max(side ? rsym.x + rr.x + 12 : rsym.x + rtop.x, ocrRight + 16 + tb.x);
         const tsym: PlacedSymbol = {
-          id: `${gr.coil.id}`, role: `${gr.coil.role}`, symbolId: 'trip-coil',
+          id: `${gr.coil!.id}`, role: `${gr.coil!.role}`, symbolId: 'trip-coil',
           x: tcX - (side ? tt.x : tb.x), y: linkY - tl.y, rotate: 0, label: [],
           labelAt: { x: tcX - tb.x, y: linkY - tl.y, anchor: 'start' },
         };

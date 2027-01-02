@@ -754,3 +754,38 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`電動機だけのエリア（入口のDS・VT）：${bad.join('／')}`);
   else console.log('  ✓ 電動機だけのエリア：入口の DS を電動機の開閉器と重ねない・VT＋PF は DS の下（AIへの説明と、正しい答えから描く図。丸栄の電動機用）');
 }
+
+// 送り出しに開閉器が無くても、上（送り出す側のエリアの入口）に VCB があれば、ケーブルに ZCT＋GR を描く。ZCT は、ケーブル端末の手前・下のどちらにも描ける（丸栄の高圧分岐盤 → 第5。2027-01-02 利用者の決めごと）
+{
+  const bad: string[] = [];
+  const base = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 3,
+    areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:transformerCount': 0,
+    areaForm__3: 'cubicle', 'a3:linkFrom': '2', 'a3:areaIntake': 'ds-vcb', 'a3:transformerCount': 1, 'a3:linkTap': 'bus', 'a3:linkSwitch': 'none', 'a3:linkGroundRelay': 'gr',
+  } as Answers;
+  const draw = (a: Answers) => layout(buildComposition(effectiveAnswers(a)), effectiveAnswers(a));
+  const find = (L: ReturnType<typeof draw>, re: RegExp) => L.symbols.find((s) => re.test(s.role));
+  for (const pos of ['cable', 'cable-below'] as const) {
+    const L = draw({ ...base, 'a2:areaIntake': 'ds-vcb', 'a3:linkZctPos': pos, 'a3:linkCableInstallation': 'buried' } as Answers);
+    const zct = find(L, /sendout-zct$/);
+    const gr = find(L, /sendout-ground-relay$/);
+    const head = find(L, /^a2:cable-head-send/);
+    if (!zct || !gr) { bad.push(`${pos}：入口に VCB があるのに、ZCT か GR が描かれていません`); continue; }
+    if (find(L, /sendout-trip-coil$/)) bad.push(`${pos}：送りの開閉器が無いのに、TC が描かれています`);
+    if (Math.abs(gr.y + 10 - (zct.y + 10)) > 20 || gr.x <= zct.x) bad.push(`${pos}：GR が ZCT の横にありません`);
+    if (head && (pos === 'cable' ? zct.y >= head.y : zct.y <= head.y)) bad.push(`${pos}：ZCT が、ケーブル端末の${pos === 'cable' ? '手前（上）' : '下'}にありません`);
+  }
+  // 送りの開閉器（DS＋VCB）があるときも、端末の下に置ける（TC への線は、これまでどおり）
+  {
+    const L = draw({ ...base, 'a2:areaIntake': 'none', 'a3:linkSwitch': 'ds-vcb', 'a3:linkZctPos': 'cable-below' } as Answers);
+    const zct = find(L, /sendout-zct$/), head = find(L, /^a2:cable-head-send/);
+    if (!zct || !head || zct.y <= head.y || !find(L, /sendout-trip-coil$/)) bad.push('送りの開閉器があるとき、ZCT をケーブル端末の下に描けていません');
+  }
+  // 上にも VCB・LBS が無い（入口が DS だけ）ときは、描かない
+  if (find(draw({ ...base, 'a2:areaIntake': 'ds' } as Answers), /sendout-(zct|ground-relay)$/)) bad.push('上にも VCB・LBS が無いのに、ZCT・GR を描いています');
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/cable-below/.test(AI_HINTS.linkZctPos ?? '')) bad.push('AIへの説明（linkZctPos）に、ケーブル端末の下（cable-below）の読み方がありません');
+  if (!/分かれる位置より上/.test(AI_HINTS.linkGroundRelay ?? '')) bad.push('AIへの説明（linkGroundRelay）に、送りの開閉器が無いときの答え方がありません');
+  if (bad.length) fail(`送り出しのケーブルの ZCT＋GR：${bad.join('／')}`);
+  else console.log('  ✓ 送り出しに開閉器が無くても、上に VCB があれば ZCT＋GR を描く・ZCT はケーブル端末の手前／下のどちらにも描ける（丸栄の高圧分岐盤 → 第5）');
+}
