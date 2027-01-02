@@ -895,3 +895,16 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`変圧器の LBS の下から分かれるコンデンサ：${bad.join('／')}`);
   else console.log('  ✓ 変圧器の LBS と変圧器のあいだから分かれるコンデンサ：AIの質問の画面の選択肢・AIへの説明・図（丸栄のタイトラ）');
 }
+
+// エリアの形態：見出しに「キュービクル式」とあれば、かっこの中（変台上・タラップ）に関わらず cubicle。確認に入れない（丸栄の第2キュービクル。2027-01-02）
+{
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  const h = AI_HINTS.areaForm ?? '';
+  const bad: string[] = [];
+  if (!/「キュービクル式」と書かれているときは.*cubicle/.test(h)) bad.push('「キュービクル式」とあれば cubicle、の説明がありません');
+  if (!/uncertain にも questions にも入れない/.test(h)) bad.push('確認に入れない、の説明がありません');
+  if (!/変台上/.test(h)) bad.push('かっこの中の置き場所（変台上など）の例がありません');
+  if (/丸栄/.test(h)) bad.push('AIへの説明に、お客様の名前が入っています');
+  if (bad.length) fail(`エリアの形態の読み方：${bad.join('／')}`);
+  else console.log('  ✓ エリアの形態：「キュービクル式（変台上・タラップ）」は、迷わず cubicle（確認に入れない）');
+}
