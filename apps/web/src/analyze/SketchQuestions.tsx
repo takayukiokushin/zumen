@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react';
-import { QUESTIONS, baseQuestionId, contextOfKey } from '@zumen/knowledge';
+import { contextOfKey } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
 import { isAiQuiet } from '@zumen/ai';
 import type { AnalysisResult } from '@zumen/ai';
 import { Field } from '../Field.tsx';
 import { useT, useTx } from '../i18n/useT.ts';
 import { labelOf } from './AnalysisReview.tsx';
+import { useQuestionOf } from './dynamicQuestion.ts';
 import { keyTitle } from '../missingLabel.ts';
 
 /**
@@ -36,7 +37,8 @@ export function SketchQuestions({
   const [acked, setAcked] = useState<Record<string, boolean>>({});
   const root = useRef<HTMLDivElement>(null);
 
-  const questionOf = (key: string) => QUESTIONS.find((q) => q.id === baseQuestionId(key));
+  // 接続元（capFrom など）の選択肢は、入力の内容から作る（入力画面と同じ）
+  const questionOf = useQuestionOf([...result.questions.map((q) => q.questionId), ...result.uncertain], current);
   // 聞かなくてよい項目（aiQuiet：客柱・単相変圧器の接続相など）は、質問にも確認にも出さない（音声入力の確認画面と同じ。答えは反映してある）
   const qs = result.questions
     .filter((q) => !isAiQuiet(q.questionId))

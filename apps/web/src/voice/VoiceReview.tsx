@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { baseQuestionId, contextOfKey, missingRequiredFields, QUESTIONS } from '@zumen/knowledge';
+import { baseQuestionId, contextOfKey, missingRequiredFields } from '@zumen/knowledge';
 import type { Answers, Value } from '@zumen/knowledge';
 import type { AnalysisResult, ReviewItem } from '@zumen/ai';
 import { Field } from '../Field.tsx';
@@ -12,6 +12,7 @@ import { useSettings } from '../settings/settings.tsx';
 import { displayValue, labelOf } from '../analyze/AnalysisReview.tsx';
 import type { AiApplied } from '../analyze/applied.ts';
 import { RequiredList } from '../analyze/RequiredList.tsx';
+import { useQuestionOf } from '../analyze/dynamicQuestion.ts';
 
 /**
  * 音声入力から作成：読み取ったあとの画面（第21弾 項目3）。この画面の中で、最後まで済ませられる。
@@ -93,9 +94,11 @@ export function VoiceReview({
     setUndone(true);
   };
 
+  // 接続元（capFrom など）の選択肢は、入力の内容から作る（入力画面と同じ）
+  const questionOf = useQuestionOf(review.map((r) => r.questionId), working);
   const card = (r: ReviewItem, i: number, tag: string | null) => {
     const key = r.questionId;
-    const question = key ? QUESTIONS.find((q) => q.id === baseQuestionId(key)) : undefined;
+    const question = key ? questionOf(key) : undefined;
     const done = !!touched[`c:${i}`] || (!!key && !!touched[`k:${key}`]);
     const title = key ? (keyTitle(key, t, tx) ?? translateReviewText(r.label)) : translateReviewText(r.label);
     return (

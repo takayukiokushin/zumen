@@ -865,3 +865,33 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`同じエリアを2度数えない：${bad.join('／')}`);
   else console.log('  ✓ 同じエリアを2度数えない：AIへの説明（無い番号のエリアを足さない）・中身がそっくり同じエリアの確認（丸栄の「第3キュービクル」）');
 }
+
+// 変圧器の手前の LBS と変圧器のあいだから分かれるコンデンサ（丸栄のタイトラ。2027-01-02）：
+// AIの質問の画面でも、接続元の選択肢に「変圧器の LBS の二次側」が出る（入力画面と同じ作り方）・AIへの説明・図
+{
+  const bad: string[] = [];
+  const { allInputRows, rowsContext } = await import('../../packages/knowledge/src/rows.ts');
+  const a = {
+    sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, areaCount: 2,
+    areaForm__2: 'cubicle', 'a2:linkTap': 'bus', 'a2:areaIntake': 'none', 'a2:transformerCount': 1, 'a2:trHasLbs': 'yes',
+    'a2:hasCapacitor': 'yes', 'a2:capacitorCount': 1,
+  } as Answers;
+  const row = allInputRows(rowsContext(effectiveAnswers(a))).find((r) => r.key === 'a2:capFrom');
+  if (!row?.question.options?.some((o) => o.value === 'tr-lbs:0')) bad.push(`接続元の選択肢に、変圧器の LBS の二次側がありません（${row?.question.options?.map((o) => o.value).join('・')}）`);
+  const src = (await import('node:fs')).readFileSync(new URL('../../apps/web/src/analyze/SketchQuestions.tsx', import.meta.url), 'utf8');
+  const vsrc = (await import('node:fs')).readFileSync(new URL('../../apps/web/src/voice/VoiceReview.tsx', import.meta.url), 'utf8');
+  const hsrc = (await import('node:fs')).readFileSync(new URL('../../apps/web/src/analyze/dynamicQuestion.ts', import.meta.url), 'utf8');
+  if (!/useQuestionOf\(/.test(src) || !/useQuestionOf\(/.test(vsrc) || !/allInputRows\(rowsContext\(effectiveAnswers\(answers\)\)\)/.test(hsrc)) bad.push("AIの質問・確認の画面（スケッチ・音声）が、接続元の選択肢を入力の内容から作っていません");
+  const { AI_HINTS } = await import('../../packages/knowledge/src/ai-hints.ts');
+  if (!/tr-lbs:1/.test(AI_HINTS.capFrom ?? '')) bad.push('AIへの説明（capFrom）に、変圧器の LBS の下から分かれる例がありません');
+  // 正しい答え：コンデンサは、LBS と変圧器のあいだから分かれる
+  const eff = effectiveAnswers({ ...a, 'a2:capFrom': 'tr-lbs:0' } as Answers);
+  const L = layout(buildComposition(eff), eff);
+  const lbs = L.symbols.find((s) => s.role === 'a2:tr-lbs');
+  const tr = L.symbols.find((s) => s.role === 'a2:transformer');
+  const sc = L.symbols.find((s) => /^a2:capacitor/.test(s.role));
+  const br = lbs && tr && sc && L.wires.find((w) => w.y1 === w.y2 && w.y1 > lbs.y && w.y1 < tr.y && Math.max(w.x1, w.x2) >= sc.x);
+  if (!br) bad.push('正しい答えのとき、コンデンサが、LBS と変圧器のあいだから分かれていません');
+  if (bad.length) fail(`変圧器の LBS の下から分かれるコンデンサ：${bad.join('／')}`);
+  else console.log('  ✓ 変圧器の LBS と変圧器のあいだから分かれるコンデンサ：AIの質問の画面の選択肢・AIへの説明・図（丸栄のタイトラ）');
+}
