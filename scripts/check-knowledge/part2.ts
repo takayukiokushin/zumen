@@ -320,7 +320,7 @@ console.log('\n■ 発電機・太陽光発電設備：「なし」のときは�
     const rs = { motorSwitch: 'ds-vcs', motorVcs1Rating: '3600V 200A', motorHasCt: 'yes', motorCtRatio: '50/5A', motorCtRelay: '2E', motorSwitch2: 'vcs', motorVcs2Rating: '3600V 150A', motorStartMethod: 'リアクトル始動', motorStartSrRating: '3φ99.999kvar 243V' };
     if (sw1(rs) !== 'motor-ds:parallel:0,motor-vcs1:parallel:0,motor-ct:parallel:0,motor-vcs:parallel:0,motor-start-sr:lane-branch:0,motor:parallel:0') fail(`DS＋VCS＋CT＋VCS（リアクトル始動）の並びが違います（${sw1(rs)}）`);
     const rsItems = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', ...rs });
-    if (rsItems.find((i) => i.role === 'motor-vcs1')?.label.join('|') !== 'VCS|3600V 200A' || rsItems.find((i) => i.role === 'motor-ct')?.label.join('|') !== 'CT|50/5A|2E' || rsItems.find((i) => i.role === 'motor-start-sr')?.label.join('|') !== 'SR|3φ99.999kvar 243V') fail('電動機のVCS・CT・始動用のリアクトルの文字が違います');
+    if (rsItems.find((i) => i.role === 'motor-vcs1')?.label.join('|') !== 'VCS|3600V 200A' || rsItems.find((i) => i.role === 'motor-ct')?.label.join('|') !== 'CT|50/5A|2E' || rsItems.find((i) => i.role === 'motor-start-sr')?.label.join('|') !== '始動用リアクトル|3φ99.999kvar 243V') fail('電動機のVCS・CT・始動用のリアクトルの文字が違います');
     if (sw1({ ...rs, motorStartMethod: '直入れ始動' }).includes('motor-start-sr')) fail('リアクトル始動でないのに、始動用のリアクトルが描かれています');
     const lp = mroles({ hasMotor: 'yes', motorCount: 1, motorSource: 'bus', motorSwitch: 'lbs-plain' }).find((i) => i.role === 'motor-lbs-plain');
     if (lp?.symbolId !== 'lbs' || lp.label.join('|') !== 'LBS') fail('LBS（PFなし）が、PFなしのLBSの記号・「LBS」の文字になっていません');

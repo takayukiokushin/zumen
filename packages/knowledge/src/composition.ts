@@ -1593,7 +1593,8 @@ const MOTOR_ITEMS: Placement[] = [
     symbolId: 'sr',
     kind: 'lane-branch',
     when: { all: [MOTOR_BUS, MOTOR_VCS, { key: 'motorStartMethod', eq: 'リアクトル始動' }] },
-    labelTemplate: ['SR', '{motorStartSrRating}'],
+    // 文字は「始動用リアクトル」（コンデンサの直列リアクトル「SR」と区別する。利用者の決めごと。2027-01-02）
+    labelTemplate: ['始動用リアクトル', '{motorStartSrRating}'],
     repeatCountKey: 'motorCount',
     zeroOk: true,
     note: '始動のときは、リアクトルを通して電流を絞り、始動が終わると、並列の開閉器を入れて、リアクトルを短絡する',

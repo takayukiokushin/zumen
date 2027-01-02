@@ -988,10 +988,14 @@ function layoutArea(items: PlacedItem[], answers: Answers): AreaLayout {
       // リアクトルの高さは、開閉器の入口と出口のあいだの真ん中にそろえる
       const midY = (topY + botY) / 2;
       const sym = add(item, def, cx - inP.x, midY - (inP.y + outP.y) / 2, 0, 'right');
-      wires.push({ x1: laneX, y1: topY, x2: cx, y2: topY });
-      wires.push({ x1: cx, y1: topY, x2: cx, y2: sym.y + inP.y });
-      wires.push({ x1: cx, y1: sym.y + outP.y, x2: cx, y2: botY });
-      wires.push({ x1: cx, y1: botY, x2: laneX, y2: botY });
+      // リアクトルの記号が、開閉器より背が高いときは、上と下の横線を、記号の入口・出口の高さまで広げる
+      // （以前は、横線の外へ、記号の縦線が、上と下に突き抜けていた。丸栄の読み取りで見つかった。2027-01-02）
+      const yT = Math.min(topY, sym.y + inP.y);
+      const yB = Math.max(botY, sym.y + outP.y);
+      wires.push({ x1: laneX, y1: yT, x2: cx, y2: yT });
+      if (sym.y + inP.y - yT > 0.5) wires.push({ x1: cx, y1: yT, x2: cx, y2: sym.y + inP.y });
+      if (yB - (sym.y + outP.y) > 0.5) wires.push({ x1: cx, y1: sym.y + outP.y, x2: cx, y2: yB });
+      wires.push({ x1: cx, y1: yB, x2: laneX, y2: yB });
       continue;
     }
 

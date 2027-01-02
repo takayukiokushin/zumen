@@ -1019,3 +1019,32 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad.length) fail(`CTの下から、まっすぐ送る線：${bad.join('／')}`);
   else console.log('  ✓ 母線も変圧器も無いエリアから送る線：CT → ケーブル端末 → ZCT と、まっすぐ下ろす（VCBの負荷側・高圧母線）');
 }
+
+// リアクトル始動の、始動用リアクトル：記号の縦線が、上と下の横線の外へ突き抜けない。文字は「始動用リアクトル」（丸栄の読み取り。2027-01-02）
+{
+  const a = { sectionalizer: 'pas', mainBreakerForm: 'cb', transformerCount: 1, hasMotor: 'yes', motorCount: 1, motorSource: 'bus',
+    motorSwitch: 'ds-vcs', motorHasCt: 'yes', motorSwitch2: 'vcs', motorStartMethod: 'リアクトル始動', motorStartSrRating: '3φ99.999kvar 243V' } as Answers;
+  const eff = effectiveAnswers(a);
+  const L = layout(buildComposition(eff), eff);
+  const sr = L.symbols.find((s) => s.role === 'motor-start-sr');
+  const bad: string[] = [];
+  if (!sr) bad.push('始動用リアクトルが描かれていません');
+  else {
+    const d = getSymbol('sr')!;
+    const cx = sr.x + d.ports.find((p) => p.id === 'in')!.x;
+    const vert = L.wires.filter((w) => Math.abs(w.x1 - cx) < 0.5 && Math.abs(w.x2 - cx) < 0.5);
+    const horiz = L.wires.filter((w) => Math.abs(w.y1 - w.y2) < 0.5 && Math.abs(Math.max(w.x1, w.x2) - cx) < 0.5);
+    if (horiz.length !== 2) bad.push(`列の線とつなぐ横線が2本ではありません（${horiz.length}本）`);
+    else {
+      const top = Math.min(...horiz.map((w) => w.y1));
+      const bot = Math.max(...horiz.map((w) => w.y1));
+      // 記号そのものの縦の範囲（入口〜出口）も、横線の内側
+      const yIn = sr.y + d.ports.find((p) => p.id === 'in')!.y;
+      const yOut = sr.y + d.ports.find((p) => p.id === 'out')!.y;
+      if (vert.some((w) => Math.min(w.y1, w.y2) < top - 0.5 || Math.max(w.y1, w.y2) > bot + 0.5) || yIn < top - 0.5 || yOut > bot + 0.5) bad.push('リアクトルの縦線が、上か下の横線の外へ突き抜けています');
+    }
+    if (sr.label[0] !== '始動用リアクトル') bad.push(`文字が「始動用リアクトル」ではありません（${sr.label.join('|')}）`);
+  }
+  if (bad.length) fail(`始動用リアクトル：${bad.join('／')}`);
+  else console.log('  ✓ 始動用リアクトル：縦線が横線の外へ突き抜けない・文字は「始動用リアクトル」');
+}
