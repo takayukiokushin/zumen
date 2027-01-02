@@ -576,3 +576,41 @@ console.log('\n■ 数値の組み合わせのおかしさの知らせ（定格�
   if (bad2.length) fail(`AIからの質問の見出しに、エリアの名前が付きません：${bad2.join('／')}`);
   else console.log(`  ✓ AIからの質問の見出しに、エリアの名前が付く（例：${a}）`);
 }
+
+// エリアをつなぐ線が、エリアの枠の辺に沿って（重なって）通らない（丸栄の読み取り：送り出しの開閉器があるとき、枠の右辺と、ケーブルの縦の線が重なっていた）
+{
+  const alongEdge = (ans: Answers): string[] => {
+    const eff = effectiveAnswers(ans);
+    const L = layout(buildComposition(eff), eff);
+    const out: string[] = [];
+    for (const w of L.wires) {
+      if (w.interlock) continue;
+      for (const b of L.areaBoxes ?? []) {
+        if (Math.abs(w.x1 - w.x2) < 0.5) {
+          const span = Math.min(Math.max(w.y1, w.y2), b.y + b.h) - Math.max(Math.min(w.y1, w.y2), b.y);
+          if (span > 2 && [b.x, b.x + b.w].some((e) => Math.abs(w.x1 - e) < 3)) out.push(`縦の線 x=${w.x1.toFixed(0)}`);
+        } else if (Math.abs(w.y1 - w.y2) < 0.5) {
+          const span = Math.min(Math.max(w.x1, w.x2), b.x + b.w) - Math.max(Math.min(w.x1, w.x2), b.x);
+          if (span > 2 && [b.y, b.y + b.h].some((e) => Math.abs(w.y1 - e) < 3)) out.push(`横の線 y=${w.y1.toFixed(0)}`);
+        }
+      }
+    }
+    return out;
+  };
+  // 丸栄の形（7か所。第2キュービクルから、LBSで、第4・タイトラへ。タイトラから、LBSで、電動機用へ）
+  const maruei: Record<string, unknown> = { sectionalizer: 'pas', mainBreakerForm: 'cb', areaCount: 7, transformerCount: 3, hasCapacitor: 'yes', capacitorCount: 3 };
+  const links: Record<number, [number, string]> = { 2: [1, 'lbs-pf'], 3: [2, 'lbs-pf'], 4: [2, 'lbs-pf'], 5: [4, 'ds-vcb'], 6: [1, 'ds-vcb'], 7: [6, 'ds-vcb'] };
+  const trs: Record<number, number> = { 2: 4, 3: 1, 4: 1, 5: 0, 6: 0, 7: 5 };
+  for (const [n, [from, intake]] of Object.entries(links)) Object.assign(maruei, { [`areaForm__${n}`]: 'cubicle', [`a${n}:areaIntake`]: intake, [`a${n}:linkFrom`]: from, [`a${n}:linkTap`]: 'bus', [`a${n}:linkCableInstallation`]: 'buried', [`a${n}:transformerCount`]: trs[+n] });
+  Object.assign(maruei, { 'a2:hasCapacitor': 'yes', 'a2:capacitorCount': 2, 'a7:hasCapacitor': 'yes', 'a7:capacitorCount': 2, 'a4:hasCapacitor': 'yes' });
+  const cases: [string, Answers][] = [
+    ['丸栄の形', maruei as Answers],
+    ['丸栄の形・第4とタイトラへLBS', { ...maruei, 'a3:linkSwitch': 'lbs', 'a4:linkSwitch': 'lbs' } as Answers],
+    ['丸栄の形・電動機用へもLBS', { ...maruei, 'a3:linkSwitch': 'lbs', 'a4:linkSwitch': 'lbs', 'a5:linkSwitch': 'lbs' } as Answers],
+    ['丸栄の形・第2へLBS', { ...maruei, 'a2:linkSwitch': 'lbs' } as Answers],
+    ...GOLDEN_CASES.filter((c) => Number((c.answers as Answers).areaCount ?? 1) > 1).map((c) => [c.id, c.answers as Answers] as [string, Answers]),
+  ];
+  const found = cases.map(([name, ans]) => [name, alongEdge(ans)] as const).filter(([, o]) => o.length > 0);
+  if (found.length) fail(`エリアをつなぐ線が、エリアの枠の辺に重なっています：${found.map(([n, o]) => `${n}（${o.slice(0, 3).join('・')}）`).join('／')}`);
+  else console.log(`  ✓ エリアをつなぐ線が、エリアの枠の辺に重ならない（丸栄の形・送り出しの開閉器あり・見本の複数エリア、${cases.length}通り）`);
+}

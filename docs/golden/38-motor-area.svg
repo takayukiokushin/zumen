@@ -8,7 +8,7 @@
   <text x="1043" y="1490" font-size="9" text-anchor="end" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="#000">株式会社フジエレックス</text>
   <g transform="translate(218.7 302.63) scale(0.8921)">
     <g stroke="#000" fill="none" stroke-linecap="round" stroke-linejoin="round" color="#000">
-    <rect x="-216" y="328" width="612.7" height="726.5" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
+    <rect x="-216" y="328" width="600.7" height="726.5" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <rect x="460.7" y="328" width="470" height="532" fill="none" stroke-width="1.4" stroke-dasharray="26 7 4 7" />
     <text x="-200" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>
     <text x="476.70000000000005" y="322" font-size="10" font-family="IPAGothic, 'IPAゴシック', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif" fill="currentColor" stroke="none">キュービクル式（地上）</text>

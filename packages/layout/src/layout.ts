@@ -1969,6 +1969,8 @@ function clearRunY(area: AreaLayout, y: number, lowest: number): number {
 const AREA_GAP = 172;
 /** エリアの外枠と、エリアの中身（記号・文字）の間の余白 */
 const FRAME_PAD = 16;
+/** エリアをつなぐ線と、エリアの枠の辺との、最小の間隔（これより近く、辺に沿って通るときは、枠を縮める・広げる） */
+const EDGE_CLEAR = 12;
 /** 分岐の位置から、主回路の端子の前後に空ける距離 */
 const TAP_OFFSET = 8;
 /**
@@ -3849,6 +3851,59 @@ function layoutMulti(allItems: PlacedItem[], answers: Answers, plan?: RowsInput,
     box.w = nx1 - nx0;
     box.h = ny1 - ny0;
   }
+  // エリアをつなぐ線が、枠の辺の上を（辺に沿って）通るときは、線と枠を重ねない（丸栄の読み取り：送り出しの開閉器を枠に含めたとき、
+  // 枠の右辺が、送り出しの縦の線と、同じ位置に来て、ケーブルの線が、枠の線に隠れていた）。線が枠の辺を横切るのは、そのまま。
+  // 枠の中身（記号・文字）に届かなければ、枠を内側へ縮めて、線を枠の外に出す（送り出しの線は、枠の外を通るもの）。届くときは、枠を外へ広げる
+  const contentRects = symbols.map((sym) => {
+    const rb = rotatedBox(getSymbol(sym.symbolId).box, sym.rotate);
+    const r = { x0: sym.x + rb.dx, y0: sym.y + rb.dy, x1: sym.x + rb.dx + rb.w, y1: sym.y + rb.dy + rb.h };
+    if (sym.label.length > 0) {
+      const l = labelRect(sym.labelAt, sym.label);
+      return { x0: Math.min(r.x0, l.x0), y0: Math.min(r.y0, l.y0), x1: Math.max(r.x1, l.x1), y1: Math.max(r.y1, l.y1) };
+    }
+    return r;
+  });
+  const inside = (box: AreaBox) => contentRects.filter((r) => r.x0 < box.x + box.w && r.x1 > box.x && r.y0 < box.y + box.h && r.y1 > box.y);
+  for (let round = 0; round < 4; round++) {
+    let changed = false;
+    for (const box of areaBoxes) {
+      for (const w of wires) {
+        if (w.interlock) continue;
+        const vertical = Math.abs(w.x1 - w.x2) < 0.5;
+        const horizontal = Math.abs(w.y1 - w.y2) < 0.5;
+        if (!vertical && !horizontal) continue;
+        const span = vertical
+          ? Math.min(Math.max(w.y1, w.y2), box.y + box.h) - Math.max(Math.min(w.y1, w.y2), box.y)
+          : Math.min(Math.max(w.x1, w.x2), box.x + box.w) - Math.max(Math.min(w.x1, w.x2), box.x);
+        if (span <= 2) continue;
+        const rects = inside(box);
+        if (vertical && Math.abs(w.x1 - (box.x + box.w)) < EDGE_CLEAR) {
+          const right = w.x1 - EDGE_CLEAR;
+          if (rects.every((r) => r.x1 <= right - 4)) box.w = right - box.x;
+          else box.w = w.x1 + EDGE_CLEAR - box.x;
+          changed = true;
+        } else if (vertical && Math.abs(w.x1 - box.x) < EDGE_CLEAR) {
+          const left = w.x1 + EDGE_CLEAR;
+          const nx = rects.every((r) => r.x0 >= left + 4) ? left : w.x1 - EDGE_CLEAR;
+          box.w += box.x - nx;
+          box.x = nx;
+          changed = true;
+        } else if (horizontal && Math.abs(w.y1 - (box.y + box.h)) < EDGE_CLEAR) {
+          const bottom = w.y1 - EDGE_CLEAR;
+          if (rects.every((r) => r.y1 <= bottom - 4)) box.h = bottom - box.y;
+          else box.h = w.y1 + EDGE_CLEAR - box.y;
+          changed = true;
+        } else if (horizontal && Math.abs(w.y1 - box.y) < EDGE_CLEAR) {
+          const ny = w.y1 - EDGE_CLEAR;
+          box.h += box.y - ny;
+          box.y = ny;
+          changed = true;
+        }
+      }
+    }
+    if (!changed) break;
+  }
+  for (const box of areaBoxes) ext(box.x, box.y, box.x + box.w, box.y + box.h);
   let cableCrossings = 0;
   for (let a = 0; a < wireRanges.length; a++) {
     for (let b = a + 1; b < wireRanges.length; b++) {
